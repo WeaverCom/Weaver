@@ -61,9 +61,15 @@ async function main() {
     const file = join(pdfDir, name);
     if (existsSync(file)) continue;
     console.log(`downloading ${name}`);
+    // A fixed public URL (Wizards of the Coast / D&D Beyond), written only to the cache folder, and only if the
+    // file isn't there yet ("wx" fails instead of overwriting).
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-    writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+    try {
+      writeFileSync(file, Buffer.from(await res.arrayBuffer()), { flag: "wx" });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    }
   }
   // Weaver's own notes (summaries, playstyle hints) are not SRD text and are not checked against it.
   const own = JSON.stringify(JSON.parse(readFileSync(join(root, "scripts/srd-overlay.json"), "utf8"))).toLowerCase();
