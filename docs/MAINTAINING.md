@@ -57,7 +57,7 @@ advisory together with the release. See SECURITY.md for the promises made to rep
 
 The builds are unsigned, so macOS and Windows warn on first open. When you have certificates, add the secrets
 `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`,
-`APPLE_TEAM_ID` (already passed in `release.yml`), and for Windows follow Tauri's signing guide. Automatic
+`APPLE_TEAM_ID`, then pass them to `tauri-action` in `release.yml` (as `env:` entries), and for Windows follow Tauri's signing guide. Automatic
 updates (Tauri's updater plugin) need signed update files and a key pair; add them together.
 
 ## Hardening still open
