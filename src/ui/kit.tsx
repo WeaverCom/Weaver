@@ -153,6 +153,8 @@ export function Tabs<T extends string>({ value, options, onChange, label, classN
           <TabsTrigger
             key={v}
             value={v}
+            // A view switch, not tabs with panels: don't point screen readers at panels that don't exist.
+            aria-controls={undefined}
             className="h-full px-3.5 text-[0.95rem] text-ink-soft data-active:bg-card data-active:text-indigo data-active:shadow-xs dark:data-active:bg-card"
           >
             {text}

@@ -359,9 +359,10 @@ export function DiceTray({ checks, above }: { checks: { label: string; options: 
         type="button"
         onClick={() => setOpen(!isOpen)}
         aria-expanded={isOpen}
-        aria-label={isOpen ? t("Close the dice tray") : t("Open the dice tray")}
         className="order-2 group grid size-16 place-items-center rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
       >
+        {/* The name is the hidden text plus the number on the die, so what's seen is also what's announced. */}
+        <span className="sr-only">{isOpen ? t("Close the dice tray") : t("Open the dice tray")}</span>
         <D20Shape value={last ? last.result.total : 20} tone="gold" className="size-12 text-xl [&_span]:text-rail" />
       </button>
     </div>

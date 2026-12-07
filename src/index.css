@@ -44,8 +44,12 @@
   --indigo: #3f4aa8;
   --indigo-wash: #e4e7f8;
   --on-indigo: #ffffff;
-  --gold: #a87818;
+  /* Gold text and borders on light backgrounds (4.5:1 on white and on gold-wash). */
+  --gold: #8a6210;
   --gold-wash: #f6ecd4;
+  /* Gold as a fill behind dark text (New character), and gold on the dark rail: brighter, same thread. */
+  --gold-fill: #c49536;
+  --gold-rail: #c49536;
   --madder: #a93a46;
   --madder-wash: #f7e3e5;
   --moss: #3b7550;
@@ -79,6 +83,8 @@
   --on-indigo: #14162b;
   --gold: #e2b85c;
   --gold-wash: #382c14;
+  --gold-fill: #e2b85c;
+  --gold-rail: #e2b85c;
   --madder: #ef8c95;
   --madder-wash: #3c1f26;
   --moss: #8bcb9c;
@@ -106,7 +112,10 @@
   --line-strong: #bcc0cc;
   --indigo: #8839ef;
   --on-indigo: #eff1f5;
-  --gold: #df8e1d;
+  /* Catppuccin yellow, deepened for text on Latte's light surfaces; the fill keeps it light behind dark text. */
+  --gold: #9a5c08;
+  --gold-fill: #f0bd74;
+  --gold-rail: #9a5c08;
   --madder: #d20f39;
   --moss: #40a02b;
   --rail: #dce0e8;
@@ -226,7 +235,7 @@
 [data-accent="moss"] { --indigo: #3b7550; --indigo-wash: color-mix(in oklab, #3b7550 14%, var(--surface)); --on-indigo: #ffffff; }
 [data-accent="plum"] { --indigo: #8a3f8f; --indigo-wash: color-mix(in oklab, #8a3f8f 14%, var(--surface)); --on-indigo: #ffffff; }
 [data-accent="ember"] { --indigo: #b5502a; --indigo-wash: color-mix(in oklab, #b5502a 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent="gold"] { --indigo: #a87818; --indigo-wash: color-mix(in oklab, #a87818 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="gold"] { --indigo: #8a6210; --indigo-wash: color-mix(in oklab, #8a6210 14%, var(--surface)); --on-indigo: #ffffff; }
 [data-accent] { --primary: var(--indigo); --accent: var(--indigo-wash); --ring: var(--indigo); --primary-foreground: var(--on-indigo); }
 :root[data-theme="dark"] [data-accent="sea"] { --indigo: #6cc4d6; --on-indigo: #0c2a30; }
 :root[data-theme="dark"] [data-accent="moss"] { --indigo: #8bcb9c; --on-indigo: #10281a; }
@@ -256,13 +265,15 @@
   --ring: var(--indigo);
   --sidebar: var(--rail);
   --sidebar-foreground: var(--rail-ink);
-  --sidebar-primary: var(--gold);
+  --sidebar-primary: var(--gold-fill);
   --sidebar-primary-foreground: var(--on-gold);
   --sidebar-accent: var(--rail-raised);
   --sidebar-accent-foreground: var(--rail-ink);
   --sidebar-border: var(--rail-line);
-  --sidebar-ring: var(--gold);
+  --sidebar-ring: var(--gold-rail);
 }
+/* Gold on the rail uses the rail's own gold (bright on the dark rail of the light theme). */
+.bg-rail { --gold: var(--gold-rail); }
 
 @theme inline {
   --color-ground: var(--ground);
@@ -477,3 +488,6 @@
     margin: 12mm;
   }
 }
+
+/* Catppuccin dark flavors: their yellow works as fill and on the rail as it is. */
+:root:is([data-look="frappe"], [data-look="macchiato"], [data-look="mocha"]) { --gold-fill: var(--gold); --gold-rail: var(--gold); }

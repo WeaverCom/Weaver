@@ -8,7 +8,12 @@ const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "
 async function scan(page: Page, screen: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const report = bad.map((v) => `${screen}: ${v.id} (${v.impact}) ${v.help}\n${v.nodes.slice(0, 4).map((n) => `    ${n.target.join(" ")}`).join("\n")}`);
+  const detail = (n: (typeof bad)[number]["nodes"][number]) => {
+    const d = n.any[0]?.data as { fgColor?: string; bgColor?: string; contrastRatio?: number; expectedContrastRatio?: string } | undefined;
+    const colors = d?.fgColor ? ` text ${d.fgColor} on ${d.bgColor}, ratio ${d.contrastRatio} (needs ${d.expectedContrastRatio})` : "";
+    return `    ${n.target.join(" ")}${colors}\n      ${n.html.slice(0, 160)}`;
+  };
+  const report = bad.map((v) => `${screen}: ${v.id} (${v.impact}) ${v.help}\n${v.nodes.slice(0, 6).map(detail).join("\n")}`);
   return report;
 }
 
