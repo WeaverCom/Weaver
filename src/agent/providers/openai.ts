@@ -4,6 +4,7 @@
  * Same shared read-only tools and system prompt as every other adapter.
  */
 import OpenAI from "openai";
+import { PROVIDER_META } from "./meta";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { z } from "zod";
 import { SYSTEM_PROMPT } from "../prompt";
@@ -85,12 +86,7 @@ class OpenAISession implements AssistantSession {
 }
 
 export const openaiProvider: AssistantProvider = {
-  id: "openai",
-  label: "OpenAI-compatible (OpenAI, OpenRouter, local servers)",
-  // No default: model names differ per server and change often. The player enters the one their server lists.
-  defaultModel: "",
-  keyHint: "Your key for the server below. For a local server, any non-empty value usually works.",
-  supportsBaseURL: true,
+  ...PROVIDER_META.openai,
   createSession: (settings, ctx, saved, fetchImpl) => new OpenAISession(settings, ctx, saved, fetchImpl),
   async listModels({ apiKey, baseURL }, fetchImpl) {
     const client = new OpenAI({ apiKey, dangerouslyAllowBrowser: true, ...(fetchImpl ? { fetch: fetchImpl } : {}), ...(baseURL ? { baseURL } : {}) });

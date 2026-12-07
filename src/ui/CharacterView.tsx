@@ -3,6 +3,7 @@ import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, Note, Tabs, S
 import { ask } from "./confirm";
 import { removeLevel } from "../core/levelDown";
 import { FloatingUndo } from "./DiceTray";
+import { loadUndo, saveUndo } from "./undoStore";
 import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2 } from "lucide-react";
 import { openFlag } from "./flags";
 import { AppearanceEditor } from "./Appearance";
@@ -93,20 +94,25 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
   /** Set to the new level on a level up: once the saved character reaches it, go to the next open choice. */
   const [jumpAt, setJumpAt] = useState<number | null>(null);
   /**
-   * Undo for Build and Sheet: the character as it was before each change, newest last (this session only).
+   * Undo for Build and Sheet: the character as it was before each change, newest last. Kept for this browser
+   * tab (survives a reload).
    * Play keeps its own history, so its changes are saved without passing through here.
    */
-  const history = useRef<{ id: string; states: Character[] }>({ id: c.id, states: [] });
-  if (history.current.id !== c.id) history.current = { id: c.id, states: [] };
+  const history = useRef<{ id: string; states: Character[] }>({ id: c.id, states: loadUndo<Character>("build", c.id) });
+  if (history.current.id !== c.id) history.current = { id: c.id, states: loadUndo<Character>("build", c.id) };
   const [, setDepth] = useState(0);
+  const remember = (states: Character[]) => {
+    history.current.states = states;
+    setDepth(states.length);
+    saveUndo("build", c.id, states);
+  };
   const onChange = (next: Character) => {
-    history.current.states = [...history.current.states.slice(-49), c];
-    setDepth(history.current.states.length);
+    remember([...history.current.states.slice(-29), c]);
     save(next);
   };
   const undo = () => {
-    const prev = history.current.states.pop();
-    setDepth(history.current.states.length);
+    const prev = history.current.states.at(-1);
+    remember(history.current.states.slice(0, -1));
     if (prev) save({ ...prev, updatedAt: new Date().toISOString() });
   };
   const canUndo = history.current.states.length > 0;

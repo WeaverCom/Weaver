@@ -42,6 +42,7 @@ import { Switch } from "@/components/ui/switch";
 import { togglePin } from "../core/layout";
 import { Customize, useParts } from "./Arrange";
 import { LOOKUP_KINDS, LookupButton } from "./Lookup";
+import { loadUndo, saveUndo } from "./undoStore";
 import { rollDie } from "./dice";
 import { DiceTray, FloatingUndo, UndoButton, onRoll, rollDice, rollTest } from "./DiceTray";
 import { newEvents, switchEvents, withEvents } from "../core/activity";
@@ -125,9 +126,11 @@ export function PlayView({ character: c, registry, onChange }: Props) {
 function useRecorder(c: Character, registry: ContentRegistry, save: (c: Character) => void) {
   const latest = useRef(c);
   latest.current = c;
-  /** What Play looked like before each change, newest last, for Undo. */
-  const history = useRef<{ play: Character["play"]; log: Character["log"] }[]>([]);
-  const [depth, setDepth] = useState(0);
+  /** What Play looked like before each change, newest last, for Undo (kept for this browser tab). */
+  type Step = { play: Character["play"]; log: Character["log"] };
+  const history = useRef<{ id: string; steps: Step[] }>({ id: c.id, steps: loadUndo<Step>("play", c.id) });
+  if (history.current.id !== c.id) history.current = { id: c.id, steps: loadUndo<Step>("play", c.id) };
+  const [depth, setDepth] = useState(history.current.steps.length);
   const record = useCallback(
     (next: Character) => {
       const before = latest.current;
@@ -136,8 +139,10 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
       const out = rested ? next : withEvents(next, switchEvents(before.play, next.play, (ref) => registry.get(ref)?.name));
       announceToPlayer(newEvents(before.log, out.log), registry);
       if (JSON.stringify(before.play) !== JSON.stringify(out.play)) {
-        history.current = [...history.current.slice(-24), { play: before.play, log: before.log }];
-        setDepth(history.current.length);
+        const h = history.current;
+        h.steps = [...h.steps.slice(-24), { play: before.play, log: before.log }];
+        setDepth(h.steps.length);
+        saveUndo("play", h.id, h.steps);
       }
       latest.current = out;
       save(out);
@@ -145,9 +150,12 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
     [registry, save],
   );
   const undo = useCallback(() => {
-    const prev = history.current.pop();
+    const h = history.current;
+    const prev = h.steps.at(-1);
     if (!prev) return;
-    setDepth(history.current.length);
+    h.steps = h.steps.slice(0, -1);
+    setDepth(h.steps.length);
+    saveUndo("play", h.id, h.steps);
     const restored: Character = { ...latest.current, play: prev.play, log: prev.log, updatedAt: new Date().toISOString() };
     latest.current = restored;
     save(restored);

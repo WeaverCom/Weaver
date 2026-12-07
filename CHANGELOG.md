@@ -18,8 +18,19 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Pack checks: references into packs not listed under "Builds on", or made for another ruleset.
 - Settings → About and legal, including a notice that Weaver was built with a lot of AI help and what that means.
 - Community and security files, CI, CodeQL, dependency review, OpenSSF Scorecard, Dependabot and release builds.
+- Remove the newest level (Build → Class), with everything only that level allowed.
+- Undo everywhere: floating in the corner (above the dice button in Play, above the tray when it's open),
+  always visible, and kept when the page reloads.
+- A new logo: an eye whose pupil is the infinity sign.
+- CI checks the bundled packs against the official SRD documents, and scans every main screen for
+  accessibility problems (WCAG 2.1 AA) in light and dark.
 
 ### Changed
+- The bundled SRD packs were checked against the official SRD 5.1 and 5.2: rulebook text that isn't SRD
+  material was removed, and the SRD's own tables and wording restored.
+- "GM" (Game Master) instead of "DM" everywhere; Portuguese says "Mestre".
+- Gold colors meet WCAG AA contrast in the light palettes.
+- The website loads about 40% less code at first: the AI libraries load only when the assistant is used.
 - Weaver is now licensed under the GNU AGPL-3.0-or-later. Contributions need a DCO sign-off.
 - Interface wording refers to "5th Edition" rules.
 
