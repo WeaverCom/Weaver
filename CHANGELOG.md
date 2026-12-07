@@ -3,7 +3,9 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-07
+
+The first public version.
 
 ### Added
 - Website build for GitHub Pages, with a Content-Security-Policy. It works offline and can be installed as an app.
@@ -33,7 +35,3 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The website loads about 40% less code at first: the AI libraries load only when the assistant is used.
 - Weaver is now licensed under the GNU AGPL-3.0-or-later. Contributions need a DCO sign-off.
 - Interface wording refers to "5th Edition" rules.
-
-## [0.1.0]
-
-First version.
