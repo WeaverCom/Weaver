@@ -362,7 +362,10 @@ export function DiceTray({ checks, above }: { checks: { label: string; options: 
         aria-label={isOpen ? t("Close the dice tray") : t("Open the dice tray")}
         className="order-2 group grid size-16 place-items-center rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
       >
-        <D20Shape value={last ? last.result.total : 20} tone="gold" className="size-12 text-xl [&_span]:text-rail" />
+        {/* Decoration: the button's name says what it does; the last total is announced by the tray itself. */}
+        <span aria-hidden>
+          <D20Shape value={last ? last.result.total : 20} tone="gold" className="size-12 text-xl [&_span]:text-rail" />
+        </span>
       </button>
     </div>
   );
