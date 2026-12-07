@@ -69,11 +69,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      # The official SRD PDFs, downloaded once and kept between runs.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .cache/srd
-          key: srd-pdfs-v1
       - name: Bundled packs contain only SRD material
         run: npm run srd-audit
 

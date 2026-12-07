@@ -2,9 +2,9 @@
 // official Creative Commons PDFs from Wizards of the Coast. CI runs it on every change; it fails when a pack gains
 // text that isn't in the SRD (rulebook passages, setting names, references to other books) or the "DM" trademark.
 //
-//   npm run srd-audit                 downloads the PDFs into .cache/srd (once) and checks both packs
+//   npm run srd-audit                 downloads the PDFs (into memory) and checks both packs
 //   npm run srd-audit -- --pdf DIR    uses PDFs you already have
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
@@ -26,10 +26,10 @@ const FORBIDDEN = [
 ];
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
-const pdfDir = arg("--pdf") ?? join(root, ".cache/srd");
+const localDir = arg("--pdf");
 
-async function pdfText(file: string): Promise<string> {
-  const doc = await getDocument({ data: new Uint8Array(readFileSync(file)), verbosity: 0 }).promise;
+async function pdfText(data: Uint8Array): Promise<string> {
+  const doc = await getDocument({ data: data.slice(), verbosity: 0 }).promise;
   let out = "";
   for (let i = 1; i <= doc.numPages; i++) {
     const items = (await (await doc.getPage(i)).getTextContent()).items as { str?: string; transform?: number[] }[];
@@ -56,26 +56,23 @@ const strings = (v: unknown, acc: string[] = []): string[] => {
 };
 
 async function main() {
-  mkdirSync(pdfDir, { recursive: true });
+  // The official PDFs: read from --pdf DIR if given, else downloaded from their fixed public URLs and kept in memory.
+  const pdfs = new Map<string, Uint8Array>();
   for (const [name, url] of Object.entries(SOURCES)) {
-    const file = join(pdfDir, name);
-    if (existsSync(file)) continue;
+    if (localDir) {
+      pdfs.set(name, new Uint8Array(readFileSync(join(localDir, name))));
+      continue;
+    }
     console.log(`downloading ${name}`);
-    // A fixed public URL (Wizards of the Coast / D&D Beyond), written only to the cache folder, and only if the
-    // file isn't there yet ("wx" fails instead of overwriting).
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-    try {
-      writeFileSync(file, Buffer.from(await res.arrayBuffer()), { flag: "wx" });
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-    }
+    pdfs.set(name, new Uint8Array(await res.arrayBuffer()));
   }
   // Weaver's own notes (summaries, playstyle hints) are not SRD text and are not checked against it.
   const own = JSON.stringify(JSON.parse(readFileSync(join(root, "scripts/srd-overlay.json"), "utf8"))).toLowerCase();
   let failed = false;
   for (const p of PACKS) {
-    const srd = " " + norm((await Promise.all(p.pdfs.map((f) => pdfText(join(pdfDir, f))))).join("\n")) + " ";
+    const srd = " " + norm((await Promise.all(p.pdfs.map((f) => pdfText(pdfs.get(f)!)))).join("\n")) + " ";
     const pack = JSON.parse(readFileSync(join(root, p.file), "utf8")) as { manifest: { id: string }; content: { name: string }[] };
     const problems: string[] = [];
     let sentences = 0, matched = 0;
