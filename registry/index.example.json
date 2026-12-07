@@ -1,0 +1,18 @@
+{
+  "format": "weaver.registry",
+  "version": 1,
+  "name": "Example Homebrew Hub",
+  "packs": [
+    {
+      "id": "college-of-embers",
+      "name": "College of Embers (example homebrew)",
+      "version": "1.0.0",
+      "url": "https://example.org/packs/college-of-embers-1.0.0.json",
+      "sha256": "82321aa96bee0889683f7ccbaf7367fe7724dc22a2c9dce2d7ad331fc145c563",
+      "license": "CC-BY-4.0",
+      "ruleset": "5e-2024",
+      "authors": ["Weaver contributors"],
+      "description": "Example community pack. It adds one bard subclass that builds on the SRD Bard."
+    }
+  ]
+}

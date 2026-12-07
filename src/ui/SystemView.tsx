@@ -1,0 +1,638 @@
+import { useState } from "react";
+import { Dices, Download, Ellipsis, Sparkles, Trash2 } from "lucide-react";
+import type { Campaign } from "../core/campaign";
+import type { Character } from "../core/character";
+import type { ContentRegistry } from "../core/registry";
+import {
+  adjustTrack, dropFeature, payUse, useInfo, fieldValue, groupSlots, labelOf, levelForXp, levelText, pickFeature, rankBudgetFor, rankPointsSpent, restSystem, restoreSystem, rollSpecs, sectionsOf, setField, setLevel, setRank, setStat, setTrack,
+  statBudgetFor, statPointsSpent, statValue, stepsOf, systemModel, systemProblems, trackStates, type SystemEntry, type WidgetDef,
+} from "../core/system";
+import { performRoll } from "../core/systemRoll";
+import { toast } from "sonner";
+import { Inventory } from "./Inventory";
+import { AppearanceEditor } from "./Appearance";
+import { Customize, useParts } from "./Arrange";
+import { DiceTray, rollReport } from "./DiceTray";
+import { rollDie } from "./dice";
+import { CompanionsTab, Pips } from "./PlayView";
+import { STORY_FIELDS } from "./fields";
+import { Badge, Button, Chip, cx, Disclosure, inputClass, Note, SelectBox, Tabs } from "./kit";
+import { ask } from "./confirm";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { t } from "@/i18n";
+
+interface Props {
+  character: Character;
+  registry: ContentRegistry;
+  system: SystemEntry;
+  onChange: (c: Character) => void;
+  onDelete: () => void;
+  onExport: () => void;
+  assistantOpen: boolean;
+  onToggleAssistant: () => void;
+  campaign?: Campaign;
+}
+
+interface Ctx {
+  c: Character;
+  sys: SystemEntry;
+  registry: ContentRegistry;
+  onChange: (c: Character) => void;
+  campaign?: Campaign;
+}
+
+const BUILD = "__build";
+const card = "rounded-lg border border-line bg-surface p-4";
+
+/**
+ * A character of a homebrew game system. The system (a `system` entry in a pack) says what the pages of the
+ * sheet are and what each is made of, how a character is built step by step, and the words used; the player
+ * can then rearrange, hide and compact any page whatever the system says. It borrows the rest of Weaver
+ * (items, conditions, companions, story, portrait, dice tray) only where the system uses it.
+ */
+export function SystemView({ character: c, registry, system: sys, onChange, onDelete, onExport, assistantOpen, onToggleAssistant, campaign }: Props) {
+  const sections = sectionsOf(sys);
+  const problems = systemProblems(c, sys, registry);
+  const [tab, setTab] = useState<string>(sections[0]?.id ?? BUILD);
+  const tabParts = [...sections.map((s) => ({ id: s.id, label: s.id === "sheet" ? labelOf(sys, "sheet", s.name) : s.name })), { id: BUILD, label: labelOf(sys, "build", t("Build")) }];
+  const tabs = useParts(c, "sys.tabs", tabParts);
+  const shown = tabs.visible;
+  const current = shown.some((p) => p.id === tab) ? tab : (shown[0]?.id ?? BUILD);
+  const ctx: Ctx = { c, sys, registry, onChange, campaign };
+  const section = sections.find((s) => s.id === current);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <header className="no-print flex flex-wrap items-start gap-4 rounded-xl border border-line bg-surface px-5 py-4 shadow-xs">
+        <div className="min-w-[16rem] flex-1">
+          <input
+            aria-label={t("Character name")}
+            value={c.name}
+            onChange={(e) => onChange({ ...c, name: e.target.value || t("Unnamed"), updatedAt: new Date().toISOString() })}
+            className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold tracking-tight hover:border-line focus:border-indigo focus:outline-none"
+          />
+          <p className="text-ink-soft">
+            {sys.name}
+            {sys.levels ? ` · ${labelOf(sys, "level", t("Level"))} ${levelText(sys, c.sys.level)}` : ""}
+            {problems.length > 0 ? ` · ${t("{n} to do", { n: problems.length })}` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant={assistantOpen ? "primary" : "secondary"} onClick={onToggleAssistant}>
+            <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button aria-label={t("More actions")} className="px-2.5">
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onExport}>
+                <Download /> {t("Export character")}
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+                <Trash2 /> {t("Delete character")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs label={t("Character sections")} value={current} onChange={setTab} options={shown.map((p) => [p.id, p.id === BUILD && problems.length ? t("{name} ({n} to do)", { name: p.label, n: problems.length }) : p.label])} />
+        <span className="ml-auto">
+          <Customize
+            character={c}
+            onChange={onChange}
+            groups={[
+              { id: "pages", label: t("Pages"), screen: "sys.tabs", parts: tabParts, compactable: false },
+              ...(section && section.widgets.length > 1 ? [{ id: "page", label: section.id === "sheet" ? labelOf(sys, "sheet", section.name) : section.name, screen: `sys.page.${section.id}`, parts: section.widgets.map((w) => ({ id: w.id, label: w.title ?? defaultTitle(sys, w) })) }] : []),
+            ]}
+          />
+        </span>
+      </div>
+
+      {current === BUILD ? <BuildTab {...ctx} problems={problems} /> : section && <SectionPage {...ctx} section={section} />}
+      <DiceTray checks={[]} />
+    </div>
+  );
+}
+
+/** One page of the sheet: its widgets, in the system's order unless the player rearranged them. */
+function SectionPage({ section, ...ctx }: Ctx & { section: ReturnType<typeof sectionsOf>[number] }) {
+  const screen = `sys.page.${section.id}`;
+  const parts = section.widgets.map((w) => ({ id: w.id, label: w.title ?? defaultTitle(ctx.sys, w) }));
+  const arranged = useParts(ctx.c, screen, parts);
+  return (
+    <div className="flex flex-col gap-4">
+      {arranged.visible.map((p) => {
+        const w = section.widgets.find((x) => x.id === p.id)!;
+        return <Widget key={w.id} {...ctx} widget={w} compact={p.compact} />;
+      })}
+      {section.widgets.length === 0 && <p className="text-ink-soft">{t("Nothing on this page yet.")}</p>}
+    </div>
+  );
+}
+
+const TITLES: Record<WidgetDef["kind"], string> = {
+  stats: "Stats", derived: "Numbers", tracks: "Tracks", rolls: "Rolls", rests: "Rests", skills: "Skills", features: "Features", fields: "About your character",
+  items: "Items", conditions: "Conditions", companions: "Companions", story: "Story", appearance: "Appearance", text: "Notes",
+};
+const defaultTitle = (sys: SystemEntry, w: WidgetDef) => {
+  const key = w.kind as keyof SystemEntry["labels"];
+  return sys.labels[key] ?? t(TITLES[w.kind]);
+};
+
+function only<T extends { id: string }>(list: T[], ids: string[]) {
+  return ids.length ? list.filter((x) => ids.includes(x.id)) : list;
+}
+
+/** Draws one widget by its kind. */
+function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compact: boolean }) {
+  const { c, sys, registry, onChange } = ctx;
+  const title = w.title ?? defaultTitle(sys, w);
+  switch (w.kind) {
+    case "stats": {
+      const stats = only(sys.stats, w.ids);
+      if (!stats.length) return null;
+      const m = systemModel(c, sys, registry);
+      return (
+        <section className={cx("grid gap-2", compact ? "grid-cols-3 sm:grid-cols-6 lg:grid-cols-8" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6")} aria-label={title}>
+          {stats.map((s) => (
+            <div key={s.id} className={cx("rounded-lg border border-line bg-surface text-center", compact ? "p-1.5" : "p-3")} title={s.description || undefined}>
+              <p className="text-xs font-bold tracking-wide text-ink-soft uppercase">{s.abbr || s.name}</p>
+              <p className={cx("font-serif font-bold", compact ? "text-2xl" : "text-4xl")}>{m.vars[s.id] ?? statValue(c, sys, s.id)}</p>
+              {!compact && <p className="text-sm text-ink-soft">{s.name}</p>}
+            </div>
+          ))}
+        </section>
+      );
+    }
+    case "derived": {
+      const m = systemModel(c, sys, registry);
+      const list = only(m.derived, w.ids);
+      if (!list.length) return null;
+      return (
+        <section aria-label={title} className="flex flex-col gap-2">
+          <div className={cx("grid gap-2", compact ? "grid-cols-3 sm:grid-cols-6 lg:grid-cols-8" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6")}>
+            {list.map((d) => (
+              <div key={d.id} className={cx("rounded-lg border border-line bg-surface text-center", compact ? "p-1.5" : "p-3")} title={sys.derived.find((x) => x.id === d.id)?.description || undefined}>
+                <p className="text-xs font-bold tracking-wide text-ink-soft uppercase">{d.name}</p>
+                <p className={cx("font-serif font-bold", compact ? "text-2xl" : "text-4xl", d.error && "text-madder")}>{d.value ?? "!"}</p>
+                {d.error && <p className="text-xs text-madder">{d.error}</p>}
+              </div>
+            ))}
+          </div>
+          {m.applied.length > 0 && !compact && (
+            <Disclosure summary={<span className="text-sm text-ink-soft">{t("What changes these numbers ({n})", { n: m.applied.length })}</span>}>
+              <ul className="text-sm">
+                {m.applied.map((a, i) => (
+                  <li key={i}>
+                    <strong>{a.source}</strong>: {a.value > 0 ? `+${a.value}` : a.value} {a.target.replace(":", " ")}
+                    {a.note && <span className="text-ink-soft"> ({a.note})</span>}
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
+        </section>
+      );
+    }
+    case "tracks": {
+      const tracks = only(trackStates(c, sys, registry), w.ids);
+      if (!tracks.length) return null;
+      return (
+        <section className={cx("grid gap-3", !compact && "md:grid-cols-2")} aria-label={title}>
+          {tracks.map((tr) => (
+            <div key={tr.id} className={card}>
+              <p className="flex items-baseline justify-between gap-2">
+                <span className="font-serif text-xl font-bold" title={sys.tracks.find((x) => x.id === tr.id)?.description || undefined}>{tr.name}</span>
+                {!compact && sys.rests.find((r) => r.id === tr.recharge) && <span className="text-xs text-ink-soft">{t("back after: {rest}", { rest: sys.rests.find((r) => r.id === tr.recharge)!.name })}</span>}
+              </p>
+              {tr.style === "pips" && tr.max <= 20 ? (
+                <div className="mt-2">
+                  <Pips tone="gold" max={tr.max} used={tr.max - tr.current} label={tr.name} onSpend={() => onChange(adjustTrack(c, sys, tr.id, -1, registry))} onRestore={() => onChange(adjustTrack(c, sys, tr.id, 1, registry))} />
+                </div>
+              ) : (
+                <div className="mt-1 flex items-center gap-3">
+                  <Button aria-label={t("Lower {name}", { name: tr.name })} onClick={() => onChange(adjustTrack(c, sys, tr.id, -1, registry))}>−</Button>
+                  <span className="font-serif leading-none">
+                    <span className={cx("font-bold", compact ? "text-3xl" : "text-5xl", tr.current === 0 ? "text-madder" : "text-ink")}>{tr.current}</span>
+                    <span className="ml-1 text-2xl text-ink-soft">/ {tr.max}</span>
+                  </span>
+                  <Button aria-label={t("Raise {name}", { name: tr.name })} onClick={() => onChange(adjustTrack(c, sys, tr.id, 1, registry))}>+</Button>
+                  {!compact && <input aria-label={t("Set {name}", { name: tr.name })} type="number" min={0} max={tr.max} className={cx(inputClass, "w-20")} value={tr.current} onChange={(e) => onChange(setTrack(c, sys, tr.id, Number(e.target.value) || 0, registry))} />}
+                </div>
+              )}
+              {tr.error && <p className="mt-1 text-sm text-madder">{tr.error}</p>}
+            </div>
+          ))}
+        </section>
+      );
+    }
+    case "rolls": {
+      const specs = only(rollSpecs(c, sys, registry).filter((r) => w.ids.length || !r.id.startsWith("skill_")), w.ids);
+      if (!specs.length) return null;
+      return (
+        <section className={card} aria-label={title}>
+          <h3 className="font-serif text-xl font-bold">{title}</h3>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {specs.map((r) => (
+              <RollButton key={r.id} spec={r} compact={compact} />
+            ))}
+          </div>
+        </section>
+      );
+    }
+    case "rests": {
+      if (!sys.rests.length && !sys.tracks.length) return null;
+      return (
+        <section className={card} aria-label={title}>
+          <h3 className="font-serif text-xl font-bold">{title}</h3>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {sys.rests.map((r) => (
+              <Button key={r.id} title={r.description || undefined} onClick={() => onChange(restSystem(c, sys, r.id, registry))}>
+                {r.name}
+              </Button>
+            ))}
+            <Button
+              variant="quiet"
+              onClick={async () => (await ask({ title: t("Recover everything?"), body: t("Every track goes back to where it starts."), action: t("Recover everything") })) && onChange({ ...restoreSystem(c), play: { ...c.play, conditions: [] } })}
+            >
+              {t("Full recover")}
+            </Button>
+          </div>
+        </section>
+      );
+    }
+    case "skills": {
+      const skills = only(sys.skills, w.ids);
+      if (!skills.length) return null;
+      return (
+        <section className={card} aria-label={title}>
+          <h3 className="font-serif text-xl font-bold">{title}</h3>
+          <ul className={cx("mt-2 grid gap-x-6", !compact && "sm:grid-cols-2")}>
+            {skills.map((k) => {
+              const r = systemModel(c, sys, registry).vars[`rank_${k.id}`] ?? 0;
+              const stat = sys.stats.find((s) => s.id === k.stat);
+              const spec = sys.skillRoll ? rollSpecs(c, sys, registry).find((x) => x.id === `skill_${k.id}`) : undefined;
+              return (
+                <li key={k.id} className="flex items-center justify-between gap-2 border-b border-line py-1" title={k.description || undefined}>
+                  <span className="min-w-0 flex-1 truncate">{k.name}{stat && !compact && <span className="ml-1 text-xs text-ink-soft">({stat.abbr || stat.name})</span>}</span>
+                  <strong>{r}</strong>
+                  {spec && <RollButton spec={spec} compact label={t("Roll")} />}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      );
+    }
+    case "features": {
+      const slots = only(groupSlots(c, sys, registry), w.ids);
+      const any = slots.some((g) => g.picked.length);
+      if (!any) return null;
+      return (
+        <section className="flex flex-col gap-3" aria-label={title}>
+          {slots.map((g) =>
+            g.picked.length ? (
+              <div key={g.id} className="rounded-lg border border-line bg-surface">
+                <h3 className="border-b border-line px-4 py-2.5 font-serif text-xl font-bold">{g.name}</h3>
+                <ul className="divide-y divide-line px-4">
+                  {g.picked.map((ref) => {
+                    const def = registry.get(ref);
+                    return (
+                      <li key={ref} className="py-2">
+                        <span className="font-serif text-lg font-bold">{def?.name ?? ref}</span>
+                        {def?.description && !compact && <p className="text-sm whitespace-pre-line text-ink-soft">{def.description}</p>}
+                        <UseButton {...ctx} refId={ref} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null,
+          )}
+        </section>
+      );
+    }
+    case "fields":
+      return <FieldsWidget {...ctx} ids={w.ids} title={title} compact={compact} />;
+    case "items":
+      return <Inventory character={c} registry={registry} onChange={onChange} campaign={ctx.campaign} />;
+    case "conditions":
+      return <ConditionsWidget c={c} registry={registry} onChange={onChange} title={title} />;
+    case "companions":
+      return <CompanionsTab c={c} registry={registry} onChange={onChange} />;
+    case "story":
+      return (
+        <div className="grid gap-4 md:grid-cols-2">
+          {STORY_FIELDS.map(([key, label, hint]) => (
+            <label key={key} className="flex flex-col gap-1">
+              <span className="text-sm font-medium">{t(label)}</span>
+              {!compact && <span className="text-sm text-ink-soft">{t(hint)}</span>}
+              <textarea className={cx(inputClass, "font-serif")} rows={compact ? 2 : 4} value={c.story[key]} onChange={(e) => onChange({ ...c, story: { ...c.story, [key]: e.target.value }, updatedAt: new Date().toISOString() })} />
+            </label>
+          ))}
+        </div>
+      );
+    case "appearance":
+      return <AppearanceEditor character={c} onChange={onChange} />;
+    case "text":
+      return (
+        <section className={card} aria-label={title}>
+          {w.title && <h3 className="font-serif text-xl font-bold">{w.title}</h3>}
+          <p className="whitespace-pre-line">{w.text}</p>
+        </section>
+      );
+  }
+}
+
+/** "Use" for a feature that costs something (a ritual, a power): pays from the tracks and rolls if it says so. */
+function UseButton({ c, sys, registry, onChange, refId }: Ctx & { refId: string }) {
+  const info = useInfo(c, sys, registry, refId);
+  if (!info) return null;
+  const costText = info.costs.map((k) => `${k.amount} ${k.label ?? k.name}`).join(", ");
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-2">
+      <Button
+        size="sm"
+        variant="primary"
+        disabled={!info.affordable}
+        title={info.affordable ? undefined : t("Not enough to pay for it")}
+        onClick={() => {
+          try {
+            const paid = payUse(c, sys, registry, refId);
+            onChange(paid.character);
+            const spec = paid.info.roll ? rollSpecs(paid.character, sys, registry).find((r) => r.id === paid.info.roll) : undefined;
+            if (spec) rollReport(registry.get(refId)?.name ?? spec.name, performRoll(spec, rollDie, undefined, paid.info.dc), spec.pool?.die ?? spec.best?.die ?? 6);
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : String(e));
+          }
+        }}
+      >
+        {t("Use")}{costText ? ` (${costText})` : ""}
+      </Button>
+      {info.dc !== undefined && <span className="text-xs text-ink-soft">{t("Difficulty {dc}", { dc: info.dc })}</span>}
+      {info.note && <span className="text-xs text-ink-soft">{info.note}</span>}
+    </div>
+  );
+}
+
+/** One roll's button, with the choices it offers: advantage, and a difficulty to compare with. */
+function RollButton({ spec: r, compact, label }: { spec: ReturnType<typeof rollSpecs>[number]; compact: boolean; label?: string }) {
+  const [dc, setDc] = useState("");
+  const go = (adv?: "advantage" | "disadvantage") => {
+    const n = parseInt(dc, 10);
+    rollReport(r.name, performRoll(r, rollDie, adv, r.askTarget && Number.isFinite(n) ? n : undefined), r.pool?.die ?? r.best?.die ?? 6);
+  };
+  return (
+    <span className="inline-flex items-center gap-1">
+      {r.askTarget && <input aria-label={t("Difficulty for {name}", { name: r.name })} type="number" placeholder={t("DT")} title={t("Difficulty to beat (optional)")} className={cx(inputClass, "w-16 px-2")} value={dc} onChange={(e) => setDc(e.target.value)} />}
+      <Button size={label ? "sm" : "md"} title={r.description || r.error || undefined} onClick={() => go()}>
+        <Dices aria-hidden /> {label ?? r.name} {!compact && !label && <span className="text-ink-soft">{r.text}</span>}
+      </Button>
+      {r.advantage === "choose" && (
+        <>
+          <Button size="sm" variant="quiet" aria-label={t("{name} with advantage", { name: r.name })} title={t("Roll twice, keep the better")} onClick={() => go("advantage")}>{t("Adv")}</Button>
+          <Button size="sm" variant="quiet" aria-label={t("{name} with disadvantage", { name: r.name })} title={t("Roll twice, keep the worse")} onClick={() => go("disadvantage")}>{t("Dis")}</Button>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** The system's own fields: text boxes, choices, tick boxes, numbers and counters. */
+function FieldsWidget({ c, sys, onChange, ids, title, compact }: Ctx & { ids: string[]; title: string; compact: boolean }) {
+  const fields = only(sys.fields, ids);
+  if (!fields.length) return null;
+  return (
+    <section className={card} aria-label={title}>
+      <h3 className="font-serif text-xl font-bold">{title}</h3>
+      <div className={cx("mt-2 grid gap-3", !compact && "sm:grid-cols-2")}>
+        {fields.map((f) => {
+          const v = fieldValue(c, sys, f.id);
+          const set = (x: string | number | boolean) => onChange(setField(c, sys, f.id, x));
+          return (
+            <label key={f.id} className={cx("flex flex-col gap-1", f.type === "longtext" && "sm:col-span-2")}>
+              <span className="text-sm font-medium">{f.name}</span>
+              {f.description && !compact && <span className="text-xs text-ink-soft">{f.description}</span>}
+              {f.type === "text" && <input className={inputClass} value={String(v)} onChange={(e) => set(e.target.value)} />}
+              {f.type === "longtext" && <textarea className={cx(inputClass, "font-serif")} rows={compact ? 2 : 4} value={String(v)} onChange={(e) => set(e.target.value)} />}
+              {f.type === "choice" && <SelectBox aria-label={f.name} value={String(v)} placeholder={t("Choose…")} onValueChange={set} options={f.options.map((o) => ({ value: o, label: o }))} />}
+              {f.type === "checkbox" && <input type="checkbox" className="size-5" checked={!!v} onChange={(e) => set(e.target.checked)} />}
+              {f.type === "number" && <input type="number" className={cx(inputClass, "w-28")} min={f.min} max={f.max} value={Number(v)} onChange={(e) => set(Number(e.target.value))} />}
+              {f.type === "counter" && (
+                <span className="inline-flex items-center gap-2">
+                  <Button size="sm" aria-label={t("Lower {name}", { name: f.name })} disabled={Number(v) <= f.min} onClick={(e) => { e.preventDefault(); set(Number(v) - 1); }}>−</Button>
+                  <span className="w-10 text-center font-serif text-2xl font-bold">{Number(v)}</span>
+                  <Button size="sm" aria-label={t("Raise {name}", { name: f.name })} disabled={Number(v) >= f.max} onClick={(e) => { e.preventDefault(); set(Number(v) + 1); }}>+</Button>
+                  <span className="text-xs text-ink-soft">{f.min}–{f.max}</span>
+                </span>
+              )}
+            </label>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function ConditionsWidget({ c, registry, onChange, title }: { c: Character; registry: ContentRegistry; onChange: (c: Character) => void; title: string }) {
+  const list = registry.all("condition");
+  return (
+    <section className={card}>
+      <h3 className="font-serif text-xl font-bold">{title}</h3>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {list.map((cond) => {
+          const on = c.play.conditions.includes(cond.ref);
+          return (
+            <Chip key={cond.ref} on={on} title={cond.description} onClick={() => onChange({ ...c, play: { ...c.play, conditions: on ? c.play.conditions.filter((x) => x !== cond.ref) : [...c.play.conditions, cond.ref] }, updatedAt: new Date().toISOString() })}>
+              {cond.name}
+            </Chip>
+          );
+        })}
+        {list.length === 0 && <p className="text-sm text-ink-soft">{t("No conditions in the enabled packs.")}</p>}
+      </div>
+      {c.play.conditions.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1 text-sm">
+          {c.play.conditions.map((ref) => (
+            <li key={ref}>
+              <strong>{registry.get(ref)?.name ?? ref}.</strong> <span className="text-ink-soft">{registry.get(ref)?.description}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Building: the system's steps, in order. */
+function BuildTab({ c, sys, registry, onChange, problems }: Ctx & { problems: string[] }) {
+  const steps = stepsOf(sys);
+  return (
+    <div className="flex flex-col gap-5">
+      {problems.length > 0 && (
+        <Note tone="warn" title={t("Still to do")}>
+          <ul className="list-disc pl-5 text-sm">
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </Note>
+      )}
+      {steps.map((st, i) => (
+        <div key={st.id} className="flex flex-col gap-2">
+          <h3 className="flex items-baseline gap-2 font-serif text-2xl font-bold">
+            <span className="text-ink-soft">{i + 1}.</span> {st.name}
+          </h3>
+          {st.description && <p className="max-w-[68ch] text-ink-soft">{st.description}</p>}
+          {st.kind === "level" && <LevelStep c={c} sys={sys} onChange={onChange} />}
+          {st.kind === "stats" && <StatsStep c={c} sys={sys} onChange={onChange} />}
+          {st.kind === "skills" && <SkillsStep c={c} sys={sys} onChange={onChange} />}
+          {st.kind === "group" && <GroupStep c={c} sys={sys} registry={registry} onChange={onChange} ids={st.ids} />}
+          {st.kind === "fields" && <FieldsWidget c={c} sys={sys} registry={registry} onChange={onChange} ids={st.ids} title={st.name} compact={false} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LevelStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onChange: (c: Character) => void }) {
+  if (!sys.levels) return null;
+  const fromXp = sys.levels.xp.length > 0 ? levelForXp(sys, c.xp) : undefined;
+  const gains = sys.levels.gains.filter((g) => g.level <= c.sys.level);
+  return (
+    <section className={card}>
+      <label className="flex flex-wrap items-center gap-3">
+        <span className="font-medium">{t("Level")}</span>
+        <input type="number" min={1} max={sys.levels.max} className={cx(inputClass, "w-24")} value={c.sys.level} onChange={(e) => onChange(setLevel(c, sys, Number(e.target.value) || 1))} />
+        <span className="text-sm text-ink-soft">{t("up to {n}", { n: sys.levels.max })}</span>
+        {sys.levels.display && <span className="font-medium">= {levelText(sys, c.sys.level)}</span>}
+      </label>
+      {fromXp !== undefined && (
+        <p className="mt-2 text-sm">
+          <span className="text-ink-soft">{t("Your {xp} experience points are worth level {n}.", { xp: c.xp, n: fromXp })}</span>{" "}
+          {fromXp !== c.sys.level && <Button size="sm" onClick={() => onChange(setLevel(c, sys, fromXp))}>{t("Take level {n}", { n: fromXp })}</Button>}
+        </p>
+      )}
+      {gains.some((g) => g.note) && (
+        <ul className="mt-2 list-disc pl-5 text-sm text-ink-soft">
+          {gains.filter((g) => g.note).map((g) => (
+            <li key={g.level}>
+              {t("Level {n}", { n: g.level })}: {g.note}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function StatsStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onChange: (c: Character) => void }) {
+  if (!sys.stats.length) return null;
+  const spent = statPointsSpent(c, sys);
+  const budget = statBudgetFor(c, sys);
+  const arrayLeft = [...sys.statArray];
+  if (sys.statMethod === "array") for (const s of sys.stats) {
+    const i = arrayLeft.indexOf(statValue(c, sys, s.id));
+    if (i >= 0) arrayLeft.splice(i, 1);
+  }
+  return (
+    <section className={card}>
+      <p className="text-sm text-ink-soft">
+        {sys.statMethod === "pool" && budget > 0
+          ? t("Spend {n} points. {left} left.", { n: budget, left: budget - spent })
+          : sys.statMethod === "array" && sys.statArray.length
+            ? t("Assign these values, one to each stat: {values}", { values: sys.statArray.join(", ") })
+            : t("Set each stat as your table agrees.")}
+      </p>
+      <ul className="mt-2 flex flex-col gap-2">
+        {sys.stats.map((s) => {
+          const v = statValue(c, sys, s.id);
+          return (
+            <li key={s.id} className="flex flex-wrap items-center gap-3">
+              <span className="w-32 font-medium" title={s.description || undefined}>{s.name}</span>
+              {sys.statMethod === "array" && sys.statArray.length ? (
+                <SelectBox size="sm" className="w-24" aria-label={s.name} value={String(v)} onValueChange={(x) => onChange(setStat(c, sys, s.id, Number(x)))} options={[...new Set([...arrayLeft, v])].sort((a, b) => b - a).map((n) => ({ value: String(n), label: String(n) }))} />
+              ) : (
+                <>
+                  <Button size="sm" aria-label={t("Lower {name}", { name: s.name })} disabled={v <= s.min} onClick={() => onChange(setStat(c, sys, s.id, v - 1))}>−</Button>
+                  <span className="w-8 text-center font-serif text-xl font-bold">{v}</span>
+                  <Button size="sm" aria-label={t("Raise {name}", { name: s.name })} disabled={v >= s.max || (sys.statMethod === "pool" && budget > 0 && spent >= budget)} onClick={() => onChange(setStat(c, sys, s.id, v + 1))}>+</Button>
+                  <span className="text-xs text-ink-soft">{s.min}–{s.max}</span>
+                </>
+              )}
+              {s.description && <span className="text-sm text-ink-soft">{s.description}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function SkillsStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onChange: (c: Character) => void }) {
+  if (!sys.skills.length) return null;
+  const budget = rankBudgetFor(c, sys);
+  return (
+    <section className={card}>
+      <p className="text-sm text-ink-soft">
+        {budget > 0 ? t("Spend {n} ranks, at most {max} in one skill. {left} left.", { n: budget, max: sys.skillRanks.max, left: budget - rankPointsSpent(c, sys) }) : t("At most {max} ranks in a skill.", { max: sys.skillRanks.max })}
+      </p>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        {sys.skills.map((k) => {
+          const r = c.sys.ranks[k.id] ?? 0;
+          const stat = sys.stats.find((s) => s.id === k.stat);
+          return (
+            <li key={k.id} className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate" title={k.description || undefined}>{k.name}{stat && <span className="ml-1 text-xs text-ink-soft">({stat.abbr || stat.name})</span>}</span>
+              <Button size="sm" aria-label={t("Lower {name}", { name: k.name })} disabled={r <= 0} onClick={() => onChange(setRank(c, sys, k.id, r - 1))}>−</Button>
+              <span className="w-6 text-center font-bold">{r}</span>
+              <Button size="sm" aria-label={t("Raise {name}", { name: k.name })} disabled={r >= sys.skillRanks.max || (budget > 0 && rankPointsSpent(c, sys) >= budget)} onClick={() => onChange(setRank(c, sys, k.id, r + 1))}>+</Button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function GroupStep({ c, sys, registry, onChange, ids }: { c: Character; sys: SystemEntry; registry: ContentRegistry; onChange: (c: Character) => void; ids: string[] }) {
+  const slots = groupSlots(c, sys, registry).filter((g) => !ids.length || ids.includes(g.id));
+  return (
+    <>
+      {slots.map((g) => (
+        <section key={g.id} className={card}>
+          <h4 className="flex items-baseline gap-3 font-serif text-lg font-bold">
+            {g.name} <Badge tone={g.picked.length === g.count ? "official" : "neutral"}>{g.picked.length} / {g.count}</Badge>
+          </h4>
+          {g.description && <p className="text-sm text-ink-soft">{g.description}</p>}
+          <ul className="mt-2 flex flex-col gap-2">
+            {g.options.map((o) => {
+              const on = g.picked.includes(o.ref);
+              return (
+                <li key={o.ref} className={cx("flex flex-wrap items-start gap-3 rounded-md border p-3", on ? "border-indigo bg-indigo-wash/40" : "border-line")}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-serif text-lg font-bold">{o.name}</span>
+                    <span className="block text-sm whitespace-pre-line text-ink-soft">{o.description}</span>
+                    {o.systemEffects?.length > 0 && <span className="mt-1 block text-xs text-indigo">{o.systemEffects.map((e) => `${e.value.startsWith("-") ? "" : "+"}${e.value} ${e.target.replace(":", " ")}${e.when ? ` (${t("when {cond}", { cond: e.when })})` : ""}`).join(" · ")}</span>}
+                  </span>
+                  {on ? (
+                    <Button size="sm" onClick={() => onChange(dropFeature(c, g.id, o.ref))}>{t("Remove")}</Button>
+                  ) : (
+                    <Button size="sm" variant="primary" disabled={g.picked.length >= g.count} onClick={() => { try { onChange(pickFeature(c, sys, registry, g.id, o.ref)); } catch { /* full */ } }}>
+                      {t("Choose")}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+            {g.options.length === 0 && <li className="text-sm text-ink-soft">{t("No options in the enabled packs yet.")}</li>}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}

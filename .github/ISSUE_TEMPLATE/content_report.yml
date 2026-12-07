@@ -1,0 +1,26 @@
+name: Content report
+description: Report material in this repository that you believe infringes your rights or shouldn't be here.
+labels: [content-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Weaver bundles only the SRD 5.1 and 5.2 (CC-BY-4.0). Packs that people make and share elsewhere are their authors' responsibility; this form is for material **in this repository**. You can also write privately to theweavercom@gmail.com.
+  - type: input
+    id: where
+    attributes:
+      label: Where is the material?
+      description: File path or link in this repository.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why should it be removed?
+      description: What it is, and why you believe it infringes your rights (and that you hold them or act for whoever does).
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: How can we contact you?

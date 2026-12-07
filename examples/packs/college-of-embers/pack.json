@@ -1,0 +1,30 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "college-of-embers",
+    "name": "College of Embers (example homebrew)",
+    "version": "1.0.0",
+    "description": "Example community pack. It adds one bard subclass that builds on the SRD Bard. Copy it as a template for your own packs.",
+    "authors": ["Weaver contributors"],
+    "license": "CC-BY-4.0",
+    "ruleset": "5e-2024",
+    "dependencies": { "srd-5-2": "0.1.0" }
+  },
+  "content": [
+    {
+      "kind": "subclass",
+      "id": "college-of-embers",
+      "name": "College of Embers",
+      "classRef": "srd-5-2:bard",
+      "description": "Bards who keep the stories of burned cities alive. Their songs stir up courage and anger, and their inspiration also deals fire damage.",
+      "tags": ["fire", "aggressive", "homebrew"],
+      "playstyle": { "roles": ["damage", "support"], "complexity": 2, "themes": ["revenge", "survivor", "rebellion", "fire"] },
+      "features": [
+        { "level": 3, "name": "Kindled Inspiration", "description": "When a creature adds your Bardic Inspiration die to an attack roll that hits, the target also takes fire damage equal to your Charisma modifier." },
+        { "level": 3, "name": "Song of Ash", "description": "You learn Burning Hands. It counts as a bard spell for you and doesn't count against your spells known." },
+        { "level": 6, "name": "Defiant Chorus", "description": "As a Reaction when an ally within 30 feet becomes Frightened, end the condition and give them a Bardic Inspiration die without spending a use." },
+        { "level": 14, "name": "Phoenix Verse", "description": "Once per Long Rest, when you drop to 0 Hit Points, you drop to 1 instead and each enemy within 10 feet takes 3d6 fire damage." }
+      ]
+    }
+  ]
+}

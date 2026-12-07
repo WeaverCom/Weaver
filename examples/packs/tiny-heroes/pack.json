@@ -1,0 +1,623 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "tiny-heroes",
+    "name": "Tiny Heroes",
+    "version": "1.0.0",
+    "description": "A small example game system that isn't D&D: three stats, 2d6 with result bands, a dice-pool fight, a roll-under dodge, health and luck tracks, perks with real effects, your own fields, levels and your own sheet pages. It keeps a few D&D habits (items, conditions, a dice tray) and drops the rest.",
+    "authors": [
+      "Weaver contributors"
+    ],
+    "license": "CC0-1.0",
+    "ruleset": "tiny-heroes",
+    "compatibleWith": [],
+    "dependencies": {}
+  },
+  "content": [
+    {
+      "kind": "system",
+      "id": "tiny-heroes",
+      "name": "Tiny Heroes",
+      "summary": "Roll 2d6, add a stat, beat the table's number.",
+      "description": "Tiny Heroes is for quick, silly one-shots. You have three stats. When something is risky, roll 2d6 and add the stat that fits. 10 or more is a success, 7 to 9 is a success with a cost, 6 or less is trouble. Health is how much trouble you can take; Luck lets you reroll.",
+      "tags": [],
+      "statMethod": "pool",
+      "statBudget": 5,
+      "stats": [
+        {
+          "id": "brawn",
+          "name": "Brawn",
+          "abbr": "BRN",
+          "description": "Hitting, lifting, enduring.",
+          "min": 0,
+          "max": 3,
+          "default": 0
+        },
+        {
+          "id": "wits",
+          "name": "Wits",
+          "abbr": "WIT",
+          "description": "Noticing, planning, tinkering.",
+          "min": 0,
+          "max": 3,
+          "default": 0
+        },
+        {
+          "id": "charm",
+          "name": "Charm",
+          "abbr": "CHM",
+          "description": "Persuading, performing, bluffing.",
+          "min": 0,
+          "max": 3,
+          "default": 0
+        }
+      ],
+      "derived": [
+        {
+          "id": "defense",
+          "name": "Defense",
+          "formula": "7 + @wits + @ready",
+          "description": "What an attacker needs to beat."
+        },
+        {
+          "id": "carry",
+          "name": "Carry limit",
+          "formula": "4 + @brawn * 2",
+          "description": "How many items you can carry."
+        }
+      ],
+      "tracks": [
+        {
+          "id": "health",
+          "name": "Health",
+          "max": "6 + @brawn * 2",
+          "start": "full",
+          "recharge": "night",
+          "style": "number",
+          "description": "At 0 you're out of the scene."
+        },
+        {
+          "id": "luck",
+          "name": "Luck",
+          "max": "3",
+          "start": "full",
+          "recharge": "dawn",
+          "style": "pips",
+          "description": "Spend one to reroll any roll."
+        }
+      ],
+      "rests": [
+        {
+          "id": "night",
+          "name": "A night's sleep",
+          "description": "Health comes back."
+        },
+        {
+          "id": "dawn",
+          "name": "A new session",
+          "description": "Luck comes back."
+        }
+      ],
+      "rolls": [
+        {
+          "id": "brawn_roll",
+          "name": "Brawn roll",
+          "dice": "2d6",
+          "bonus": "@brawn",
+          "description": "Hit, lift, endure.",
+          "mode": "sum",
+          "explode": false,
+          "advantage": "choose",
+          "outcomes": [
+            {
+              "min": 10,
+              "label": "Success",
+              "description": "You do it, clean."
+            },
+            {
+              "min": 7,
+              "max": 9,
+              "label": "Success, with a cost",
+              "description": "You do it, but the GM chooses a complication."
+            },
+            {
+              "max": 6,
+              "label": "Trouble",
+              "description": "It goes wrong. The GM says how."
+            }
+          ]
+        },
+        {
+          "id": "wits_roll",
+          "name": "Wits roll",
+          "dice": "2d6",
+          "bonus": "@wits",
+          "description": "Notice, plan, tinker.",
+          "mode": "sum",
+          "explode": false,
+          "advantage": "choose",
+          "outcomes": [
+            {
+              "min": 10,
+              "label": "Success",
+              "description": "You do it, clean."
+            },
+            {
+              "min": 7,
+              "max": 9,
+              "label": "Success, with a cost",
+              "description": "You do it, but the GM chooses a complication."
+            },
+            {
+              "max": 6,
+              "label": "Trouble",
+              "description": "It goes wrong. The GM says how."
+            }
+          ]
+        },
+        {
+          "id": "charm_roll",
+          "name": "Charm roll",
+          "dice": "2d6",
+          "bonus": "@charm",
+          "description": "Persuade, perform, bluff.",
+          "mode": "sum",
+          "explode": false,
+          "advantage": "choose",
+          "outcomes": [
+            {
+              "min": 10,
+              "label": "Success",
+              "description": "You do it, clean."
+            },
+            {
+              "min": 7,
+              "max": 9,
+              "label": "Success, with a cost",
+              "description": "You do it, but the GM chooses a complication."
+            },
+            {
+              "max": 6,
+              "label": "Trouble",
+              "description": "It goes wrong. The GM says how."
+            }
+          ]
+        },
+        {
+          "id": "scrap",
+          "name": "Scrap",
+          "mode": "pool",
+          "dice": "2d6",
+          "pool": {
+            "count": "1 + @brawn",
+            "die": 6,
+            "successAt": 5
+          },
+          "explode": true,
+          "advantage": "none",
+          "outcomes": [
+            {
+              "min": 2,
+              "label": "Knockout",
+              "description": "They're out of the scene."
+            },
+            {
+              "min": 1,
+              "max": 1,
+              "label": "A solid hit",
+              "description": "They lose half their Health."
+            },
+            {
+              "max": 0,
+              "label": "A swing and a miss",
+              "description": ""
+            }
+          ],
+          "description": "Roll 1 + Brawn dice. Each 5 or 6 hits. A 6 rolls again."
+        },
+        {
+          "id": "dodge",
+          "name": "Dodge",
+          "mode": "under",
+          "dice": "1d20",
+          "target": "10 + @wits * 2",
+          "explode": false,
+          "advantage": "none",
+          "outcomes": [],
+          "description": "Roll a d20 at or under 10 + twice your Wits to get out of the way."
+        }
+      ],
+      "skills": [],
+      "skillRanks": {
+        "max": 3,
+        "budget": 0
+      },
+      "groups": [
+        {
+          "id": "perks",
+          "name": "Perks",
+          "categories": [
+            "perk"
+          ],
+          "count": "2",
+          "description": "Little tricks that make your hero yours."
+        }
+      ],
+      "uses": [
+        "inventory",
+        "conditions",
+        "story",
+        "appearance",
+        "companions"
+      ],
+      "fields": [
+        {
+          "id": "concept",
+          "name": "Hero concept",
+          "type": "text",
+          "options": [],
+          "min": 0,
+          "max": 10,
+          "default": "",
+          "description": "One line: 'Brave hedgehog baker'."
+        },
+        {
+          "id": "snack",
+          "name": "Favorite snack",
+          "type": "choice",
+          "options": [
+            "Cheese",
+            "Honey",
+            "Berries",
+            "Pie"
+          ],
+          "min": 0,
+          "max": 10,
+          "description": "Eating it in a scene heals 1 Health."
+        },
+        {
+          "id": "marbles",
+          "name": "Marbles",
+          "type": "counter",
+          "options": [],
+          "min": 0,
+          "max": 10,
+          "default": 3,
+          "description": "Spend one to get a free reroll of a Charm roll."
+        },
+        {
+          "id": "ready",
+          "name": "Ready for trouble",
+          "type": "checkbox",
+          "options": [],
+          "min": 0,
+          "max": 10,
+          "default": false,
+          "description": "Tick when you've prepared. +1 to Defense."
+        }
+      ],
+      "sections": [
+        {
+          "id": "hero",
+          "name": "Hero",
+          "widgets": [
+            {
+              "id": "stats",
+              "kind": "stats",
+              "ids": [],
+              "text": ""
+            },
+            {
+              "id": "derived",
+              "kind": "derived",
+              "ids": [],
+              "text": ""
+            },
+            {
+              "id": "tracks",
+              "kind": "tracks",
+              "ids": [],
+              "text": ""
+            },
+            {
+              "id": "rolls",
+              "kind": "rolls",
+              "ids": [],
+              "text": ""
+            },
+            {
+              "id": "rests",
+              "kind": "rests",
+              "ids": [],
+              "text": ""
+            }
+          ]
+        },
+        {
+          "id": "about",
+          "name": "About",
+          "widgets": [
+            {
+              "id": "fields",
+              "kind": "fields",
+              "title": "Who you are",
+              "ids": [],
+              "text": ""
+            },
+            {
+              "id": "features",
+              "kind": "features",
+              "title": "Perks",
+              "ids": [],
+              "text": ""
+            },
+            {
+              "id": "tip",
+              "kind": "text",
+              "title": "How to play",
+              "ids": [],
+              "text": "Roll 2d6 and add the stat that fits. 10+ you do it. 7-9 you do it with a cost. 6 or less: trouble."
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "name": "Gear",
+          "widgets": [
+            {
+              "id": "items",
+              "kind": "items",
+              "ids": [],
+              "text": ""
+            },
+            {
+              "id": "conditions",
+              "kind": "conditions",
+              "ids": [],
+              "text": ""
+            }
+          ]
+        },
+        {
+          "id": "story",
+          "name": "Story",
+          "widgets": [
+            {
+              "id": "story",
+              "kind": "story",
+              "ids": [],
+              "text": ""
+            },
+            {
+              "id": "look",
+              "kind": "appearance",
+              "ids": [],
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "stats",
+          "name": "Your stats",
+          "description": "Spend your points. Nobody is good at everything.",
+          "kind": "stats",
+          "ids": []
+        },
+        {
+          "id": "perks",
+          "name": "Choose your perks",
+          "description": "",
+          "kind": "group",
+          "ids": [
+            "perks"
+          ]
+        },
+        {
+          "id": "about",
+          "name": "Who are you?",
+          "description": "A few words so everyone knows your hero.",
+          "kind": "fields",
+          "ids": []
+        }
+      ],
+      "levels": {
+        "max": 5,
+        "xp": [
+          10,
+          25,
+          45,
+          70
+        ],
+        "gains": [
+          {
+            "level": 3,
+            "statPoints": 0,
+            "skillRanks": 0,
+            "picks": {
+              "perks": 1
+            },
+            "note": "A third perk."
+          },
+          {
+            "level": 5,
+            "statPoints": 1,
+            "skillRanks": 0,
+            "picks": {},
+            "note": "One more stat point."
+          }
+        ]
+      },
+      "labels": {
+        "sheet": "Hero sheet",
+        "build": "Make your hero",
+        "tracks": "Health and luck"
+      },
+      "combat": {
+        "health": "health",
+        "defense": "defense",
+        "initiative": "@wits"
+      },
+      "tableSummary": [
+        "health",
+        "defense",
+        "luck"
+      ]
+    },
+    {
+      "kind": "feat",
+      "id": "sneaky",
+      "name": "Sneaky",
+      "category": "perk",
+      "description": "When you sneak, you have a +1 to Wits rolls.",
+      "tags": [],
+      "systemEffects": [
+        {
+          "target": "roll:wits_roll",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "feat",
+      "id": "tough",
+      "name": "Tough as boots",
+      "category": "perk",
+      "description": "You can take 2 more Health.",
+      "tags": [],
+      "systemEffects": [
+        {
+          "target": "track:health",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "kind": "feat",
+      "id": "silver-tongue",
+      "name": "Silver tongue",
+      "category": "perk",
+      "description": "+1 to Charm rolls.",
+      "tags": [],
+      "systemEffects": [
+        {
+          "target": "roll:charm_roll",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "feat",
+      "id": "never-give-up",
+      "name": "Never give up",
+      "category": "perk",
+      "description": "While you have 2 Health or less, you have +1 to every roll.",
+      "tags": [],
+      "systemEffects": [
+        {
+          "target": "roll:brawn_roll",
+          "value": "1",
+          "when": "@health <= 2"
+        },
+        {
+          "target": "roll:wits_roll",
+          "value": "1",
+          "when": "@health <= 2"
+        },
+        {
+          "target": "roll:charm_roll",
+          "value": "1",
+          "when": "@health <= 2"
+        }
+      ]
+    },
+    {
+      "kind": "feat",
+      "id": "tinkerer",
+      "name": "Tinkerer",
+      "category": "perk",
+      "description": "You can fix almost anything. +1 Wits (up to the maximum).",
+      "tags": [],
+      "systemEffects": [
+        {
+          "target": "stat:wits",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "item",
+      "id": "wooden-sword",
+      "name": "Wooden sword",
+      "description": "+1 to Brawn rolls while you carry it ready.",
+      "tags": [],
+      "itemType": "Weapon",
+      "rarity": "none",
+      "magic": false,
+      "weight": 1,
+      "systemEffects": [
+        {
+          "target": "roll:brawn_roll",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "item",
+      "id": "lantern",
+      "name": "Lantern",
+      "description": "Lights up a room. Burns for a scene.",
+      "tags": [],
+      "itemType": "Gear",
+      "rarity": "none",
+      "magic": false,
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "shield-lid",
+      "name": "Pot-lid shield",
+      "description": "+1 Defense.",
+      "tags": [],
+      "itemType": "Shield",
+      "rarity": "none",
+      "magic": false,
+      "weight": 1,
+      "systemEffects": [
+        {
+          "target": "derived:defense",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "condition",
+      "id": "scared",
+      "name": "Scared",
+      "description": "-1 to every roll until you calm down.",
+      "tags": [],
+      "systemEffects": [
+        {
+          "target": "roll:brawn_roll",
+          "value": "-1"
+        },
+        {
+          "target": "roll:wits_roll",
+          "value": "-1"
+        },
+        {
+          "target": "roll:charm_roll",
+          "value": "-1"
+        }
+      ]
+    },
+    {
+      "kind": "condition",
+      "id": "sticky",
+      "name": "Sticky",
+      "description": "You can't move until you spend a turn peeling free.",
+      "tags": []
+    }
+  ]
+}

@@ -1,0 +1,453 @@
+import { EntryForm } from "./SchemaForm";
+import { useMemo, useState } from "react";
+import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, template, validateEntity, validatePack } from "../core/authoring";
+import { ContentRegistry, type IndexedEntity } from "../core/registry";
+import { Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
+import { saveTextFile } from "../platform/files";
+import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetName } from "../core/rulesets";
+import { db, type StoredPack } from "../storage/db";
+import { EntityDetail } from "./EntityDetail";
+import { Button, cx, Field, inputClass, Note, SelectBox } from "./kit";
+import { ask } from "./confirm";
+import { msg, t } from "@/i18n";
+import { tr } from "@/i18n/rich";
+
+interface Props {
+  packs: StoredPack[];
+  onChange: (packs: StoredPack[]) => void;
+}
+
+const LICENSES = ["CC-BY-4.0", "CC-BY-SA-4.0", "CC0-1.0", "MIT", msg("All rights reserved")];
+
+async function sha256(text: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Create and edit your own packs. Entries are edited as JSON with live schema checks and a preview. */
+export function Workshop({ packs, onChange }: Props) {
+  const authored = packs.filter((p) => p.source === "authored");
+  const [selectedId, setSelectedId] = useState<string | null>(authored[0]?.pack.manifest.id ?? null);
+  const [newId, setNewId] = useState("");
+  const [newName, setNewName] = useState("");
+  const rulesets = availableRulesets(packs.map((p) => p.pack.manifest));
+  const [newRuleset, setNewRuleset] = useState(DEFAULT_RULESET);
+  const current = authored.find((p) => p.pack.manifest.id === selectedId);
+  const idTaken = packs.some((p) => p.pack.manifest.id === newId);
+  const idValid = Slug.safeParse(newId).success && !idTaken;
+
+  async function save(pack: Pack) {
+    const existing = packs.find((p) => p.pack.manifest.id === pack.manifest.id);
+    const stored: StoredPack = { pack, sha256: "authored", enabled: existing?.enabled ?? true, source: "authored", importedAt: new Date().toISOString() };
+    await db.savePack(stored);
+    onChange([...packs.filter((p) => p.pack.manifest.id !== pack.manifest.id), stored]);
+  }
+
+  async function create() {
+    await save({ manifest: newManifest(newId, newName.trim() || newId, newRuleset), content: [] });
+    setSelectedId(newId);
+    setNewId("");
+    setNewName("");
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header>
+        <h2 className="font-serif text-3xl font-bold">{t("Workshop")}</h2>
+        <p className="max-w-[72ch] text-ink-soft">
+          {tr("Make your own content pack: a subclass, a species, magic items, anything. Each entry is filled in on a form (or as JSON, if you prefer), checked as you type, and previewed exactly as players will see it. Your packs work like any other pack, and you can export one to share it (see {doc}).", { doc: <code>docs/PUBLISHING.md</code> })}
+        </p>
+      </header>
+      <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
+        {authored.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-ink-soft">{t("Your packs:")}</span>
+            {authored.map((p) => (
+              <Button key={p.pack.manifest.id} size="sm" variant={p.pack.manifest.id === selectedId ? "primary" : "secondary"} onClick={() => setSelectedId(p.pack.manifest.id)}>
+                {p.pack.manifest.name}
+              </Button>
+            ))}
+          </div>
+        )}
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+          <Field label={t("Pack id")} hint={idTaken ? <span className="text-madder">{t("That id is taken.")}</span> : t("Lowercase letters, digits and dashes. It can't change later.")}>
+            <input className={inputClass} aria-label={t("New pack id")} placeholder="my-homebrew" value={newId} onChange={(e) => setNewId(e.target.value.toLowerCase())} />
+          </Field>
+          <Field label={t("Name")} hint={t("What players see.")}>
+            <input className={inputClass} aria-label={t("New pack name")} placeholder={t("My homebrew")} value={newName} onChange={(e) => setNewName(e.target.value)} />
+          </Field>
+          <Field label={t("Rules")} hint="&nbsp;">
+            <SelectBox aria-label={t("Ruleset of the new pack")} value={newRuleset} onValueChange={setNewRuleset} options={rulesets.map((r) => ({ value: r.id, label: r.name }))} />
+          </Field>
+          <Button variant="primary" className="sm:mb-6" disabled={!idValid} onClick={create}>{t("New pack")}</Button>
+        </div>
+      </section>
+      {current ? (
+        <PackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} />
+      ) : (
+        <p className="text-ink-soft">{authored.length ? t("Choose one of your packs above.") : t("Fill in an id and a name above to start your first pack.")}</p>
+      )}
+    </div>
+  );
+}
+
+function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: StoredPack[]; onSave: (p: Pack) => Promise<void> }) {
+  const pack = stored.pack;
+  const m = pack.manifest;
+  const [selected, setSelected] = useState<string | null>(pack.content[0]?.id ?? null);
+  // What an expansion of this ruleset may hold, and how to write one.
+  const authoring = useMemo(() => authoringOf(m.ruleset, [...packs.filter((p) => p.pack.manifest.id !== m.id).map((p) => p.pack), pack]), [packs, pack, m.id, m.ruleset]);
+  const KINDS = authoring.kinds;
+  const [pickedKind, setAddKind] = useState<EntityKind>(authoring.firstKind);
+  const addKind = KINDS.includes(pickedKind) ? pickedKind : authoring.firstKind;
+  const [copyQuery, setCopyQuery] = useState("");
+  const [exported, setExported] = useState<string | null>(null);
+  // Other packs the user has enabled, used to check dependencies and references.
+  const others = packs.filter((p) => p.enabled && p.pack.manifest.id !== m.id).map((p) => p.pack);
+  const report = useMemo(() => validatePack(pack, others), [pack, others]);
+  const publicPacks = packs.filter((p) => !p.private && p.pack.manifest.id !== m.id);
+
+  const setManifest = (patch: Partial<PackManifest>) => onSave({ ...pack, manifest: { ...m, ...patch } });
+  const setContent = (content: Entity[]) => onSave({ ...pack, content });
+
+  const copyMatches = useMemo(() => {
+    const q = copyQuery.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return publicPacks
+      .filter((p) => packFitsRuleset(p.pack.manifest, m.ruleset))
+      .flatMap((p) => p.pack.content.map((e) => ({ e, packId: p.pack.manifest.id })))
+      .filter(({ e }) => KINDS.includes(e.kind) && e.name.toLowerCase().includes(q))
+      .slice(0, 20);
+  }, [copyQuery, publicPacks, m.ruleset, KINDS]);
+
+  function addEntry(entry: Entity) {
+    setContent([...pack.content, entry]);
+    setSelected(entry.id);
+  }
+
+  async function exportPack() {
+    const text = JSON.stringify(pack, null, 2);
+    if (await saveTextFile(`${m.id}-${m.version}.json`, text)) setExported(await sha256(text));
+  }
+
+  const entry = pack.content.find((e) => e.id === selected);
+  const card = "flex flex-col gap-3 rounded-md border border-line bg-surface p-4";
+  return (
+    <div className="flex flex-col gap-6">
+      <section className={card}>
+        <h3 className="font-serif text-xl font-bold">{t("About this pack")}</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("Name")}>
+            <input className={inputClass} value={m.name} onChange={(e) => setManifest({ name: e.target.value || m.id })} />
+          </Field>
+          <Field label={t("Version")} hint={t("Raise it each time you share a new version, so others get the update.")}>
+            <span className="flex flex-wrap items-center gap-1.5">
+              <input className={cx(inputClass, "w-24")} value={m.version} readOnly aria-readonly />
+              <Button size="sm" title={t("Fixes")} onClick={() => setManifest({ version: bumpVersion(m.version, "patch") })}>{t("Fix")}</Button>
+              <Button size="sm" title={t("New content")} onClick={() => setManifest({ version: bumpVersion(m.version, "minor") })}>{t("Addition")}</Button>
+              <Button size="sm" title={t("Changes that break characters")} onClick={() => setManifest({ version: bumpVersion(m.version, "major") })}>{t("Big change")}</Button>
+            </span>
+          </Field>
+          <Field label={t("Authors")} hint={t("Separate names with commas.")}>
+            <input className={inputClass} defaultValue={m.authors.join(", ")} onBlur={(e) => setManifest({ authors: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} />
+          </Field>
+          <Field label={t("License")} hint={t("What others may do with your pack.")}>
+            <SelectBox
+              value={LICENSES.includes(m.license) ? m.license : "other"}
+              onValueChange={(v) => v !== "other" && setManifest({ license: v })}
+              options={[...LICENSES.map((l) => ({ value: l, label: t(l) })), { value: "other", label: t("Other…") }]}
+            />
+          </Field>
+          <Field label={t("Rules edition")} hint='Any id works, such as a future "5e-2026" or your own system.'>
+            <input className={inputClass} defaultValue={m.ruleset} onBlur={(e) => e.target.value.trim() && setManifest({ ruleset: e.target.value.trim().toLowerCase() })} />
+          </Field>
+          <Field label={t("Also works with")} hint={t("Other edition ids this pack fits, separated by commas.")}>
+            <input
+              className={inputClass}
+              defaultValue={m.compatibleWith.join(", ")}
+              onBlur={(e) => setManifest({ compatibleWith: e.target.value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) })}
+            />
+          </Field>
+        </div>
+        <Field label={t("Description")} hint={t("Shown in the Packs list: say what's inside and who it's for.")}>
+          <textarea className={inputClass} rows={2} defaultValue={m.description} onBlur={(e) => setManifest({ description: e.target.value })} />
+        </Field>
+        <Field label={t("Attribution")} hint={t("Required by some licenses, for example when you copy SRD text.")}>
+          <textarea className={inputClass} rows={2} defaultValue={m.attribution ?? ""} onBlur={(e) => setManifest({ attribution: e.target.value || undefined })} />
+        </Field>
+        <fieldset>
+          <legend className="text-sm font-medium">{t("Builds on")}</legend>
+          <p className="mb-1 text-sm text-ink-soft">{t("Packs yours needs, for example the core rules when you add a subclass to a core class.")}</p>
+          <div className="flex flex-col gap-1">
+            {publicPacks.map((p) => {
+              const id = p.pack.manifest.id;
+              const on = id in m.dependencies;
+              return (
+                <label key={id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={on}
+                    onChange={(e) => {
+                      const deps = { ...m.dependencies };
+                      if (e.target.checked) deps[id] = p.pack.manifest.version;
+                      else delete deps[id];
+                      setManifest({ dependencies: deps });
+                    }}
+                  />
+                  {p.pack.manifest.name} {on && <span className="text-ink-soft">version {m.dependencies[id]} or newer</span>}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      </section>
+
+      <section className={card}>
+        <h3 className="font-serif text-xl font-bold">{t("How to expand {ruleset}", { ruleset: rulesetName(m.ruleset) })}</h3>
+        <p className="text-sm text-ink-soft">{t("An expansion is a pack for this ruleset. It can hold: {kinds}.", { kinds: KINDS.map((k) => t(KIND_LABELS[k]).toLowerCase()).join(", ") })}</p>
+        <ol className="list-decimal pl-5 text-sm">
+          {authoring.steps.map((step) => (
+            <li key={step}>{t(step)}</li>
+          ))}
+        </ol>
+        {m.id === m.ruleset && (
+          <details className="rounded-md border border-line p-3">
+            <summary className="cursor-pointer text-sm font-medium text-indigo">{t("Set the expansion rules of your ruleset")}</summary>
+            <p className="my-2 text-sm text-ink-soft">{t("This pack defines the ruleset, so it decides what expansions of it may hold. Entries of other kinds are reported as errors in packs for this ruleset.")}</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {Object.keys(KIND_LABELS).map((k) => {
+                const kind = k as EntityKind;
+                const on = (m.authoring?.kinds ?? authoring.kinds).includes(kind);
+                return (
+                  <label key={kind} className="flex items-center gap-1.5 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-4"
+                      checked={on}
+                      onChange={(e) => {
+                        const cur = m.authoring?.kinds ?? authoring.kinds;
+                        const kinds = e.target.checked ? [...cur, kind] : cur.filter((x) => x !== kind);
+                        if (kinds.length) setManifest({ authoring: { steps: m.authoring?.steps ?? [], kinds } });
+                      }}
+                    />
+                    {t(KIND_LABELS[kind])}
+                  </label>
+                );
+              })}
+            </div>
+            <Field label={t("Steps to write an expansion")} hint={t("One step per line.")}>
+              <textarea
+                className={inputClass}
+                rows={4}
+                defaultValue={(m.authoring?.steps ?? []).join("\n")}
+                onBlur={(e) => setManifest({ authoring: { ...m.authoring, steps: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) } })}
+              />
+            </Field>
+            {m.authoring && <Button size="sm" onClick={() => setManifest({ authoring: undefined })}>{t("Back to the defaults")}</Button>}
+          </details>
+        )}
+      </section>
+
+      <section className={card}>
+        <h3 className="font-serif text-xl font-bold">{t("Check and export")}</h3>
+        {report.errors.length === 0 ? (
+          <p className="text-sm">{report.warnings.length ? t("No errors. Some suggestions before you share it:") : t("No problems found. Ready to export.")}</p>
+        ) : (
+          <Note tone="error" title={t("Fix these before exporting")}>
+            <ul className="list-disc pl-5 text-sm">
+              {report.errors.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          </Note>
+        )}
+        {report.warnings.length > 0 && (
+          <ul className="list-disc pl-5 text-sm text-ink-soft">
+            {report.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        )}
+        <p className="text-sm text-ink-soft">{t("You're responsible for the content of the packs you create and share.")}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="primary" disabled={report.errors.length > 0} onClick={exportPack}>{t("Export pack (.json)")}</Button>
+          {exported && (
+            <span className="min-w-0 text-sm">
+              Exported. Post this SHA-256 next to the file so people can check it: <code className="break-all">{exported}</code>
+            </span>
+          )}
+        </div>
+      </section>
+
+      <section className={card}>
+        <h3 className="font-serif text-xl font-bold">Entries ({pack.content.length})</h3>
+        <p className="text-sm text-ink-soft">{t("Start from a template, or copy an existing entry and change it. Your own packs and free packs can be copied; private packs can't.")}</p>
+        <div className="flex flex-wrap gap-2">
+          <SelectBox className="w-auto" aria-label={t("Kind of entry")} value={addKind} onValueChange={(v) => setAddKind(v as EntityKind)} options={KINDS.map((k) => ({ value: k, label: t(KIND_LABELS[k]) }))} />
+          <Button
+            onClick={() => {
+              const draft = template(addKind, freeId(pack, `new-${addKind}`), { system: authoring.system, ruleset: m.ruleset }) as unknown;
+              const v = validateEntity(draft);
+              if (v.entity) addEntry(v.entity);
+            }}
+          >
+            {t("Add from template")}
+          </Button>
+          <input className={cx(inputClass, "min-w-[14rem] flex-1")} aria-label={t("Copy an existing entry")} placeholder={t("Or search an entry to copy…")} value={copyQuery} onChange={(e) => setCopyQuery(e.target.value)} />
+        </div>
+        {copyMatches.length > 0 && (
+          <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-md border border-line">
+            {copyMatches.map(({ e, packId }) => (
+              <li key={`${packId}:${e.id}`} className="flex items-center gap-2 px-3 py-1.5">
+                <span className="min-w-0 flex-1">
+                  {e.name} <span className="text-sm text-ink-soft">{KIND_LABELS[e.kind]} · {packs.find((p) => p.pack.manifest.id === packId)?.pack.manifest.name ?? packId}</span>
+                </span>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    addEntry({ ...structuredClone(e), id: freeId(pack, e.id), name: `${e.name} (copy)` } as Entity);
+                    setCopyQuery("");
+                  }}
+                >
+                  {t("Copy")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="grid gap-4 lg:grid-cols-[14rem_1fr]">
+          <ul className="max-h-[32rem] overflow-y-auto rounded-md border border-line py-1">
+            {pack.content.length === 0 && <li className="px-3 py-1 text-sm text-ink-soft">{t("No entries yet.")}</li>}
+            {pack.content.map((e) => (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(e.id)}
+                  className={cx("flex w-full flex-col px-3 py-1 text-left", e.id === selected ? "bg-indigo-wash" : "hover:bg-sunken")}
+                >
+                  <span className={cx("font-medium", e.id === selected && "text-indigo")}>{e.name}</span>
+                  <span className="text-xs text-ink-soft">{KIND_LABELS[e.kind]}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {entry && (
+            <EntryEditor
+              key={entry.id}
+              entry={entry}
+              packId={m.id}
+              others={others}
+              siblings={pack.content.filter((e) => e.id !== entry.id)}
+              onApply={(next) => setContent(pack.content.map((e) => (e.id === entry.id ? next : e)))}
+              onDelete={() => {
+                setContent(pack.content.filter((e) => e.id !== entry.id));
+                setSelected(null);
+              }}
+            />
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function EntryEditor({ entry, packId, others, siblings, onApply, onDelete }: { entry: Entity; packId: string; others: Pack[]; siblings: Entity[]; onApply: (e: Entity) => void; onDelete: () => void }) {
+  const [mode, setMode] = useState<"form" | "json">("form");
+  const [draft, setDraft] = useState<Record<string, unknown>>(() => structuredClone(entry) as unknown as Record<string, unknown>);
+  const [text, setText] = useState("");
+  const [jsonError, setJsonError] = useState<string | null>(null);
+  const parsed = useMemo(() => validateEntity(draft), [draft]);
+  /** Everything a reference can point to: the user's other packs and the rest of this one. */
+  const refRegistry = useMemo(() => {
+    try {
+      return ContentRegistry.from([...others, { manifest: { ...others[0]?.manifest, id: packId, name: packId, version: "0.0.0", dependencies: {} } as PackManifest, content: siblings }]);
+    } catch {
+      try {
+        return ContentRegistry.from(others);
+      } catch {
+        return undefined;
+      }
+    }
+  }, [others, packId, siblings]);
+  // Preview against the user's packs so references (classRef, featRef...) resolve.
+  const preview = useMemo(() => {
+    if (!parsed.entity) return undefined;
+    try {
+      const reg = ContentRegistry.from([...others, { manifest: { ...others[0]?.manifest, id: packId, name: packId, version: "0.0.0", dependencies: {} } as PackManifest, content: [parsed.entity] }]);
+      return { reg, e: reg.get(`${packId}:${parsed.entity.id}`) as IndexedEntity };
+    } catch {
+      return undefined;
+    }
+  }, [parsed, others, packId]);
+  const dirty = JSON.stringify(parsed.entity ?? draft) !== JSON.stringify(entry);
+  const errors = jsonError ? [jsonError, ...parsed.errors] : parsed.errors;
+
+  function show(next: "form" | "json") {
+    if (next === "json") {
+      setText(JSON.stringify(draft, null, 2));
+      setJsonError(null);
+    }
+    setMode(next);
+  }
+
+  return (
+    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-3">
+        <div role="tablist" aria-label={t("How to edit")} className="flex w-fit gap-1 rounded-xl bg-sunken p-1">
+          {(["form", "json"] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => show(m)} className={cx("rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", mode === m ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink")}>
+              {m === "form" ? t("Form") : t("Advanced: JSON")}
+            </button>
+          ))}
+        </div>
+        {mode === "form" ? (
+          <EntryForm kind={entry.kind} value={draft} onChange={setDraft} registry={refRegistry} />
+        ) : (
+          <>
+            <p className="text-sm text-ink-soft">{t("The same entry as data, for people who like to edit it directly. Changes here show up in the form.")}</p>
+            <textarea
+              aria-label={t("Entry JSON")}
+              className={cx(inputClass, "font-mono text-sm leading-snug")}
+              rows={24}
+              spellCheck={false}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                try {
+                  const v = JSON.parse(e.target.value);
+                  if (v && typeof v === "object" && !Array.isArray(v)) {
+                    setDraft(v as Record<string, unknown>);
+                    setJsonError(null);
+                  } else setJsonError(t("An entry must be an object."));
+                } catch (err) {
+                  setJsonError(t("Not valid JSON: {error}", { error: err instanceof Error ? err.message : String(err) }));
+                }
+              }}
+            />
+          </>
+        )}
+        {errors.length > 0 && (
+          <Note tone="error" title={t("Fix these to save")}>
+            <ul className="list-disc pl-5 text-sm">
+              {errors.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          </Note>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" disabled={!parsed.entity || !dirty || !!jsonError} onClick={() => parsed.entity && onApply(parsed.entity)}>{t("Save changes")}</Button>
+          <Button onClick={() => { setDraft(structuredClone(entry) as unknown as Record<string, unknown>); setText(JSON.stringify(entry, null, 2)); setJsonError(null); }} disabled={!dirty}>{t("Undo changes")}</Button>
+          <Button variant="danger" className="ml-auto" onClick={async () => (await ask({ title: t("Delete {name}?", { name: entry.name }), body: t("It is removed from this pack."), action: t("Delete entry"), danger: true })) && onDelete()}>{t("Delete entry")}</Button>
+        </div>
+      </div>
+      {preview?.e && (
+        <div className="min-w-0 rounded-md border border-line p-4">
+          <p className="mb-2 text-sm text-ink-soft">{t("Preview: how players will see it")}</p>
+          <EntityDetail e={preview.e} registry={preview.reg} />
+        </div>
+      )}
+    </div>
+  );
+}

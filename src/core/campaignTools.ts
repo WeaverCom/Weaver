@@ -1,0 +1,167 @@
+/**
+ * What the GM runs at the table, beyond rules and notes: loot and gifts, an initiative tracker, and a
+ * check of each character. Everything here is plain data on the Campaign (or the character), so it
+ * travels like the rest of the campaign does.
+ */
+import { allPendingChoices } from "./choices";
+import { totalLevel, type Character } from "./character";
+import { touch, type Campaign, type Combat, type Combatant, type Gift, type StashItem } from "./campaign";
+import { findSystem, systemProblems } from "./system";
+import { itemByName } from "./equipment";
+import { customItemKey, customItems, mixedEntries, mixStatus } from "./mixing";
+import { levelKey } from "./progress";
+import type { ContentRegistry } from "./registry";
+import { t } from "../i18n";
+
+// ---------- loot ----------
+
+export function addStashItem(c: Campaign, item: Omit<StashItem, "id">): Campaign {
+  const existing = c.stash.items.find((x) => x.name.toLowerCase() === item.name.toLowerCase() && x.ref === item.ref);
+  const items = existing ? c.stash.items.map((x) => (x === existing ? { ...x, quantity: x.quantity + item.quantity } : x)) : [...c.stash.items, { ...item, id: crypto.randomUUID() }];
+  return touch({ ...c, stash: { ...c.stash, items } });
+}
+
+export const removeStashItem = (c: Campaign, id: string): Campaign => touch({ ...c, stash: { ...c.stash, items: c.stash.items.filter((x) => x.id !== id) } });
+
+export const setStashGold = (c: Campaign, gp: number): Campaign => touch({ ...c, stash: { ...c.stash, gp: Math.max(0, Math.round(gp)) } });
+
+/** Hands some of a stash item to a character: it leaves the stash and waits in their inventory page. */
+export function giveItem(c: Campaign, itemId: string, characterId: string, quantity = 1): Campaign {
+  const item = c.stash.items.find((x) => x.id === itemId);
+  if (!item) return c;
+  const q = Math.max(1, Math.min(quantity, item.quantity));
+  const gift: Gift = { id: crypto.randomUUID(), name: item.name, quantity: q, notes: item.notes, ...(item.ref ? { ref: item.ref } : {}), characterId, gp: 0, at: new Date().toISOString() };
+  const items = c.stash.items.flatMap((x) => (x.id !== itemId ? [x] : x.quantity > q ? [{ ...x, quantity: x.quantity - q }] : []));
+  return touch({ ...c, stash: { ...c.stash, items }, gifts: [...c.gifts, gift] });
+}
+
+/** Hands gold from the stash to a character. */
+export function giveGold(c: Campaign, characterId: string, gp: number): Campaign {
+  const n = Math.max(0, Math.min(Math.round(gp), c.stash.gp));
+  if (!n) return c;
+  const gift: Gift = { id: crypto.randomUUID(), name: "Gold", quantity: 1, notes: "", characterId, gp: n, at: new Date().toISOString() };
+  return touch({ ...c, stash: { ...c.stash, gp: c.stash.gp - n }, gifts: [...c.gifts, gift] });
+}
+
+export const unclaimedGifts = (c: Pick<Campaign, "gifts">, ch: Character): Gift[] => c.gifts.filter((g) => g.characterId === ch.id && !ch.claimedGifts.includes(g.id));
+
+/** The player takes a gift: the item joins the inventory, the gold the purse, and it's marked as taken. */
+export function claimGift(ch: Character, gift: Gift, reg: ContentRegistry): Character {
+  if (ch.claimedGifts.includes(gift.id)) return ch;
+  const def = gift.ref ? reg.getKind(gift.ref, "item") : gift.gp ? undefined : itemByName(gift.name, reg);
+  const inventory = gift.gp
+    ? ch.inventory
+    : [...ch.inventory, { id: crypto.randomUUID(), ...(def ? { ref: def.ref } : {}), name: def && def.name.toLowerCase() === gift.name.toLowerCase() ? "" : gift.name, quantity: gift.quantity, equipped: false, attuned: false, notes: gift.notes, modifiers: [] }];
+  return { ...ch, inventory, coins: { ...ch.coins, gp: ch.coins.gp + gift.gp }, claimedGifts: [...ch.claimedGifts, gift.id], updatedAt: new Date().toISOString() };
+}
+
+// ---------- initiative ----------
+
+/** The turn order: highest initiative first, ties by name; anyone without one yet goes last. */
+export const turnOrder = (combat: Combat): Combatant[] => [...combat.combatants].sort((a, b) => (b.initiative ?? -Infinity) - (a.initiative ?? -Infinity) || a.name.localeCompare(b.name));
+
+const withCombat = (c: Campaign, combat: Combat): Campaign => touch({ ...c, combat });
+
+export const startCombat = (c: Campaign, combatants: Combatant[] = c.combat?.combatants ?? []): Campaign => withCombat(c, { active: true, round: 1, turn: 0, combatants });
+export const endCombat = (c: Campaign): Campaign => (c.combat ? withCombat(c, { ...c.combat, active: false, round: 0, turn: 0 }) : c);
+
+export function addCombatant(c: Campaign, x: Omit<Combatant, "id" | "conditions" | "conditionEnds" | "notes"> & Partial<Pick<Combatant, "conditions" | "conditionEnds" | "notes">>): Campaign {
+  const combat: Combat = c.combat ?? { active: false, round: 0, turn: 0, combatants: [] };
+  return withCombat(c, { ...combat, combatants: [...combat.combatants, { conditions: [], conditionEnds: {}, notes: "", ...x, id: crypto.randomUUID() }] });
+}
+
+export function updateCombatant(c: Campaign, id: string, patch: Partial<Combatant>): Campaign {
+  if (!c.combat) return c;
+  return withCombat(c, { ...c.combat, combatants: c.combat.combatants.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+}
+
+export function removeCombatant(c: Campaign, id: string): Campaign {
+  if (!c.combat) return c;
+  const order = turnOrder(c.combat);
+  const gone = order.findIndex((x) => x.id === id);
+  const turn = gone >= 0 && gone < c.combat.turn ? c.combat.turn - 1 : c.combat.turn;
+  const combatants = c.combat.combatants.filter((x) => x.id !== id);
+  return withCombat(c, { ...c.combat, combatants, turn: Math.min(turn, Math.max(0, combatants.length - 1)) });
+}
+
+/** Passes the turn; after the last one a new round begins. */
+export function nextTurn(c: Campaign): Campaign {
+  const combat = c.combat;
+  if (!combat?.active || combat.combatants.length === 0) return c;
+  const next = combat.turn + 1;
+  if (next < combat.combatants.length) return withCombat(c, { ...combat, turn: next });
+  const round = combat.round + 1;
+  // Conditions with a set length wear off as their last round ends.
+  return withCombat(c, { ...combat, turn: 0, round, combatants: combat.combatants.map((x) => dropExpired(x, round)) });
+}
+
+function dropExpired(x: Combatant, round: number): Combatant {
+  const expired = Object.entries(x.conditionEnds).filter(([, end]) => end <= round).map(([name]) => name);
+  if (!expired.length) return x;
+  return { ...x, conditions: x.conditions.filter((n) => !expired.includes(n)), conditionEnds: Object.fromEntries(Object.entries(x.conditionEnds).filter(([n]) => !expired.includes(n))) };
+}
+
+/** Puts a condition on a combatant, for `rounds` rounds counting this one (none = until removed). */
+export function addCondition(c: Campaign, id: string, name: string, rounds?: number): Campaign {
+  const x = c.combat?.combatants.find((m) => m.id === id);
+  if (!x || !c.combat) return c;
+  const conditions = x.conditions.includes(name) ? x.conditions : [...x.conditions, name];
+  const ends = { ...x.conditionEnds };
+  if (rounds && rounds > 0) ends[name] = Math.max(1, c.combat.round) + rounds;
+  else delete ends[name];
+  return updateCombatant(c, id, { conditions, conditionEnds: ends });
+}
+
+/** Sets a combatant's conditions from text edits, forgetting lengths of those removed. */
+export function setConditions(c: Campaign, id: string, names: string[]): Campaign {
+  const x = c.combat?.combatants.find((m) => m.id === id);
+  if (!x) return c;
+  return updateCombatant(c, id, { conditions: names, conditionEnds: Object.fromEntries(Object.entries(x.conditionEnds).filter(([n]) => names.includes(n))) });
+}
+
+/** Pins (or unpins) a compendium entry above the tracker. */
+export function togglePinned(c: Campaign, ref: string): Campaign {
+  return touch({ ...c, pinned: c.pinned.includes(ref) ? c.pinned.filter((r) => r !== ref) : [...c.pinned, ref].slice(-24) });
+}
+
+/** Hurts (or heals, when negative) a combatant that tracks hit points. */
+export function hurtCombatant(c: Campaign, id: string, amount: number): Campaign {
+  const x = c.combat?.combatants.find((m) => m.id === id);
+  if (!x || x.hp === undefined) return c;
+  return updateCombatant(c, id, { hp: Math.max(0, Math.min(x.hpMax ?? x.hp, x.hp - amount)) });
+}
+
+/** Whose turn it is, for the banner players see. */
+export const currentCombatant = (combat: Combat | undefined): Combatant | undefined => (combat?.active ? turnOrder(combat)[combat.turn] : undefined);
+
+// ---------- character check ----------
+
+export interface CharacterIssue {
+  severity: "todo" | "warn";
+  text: string;
+}
+
+/** What looks unfinished or off about a party member, for the GM. */
+export function characterIssues(ch: Character, reg: ContentRegistry, campaign: Campaign): CharacterIssue[] {
+  const out: CharacterIssue[] = [];
+  // A character of a homebrew system is complete when the system's own choices are settled.
+  const system = findSystem(reg, ch.ruleset);
+  if (system) return systemProblems(ch, system, reg).map((text) => ({ severity: "todo" as const, text }));
+  const level = totalLevel(ch);
+  if (level === 0) return [{ severity: "todo", text: t("Not started: no class level yet.") }];
+  for (const p of allPendingChoices(ch, reg)) out.push({ severity: "todo", text: p.label });
+  if (level < campaign.rules.startingLevel) out.push({ severity: "warn", text: t("Level {n} is below the campaign's starting level {start}.", { n: level, start: campaign.rules.startingLevel }) });
+  for (const m of mixedEntries(ch, reg)) {
+    const st = mixStatus(campaign.mixes, ch.id, m.ref);
+    if (st !== "approved") out.push({ severity: st === "declined" ? "todo" : "warn", text: t("{name} is from another rules edition ({status})", { name: m.name, status: st === "declined" ? t("declined") : t("waiting for you") }) });
+  }
+  for (const e of customItems(ch)) {
+    const st = mixStatus(campaign.mixes, ch.id, customItemKey(e.id));
+    if (st !== "approved") out.push({ severity: st === "declined" ? "todo" : "warn", text: t("Own item “{name}” ({status})", { name: e.name, status: st === "declined" ? t("declined") : t("waiting for you") }) });
+  }
+  const attuned = ch.inventory.filter((e) => e.attuned).length;
+  if (attuned > 3) out.push({ severity: "warn", text: t("Attuned to {n} items; the usual limit is 3.", { n: attuned }) });
+  if (campaign.rules.approveLevelUps && level > 1 && mixStatus(campaign.mixes, ch.id, levelKey(level)) !== "approved" && level > campaign.rules.startingLevel)
+    out.push({ severity: "warn", text: t("Level {n} was not approved by you.", { n: level }) });
+  return out;
+}

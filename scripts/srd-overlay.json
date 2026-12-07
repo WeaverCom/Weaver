@@ -1,0 +1,540 @@
+{
+ "_comment": "Weaver-authored metadata merged into the generated SRD pack. Not SRD text: playstyle hints for the assistant, plus mechanical data the source datasets don't structure (skill choices, option slots).",
+ "playstyle": {
+  "path-of-the-berserker": {
+   "roles": [
+    "damage",
+    "tank"
+   ],
+   "complexity": 1,
+   "themes": [
+    "fury",
+    "warrior",
+    "wild"
+   ]
+  },
+  "college-of-lore": {
+   "roles": [
+    "support",
+    "control",
+    "utility",
+    "face"
+   ],
+   "complexity": 2,
+   "themes": [
+    "scholar",
+    "secrets",
+    "wit",
+    "lore"
+   ]
+  },
+  "life-domain": {
+   "roles": [
+    "support",
+    "tank"
+   ],
+   "complexity": 2,
+   "themes": [
+    "healer",
+    "faith",
+    "protector"
+   ]
+  },
+  "circle-of-the-land": {
+   "roles": [
+    "control",
+    "utility",
+    "support"
+   ],
+   "complexity": 3,
+   "themes": [
+    "nature",
+    "druidic circle",
+    "elements"
+   ]
+  },
+  "champion": {
+   "roles": [
+    "damage",
+    "tank"
+   ],
+   "complexity": 1,
+   "themes": [
+    "athlete",
+    "glory",
+    "soldier"
+   ]
+  },
+  "warrior-of-the-open-hand": {
+   "roles": [
+    "damage",
+    "control"
+   ],
+   "complexity": 2,
+   "themes": [
+    "martial arts",
+    "discipline",
+    "monastery"
+   ]
+  },
+  "oath-of-devotion": {
+   "roles": [
+    "tank",
+    "support",
+    "damage"
+   ],
+   "complexity": 2,
+   "themes": [
+    "honor",
+    "justice",
+    "holy knight"
+   ]
+  },
+  "hunter": {
+   "roles": [
+    "damage",
+    "explorer"
+   ],
+   "complexity": 2,
+   "themes": [
+    "monster hunter",
+    "wilderness",
+    "tracker"
+   ]
+  },
+  "thief": {
+   "roles": [
+    "utility",
+    "damage",
+    "explorer"
+   ],
+   "complexity": 2,
+   "themes": [
+    "burglar",
+    "treasure",
+    "agility"
+   ]
+  },
+  "draconic-sorcery": {
+   "roles": [
+    "damage",
+    "control"
+   ],
+   "complexity": 2,
+   "themes": [
+    "dragon blood",
+    "innate magic",
+    "pride"
+   ]
+  },
+  "fiend-patron": {
+   "roles": [
+    "damage",
+    "control"
+   ],
+   "complexity": 2,
+   "themes": [
+    "pact",
+    "dark bargain",
+    "fire"
+   ]
+  },
+  "evoker": {
+   "roles": [
+    "damage",
+    "control"
+   ],
+   "complexity": 3,
+   "themes": [
+    "arcane study",
+    "destruction",
+    "academy"
+   ]
+  }
+ },
+ "speciesSkills": {
+  "elf": {
+   "choice": {
+    "count": 1,
+    "from": [
+     "Insight",
+     "Perception",
+     "Survival"
+    ]
+   }
+  },
+  "human": {
+   "choice": {
+    "count": 1,
+    "from": []
+   }
+  }
+ },
+ "progressions": {
+  "class:fighter": [
+   {
+    "name": "Fighting Style",
+    "featureTypes": [
+     "FS"
+    ],
+    "known": {
+     "1": 1
+    }
+   }
+  ],
+  "class:paladin": [
+   {
+    "name": "Fighting Style",
+    "featureTypes": [
+     "FS"
+    ],
+    "known": {
+     "2": 1
+    }
+   }
+  ],
+  "class:ranger": [
+   {
+    "name": "Fighting Style",
+    "featureTypes": [
+     "FS"
+    ],
+    "known": {
+     "2": 1
+    }
+   }
+  ],
+  "subclass:champion": [
+   {
+    "name": "Additional Fighting Style",
+    "featureTypes": [
+     "FS"
+    ],
+    "known": {
+     "7": 1
+    }
+   }
+  ]
+ },
+ "featModifiers": {
+  "alert": [
+   {
+    "target": "initiative",
+    "value": "proficiency",
+    "note": "Alert"
+   }
+  ],
+  "archery": [
+   {
+    "target": "attack",
+    "value": 2,
+    "when": {
+     "attack": "ranged"
+    },
+    "note": "Archery"
+   }
+  ],
+  "defense": [
+   {
+    "target": "ac",
+    "value": 1,
+    "when": {
+     "armor": "worn"
+    },
+    "note": "Defense"
+   }
+  ]
+ },
+ "classResources": {
+  "barbarian": {
+   "rage_count": {
+    "name": "Rage",
+    "recharge": "long",
+    "shortRestRegain": 1
+   }
+  },
+  "cleric": {
+   "channel_divinity_charges": {
+    "name": "Channel Divinity",
+    "recharge": "long",
+    "shortRestRegain": 1
+   }
+  },
+  "paladin": {
+   "channel_divinity_charges": {
+    "name": "Channel Divinity",
+    "recharge": "long",
+    "shortRestRegain": 1
+   }
+  },
+  "druid": {
+   "wild_shape_uses": {
+    "name": "Wild Shape",
+    "recharge": "long",
+    "shortRestRegain": 1
+   }
+  },
+  "fighter": {
+   "second_wind_uses": {
+    "name": "Second Wind",
+    "recharge": "long",
+    "shortRestRegain": 1
+   }
+  },
+  "monk": {
+   "focus_points": {
+    "name": "Focus Points",
+    "recharge": "short"
+   }
+  },
+  "sorcerer": {
+   "sorcery_points": {
+    "name": "Sorcery Points",
+    "recharge": "long"
+   }
+  }
+ },
+ "classResourceTables": {
+  "5e-2024": {
+   "fighter": [
+    {
+     "name": "Action Surge",
+     "max": [
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2
+     ],
+     "recharge": "short"
+    },
+    {
+     "name": "Indomitable",
+     "max": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3
+     ],
+     "recharge": "long"
+    }
+   ]
+  },
+  "5e-2014": {
+   "cleric": [
+    {
+     "name": "Channel Divinity",
+     "max": [
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3
+     ],
+     "recharge": "short"
+    }
+   ],
+   "paladin": [
+    {
+     "name": "Channel Divinity",
+     "max": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "recharge": "short"
+    }
+   ],
+   "druid": [
+    {
+     "name": "Wild Shape",
+     "max": [
+      0,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "recharge": "short"
+    }
+   ],
+   "fighter": [
+    {
+     "name": "Action Surge",
+     "max": [
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2
+     ],
+     "recharge": "short"
+    },
+    {
+     "name": "Indomitable",
+     "max": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3
+     ],
+     "recharge": "long"
+    }
+   ]
+  }
+ },
+ "summaries": {
+  "species:dragonborn": "Proud folk descended from dragons. You breathe a blast of elemental energy and shrug off that same element.",
+  "species:dwarf": "Sturdy, stubborn folk shaped by stone. Very hard to kill, resistant to poison, and good at seeing in the dark.",
+  "species:elf": "Graceful, long-lived folk touched by the Feywild. Keen senses, hard to charm, and you don't need to sleep.",
+  "species:gnome": "Small, curious and clever. Your quick mind resists magic that tries to affect it.",
+  "species:goliath": "Towering folk with giant ancestors. Big, strong, and able to call on a giant's power for a short burst.",
+  "species:halfling": "Small, cheerful and surprisingly lucky. You can reroll bad luck and slip past bigger creatures.",
+  "species:human": "Adaptable and ambitious, found everywhere. Humans are a good fit for any class.",
+  "species:orc": "Tough, relentless folk. When you'd drop to 0 hit points you can stay standing, and you can surge forward in a fight.",
+  "species:tiefling": "Folk with a fiendish heritage they didn't choose. Some innate magic and resistance to one kind of harm.",
+  "species:half-elf": "Part human, part elf, at home in both worlds. Charming, versatile, and good with people.",
+  "species:half-orc": "Part human, part orc, strong and fierce. Hard to put down, and your critical hits land extra hard.",
+  "class:barbarian": "A fierce warrior who enters a Rage to hit harder and take less damage. Simple to play and very tough.",
+  "class:bard": "A performer whose music is magic. Helps allies, hinders enemies, and is good at nearly every skill.",
+  "class:cleric": "A servant of a god who channels divine power. The best healer, with strong support and protective spells.",
+  "class:druid": "A guardian of nature who casts primal magic and can turn into animals. Flexible and great at control.",
+  "class:fighter": "A trained expert with weapons and armor. Straightforward, durable and reliable: a great first class.",
+  "class:monk": "A martial artist who fights with fists and focus. Very fast, hits many times, and avoids danger.",
+  "class:paladin": "A holy knight bound by an oath. Heavy armor, healing touch, and smites that add big bursts of damage.",
+  "class:ranger": "A hunter and wilderness expert. Good with a bow or two weapons, with some nature magic for tracking and support.",
+  "class:rogue": "A sneaky specialist. Deals big damage with Sneak Attack, slips away from danger, and is the best at skills.",
+  "class:sorcerer": "A born spellcaster with magic in the blood. Fewer spells, but you can bend them with Metamagic.",
+  "class:warlock": "A spellcaster who made a pact with a powerful being. Few spell slots that come back fast, and a strong magic blast.",
+  "class:wizard": "A scholar of magic with the biggest spell list. Fragile, but can prepare the right spell for almost any problem.",
+  "subclass:path-of-the-berserker": "Rage harder and attack more. The simplest, most aggressive Barbarian.",
+  "subclass:college-of-lore": "Learn spells from any class and cut enemies down with words. A Bard who knows a little of everything.",
+  "subclass:life-domain": "The healer's path: your healing spells restore much more. Ideal if you want to keep the party standing.",
+  "subclass:circle-of-the-land": "A spell-focused Druid drawing on a land you love. More spells and ways to recover your magic.",
+  "subclass:champion": "Hit critical blows more often and stay tough. The easiest Fighter to play.",
+  "subclass:warrior-of-the-open-hand": "Knock enemies prone, push them away, and stop them reacting with your strikes.",
+  "subclass:way-of-the-open-hand": "Knock enemies prone, push them away, and stop them reacting with your strikes.",
+  "subclass:oath-of-devotion": "The classic shining knight: honest, protective, and backed by holy light.",
+  "subclass:hunter": "A Ranger who specialises in taking down dangerous foes, alone or in groups.",
+  "subclass:thief": "A nimble burglar who uses items quickly, climbs fast, and makes the most of every turn.",
+  "subclass:draconic-sorcery": "Your magic comes from a dragon. Tougher than other Sorcerers, with stronger elemental spells and eventually wings.",
+  "subclass:draconic-bloodline": "Your magic comes from a dragon. Tougher than other Sorcerers, with stronger elemental spells and eventually wings.",
+  "subclass:fiend-patron": "Your pact is with a demon or devil. Gain temporary hit points as foes fall, and fiery spells.",
+  "subclass:the-fiend": "Your pact is with a demon or devil. Gain temporary hit points as foes fall, and fiery spells.",
+  "subclass:evoker": "A Wizard who specialises in destructive spells like Fireball, and can shape them to spare allies.",
+  "subclass:school-of-evocation": "A Wizard who specialises in destructive spells like Fireball, and can shape them to spare allies.",
+  "background:acolyte": "You served in a temple. Good at religion and at reading people's intentions.",
+  "background:criminal": "You lived outside the law. Sneaky and quick-handed, and you start with a talent for alertness.",
+  "background:sage": "You spent years studying. Learned in arcana and history, and you start with a little magic.",
+  "background:soldier": "You trained for war. Athletic and intimidating, and you start skilled at fighting."
+ }
+}

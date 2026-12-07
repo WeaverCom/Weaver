@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Weaver</title>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#1e2246"/>
+  <!-- The eye: two lids that don't quite meet, as if drawn in one stroke each. -->
+  <path d="M70 268 C 140 150, 330 128, 446 236" fill="none" stroke="#c9cdf2" stroke-width="30" stroke-linecap="round"/>
+  <path d="M92 316 C 190 400, 350 386, 432 286" fill="none" stroke="#c9cdf2" stroke-width="30" stroke-linecap="round"/>
+  <!-- The pupil: infinity, in gold. -->
+  <path d="M256 270 C 226 220, 168 220, 168 270 C 168 320, 226 320, 256 270 C 286 220, 344 220, 344 270 C 344 320, 286 320, 256 270 Z" fill="none" stroke="#e2b85c" stroke-width="28" stroke-linejoin="round"/>
+</svg>

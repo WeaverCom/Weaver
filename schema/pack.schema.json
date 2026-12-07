@@ -1,0 +1,5052 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "description": {
+          "default": "",
+          "type": "string",
+          "maxLength": 20000
+        },
+        "authors": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "attribution": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "ruleset": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{1,40}$"
+        },
+        "compatibleWith": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{1,40}$"
+          }
+        },
+        "dependencies": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          }
+        },
+        "homepage": {
+          "type": "string",
+          "format": "uri"
+        },
+        "authoring": {
+          "type": "object",
+          "properties": {
+            "kinds": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "subclass",
+                  "species",
+                  "background",
+                  "feat",
+                  "optional-feature",
+                  "system",
+                  "spell",
+                  "item",
+                  "condition",
+                  "creature",
+                  "rule",
+                  "lore"
+                ]
+              }
+            },
+            "steps": {
+              "default": [],
+              "maxItems": 12,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "version",
+        "license",
+        "ruleset"
+      ]
+    },
+    "content": {
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "class"
+              },
+              "hitDie": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 6
+                  },
+                  {
+                    "type": "number",
+                    "const": 8
+                  },
+                  {
+                    "type": "number",
+                    "const": 10
+                  },
+                  {
+                    "type": "number",
+                    "const": 12
+                  }
+                ]
+              },
+              "primaryAbilities": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "str",
+                    "dex",
+                    "con",
+                    "int",
+                    "wis",
+                    "cha"
+                  ]
+                }
+              },
+              "savingThrows": {
+                "minItems": 2,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "str",
+                    "dex",
+                    "con",
+                    "int",
+                    "wis",
+                    "cha"
+                  ]
+                }
+              },
+              "subclassLevel": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "spellcastingAbility": {
+                "type": "string",
+                "enum": [
+                  "str",
+                  "dex",
+                  "con",
+                  "int",
+                  "wis",
+                  "cha"
+                ]
+              },
+              "multiclassMinimum": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "str",
+                    "dex",
+                    "con",
+                    "int",
+                    "wis",
+                    "cha"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                }
+              },
+              "multiclassMinimumAny": {
+                "type": "boolean"
+              },
+              "skillChoices": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 18
+                  },
+                  "from": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              },
+              "features": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 20000
+                    },
+                    "acFormula": {
+                      "type": "object",
+                      "properties": {
+                        "base": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 30
+                        },
+                        "abilities": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "str",
+                              "dex",
+                              "con",
+                              "int",
+                              "wis",
+                              "cha"
+                            ]
+                          }
+                        },
+                        "allowsShield": {
+                          "default": true,
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "base",
+                        "abilities"
+                      ]
+                    },
+                    "modifiers": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "target": {
+                            "type": "string",
+                            "enum": [
+                              "ac",
+                              "initiative",
+                              "speed",
+                              "save",
+                              "skill",
+                              "attack",
+                              "damage",
+                              "spell-dc",
+                              "spell-attack",
+                              "hp"
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -30,
+                                "maximum": 30
+                              },
+                              {
+                                "type": "string",
+                                "const": "proficiency"
+                              }
+                            ]
+                          },
+                          "when": {
+                            "type": "object",
+                            "properties": {
+                              "attack": {
+                                "type": "string",
+                                "enum": [
+                                  "melee",
+                                  "ranged"
+                                ]
+                              },
+                              "armor": {
+                                "type": "string",
+                                "enum": [
+                                  "worn",
+                                  "none"
+                                ]
+                              }
+                            }
+                          },
+                          "ability": {
+                            "type": "string",
+                            "enum": [
+                              "str",
+                              "dex",
+                              "con",
+                              "int",
+                              "wis",
+                              "cha"
+                            ]
+                          },
+                          "skill": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "minLevel": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          },
+                          "maxLevel": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "target",
+                          "value"
+                        ]
+                      }
+                    },
+                    "resource": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "max": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "minItems": 20,
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "ability": {
+                                  "type": "string",
+                                  "enum": [
+                                    "str",
+                                    "dex",
+                                    "con",
+                                    "int",
+                                    "wis",
+                                    "cha"
+                                  ]
+                                },
+                                "min": {
+                                  "default": 1,
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10
+                                }
+                              },
+                              "required": [
+                                "ability"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "const": "proficiency"
+                            }
+                          ]
+                        },
+                        "recharge": {
+                          "type": "string",
+                          "enum": [
+                            "short",
+                            "long",
+                            "none"
+                          ]
+                        },
+                        "shortRestRegain": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "shortFromLevel": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "die": {
+                          "minItems": 20,
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 20
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "max",
+                        "recharge"
+                      ]
+                    },
+                    "proficiencies": {
+                      "type": "object",
+                      "properties": {
+                        "armor": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        },
+                        "weapons": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        },
+                        "tools": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        }
+                      }
+                    },
+                    "toggle": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "name",
+                    "description"
+                  ]
+                }
+              },
+              "optionalFeatureProgression": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "featureTypes": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      }
+                    },
+                    "known": {
+                      "minItems": 20,
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 50
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "featureTypes",
+                    "known"
+                  ]
+                }
+              },
+              "spellcasting": {
+                "type": "object",
+                "properties": {
+                  "ability": {
+                    "type": "string",
+                    "enum": [
+                      "str",
+                      "dex",
+                      "con",
+                      "int",
+                      "wis",
+                      "cha"
+                    ]
+                  },
+                  "progression": {
+                    "type": "string",
+                    "enum": [
+                      "full",
+                      "half",
+                      "half-floor",
+                      "third",
+                      "pact"
+                    ]
+                  },
+                  "cantrips": {
+                    "minItems": 20,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 20
+                    }
+                  },
+                  "prepared": {
+                    "minItems": 20,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 40
+                    }
+                  },
+                  "preparedFormula": {
+                    "type": "object",
+                    "properties": {
+                      "levelDivisor": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      }
+                    },
+                    "required": [
+                      "levelDivisor"
+                    ]
+                  },
+                  "spellListRef": {
+                    "type": "string",
+                    "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
+                  }
+                },
+                "required": [
+                  "ability",
+                  "progression",
+                  "cantrips",
+                  "prepared"
+                ]
+              },
+              "grantedSpells": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "spells": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "prepared",
+                        "known",
+                        "innate"
+                      ]
+                    },
+                    "variant": {
+                      "type": "string",
+                      "maxLength": 120
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "spells",
+                    "kind"
+                  ]
+                }
+              },
+              "levelGrants": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "grants": {
+                      "type": "object",
+                      "properties": {
+                        "expertise": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 18
+                        },
+                        "skills": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 18
+                            },
+                            "from": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 60
+                              }
+                            }
+                          },
+                          "required": [
+                            "count"
+                          ]
+                        }
+                      }
+                    },
+                    "source": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "grants",
+                    "source"
+                  ]
+                }
+              },
+              "spellChoices": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10
+                    },
+                    "spellLevel": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9
+                    },
+                    "listRef": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "source": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "count",
+                    "spellLevel",
+                    "source"
+                  ]
+                }
+              },
+              "spellList": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "startingEquipment": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "maxLength": 10
+                          },
+                          "items": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 300
+                                },
+                                "quantity": {
+                                  "default": 1,
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                "choice": {
+                                  "type": "boolean"
+                                },
+                                "choiceOf": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ]
+                            }
+                          },
+                          "coins": {
+                            "default": 0,
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "options"
+                  ]
+                }
+              },
+              "startingGold": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "die": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 20
+                  },
+                  "multiplier": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "count",
+                  "die",
+                  "multiplier"
+                ]
+              },
+              "resources": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "max": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        {
+                          "minItems": 20,
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ability": {
+                              "type": "string",
+                              "enum": [
+                                "str",
+                                "dex",
+                                "con",
+                                "int",
+                                "wis",
+                                "cha"
+                              ]
+                            },
+                            "min": {
+                              "default": 1,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10
+                            }
+                          },
+                          "required": [
+                            "ability"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "const": "proficiency"
+                        }
+                      ]
+                    },
+                    "recharge": {
+                      "type": "string",
+                      "enum": [
+                        "short",
+                        "long",
+                        "none"
+                      ]
+                    },
+                    "shortRestRegain": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "shortFromLevel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "die": {
+                      "minItems": 20,
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 20
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "max",
+                    "recharge"
+                  ]
+                }
+              },
+              "proficiencies": {
+                "default": {
+                  "armor": [],
+                  "weapons": [],
+                  "tools": []
+                },
+                "type": "object",
+                "properties": {
+                  "armor": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "weapons": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "tools": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  }
+                }
+              },
+              "featSlots": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "general",
+                        "epic-boon"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "type"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "hitDie",
+              "primaryAbilities",
+              "savingThrows",
+              "subclassLevel"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "subclass"
+              },
+              "classRef": {
+                "type": "string",
+                "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
+              },
+              "features": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 20000
+                    },
+                    "acFormula": {
+                      "type": "object",
+                      "properties": {
+                        "base": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 30
+                        },
+                        "abilities": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "str",
+                              "dex",
+                              "con",
+                              "int",
+                              "wis",
+                              "cha"
+                            ]
+                          }
+                        },
+                        "allowsShield": {
+                          "default": true,
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "base",
+                        "abilities"
+                      ]
+                    },
+                    "modifiers": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "target": {
+                            "type": "string",
+                            "enum": [
+                              "ac",
+                              "initiative",
+                              "speed",
+                              "save",
+                              "skill",
+                              "attack",
+                              "damage",
+                              "spell-dc",
+                              "spell-attack",
+                              "hp"
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -30,
+                                "maximum": 30
+                              },
+                              {
+                                "type": "string",
+                                "const": "proficiency"
+                              }
+                            ]
+                          },
+                          "when": {
+                            "type": "object",
+                            "properties": {
+                              "attack": {
+                                "type": "string",
+                                "enum": [
+                                  "melee",
+                                  "ranged"
+                                ]
+                              },
+                              "armor": {
+                                "type": "string",
+                                "enum": [
+                                  "worn",
+                                  "none"
+                                ]
+                              }
+                            }
+                          },
+                          "ability": {
+                            "type": "string",
+                            "enum": [
+                              "str",
+                              "dex",
+                              "con",
+                              "int",
+                              "wis",
+                              "cha"
+                            ]
+                          },
+                          "skill": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "minLevel": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          },
+                          "maxLevel": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "target",
+                          "value"
+                        ]
+                      }
+                    },
+                    "resource": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "max": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "minItems": 20,
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "ability": {
+                                  "type": "string",
+                                  "enum": [
+                                    "str",
+                                    "dex",
+                                    "con",
+                                    "int",
+                                    "wis",
+                                    "cha"
+                                  ]
+                                },
+                                "min": {
+                                  "default": 1,
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10
+                                }
+                              },
+                              "required": [
+                                "ability"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "const": "proficiency"
+                            }
+                          ]
+                        },
+                        "recharge": {
+                          "type": "string",
+                          "enum": [
+                            "short",
+                            "long",
+                            "none"
+                          ]
+                        },
+                        "shortRestRegain": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "shortFromLevel": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "die": {
+                          "minItems": 20,
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 20
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "max",
+                        "recharge"
+                      ]
+                    },
+                    "proficiencies": {
+                      "type": "object",
+                      "properties": {
+                        "armor": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        },
+                        "weapons": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        },
+                        "tools": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        }
+                      }
+                    },
+                    "toggle": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "name",
+                    "description"
+                  ]
+                }
+              },
+              "playstyle": {
+                "type": "object",
+                "properties": {
+                  "roles": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "support",
+                        "control",
+                        "damage",
+                        "tank",
+                        "utility",
+                        "face",
+                        "explorer"
+                      ]
+                    }
+                  },
+                  "complexity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  },
+                  "themes": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  }
+                }
+              },
+              "optionalFeatureProgression": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "featureTypes": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      }
+                    },
+                    "known": {
+                      "minItems": 20,
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 50
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "featureTypes",
+                    "known"
+                  ]
+                }
+              },
+              "spellcasting": {
+                "type": "object",
+                "properties": {
+                  "ability": {
+                    "type": "string",
+                    "enum": [
+                      "str",
+                      "dex",
+                      "con",
+                      "int",
+                      "wis",
+                      "cha"
+                    ]
+                  },
+                  "progression": {
+                    "type": "string",
+                    "enum": [
+                      "full",
+                      "half",
+                      "half-floor",
+                      "third",
+                      "pact"
+                    ]
+                  },
+                  "cantrips": {
+                    "minItems": 20,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 20
+                    }
+                  },
+                  "prepared": {
+                    "minItems": 20,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 40
+                    }
+                  },
+                  "preparedFormula": {
+                    "type": "object",
+                    "properties": {
+                      "levelDivisor": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      }
+                    },
+                    "required": [
+                      "levelDivisor"
+                    ]
+                  },
+                  "spellListRef": {
+                    "type": "string",
+                    "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
+                  }
+                },
+                "required": [
+                  "ability",
+                  "progression",
+                  "cantrips",
+                  "prepared"
+                ]
+              },
+              "grantedSpells": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "spells": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "prepared",
+                        "known",
+                        "innate"
+                      ]
+                    },
+                    "variant": {
+                      "type": "string",
+                      "maxLength": 120
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "spells",
+                    "kind"
+                  ]
+                }
+              },
+              "levelGrants": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "grants": {
+                      "type": "object",
+                      "properties": {
+                        "expertise": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 18
+                        },
+                        "skills": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 18
+                            },
+                            "from": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 60
+                              }
+                            }
+                          },
+                          "required": [
+                            "count"
+                          ]
+                        }
+                      }
+                    },
+                    "source": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "grants",
+                    "source"
+                  ]
+                }
+              },
+              "spellChoices": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10
+                    },
+                    "spellLevel": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9
+                    },
+                    "listRef": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "source": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "count",
+                    "spellLevel",
+                    "source"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "classRef"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "species"
+              },
+              "size": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "tiny",
+                    "small",
+                    "medium",
+                    "large"
+                  ]
+                }
+              },
+              "speed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 120
+              },
+              "traits": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 20000
+                    },
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "modifiers": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "target": {
+                            "type": "string",
+                            "enum": [
+                              "ac",
+                              "initiative",
+                              "speed",
+                              "save",
+                              "skill",
+                              "attack",
+                              "damage",
+                              "spell-dc",
+                              "spell-attack",
+                              "hp"
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -30,
+                                "maximum": 30
+                              },
+                              {
+                                "type": "string",
+                                "const": "proficiency"
+                              }
+                            ]
+                          },
+                          "when": {
+                            "type": "object",
+                            "properties": {
+                              "attack": {
+                                "type": "string",
+                                "enum": [
+                                  "melee",
+                                  "ranged"
+                                ]
+                              },
+                              "armor": {
+                                "type": "string",
+                                "enum": [
+                                  "worn",
+                                  "none"
+                                ]
+                              }
+                            }
+                          },
+                          "ability": {
+                            "type": "string",
+                            "enum": [
+                              "str",
+                              "dex",
+                              "con",
+                              "int",
+                              "wis",
+                              "cha"
+                            ]
+                          },
+                          "skill": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "minLevel": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          },
+                          "maxLevel": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "target",
+                          "value"
+                        ]
+                      }
+                    },
+                    "resource": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "max": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "minItems": 20,
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "ability": {
+                                  "type": "string",
+                                  "enum": [
+                                    "str",
+                                    "dex",
+                                    "con",
+                                    "int",
+                                    "wis",
+                                    "cha"
+                                  ]
+                                },
+                                "min": {
+                                  "default": 1,
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10
+                                }
+                              },
+                              "required": [
+                                "ability"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "const": "proficiency"
+                            }
+                          ]
+                        },
+                        "recharge": {
+                          "type": "string",
+                          "enum": [
+                            "short",
+                            "long",
+                            "none"
+                          ]
+                        },
+                        "shortRestRegain": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "shortFromLevel": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "die": {
+                          "minItems": 20,
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 20
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "max",
+                        "recharge"
+                      ]
+                    },
+                    "proficiencies": {
+                      "type": "object",
+                      "properties": {
+                        "armor": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        },
+                        "weapons": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        },
+                        "tools": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "description"
+                  ]
+                }
+              },
+              "skillProficiencies": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "skillChoices": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 18
+                  },
+                  "from": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              },
+              "hpBonusPerLevel": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "grantedSpells": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "spells": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "prepared",
+                        "known",
+                        "innate"
+                      ]
+                    },
+                    "variant": {
+                      "type": "string",
+                      "maxLength": 120
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "spells",
+                    "kind"
+                  ]
+                }
+              },
+              "abilityBonuses": {
+                "type": "object",
+                "properties": {
+                  "fixed": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "str",
+                        "dex",
+                        "con",
+                        "int",
+                        "wis",
+                        "cha"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": -4,
+                      "maximum": 4
+                    }
+                  },
+                  "choose": {
+                    "type": "object",
+                    "properties": {
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      },
+                      "amount": {
+                        "default": 1,
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2
+                      },
+                      "from": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "str",
+                            "dex",
+                            "con",
+                            "int",
+                            "wis",
+                            "cha"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "count",
+                      "from"
+                    ]
+                  }
+                }
+              },
+              "variants": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120,
+                      "pattern": "^[a-z0-9][a-z0-9-]*$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "traits": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 20000
+                          },
+                          "level": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          },
+                          "modifiers": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "target": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ac",
+                                    "initiative",
+                                    "speed",
+                                    "save",
+                                    "skill",
+                                    "attack",
+                                    "damage",
+                                    "spell-dc",
+                                    "spell-attack",
+                                    "hp"
+                                  ]
+                                },
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -30,
+                                      "maximum": 30
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "proficiency"
+                                    }
+                                  ]
+                                },
+                                "when": {
+                                  "type": "object",
+                                  "properties": {
+                                    "attack": {
+                                      "type": "string",
+                                      "enum": [
+                                        "melee",
+                                        "ranged"
+                                      ]
+                                    },
+                                    "armor": {
+                                      "type": "string",
+                                      "enum": [
+                                        "worn",
+                                        "none"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "ability": {
+                                  "type": "string",
+                                  "enum": [
+                                    "str",
+                                    "dex",
+                                    "con",
+                                    "int",
+                                    "wis",
+                                    "cha"
+                                  ]
+                                },
+                                "skill": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                },
+                                "note": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "minLevel": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 20
+                                },
+                                "maxLevel": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 20
+                                }
+                              },
+                              "required": [
+                                "target",
+                                "value"
+                              ]
+                            }
+                          },
+                          "resource": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100
+                                  },
+                                  {
+                                    "minItems": 20,
+                                    "maxItems": 20,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "ability": {
+                                        "type": "string",
+                                        "enum": [
+                                          "str",
+                                          "dex",
+                                          "con",
+                                          "int",
+                                          "wis",
+                                          "cha"
+                                        ]
+                                      },
+                                      "min": {
+                                        "default": 1,
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 10
+                                      }
+                                    },
+                                    "required": [
+                                      "ability"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "proficiency"
+                                  }
+                                ]
+                              },
+                              "recharge": {
+                                "type": "string",
+                                "enum": [
+                                  "short",
+                                  "long",
+                                  "none"
+                                ]
+                              },
+                              "shortRestRegain": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 100
+                              },
+                              "shortFromLevel": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20
+                              },
+                              "die": {
+                                "minItems": 20,
+                                "maxItems": 20,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 2,
+                                  "maximum": 20
+                                }
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "max",
+                              "recharge"
+                            ]
+                          },
+                          "proficiencies": {
+                            "type": "object",
+                            "properties": {
+                              "armor": {
+                                "default": [],
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              },
+                              "weapons": {
+                                "default": [],
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              },
+                              "tools": {
+                                "default": [],
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "description"
+                        ]
+                      }
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    },
+                    "abilityBonuses": {
+                      "type": "object",
+                      "properties": {
+                        "fixed": {
+                          "default": {},
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": [
+                              "str",
+                              "dex",
+                              "con",
+                              "int",
+                              "wis",
+                              "cha"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "type": "integer",
+                            "minimum": -4,
+                            "maximum": 4
+                          }
+                        },
+                        "choose": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "amount": {
+                              "default": 1,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 2
+                            },
+                            "from": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "str",
+                                  "dex",
+                                  "con",
+                                  "int",
+                                  "wis",
+                                  "cha"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "count",
+                            "from"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "size",
+              "speed"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "background"
+              },
+              "abilityOptions": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "str",
+                    "dex",
+                    "con",
+                    "int",
+                    "wis",
+                    "cha"
+                  ]
+                }
+              },
+              "skillProficiencies": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "toolProficiencies": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "features": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "description"
+                  ]
+                }
+              },
+              "featRef": {
+                "type": "string",
+                "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
+              },
+              "featNote": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "startingEquipment": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "maxLength": 10
+                          },
+                          "items": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 300
+                                },
+                                "quantity": {
+                                  "default": 1,
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                "choice": {
+                                  "type": "boolean"
+                                },
+                                "choiceOf": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ]
+                            }
+                          },
+                          "coins": {
+                            "default": 0,
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "options"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "feat"
+              },
+              "category": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "prerequisite": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "hpBonusPerLevel": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "minLevel": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "abilityMinimum": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "str",
+                    "dex",
+                    "con",
+                    "int",
+                    "wis",
+                    "cha"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                }
+              },
+              "abilityMinimumAny": {
+                "type": "boolean"
+              },
+              "requiresFeature": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "requiresSpellcasting": {
+                "type": "boolean"
+              },
+              "abilityIncrease": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "str",
+                        "dex",
+                        "con",
+                        "int",
+                        "wis",
+                        "cha"
+                      ]
+                    }
+                  },
+                  "points": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4
+                  },
+                  "maxPerAbility": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4
+                  },
+                  "cap": {
+                    "default": 20,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  }
+                },
+                "required": [
+                  "from",
+                  "points",
+                  "maxPerAbility"
+                ]
+              },
+              "repeatable": {
+                "default": false,
+                "type": "boolean"
+              },
+              "modifiers": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "ac",
+                        "initiative",
+                        "speed",
+                        "save",
+                        "skill",
+                        "attack",
+                        "damage",
+                        "spell-dc",
+                        "spell-attack",
+                        "hp"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -30,
+                          "maximum": 30
+                        },
+                        {
+                          "type": "string",
+                          "const": "proficiency"
+                        }
+                      ]
+                    },
+                    "when": {
+                      "type": "object",
+                      "properties": {
+                        "attack": {
+                          "type": "string",
+                          "enum": [
+                            "melee",
+                            "ranged"
+                          ]
+                        },
+                        "armor": {
+                          "type": "string",
+                          "enum": [
+                            "worn",
+                            "none"
+                          ]
+                        }
+                      }
+                    },
+                    "ability": {
+                      "type": "string",
+                      "enum": [
+                        "str",
+                        "dex",
+                        "con",
+                        "int",
+                        "wis",
+                        "cha"
+                      ]
+                    },
+                    "skill": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "minLevel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "maxLevel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    }
+                  },
+                  "required": [
+                    "target",
+                    "value"
+                  ]
+                }
+              },
+              "proficiencies": {
+                "type": "object",
+                "properties": {
+                  "armor": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "weapons": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "tools": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  }
+                }
+              },
+              "grants": {
+                "type": "object",
+                "properties": {
+                  "expertise": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 18
+                  },
+                  "skills": {
+                    "type": "object",
+                    "properties": {
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 18
+                      },
+                      "from": {
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 60
+                        }
+                      }
+                    },
+                    "required": [
+                      "count"
+                    ]
+                  }
+                }
+              },
+              "grantedSpells": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "spells": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "prepared",
+                        "known",
+                        "innate"
+                      ]
+                    },
+                    "variant": {
+                      "type": "string",
+                      "maxLength": 120
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "spells",
+                    "kind"
+                  ]
+                }
+              },
+              "systemEffects": {
+                "default": [],
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "pattern": "^(stat|derived|track|roll|rank):[a-z][a-z0-9_]*$"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "when": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "target",
+                    "value"
+                  ]
+                }
+              },
+              "systemUse": {
+                "type": "object",
+                "properties": {
+                  "costs": {
+                    "default": [],
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "track": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]*$"
+                        },
+                        "amount": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 60
+                        }
+                      },
+                      "required": [
+                        "track",
+                        "amount"
+                      ]
+                    }
+                  },
+                  "roll": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  "dc": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "note": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "spell"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9
+              },
+              "school": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "classRefs": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
+                }
+              },
+              "castingTime": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "range": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "components": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "V",
+                    "S",
+                    "M"
+                  ]
+                }
+              },
+              "material": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "duration": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "concentration": {
+                "default": false,
+                "type": "boolean"
+              },
+              "ritual": {
+                "default": false,
+                "type": "boolean"
+              },
+              "higherLevel": {
+                "type": "string",
+                "maxLength": 20000
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "level",
+              "school"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "item"
+              },
+              "itemType": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "rarity": {
+                "default": "none",
+                "type": "string",
+                "enum": [
+                  "none",
+                  "common",
+                  "uncommon",
+                  "rare",
+                  "very rare",
+                  "legendary",
+                  "artifact",
+                  "varies",
+                  "unknown"
+                ]
+              },
+              "magic": {
+                "default": false,
+                "type": "boolean"
+              },
+              "attunement": {
+                "default": false,
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                ]
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0
+              },
+              "costCp": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "damage": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "armorClass": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "properties": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "mastery": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "weapon": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "simple",
+                      "martial",
+                      "other"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "melee",
+                      "ranged"
+                    ]
+                  },
+                  "damage": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "damageType": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "versatile": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "range": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "category",
+                  "kind",
+                  "damage",
+                  "damageType"
+                ]
+              },
+              "modifiers": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "ac",
+                        "initiative",
+                        "speed",
+                        "save",
+                        "skill",
+                        "attack",
+                        "damage",
+                        "spell-dc",
+                        "spell-attack",
+                        "hp"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -30,
+                          "maximum": 30
+                        },
+                        {
+                          "type": "string",
+                          "const": "proficiency"
+                        }
+                      ]
+                    },
+                    "when": {
+                      "type": "object",
+                      "properties": {
+                        "attack": {
+                          "type": "string",
+                          "enum": [
+                            "melee",
+                            "ranged"
+                          ]
+                        },
+                        "armor": {
+                          "type": "string",
+                          "enum": [
+                            "worn",
+                            "none"
+                          ]
+                        }
+                      }
+                    },
+                    "ability": {
+                      "type": "string",
+                      "enum": [
+                        "str",
+                        "dex",
+                        "con",
+                        "int",
+                        "wis",
+                        "cha"
+                      ]
+                    },
+                    "skill": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "minLevel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "maxLevel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    }
+                  },
+                  "required": [
+                    "target",
+                    "value"
+                  ]
+                }
+              },
+              "focus": {
+                "type": "string",
+                "enum": [
+                  "arcane",
+                  "druidic",
+                  "holy"
+                ]
+              },
+              "systemEffects": {
+                "default": [],
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "pattern": "^(stat|derived|track|roll|rank):[a-z][a-z0-9_]*$"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "when": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "target",
+                    "value"
+                  ]
+                }
+              },
+              "armor": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "light",
+                      "medium",
+                      "heavy",
+                      "shield"
+                    ]
+                  },
+                  "base": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30
+                  },
+                  "bonus": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  }
+                },
+                "required": [
+                  "type",
+                  "base"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "itemType"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "condition"
+              },
+              "systemEffects": {
+                "default": [],
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "pattern": "^(stat|derived|track|roll|rank):[a-z][a-z0-9_]*$"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "when": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "target",
+                    "value"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "optional-feature"
+              },
+              "featureTypes": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                }
+              },
+              "minLevel": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "minLevelClass": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "prerequisite": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "repeatable": {
+                "default": false,
+                "type": "boolean"
+              },
+              "modifiers": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "ac",
+                        "initiative",
+                        "speed",
+                        "save",
+                        "skill",
+                        "attack",
+                        "damage",
+                        "spell-dc",
+                        "spell-attack",
+                        "hp"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -30,
+                          "maximum": 30
+                        },
+                        {
+                          "type": "string",
+                          "const": "proficiency"
+                        }
+                      ]
+                    },
+                    "when": {
+                      "type": "object",
+                      "properties": {
+                        "attack": {
+                          "type": "string",
+                          "enum": [
+                            "melee",
+                            "ranged"
+                          ]
+                        },
+                        "armor": {
+                          "type": "string",
+                          "enum": [
+                            "worn",
+                            "none"
+                          ]
+                        }
+                      }
+                    },
+                    "ability": {
+                      "type": "string",
+                      "enum": [
+                        "str",
+                        "dex",
+                        "con",
+                        "int",
+                        "wis",
+                        "cha"
+                      ]
+                    },
+                    "skill": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "minLevel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "maxLevel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    }
+                  },
+                  "required": [
+                    "target",
+                    "value"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "featureTypes"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "creature"
+              },
+              "size": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "tiny",
+                    "small",
+                    "medium",
+                    "large",
+                    "huge",
+                    "gargantuan"
+                  ]
+                }
+              },
+              "creatureType": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "alignment": {
+                "default": "",
+                "type": "string",
+                "maxLength": 100
+              },
+              "ac": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 40
+              },
+              "acNote": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "hp": {
+                "type": "object",
+                "properties": {
+                  "average": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "formula": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "average"
+                ]
+              },
+              "speed": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000
+                }
+              },
+              "abilities": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "str",
+                    "dex",
+                    "con",
+                    "int",
+                    "wis",
+                    "cha"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                },
+                "required": [
+                  "str",
+                  "dex",
+                  "con",
+                  "int",
+                  "wis",
+                  "cha"
+                ]
+              },
+              "saves": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 20
+                }
+              },
+              "skills": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 20
+                }
+              },
+              "senses": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "passivePerception": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 40
+              },
+              "languages": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "cr": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "defenses": {
+                "default": {
+                  "immune": [],
+                  "resist": [],
+                  "vulnerable": [],
+                  "conditionImmune": []
+                },
+                "type": "object",
+                "properties": {
+                  "immune": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "resist": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "vulnerable": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "conditionImmune": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  }
+                }
+              },
+              "traits": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "description"
+                  ]
+                }
+              },
+              "actions": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "description"
+                  ]
+                }
+              },
+              "bonusActions": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "description"
+                  ]
+                }
+              },
+              "reactions": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "description"
+                  ]
+                }
+              },
+              "legendaryActions": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "description"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "size",
+              "creatureType",
+              "ac",
+              "hp",
+              "abilities",
+              "cr"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "rule"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "action",
+                  "skill",
+                  "sense",
+                  "glossary"
+                ]
+              },
+              "time": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "ability": {
+                "type": "string",
+                "enum": [
+                  "str",
+                  "dex",
+                  "con",
+                  "int",
+                  "wis",
+                  "cha"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "category"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "lore"
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "target"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "system"
+              },
+              "statMethod": {
+                "default": "pool",
+                "type": "string",
+                "enum": [
+                  "free",
+                  "array",
+                  "pool"
+                ]
+              },
+              "statArray": {
+                "default": [],
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -50,
+                  "maximum": 500
+                }
+              },
+              "statBudget": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "statBudgetFormula": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "stats": {
+                "default": [],
+                "maxItems": 40,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "abbr": {
+                      "type": "string",
+                      "maxLength": 8
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "min": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": -50,
+                      "maximum": 500
+                    },
+                    "max": {
+                      "default": 10,
+                      "type": "integer",
+                      "minimum": -50,
+                      "maximum": 500
+                    },
+                    "default": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": -50,
+                      "maximum": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "derived": {
+                "default": [],
+                "maxItems": 60,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "formula": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "formula"
+                  ]
+                }
+              },
+              "tracks": {
+                "default": [],
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "max": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "start": {
+                      "default": "full",
+                      "type": "string",
+                      "enum": [
+                        "full",
+                        "empty"
+                      ]
+                    },
+                    "recharge": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "style": {
+                      "default": "number",
+                      "type": "string",
+                      "enum": [
+                        "pips",
+                        "number"
+                      ]
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "max"
+                  ]
+                }
+              },
+              "rests": {
+                "default": [],
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "rolls": {
+                "default": [],
+                "maxItems": 40,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "mode": {
+                      "default": "sum",
+                      "type": "string",
+                      "enum": [
+                        "sum",
+                        "pool",
+                        "under",
+                        "best"
+                      ]
+                    },
+                    "dice": {
+                      "default": "2d6",
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "bonus": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "pool": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "die": {
+                          "default": 6,
+                          "type": "integer",
+                          "minimum": 2,
+                          "maximum": 100
+                        },
+                        "successAt": {
+                          "default": 5,
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ]
+                    },
+                    "target": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "best": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "die": {
+                          "default": 20,
+                          "type": "integer",
+                          "minimum": 2,
+                          "maximum": 100
+                        },
+                        "keep": {
+                          "default": "highest",
+                          "type": "string",
+                          "enum": [
+                            "highest",
+                            "lowest"
+                          ]
+                        },
+                        "zeroRule": {
+                          "default": true,
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ]
+                    },
+                    "askTarget": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "explode": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "advantage": {
+                      "default": "none",
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "choose"
+                      ]
+                    },
+                    "outcomes": {
+                      "default": [],
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "integer",
+                            "minimum": -1000,
+                            "maximum": 1000
+                          },
+                          "max": {
+                            "type": "integer",
+                            "minimum": -1000,
+                            "maximum": 1000
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "description": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 300
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ]
+                      }
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "skills": {
+                "default": [],
+                "maxItems": 80,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "stat": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "skillRanks": {
+                "default": {
+                  "max": 3,
+                  "budget": 0
+                },
+                "type": "object",
+                "properties": {
+                  "max": {
+                    "default": 3,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "budget": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 500
+                  },
+                  "budgetFormula": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              },
+              "skillRoll": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "default": "sum",
+                    "type": "string",
+                    "enum": [
+                      "sum",
+                      "pool",
+                      "under",
+                      "best"
+                    ]
+                  },
+                  "dice": {
+                    "default": "2d6",
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "bonus": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "pool": {
+                    "type": "object",
+                    "properties": {
+                      "count": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "die": {
+                        "default": 6,
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 100
+                      },
+                      "successAt": {
+                        "default": 5,
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      }
+                    },
+                    "required": [
+                      "count"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "best": {
+                    "type": "object",
+                    "properties": {
+                      "count": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "die": {
+                        "default": 20,
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 100
+                      },
+                      "keep": {
+                        "default": "highest",
+                        "type": "string",
+                        "enum": [
+                          "highest",
+                          "lowest"
+                        ]
+                      },
+                      "zeroRule": {
+                        "default": true,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "count"
+                    ]
+                  },
+                  "askTarget": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "explode": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "advantage": {
+                    "default": "none",
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "choose"
+                    ]
+                  },
+                  "outcomes": {
+                    "default": [],
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "integer",
+                          "minimum": -1000,
+                          "maximum": 1000
+                        },
+                        "max": {
+                          "type": "integer",
+                          "minimum": -1000,
+                          "maximum": 1000
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "description": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ]
+                    }
+                  },
+                  "description": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              },
+              "groups": {
+                "default": [],
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "categories": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 60
+                      }
+                    },
+                    "count": {
+                      "default": "1",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "levels": {
+                "type": "object",
+                "properties": {
+                  "max": {
+                    "default": 10,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "display": {
+                    "type": "object",
+                    "properties": {
+                      "step": {
+                        "default": 1,
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      "unit": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 8
+                      }
+                    }
+                  },
+                  "xp": {
+                    "default": [],
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "gains": {
+                    "default": [],
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "integer",
+                          "minimum": 2,
+                          "maximum": 100
+                        },
+                        "statPoints": {
+                          "default": 0,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "skillRanks": {
+                          "default": 0,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "picks": {
+                          "default": {},
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                          },
+                          "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50
+                          }
+                        },
+                        "note": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        }
+                      },
+                      "required": [
+                        "level"
+                      ]
+                    }
+                  }
+                }
+              },
+              "fields": {
+                "default": [],
+                "maxItems": 80,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "type": {
+                      "default": "text",
+                      "type": "string",
+                      "enum": [
+                        "text",
+                        "longtext",
+                        "choice",
+                        "checkbox",
+                        "number",
+                        "counter"
+                      ]
+                    },
+                    "options": {
+                      "default": [],
+                      "maxItems": 40,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "min": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": -1000,
+                      "maximum": 100000
+                    },
+                    "max": {
+                      "default": 10,
+                      "type": "integer",
+                      "minimum": -1000,
+                      "maximum": 100000
+                    },
+                    "default": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "sections": {
+                "default": [],
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "widgets": {
+                      "default": [],
+                      "maxItems": 30,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "stats",
+                              "derived",
+                              "tracks",
+                              "rolls",
+                              "rests",
+                              "skills",
+                              "features",
+                              "fields",
+                              "items",
+                              "conditions",
+                              "companions",
+                              "story",
+                              "appearance",
+                              "text"
+                            ]
+                          },
+                          "title": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "ids": {
+                            "default": [],
+                            "maxItems": 60,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                            }
+                          },
+                          "text": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "steps": {
+                "default": [],
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "stats",
+                        "skills",
+                        "group",
+                        "fields",
+                        "level"
+                      ]
+                    },
+                    "ids": {
+                      "default": [],
+                      "maxItems": 60,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind"
+                  ]
+                }
+              },
+              "labels": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "sheet",
+                    "build",
+                    "stats",
+                    "derived",
+                    "tracks",
+                    "rolls",
+                    "rests",
+                    "skills",
+                    "features",
+                    "items",
+                    "story",
+                    "level"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "combat": {
+                "default": {},
+                "type": "object",
+                "properties": {
+                  "health": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                  },
+                  "defense": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                  },
+                  "initiative": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "initiativeRoll": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                  }
+                }
+              },
+              "tableSummary": {
+                "default": [],
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                }
+              },
+              "uses": {
+                "default": [
+                  "inventory",
+                  "story"
+                ],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "inventory",
+                    "conditions",
+                    "story",
+                    "appearance",
+                    "companions"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "manifest",
+    "content"
+  ]
+}

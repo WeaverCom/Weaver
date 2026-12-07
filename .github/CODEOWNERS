@@ -1,0 +1,8 @@
+# Reviews for everything go to the maintainers.
+* @SuperBGPR
+
+# Security-sensitive areas: pack import, the desktop shell, CI and release.
+/src/core/importPack.ts @SuperBGPR
+/src/core/packSecurity.ts @SuperBGPR
+/src-tauri/ @SuperBGPR
+/.github/ @SuperBGPR

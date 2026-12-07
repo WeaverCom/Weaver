@@ -1,0 +1,200 @@
+import { useMemo, useState, type ReactNode } from "react";
+import type { ContentRegistry, IndexedEntity as Entity } from "../core/registry";
+import type { EntityKind } from "../core/schema";
+import type { Campaign } from "../core/campaign";
+import { addCombatant } from "../core/campaignTools";
+import { creatureToCombatant, creatureToNpc, entityCopy, entityToHandout, itemToStash } from "../core/bridge";
+import type { Pack } from "../core/schema";
+import type { StoredPack } from "../storage/db";
+import { toast } from "sonner";
+import { SaveToPack, UseInCampaign } from "./Bridge";
+import { blurb, EntityDetail, summary } from "./EntityDetail";
+import { cx, inputClass, SelectBox } from "./kit";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useWide } from "@/hooks/use-media";
+import { msg, t, tn } from "@/i18n";
+import { txName } from "@/i18n/content";
+
+interface Props {
+  registry: ContentRegistry;
+  /** Optional control to switch rules edition, shown with the filters. */
+  rulesetPicker?: ReactNode;
+  /** The rules edition being browsed. */
+  ruleset?: string;
+  /** All packs, to find the player's own. */
+  packs?: StoredPack[];
+  /** Campaigns the player runs (same edition), to send entries to. */
+  campaigns?: Campaign[];
+  onSaveCampaign?: (c: Campaign) => Promise<void>;
+  onSavePack?: (pack: Pack) => Promise<void>;
+}
+
+const KINDS: [EntityKind | "all", string][] = [
+  ["all", msg("Everything")],
+  ["class", msg("Classes")],
+  ["subclass", msg("Subclasses")],
+  ["species", msg("Species")],
+  ["background", msg("Backgrounds")],
+  ["feat", msg("Feats")],
+  ["optional-feature", msg("Class options")],
+  ["spell", msg("Spells")],
+  ["item", msg("Items")],
+  ["creature", msg("Creatures")],
+  ["condition", msg("Conditions")],
+  ["rule", msg("Rules")],
+  ["system", msg("Game systems")],
+];
+const LIMIT = 300;
+
+/** Items sold in bonus tiers ("+1 Moon Sickle", "+2 Moon Sickle"...) share one row with a tier picker. */
+const TIER = /^\+(\d+)\s+(.+)$/;
+const baseName = (name: string) => TIER.exec(name)?.[2] ?? name;
+interface Row {
+  base: string;
+  /** One entry, or every tier of a tiered item from the same pack, lowest first. */
+  tiers: Entity[];
+}
+
+/** How well a name matches the search: exact first, then names that start with it, then a word that does, then the rest. */
+function rank(name: string, q: string): number {
+  const n = name.toLowerCase();
+  if (!q) return 0;
+  return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(` ${q}`) ? 2 : n.includes(q) ? 3 : 4;
+}
+
+function groupTiers(entries: Entity[], q = ""): Row[] {
+  const rows = new Map<string, Row>();
+  for (const e of entries) {
+    const m = TIER.exec(e.name);
+    const key = m ? `${e.packId}|${e.kind}|${m[2]}` : e.ref;
+    const row = rows.get(key);
+    if (row) row.tiers.push(e);
+    else rows.set(key, { base: m ? m[2] : e.name, tiers: [e] });
+  }
+  for (const row of rows.values()) row.tiers.sort((a, b) => Number(TIER.exec(a.name)?.[1] ?? 0) - Number(TIER.exec(b.name)?.[1] ?? 0));
+  return [...rows.values()].sort((a, b) => rank(a.base, q) - rank(b.base, q) || a.base.localeCompare(b.base));
+}
+
+/** Browse and read everything in the enabled packs. */
+export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campaigns = [], onSaveCampaign, onSavePack }: Props) {
+  const [kind, setKind] = useState<EntityKind | "all">("all");
+  const [query, setQuery] = useState("");
+  const [pack, setPack] = useState("all");
+  const [selected, setSelected] = useState<string | null>(null);
+  const wide = useWide();
+
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return groupTiers(registry.search(q, kind === "all" ? undefined : kind, 20000).filter((e) => e.kind !== "lore" && (pack === "all" || e.packId === pack)), q);
+  }, [registry, query, kind, pack]);
+  const results = matches.slice(0, LIMIT);
+  const entity = selected ? registry.get(selected) : undefined;
+  const tiers = entity ? matches.find((r) => r.tiers.some((x) => x.ref === entity.ref))?.tiers : undefined;
+  const detail = entity && (
+    <>
+      {tiers && tiers.length > 1 && (
+        <div role="group" aria-label={t("Bonus")} className="mb-3 flex flex-wrap gap-1.5">
+          {tiers.map((x) => (
+            <button
+              key={x.ref}
+              type="button"
+              onClick={() => setSelected(x.ref)}
+              aria-pressed={x.ref === entity.ref}
+              className={cx("rounded-md border px-2.5 py-0.5 text-sm font-medium", x.ref === entity.ref ? "border-indigo bg-indigo text-on-indigo" : "border-line hover:bg-sunken")}
+            >
+              {`+${TIER.exec(x.name)?.[1]}`}
+            </button>
+          ))}
+        </div>
+      )}
+      {(onSavePack || (onSaveCampaign && campaigns.length > 0)) && entity.kind !== "lore" && (
+        <div className="no-print mb-3 flex flex-wrap gap-2">
+          {onSaveCampaign && (
+            <UseInCampaign
+              campaigns={campaigns}
+              actionsFor={(cid) => {
+                const k = campaigns.find((x) => x.id === cid)!;
+                const done = (next: Campaign, message: string) => void onSaveCampaign(next).then(() => toast.success(message));
+                const out = [] as { label: string; run: () => void }[];
+                if (entity.kind === "creature") {
+                  out.push({ label: t("Add as an NPC in the world"), run: () => done(creatureToNpc(k, entity as never).campaign, t("Added {name} to the world of {campaign}.", { name: entity.name, campaign: k.name })) });
+                  out.push({ label: t("Add to the fight"), run: () => done(addCombatant(k, creatureToCombatant(entity as never)), t("Added {name} to the fight.", { name: entity.name })) });
+                }
+                if (entity.kind === "item") out.push({ label: t("Add to the loot"), run: () => done(itemToStash(k, entity as never), t("Added {name} to the loot.", { name: entity.name })) });
+                out.push({ label: t("Share as a handout"), run: () => done(entityToHandout(k, entity), t("Made a handout of {name}.", { name: entity.name })) });
+                return out;
+              }}
+            />
+          )}
+          {onSavePack && ruleset && <SaveToPack packs={packs} ruleset={ruleset} make={() => entityCopy(entity)} onSavePack={onSavePack} label={t("Save a copy to my pack")} />}
+        </div>
+      )}
+      <EntityDetail e={entity} registry={registry} />
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header>
+        <h2 className="font-serif text-3xl font-bold">{t("Compendium")}</h2>
+        <p className="max-w-[68ch] text-ink-soft">
+          {t("Everything in your enabled packs, for the rules edition you pick. Search by name, or narrow by kind and book. Choose an entry to read its full rules text.")}
+        </p>
+      </header>
+      <div className="flex flex-wrap gap-2">
+        <input className={cx(inputClass, "min-w-[14rem] flex-1")} aria-label={t("Search the compendium")} placeholder={t("Search by name…")} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <SelectBox className="w-auto" aria-label={t("Kind")} value={kind} onValueChange={(v) => setKind(v as EntityKind | "all")} options={KINDS.map(([k, label]) => ({ value: k, label: t(label) }))} />
+        <SelectBox
+          className="w-auto max-w-[18rem]"
+          aria-label={t("Book")}
+          value={pack}
+          onValueChange={setPack}
+          options={[{ value: "all", label: t("All books") }, ...[...registry.manifests()].sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ value: m.id, label: m.name }))]}
+        />
+        {rulesetPicker}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(16rem,22rem)_1fr]">
+        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+          <p className="border-b border-line px-3 py-1.5 text-sm text-ink-soft">
+            {matches.length === 0 ? t("Nothing matches.") : matches.length > LIMIT ? t("Showing {shown} of {n}. Narrow the search to see more.", { shown: LIMIT, n: matches.length }) : tn(matches.length, "{n} entry", "{n} entries")}
+          </p>
+          <ul aria-label={t("Results")} className="max-h-[70vh] overflow-y-auto py-1">
+            {results.map(({ tiers: [e, ...more], base }) => {
+              const current = selected !== null && [e, ...more].some((x) => x.ref === selected);
+              return (
+                <li key={e.ref}>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(e.ref)}
+                    aria-current={current ? "true" : undefined}
+                    className={cx("flex w-full flex-col px-3 py-1 text-left", current ? "bg-indigo-wash" : "hover:bg-sunken")}
+                  >
+                    <span className={cx("font-medium", current && "text-indigo")}>{more.length ? baseName(txName(e)) || base : txName(e)}</span>
+                    <span className="line-clamp-2 text-sm leading-snug text-ink">{blurb(e)}</span>
+                    <span className="truncate text-xs text-ink-soft">
+                      {more.length ? `${[e, ...more].map((x) => `+${TIER.exec(x.name)?.[1]}`).join(", ")} · ` : ""}
+                      {summary(e)} · {registry.packName(e.packId)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        {wide ? (
+          <div className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-xs">
+            {detail || <p className="text-ink-soft">{t("Choose an entry on the left to read it here.")}</p>}
+          </div>
+        ) : (
+          <Sheet open={!!entity} onOpenChange={(o) => !o && setSelected(null)}>
+            <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-xl p-5 pt-8">
+              <SheetTitle className="sr-only">{entity && txName(entity)}</SheetTitle>
+              <SheetDescription className="sr-only">{t("Rules text")}</SheetDescription>
+              {detail}
+            </SheetContent>
+          </Sheet>
+        )}
+      </div>
+    </div>
+  );
+}

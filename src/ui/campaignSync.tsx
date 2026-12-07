@@ -1,0 +1,440 @@
+/**
+ * Campaign links: the controller that keeps each linked campaign in step with the party (see
+ * core/campaignSync.ts), and the panel on the campaign page where the GM connects the party, approves
+ * devices and handles anything that needs a decision, and where a player connects their device.
+ */
+import { useState, useSyncExternalStore } from "react";
+import { FolderSync, RefreshCw, Unplug, UserCheck, UserX } from "lucide-react";
+import { toast } from "sonner";
+import { mergeParty, touch, type Campaign } from "../core/campaign";
+import type { Character } from "../core/character";
+import { folderTransport, NotApprovedError, syncCampaign, type CampaignCursor, type CampaignTransport, type Notice } from "../core/campaignSync";
+import { newCampaignKey } from "../core/seal";
+import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder } from "../platform/syncFolder";
+import { firebaseTransport, parseFirebaseConfig, type FirebaseTransport, type Member } from "../platform/firebase";
+import { getIdentity } from "../platform/identityStore";
+import { Button, cx, inputClass, Note } from "./kit";
+import { ConnectWizard, type WizardKind } from "./guide/ConnectWizard";
+import { ask } from "./confirm";
+import { t } from "@/i18n";
+
+type Status = "ready" | "needs-folder" | "needs-permission" | "needs-name" | "pending" | "declined";
+interface LinkState {
+  status: Status;
+  busy?: boolean;
+  lastSync?: Date;
+  error?: string;
+  notices: Notice[];
+  /** GM, Firebase: devices waiting for approval. */
+  requests: Member[];
+}
+
+let states: Record<string, LinkState> = {};
+const listeners = new Set<() => void>();
+const patch = (id: string, p: Partial<LinkState>) => {
+  const base: LinkState = states[id] ?? { status: "ready", notices: [], requests: [] };
+  states = { ...states, [id]: { ...base, ...p } };
+  listeners.forEach((l) => l());
+};
+const useLinkState = (id: string) =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => states[id],
+  );
+
+interface Handlers {
+  getCampaigns: () => Promise<Campaign[]>;
+  getCharacters: () => Promise<Character[]>;
+  /** Save a campaign that a sync round changed (no new round is scheduled for it). */
+  applyCampaign: (c: Campaign) => Promise<void>;
+}
+let handlers: Handlers | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let running = false;
+let again = false;
+let lastRound = 0;
+/** While the Campaigns page is open, look for changes often; otherwise rarely (Firebase's free quota). */
+let fast = false;
+export const setCampaignPageOpen = (open: boolean) => {
+  fast = open;
+  if (open) void syncCampaignsNow();
+};
+
+const folderKey = (id: string) => `campaign:${id}`;
+const cursorKey = (id: string) => `weaver.campaignCursor.${id}`;
+const nameKey = (id: string) => `weaver.campaignName.${id}`;
+const store = {
+  get<T>(k: string): T | undefined {
+    try {
+      const v = localStorage.getItem(k);
+      return v ? (JSON.parse(v) as T) : undefined;
+    } catch {
+      return undefined;
+    }
+  },
+  set(k: string, v: unknown) {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch {
+      /* ignore */
+    }
+  },
+};
+
+async function transportFor(c: Campaign): Promise<CampaignTransport | undefined> {
+  if (!c.link) return undefined;
+  if (c.link.kind === "firebase") return firebaseTransport(c.link, c.id);
+  const f = await loadFolder(folderKey(c.id));
+  if (f.status === "ready") return folderTransport(f.store);
+  patch(c.id, { status: f.status === "needs-permission" ? "needs-permission" : "needs-folder" });
+  return undefined;
+}
+
+async function syncOne(c: Campaign, characters: Character[]) {
+  const tr = await transportFor(c);
+  if (!tr) return;
+  patch(c.id, { busy: true, error: undefined });
+  try {
+    const me = await getIdentity();
+    const cursor = store.get<CampaignCursor>(cursorKey(c.id));
+    const mine = c.role === "player" ? characters.filter((x) => x.campaignId === c.id) : [];
+    const gone = Object.keys(cursor?.sent ?? {}).filter((id) => !mine.some((x) => x.id === id));
+    const r = await syncCampaign(tr, c, { signer: me.signing, cursor, mine, gone });
+    store.set(cursorKey(c.id), r.cursor);
+    if (r.campaign) await handlers?.applyCampaign(r.campaign);
+    const requests = c.role === "dm" && c.link?.kind === "firebase" ? await (tr as FirebaseTransport).pendingMembers() : [];
+    patch(c.id, { status: "ready", lastSync: new Date(), notices: r.notices, requests });
+  } catch (e) {
+    if (e instanceof NotApprovedError && c.link?.kind === "firebase") {
+      const ft = tr as FirebaseTransport;
+      const joined = await ft.joinStatus().catch(() => "none" as const);
+      const name = store.get<string>(nameKey(c.id));
+      if (joined === "none" && name) {
+        await ft.requestJoin(name).catch(() => undefined);
+        patch(c.id, { status: "pending" });
+      } else patch(c.id, { status: joined === "none" ? "needs-name" : joined === "declined" ? "declined" : "pending" });
+    } else patch(c.id, { error: e instanceof Error ? t(e.message) : String(e) });
+  } finally {
+    patch(c.id, { busy: false });
+  }
+}
+
+/** One round for every linked campaign (or just `only`). */
+export async function syncCampaignsNow(only?: string): Promise<void> {
+  if (!handlers) return;
+  if (running) {
+    again = true;
+    return;
+  }
+  running = true;
+  lastRound = Date.now();
+  try {
+    const [campaigns, characters] = await Promise.all([handlers.getCampaigns(), handlers.getCharacters()]);
+    for (const c of campaigns) if (c.link && (!only || c.id === only)) await syncOne(c, characters);
+  } finally {
+    running = false;
+  }
+  if (again) {
+    again = false;
+    void syncCampaignsNow();
+  }
+}
+
+export function scheduleCampaignSync() {
+  clearTimeout(timer);
+  timer = setTimeout(() => void syncCampaignsNow(), 3000);
+}
+
+/** App calls this once loaded: a first round now; then every 30 s on the Campaigns page, else every 5 min. */
+export function registerCampaignSync(h: Handlers) {
+  handlers = h;
+  void syncCampaignsNow();
+  window.addEventListener("focus", () => {
+    if (Date.now() - lastRound > 30_000) void syncCampaignsNow();
+  });
+  setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    if (fast || Date.now() - lastRound > 5 * 60_000) void syncCampaignsNow();
+  }, 30_000);
+}
+
+const time = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+/** GM: let a player's character be sent again from another identity (new device, reset browser). */
+export async function releaseCharacter(c: Campaign, characterId: string, onSave: (c: Campaign) => Promise<void> | void) {
+  const keys = { ...c.keys };
+  delete keys[characterId];
+  if (c.link?.kind === "firebase") await firebaseTransport(c.link, c.id).removeCharacter(characterId);
+  await onSave(touch({ ...c, keys }));
+  patch(c.id, { notices: (states[c.id]?.notices ?? []).filter((n) => !(n.kind === "rejected-character" && n.character.id === characterId)) });
+  void syncCampaignsNow(c.id);
+}
+
+/** On the campaign page: connect the party (GM), connect this device (player), approvals and notices. */
+export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: Campaign; onSave: (c: Campaign) => Promise<void> | void; onShare: () => Promise<void> }) {
+  const s = useLinkState(c.id);
+  const dm = c.role === "dm";
+  const [name, setName] = useState("");
+  const [wizard, setWizard] = useState<WizardKind | null>(null);
+
+  async function security() {
+    const me = await getIdentity();
+    return { key: newCampaignKey(), dmKey: me.signing.publicKey };
+  }
+
+  async function linkFolder(): Promise<boolean> {
+    try {
+      const f = await chooseFolder(folderKey(c.id), t("Shared campaign folder"));
+      if (!f || f.status !== "ready") return false;
+      if (dm) await onSave(touch({ ...c, link: { kind: "folder", name: f.name, ...(await security()) } }));
+      await syncCampaignsNow(c.id);
+      toast.success(dm ? t("Folder connected.") : t("Connected. Your characters in this campaign now reach your GM by themselves."));
+      return true;
+    } catch (e) {
+      toast.error(String(e));
+      return false;
+    }
+  }
+
+  async function linkFirebase(config: string): Promise<boolean> {
+    const parsed = parseFirebaseConfig(config);
+    if (!parsed) {
+      toast.error(t("That doesn't look like the Firebase code. Copy everything from \"const firebaseConfig\" to the closing \"};\" and paste it again."));
+      return false;
+    }
+    try {
+      const link = { ...parsed, ...(await security()) };
+      await firebaseTransport(link, c.id).uid(); // signs in: checks anonymous sign-in is on
+      await onSave(touch({ ...c, link }));
+      await syncCampaignsNow(c.id);
+      toast.success(t("Firebase connected."));
+      return true;
+    } catch (e) {
+      toast.error(e instanceof Error ? t(e.message) : String(e));
+      return false;
+    }
+  }
+
+  async function unlink() {
+    if (!(await ask({ title: t("Disconnect the party?"), body: t("Nothing is deleted. Players keep the last rules they received; you add their character files by hand again."), action: t("Disconnect") }))) return;
+    await forgetFolder(folderKey(c.id));
+    await onSave(touch({ ...c, link: undefined }));
+  }
+
+  async function decide(m: Member, status: "approved" | "declined") {
+    if (c.link?.kind !== "firebase") return;
+    try {
+      await firebaseTransport(c.link, c.id).setMember(m.uid, status);
+      patch(c.id, { requests: (s?.requests ?? []).filter((r) => r.uid !== m.uid) });
+      void syncCampaignsNow(c.id);
+    } catch (e) {
+      toast.error(e instanceof Error ? t(e.message) : String(e));
+    }
+  }
+
+  async function sendRequest() {
+    store.set(nameKey(c.id), name.trim() || t("A player"));
+    await syncCampaignsNow(c.id);
+  }
+
+  async function acceptAnyway(n: Extract<Notice, { kind: "rejected-character" }>) {
+    if (!(await ask({ title: t("Accept {name} from this device?", { name: n.character.name }), body: t("Do this when the player told you they use a new device or reset their browser. From now on, only that device can update this character."), action: t("Accept") }))) return;
+    const merged = mergeParty({ ...c, keys: { ...c.keys, [n.character.id]: n.signer ?? "" } }, [n.character]).campaign;
+    await onSave(touch({ ...merged, keys: { ...c.keys, [n.character.id]: n.signer ?? "" } }));
+    patch(c.id, { notices: (s?.notices ?? []).filter((x) => x !== n) });
+  }
+
+  const assistant = <ConnectWizard kind={wizard} onClose={() => setWizard(null)} onChooseFolder={linkFolder} onConnectFirebase={linkFirebase} onShareFile={onShare} />;
+  const canFolders = folderSyncSupported();
+
+  if (!c.link) {
+    if (!dm) return null;
+    const choice = (kind: WizardKind, title: string, lines: string[], recommended: boolean, disabled?: string) => (
+      <button
+        type="button"
+        disabled={!!disabled}
+        onClick={() => setWizard(kind)}
+        className={cx("flex flex-1 flex-col gap-1.5 rounded-lg border bg-surface p-4 text-left transition-colors", disabled ? "cursor-not-allowed border-line opacity-60" : "border-line hover:border-indigo hover:bg-indigo-wash/40", recommended && !disabled && "border-indigo/60")}
+      >
+        <span className="flex flex-wrap items-center gap-2 font-serif text-lg font-bold">
+          {title}
+          {recommended && !disabled && <span className="rounded-full bg-indigo px-2 py-0.5 font-sans text-xs font-medium text-on-indigo">{t("Recommended")}</span>}
+        </span>
+        <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
+          {lines.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        <span className="mt-1 text-sm font-medium text-indigo">{disabled ?? t("Start the step-by-step guide →")}</span>
+      </button>
+    );
+    return (
+      <>
+        <section className="flex flex-col gap-3 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
+          <div>
+            <h4 className="font-serif text-xl font-bold">{t("Connect the party")}</h4>
+            <p className="max-w-[68ch] text-ink-soft">{t("Optional, but it saves a lot of back and forth: your players' characters appear here by themselves, and they get your rule changes automatically. Only you need to set it up. Pick one:")}</p>
+          </div>
+          <div className="flex flex-col gap-3 md:flex-row">
+            {choice("folder", t("Shared folder"), [t("About 5 minutes"), t("Uses Google Drive, Dropbox or OneDrive"), t("Everyone needs Chrome or Edge")], canFolders, canFolders ? undefined : t("Needs Chrome or Edge on this computer"))}
+            {choice("firebase", t("Firebase"), [t("About 10 to 15 minutes"), t("Free, with your Google account"), t("Players use any browser and set up nothing")], !canFolders)}
+          </div>
+          <p className="text-sm text-ink-soft">{t("Not now? You can still send files by hand. Help (left menu) explains both ways.")}</p>
+        </section>
+        {assistant}
+      </>
+    );
+  }
+
+  const via = c.link.kind === "firebase" ? t("Firebase project {name}", { name: c.link.projectId }) : t("the shared folder “{name}”", { name: c.link.name });
+  const rejected = (s?.notices ?? []).filter((n): n is Extract<Notice, { kind: "rejected-character" }> => n.kind === "rejected-character");
+  const blocked = (s?.notices ?? []).filter((n): n is Extract<Notice, { kind: "blocked" }> => n.kind === "blocked");
+  return (
+    <>
+    <section className="flex flex-col gap-2 rounded-lg border border-line bg-sunken/40 p-3">
+      <p className="text-sm">
+        {t("Party connected through {via}.", { via })}{" "}
+        {s?.status === "ready" && <span className="text-ink-soft">{s.busy ? t("Syncing…") : s.lastSync ? t("Last synced at {time}", { time: time(s.lastSync) }) : ""}</span>}
+      </p>
+
+      {s?.status === "needs-folder" && c.link.kind === "folder" && (
+        <Note tone="warn" title={dm ? t("Choose the shared folder on this device") : t("Connect this device")}>
+          <p>{t("This campaign is shared through a folder named “{name}”. Make sure it's on this device (shared with you on Google Drive, Dropbox or OneDrive, with its app installed), then choose it.", { name: c.link.name })}</p>
+          {folderSyncSupported() ? (
+            <Button variant="primary" className="mt-2" onClick={linkFolder}>
+              <FolderSync /> {t("Choose the folder “{name}”…", { name: c.link.name })}
+            </Button>
+          ) : (
+            <p className="mt-1">{t("This browser can't use folders. Use Chrome or Edge, or the desktop app.")}</p>
+          )}
+        </Note>
+      )}
+      {s?.status === "needs-permission" && (
+        <div>
+          <Button
+            variant="primary"
+            onClick={async () => {
+              await reconnectFolder(folderKey(c.id));
+              await syncCampaignsNow(c.id);
+            }}
+          >
+            <FolderSync /> {t("Reconnect")}
+          </Button>
+        </div>
+      )}
+      {s?.status === "needs-name" && (
+        <Note tone="warn" title={t("Ask to join")}>
+          <p>{t("Your GM approves each device. Tell them who you are:")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input className={cx(inputClass, "w-56")} aria-label={t("Your name")} placeholder={t("Your name")} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void sendRequest()} />
+            <Button variant="primary" disabled={!name.trim()} onClick={sendRequest}>
+              {t("Ask to join")}
+            </Button>
+          </div>
+        </Note>
+      )}
+      {s?.status === "pending" && <Note tone="info">{t("Waiting for your GM to approve this device. This page checks again by itself.")}</Note>}
+      {s?.status === "declined" && <Note tone="error">{t("Your GM declined this device. Talk to them if that's a mistake.")}</Note>}
+
+      {dm && (s?.requests.length ?? 0) > 0 && (
+        <Note tone="warn" title={t("Devices asking to join")}>
+          <ul className="flex flex-col gap-1.5">
+            {s!.requests.map((m) => (
+              <li key={m.uid} className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{m.name || t("A player")}</span>
+                <span className="text-xs text-ink-soft">{m.requestedAt.slice(0, 16).replace("T", " ")}</span>
+                <Button size="sm" variant="primary" onClick={() => decide(m, "approved")}>
+                  <UserCheck /> {t("Approve")}
+                </Button>
+                <Button size="sm" onClick={() => decide(m, "declined")}>
+                  <UserX /> {t("Decline")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Note>
+      )}
+      {dm &&
+        rejected.map((n) => (
+          <Note key={n.character.id} tone="warn" title={t("{name} was changed from another device", { name: n.character.name })}>
+            <p>{t("You kept your copy. If the player uses a new device or reset their browser, accept the change.")}</p>
+            <div className="mt-2 flex gap-2">
+              <Button size="sm" onClick={() => acceptAnyway(n)}>
+                {t("Accept this change")}
+              </Button>
+            </div>
+          </Note>
+        ))}
+      {!dm &&
+        blocked.map((n) => (
+          <Note key={n.characterId} tone="warn">
+            {t("{name} was first sent from another device. Ask your GM to unlock it (Party tab, the key icon on its row), or copy your transfer code from your other device (Settings).", { name: n.name })}
+          </Note>
+        ))}
+      {!dm && s?.notices.some((n) => n.kind === "rejected-rules") && <Note tone="error">{t("The rules in the shared storage weren't from your GM, so Weaver ignored them.")}</Note>}
+      {s?.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
+
+      <div className="flex flex-wrap gap-2">
+        {s?.status === "ready" && (
+          <Button size="sm" disabled={s.busy} onClick={() => void syncCampaignsNow(c.id)}>
+            <RefreshCw className={cx(s.busy && "animate-spin")} /> {t("Sync now")}
+          </Button>
+        )}
+        {dm && c.link.kind === "firebase" && <MembersButton campaign={c} />}
+        {dm && (
+          <Button size="sm" onClick={unlink}>
+            <Unplug /> {t("Disconnect")}
+          </Button>
+        )}
+      </div>
+    </section>
+    {assistant}
+    </>
+  );
+}
+
+/** GM, Firebase: the devices with access, loaded only when asked (reads count against the free plan). */
+function MembersButton({ campaign: c }: { campaign: Campaign }) {
+  const [list, setList] = useState<Member[] | null>(null);
+  if (c.link?.kind !== "firebase") return null;
+  const tr = firebaseTransport(c.link, c.id);
+  const load = async () => {
+    try {
+      setList(await tr.members());
+    } catch (e) {
+      toast.error(e instanceof Error ? t(e.message) : String(e));
+    }
+  };
+  if (!list)
+    return (
+      <Button size="sm" onClick={load}>
+        {t("Devices with access…")}
+      </Button>
+    );
+  return (
+    <div className="w-full rounded-md border border-line p-2 text-sm">
+      {list.length === 0 && <p className="text-ink-soft">{t("No devices yet.")}</p>}
+      <ul className="flex flex-col gap-1">
+        {list.map((m) => (
+          <li key={m.uid} className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{m.name || t("A player")}</span>
+            <span className="text-xs text-ink-soft">{m.status === "approved" ? t("approved") : m.status === "declined" ? t("declined") : t("waiting")}</span>
+            <Button
+              size="sm"
+              onClick={async () => {
+                if (!(await ask({ title: t("Remove {name}'s access?", { name: m.name || t("A player") }), body: t("That device stops seeing the campaign. Their characters stay in your party."), action: t("Remove access"), danger: true }))) return;
+                await tr.removeMember(m.uid);
+                await load();
+              }}
+            >
+              {t("Remove access")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

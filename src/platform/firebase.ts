@@ -1,0 +1,260 @@
+/**
+ * The GM's own Firebase project as a campaign channel, through Firebase's public REST APIs (no SDK).
+ *
+ * - Players need no setup: each person signs in anonymously once per project, and that sign-in is part
+ *   of their identity (core/identity.ts), so it follows them to their other devices.
+ * - The GM approves who joins: opening the campaign file only sends a join request. Until the GM
+ *   approves it, that identity can't read the campaign or the party (see FIRESTORE_RULES).
+ * - Each record can be changed only by the identity that created it; the GM can also remove ("release")
+ *   a character so the player can send it again from a new identity.
+ * - Reads are kept low for the free plan: changes are found with a query on a server timestamp.
+ *
+ * Layout: campaigns/{campaignId}                 { data, owner, syncedAt }
+ *         campaigns/{campaignId}/members/{uid}   { name, status: pending|approved|declined, requestedAt }
+ *         campaigns/{campaignId}/characters/{id} { data, owner, syncedAt }
+ * `data` is a sealed record (core/seal.ts): encrypted with the campaign key and signed.
+ */
+import { getIdentity, saveIdentity } from "./identityStore";
+import type { CampaignLink } from "../core/campaign";
+import type { Identity } from "../core/identity";
+import { NotApprovedError, OwnedElsewhereError, type CampaignTransport } from "../core/campaignSync";
+import { msg } from "../i18n";
+
+export type FirebaseLink = Extract<CampaignLink, { kind: "firebase" }>;
+
+export const FIRESTORE_RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function campaignDoc(id) { return /databases/$(database)/documents/campaigns/$(id); }
+    function memberDoc(id) { return /databases/$(database)/documents/campaigns/$(id)/members/$(request.auth.uid); }
+    function isDm(id) {
+      return request.auth != null && exists(campaignDoc(id)) && get(campaignDoc(id)).data.owner == request.auth.uid;
+    }
+    function isMember(id) {
+      return request.auth != null && exists(memberDoc(id)) && get(memberDoc(id)).data.status == "approved";
+    }
+
+    match /campaigns/{campaignId} {
+      allow read: if isDm(campaignId) || isMember(campaignId);
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
+      allow update: if isDm(campaignId) && request.resource.data.owner == resource.data.owner;
+      allow delete: if isDm(campaignId);
+
+      match /members/{uid} {
+        allow read: if isDm(campaignId) || (request.auth != null && request.auth.uid == uid);
+        allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.status == "pending";
+        allow update, delete: if isDm(campaignId);
+      }
+
+      match /characters/{characterId} {
+        allow read: if isDm(campaignId) || isMember(campaignId);
+        allow create: if isMember(campaignId) && request.resource.data.owner == request.auth.uid;
+        allow update: if isMember(campaignId) && resource.data.owner == request.auth.uid
+                      && request.resource.data.owner == resource.data.owner;
+        allow delete: if isDm(campaignId) || (request.auth != null && resource.data.owner == request.auth.uid);
+      }
+    }
+  }
+}`;
+
+/** Reads apiKey and projectId from the config snippet Firebase shows ("const firebaseConfig = {...}"). */
+export function parseFirebaseConfig(text: string): FirebaseLink | undefined {
+  const pick = (k: string) => new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`).exec(text)?.[1];
+  const apiKey = pick("apiKey");
+  const projectId = pick("projectId");
+  return apiKey && projectId ? { kind: "firebase", apiKey, projectId } : undefined;
+}
+
+export class FirebaseError extends Error {}
+class DeniedError extends FirebaseError {}
+
+async function call(fetchImpl: typeof fetch, url: string, init: RequestInit, missingOk = false): Promise<Response> {
+  const res = await fetchImpl(url, init);
+  if (!res.ok && !(missingOk && res.status === 404)) {
+    let detail = `${res.status}`;
+    try {
+      const body = await res.json();
+      detail = (Array.isArray(body) ? body[0] : body)?.error?.message ?? body?.error?.status ?? detail;
+    } catch {
+      /* not JSON */
+    }
+    if (/ADMIN_ONLY_OPERATION|OPERATION_NOT_ALLOWED/.test(detail)) throw new FirebaseError(msg("Anonymous sign-in is off in this Firebase project. Turn it on in Authentication > Sign-in method."));
+    if (res.status === 403 || /PERMISSION_DENIED/.test(detail)) throw new DeniedError(msg("Firebase refused access. Check that the security rules from Weaver are published."));
+    if (res.status === 404) throw new FirebaseError(msg("No Firestore database in this project. Create one in Firestore Database."));
+    if (res.status === 429 || /RESOURCE_EXHAUSTED/.test(detail)) throw new FirebaseError(msg("This Firebase project used up today's free quota. Syncing resumes tomorrow."));
+    throw new FirebaseError(`Firebase: ${detail}`);
+  }
+  return res;
+}
+
+/** Where the person's sign-ins are kept: their identity (tests pass their own). */
+export interface IdentityAccess {
+  load(): Promise<Identity>;
+  save(i: Identity): Promise<void>;
+}
+const defaultIdentity: IdentityAccess = { load: getIdentity, save: saveIdentity };
+
+const tokens = new Map<string, { uid: string; idToken: string; expiresAt: number }>();
+
+async function signIn(link: FirebaseLink, fetchImpl: typeof fetch, who: IdentityAccess): Promise<{ uid: string; idToken: string }> {
+  const me = await who.load();
+  const known = me.firebase[link.projectId];
+  const cacheKey = `${link.projectId}:${known?.uid ?? ""}`;
+  const cached = tokens.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now() + 60_000) return cached;
+  if (known) {
+    const res = await call(fetchImpl, `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(link.apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(known.refreshToken)}`,
+    });
+    const b = await res.json();
+    const t = { uid: b.user_id, idToken: b.id_token, expiresAt: Date.now() + Number(b.expires_in) * 1000 };
+    tokens.set(cacheKey, t);
+    return t;
+  }
+  const res = await call(fetchImpl, `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(link.apiKey)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ returnSecureToken: true }),
+  });
+  const b = await res.json();
+  const latest = await who.load();
+  await who.save({ ...latest, firebase: { ...latest.firebase, [link.projectId]: { uid: b.localId, refreshToken: b.refreshToken, createdAt: new Date().toISOString() } } });
+  const t = { uid: b.localId, idToken: b.idToken, expiresAt: Date.now() + Number(b.expiresIn) * 1000 };
+  tokens.set(`${link.projectId}:${b.localId}`, t);
+  return t;
+}
+
+type Value = { stringValue?: string; timestampValue?: string };
+type Doc = { name: string; fields?: Record<string, Value>; updateTime?: string };
+
+/** Firestore timestamps have 0–9 fraction digits: pad so they compare as text. */
+const normStamp = (s: string) => s.replace(/(\.\d+)?Z$/, (_, f: string | undefined) => `.${(f ?? ".").slice(1).padEnd(9, "0")}Z`);
+
+export interface Member {
+  uid: string;
+  name: string;
+  status: "pending" | "approved" | "declined";
+  requestedAt: string;
+}
+
+export interface FirebaseTransport extends CampaignTransport {
+  uid(): Promise<string>;
+  joinStatus(): Promise<"none" | Member["status"]>;
+  requestJoin(name: string): Promise<void>;
+  pendingMembers(): Promise<Member[]>;
+  members(): Promise<Member[]>;
+  setMember(uid: string, status: "approved" | "declined"): Promise<void>;
+  removeMember(uid: string): Promise<void>;
+}
+
+export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: { fetchImpl?: typeof fetch; identity?: IdentityAccess } = {}): FirebaseTransport {
+  const fetchImpl = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const who = opts.identity ?? defaultIdentity;
+  const root = `projects/${link.projectId}/databases/(default)/documents`;
+  const api = `https://firestore.googleapis.com/v1/${root}`;
+  const campaignPath = `campaigns/${encodeURIComponent(campaignId)}`;
+
+  async function req(url: string, init: RequestInit = {}, missingOk = false) {
+    const s = await signIn(link, fetchImpl, who);
+    return call(fetchImpl, url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${s.idToken}`, "Content-Type": "application/json" } }, missingOk);
+  }
+  async function commitData(path: string, text: string) {
+    const { uid } = await signIn(link, fetchImpl, who);
+    await req(`${api}:commit`, {
+      method: "POST",
+      body: JSON.stringify({
+        writes: [
+          {
+            update: { name: `${root}/${path}`, fields: { data: { stringValue: text }, owner: { stringValue: uid } } },
+            updateTransforms: [{ fieldPath: "syncedAt", setToServerValue: "REQUEST_TIME" }],
+          },
+        ],
+      }),
+    });
+  }
+  async function query(collectionId: string, where?: object): Promise<Doc[]> {
+    const res = await req(`${api}/${campaignPath}:runQuery`, { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId }], ...(where && { where }) } }) });
+    const rows: { document?: Doc }[] = await res.json();
+    return rows.flatMap((r) => (r.document ? [r.document] : []));
+  }
+  const toMember = (d: Doc): Member => ({
+    uid: d.name.split("/").pop()!,
+    name: d.fields?.name?.stringValue ?? "",
+    status: (d.fields?.status?.stringValue as Member["status"]) ?? "pending",
+    requestedAt: d.fields?.requestedAt?.stringValue ?? "",
+  });
+
+  const t: FirebaseTransport = {
+    async uid() {
+      return (await signIn(link, fetchImpl, who)).uid;
+    },
+    async readCampaign() {
+      try {
+        const res = await req(`${api}/${campaignPath}`, {}, true);
+        if (res.status === 404) return undefined;
+        return ((await res.json()) as Doc).fields?.data?.stringValue;
+      } catch (e) {
+        if (e instanceof DeniedError) throw new NotApprovedError(msg("Waiting for your GM to approve this device."));
+        throw e;
+      }
+    },
+    async writeCampaign(text) {
+      if (text.length > 900_000) throw new FirebaseError(msg("The campaign is too big for Firebase (over 1 MB), usually because of large pictures. Remove or replace a few pictures, or connect with a shared folder instead."));
+      try {
+        await commitData(campaignPath, text);
+      } catch (e) {
+        if (e instanceof DeniedError) throw new FirebaseError(msg("This campaign belongs to another device. Use the computer that connected it, or copy that computer's transfer code here (Settings)."));
+        throw e;
+      }
+    },
+    async listCharacters(since) {
+      const where = since ? { fieldFilter: { field: { fieldPath: "syncedAt" }, op: "GREATER_THAN", value: { timestampValue: since } } } : undefined;
+      return (await query("characters", where)).map((d) => ({
+        id: d.name.split("/").pop()!,
+        text: d.fields?.data?.stringValue ?? "",
+        stamp: normStamp(d.fields?.syncedAt?.timestampValue ?? d.updateTime ?? "1970-01-01T00:00:00Z"),
+      }));
+    },
+    async writeCharacter(id, text) {
+      try {
+        await commitData(`${campaignPath}/characters/${encodeURIComponent(id)}`, text);
+      } catch (e) {
+        if (!(e instanceof DeniedError)) throw e;
+        if ((await t.joinStatus()) === "approved") throw new OwnedElsewhereError(msg("This character was first sent from another device. Ask your GM to unlock it."));
+        throw new NotApprovedError(msg("Waiting for your GM to approve this device."));
+      }
+    },
+    async removeCharacter(id) {
+      await req(`${api}/${campaignPath}/characters/${encodeURIComponent(id)}`, { method: "DELETE" }, true);
+    },
+    async joinStatus() {
+      const { uid } = await signIn(link, fetchImpl, who);
+      const res = await req(`${api}/${campaignPath}/members/${uid}`, {}, true);
+      if (res.status === 404) return "none";
+      return toMember(await res.json()).status;
+    },
+    async requestJoin(name) {
+      const { uid } = await signIn(link, fetchImpl, who);
+      await req(`${api}:commit`, {
+        method: "POST",
+        body: JSON.stringify({
+          writes: [{ update: { name: `${root}/${campaignPath}/members/${uid}`, fields: { name: { stringValue: name.slice(0, 80) }, status: { stringValue: "pending" }, requestedAt: { stringValue: new Date().toISOString() } } }, currentDocument: { exists: false } }],
+        }),
+      });
+    },
+    pendingMembers: async () => (await query("members", { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "pending" } } })).map(toMember),
+    members: async () => (await query("members")).map(toMember),
+    async setMember(uid, status) {
+      await req(`${api}:commit`, {
+        method: "POST",
+        body: JSON.stringify({ writes: [{ update: { name: `${root}/${campaignPath}/members/${uid}`, fields: { status: { stringValue: status } } }, updateMask: { fieldPaths: ["status"] }, currentDocument: { exists: true } }] }),
+      });
+    },
+    async removeMember(uid) {
+      await req(`${api}/${campaignPath}/members/${uid}`, { method: "DELETE" }, true);
+    },
+  };
+  return t;
+}

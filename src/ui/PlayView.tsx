@@ -1,0 +1,1272 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { Character } from "../core/character";
+import { inventoryItem } from "../core/modifiers";
+import {
+  clearTempHp,
+  currentHp,
+  endConcentration,
+  resolveConcentration,
+  rollDeathSave,
+  setDeathSave,
+  damage,
+  fullRecover,
+  heal,
+  hitDice,
+  longRest,
+  addEffect,
+  regainWithSlot,
+  removeEffect,
+  resources,
+  setToggle,
+  toggleFeatures,
+  setPlay,
+  setTempHp,
+  shortRest,
+  spendHitDie,
+  togglePactSlot,
+  toggleSlot,
+  useResource,
+  type ResourceState,
+} from "../core/play";
+import type { ContentRegistry } from "../core/registry";
+import { deriveSheet } from "../core/sheet";
+import { parseDice } from "../core/dice";
+import { castingSources, spellSlots } from "../core/spellcasting";
+import { activeEffects } from "../core/active";
+import { nextRound, startRounds, stopRounds, trackSpell } from "../core/durations";
+import { addCompanion, hurtCompanion, removeCompanion, updateCompanion } from "../core/companions";
+import { setStatus } from "../core/progress";
+import { characterSpells, TIMING_LABELS, timingOfText, turnOptions, type PlaySpell, type Timing, type TurnOption } from "../core/turn";
+import { describeModifier } from "../core/modifiers";
+import { Switch } from "@/components/ui/switch";
+import { togglePin } from "../core/layout";
+import { Customize, useParts } from "./Arrange";
+import { LOOKUP_KINDS, LookupButton } from "./Lookup";
+import { rollDie } from "./dice";
+import { DiceTray, FloatingUndo, UndoButton, onRoll, rollDice, rollTest } from "./DiceTray";
+import { newEvents, switchEvents, withEvents } from "../core/activity";
+import { announceToPlayer } from "./activity";
+import { ChevronLeft, ChevronRight, Dices, Star } from "lucide-react";
+import { toast } from "sonner";
+import { msg, t } from "@/i18n";
+import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, RulesText, Tabs, SelectBox, spellLevelName } from "./kit";
+import { Term } from "./rules";
+import { CoinPurse } from "./StartingEquipment";
+import { ask } from "./confirm";
+import { tr } from "@/i18n/rich";
+import { tx, txPart } from "@/i18n/content";
+
+interface Props {
+  character: Character;
+  registry: ContentRegistry;
+  onChange: (c: Character) => void;
+}
+
+type PlayTab = "actions" | "spells" | "features" | "equipment" | "companions" | "active" | "rest";
+
+/** Pips: filled = available, empty = used. Clicking spends or restores one. */
+export function Pips({ max, used, label, onSpend, onRestore, tone = "indigo" }: { max: number; used: number; label: string; onSpend: () => void; onRestore: () => void; tone?: "indigo" | "madder" | "moss" | "gold" }) {
+  const fill = { indigo: "border-indigo bg-indigo", madder: "border-madder bg-madder", moss: "border-moss bg-moss", gold: "border-gold bg-gold" }[tone];
+  return (
+    <span className="inline-flex flex-wrap gap-1" role="group" aria-label={`${label}: ${max - used} of ${max} left`}>
+      {Array.from({ length: max }, (_, i) => {
+        const available = i < max - used;
+        return (
+          <button
+            key={i}
+            type="button"
+            className={cx("size-[1.1rem] rounded-full border-2 transition-colors", available ? fill : "border-line bg-transparent hover:border-ink-soft")}
+            aria-label={available ? t("Use {name}", { name: label }) : t("Restore {name}", { name: label })}
+            onClick={available ? onSpend : onRestore}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+/** A counter shown with its pips (or a number for big pools) and how it comes back. */
+function Uses({ r, c, registry, onChange }: { r: ResourceState; c: Character; registry: ContentRegistry; onChange: (c: Character) => void }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2 text-sm">
+      {r.max <= 12 ? (
+        <Pips tone="gold" max={r.max} used={r.used} label={r.name} onSpend={() => onChange(useResource(c, r.id, 1, registry))} onRestore={() => onChange(useResource(c, r.id, -1, registry))} />
+      ) : (
+        <span className="inline-flex items-center gap-1.5">
+          <Button size="sm" aria-label={t("Use {name}", { name: r.name })} onClick={() => onChange(useResource(c, r.id, 1, registry))}>−</Button>
+          <strong>{r.max - r.used}</strong>/{r.max}
+          <Button size="sm" aria-label={t("Restore {name}", { name: r.name })} onClick={() => onChange(useResource(c, r.id, -1, registry))}>+</Button>
+        </span>
+      )}
+      <span className="text-xs text-ink-soft">
+        {r.die ? `d${r.die} · ` : ""}
+        {t("{left} of {max} left,", { left: r.max - r.used, max: r.max })}{" "}
+        {r.recharge === "short" ? t("back on a short rest") : r.recharge === "long" ? (r.shortRestRegain ? t("back on a long rest ({n} on a short rest)", { n: r.shortRestRegain }) : t("back on a long rest")) : t("doesn't recharge")}
+      </span>
+    </span>
+  );
+}
+
+export function PlayView({ character: c, registry, onChange }: Props) {
+  if (c.classes.length === 0)
+    return (
+      <div className="rounded-lg border border-dashed border-line p-6">
+        <h3 className="font-serif text-2xl font-bold">{t("Not ready to play yet")}</h3>
+        <p className="mt-1 max-w-[60ch] text-ink-soft">{t("Take a first class level in Build. Hit points, actions and spells all come from your class, species and background.")}</p>
+      </div>
+    );
+  return <PlayScreen c={c} registry={registry} onChange={onChange} />;
+}
+
+/**
+ * Saves a Play change and records what happened: the switches compared before/after (conditions,
+ * death saves…) join the events the action itself logged; the player gets a pop-up for each.
+ */
+function useRecorder(c: Character, registry: ContentRegistry, save: (c: Character) => void) {
+  const latest = useRef(c);
+  latest.current = c;
+  /** What Play looked like before each change, newest last, for Undo. */
+  const history = useRef<{ play: Character["play"]; log: Character["log"] }[]>([]);
+  const [depth, setDepth] = useState(0);
+  const record = useCallback(
+    (next: Character) => {
+      const before = latest.current;
+      const fresh = newEvents(before.log, next.log);
+      const rested = fresh.some((e) => e.kind === "short-rest" || e.kind === "long-rest");
+      const out = rested ? next : withEvents(next, switchEvents(before.play, next.play, (ref) => registry.get(ref)?.name));
+      announceToPlayer(newEvents(before.log, out.log), registry);
+      if (JSON.stringify(before.play) !== JSON.stringify(out.play)) {
+        history.current = [...history.current.slice(-24), { play: before.play, log: before.log }];
+        setDepth(history.current.length);
+      }
+      latest.current = out;
+      save(out);
+    },
+    [registry, save],
+  );
+  const undo = useCallback(() => {
+    const prev = history.current.pop();
+    if (!prev) return;
+    setDepth(history.current.length);
+    const restored: Character = { ...latest.current, play: prev.play, log: prev.log, updatedAt: new Date().toISOString() };
+    latest.current = restored;
+    save(restored);
+  }, [save]);
+  // Rolls from the dice tray join the log too.
+  useEffect(() => onRoll((r) => record(withEvents(latest.current, [{ kind: "roll", name: r.label, amount: r.total, detail: r.detail }]))), [record]);
+  return { record, undo, canUndo: depth > 0 };
+}
+
+function PlayScreen({ c, registry, onChange: save }: TabProps) {
+  const { record: onChange, undo, canUndo } = useRecorder(c, registry, save);
+  const spells = characterSpells(c, registry);
+  const [tab, setTab] = useState<PlayTab>("actions");
+  const tabs: [PlayTab, string][] = [
+    ["actions", t("Actions")],
+    ...(spells.length > 0 ? ([["spells", t("Spells ({n})", { n: spells.length })]] as [PlayTab, string][]) : []),
+    ["features", t("Features")],
+    ["equipment", t("Equipment")],
+    ["rest", t("Rest & conditions")],
+  ];
+  const activeCount = activeEffects(c, registry).reduce((n, g) => n + g.items.length, 0);
+  tabs.splice(tabs.length - 1, 0, ["companions", c.companions.length ? t("Companions ({n})", { n: c.companions.length }) : t("Companions")], ["active", activeCount ? t("Active ({n})", { n: activeCount }) : t("Active")]);
+  const sheet = deriveSheet(c, registry);
+  const checks = [
+    {
+      label: t("Saving throws"),
+      options: sheet.abilities.map((a) => ({ value: `save:${a.ability}`, name: t("{ability} saving throw", { ability: t(a.name) }), bonus: a.save, label: `${t(a.name)} ${fmtMod(a.save)}` })),
+    },
+    {
+      label: t("Ability checks"),
+      options: sheet.abilities.map((a) => ({ value: `check:${a.ability}`, name: t("{ability} check", { ability: t(a.name) }), bonus: a.modifier, label: `${t(a.name)} ${fmtMod(a.modifier)}` })),
+    },
+    {
+      label: t("Skills"),
+      options: sheet.skills.map((s) => ({ value: `skill:${s.skill}`, name: t("{skill} check", { skill: t(s.skill) }), bonus: s.modifier, label: `${t(s.skill)} ${fmtMod(s.modifier)}` })),
+    },
+  ];
+  const tabParts = tabs.map(([id, label]) => ({ id, label }));
+  const tabsArr = useParts(c, "play.tabs", tabParts);
+  const bigParts = [{ id: "vitals", label: t("Hit points and numbers") }, { id: "pinned", label: t("Pinned") }, { id: "dice", label: t("Dice tray") }];
+  const partsArr = useParts(c, "play.parts", bigParts);
+  const tileParts = [
+    { id: "ac", label: t("Armor Class") }, { id: "initiative", label: t("Initiative") }, { id: "speed", label: t("Speed") },
+    { id: "passive", label: t("Passive Perception") }, { id: "proficiency", label: t("Proficiency") }, { id: "level", label: t("Level") },
+  ];
+  const shownTabs = tabs.filter(([id]) => tabsArr.visible.some((p) => p.id === id)).sort((a, b) => tabsArr.all.findIndex((p) => p.id === a[0]) - tabsArr.all.findIndex((p) => p.id === b[0]));
+  const current: PlayTab = shownTabs.some(([id]) => id === tab) ? tab : (shownTabs[0]?.[0] ?? "actions");
+  return (
+    <div className="flex flex-col gap-5">
+      {partsArr.visible.some((p) => p.id === "dice") ? (
+        <DiceTray checks={checks} above={<UndoButton onUndo={undo} canUndo={canUndo} hint={t("Takes back the last change to hit points, slots, uses or conditions")} />} />
+      ) : (
+        <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back the last change to hit points, slots, uses or conditions")} />
+      )}
+      {partsArr.visible.some((p) => p.id === "vitals") && <Vitals c={c} registry={registry} onChange={onChange} />}
+      {partsArr.visible.some((p) => p.id === "pinned") && <PinnedBar c={c} registry={registry} onChange={onChange} />}
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs label={t("Play sections")} value={current} onChange={setTab} options={shownTabs} />
+        <span className="ml-auto flex items-center gap-2">
+          <LookupButton registry={registry} kinds={LOOKUP_KINDS.play} />
+          <Customize
+            character={c}
+            onChange={onChange}
+            groups={[
+              { id: "tabs", label: t("Sections"), screen: "play.tabs", parts: tabParts, compactable: false },
+              { id: "tiles", label: t("Numbers at the top"), screen: "play.tiles", parts: tileParts },
+              { id: "parts", label: t("Big parts"), screen: "play.parts", parts: bigParts, compactable: false },
+            ]}
+          />
+        </span>
+      </div>
+      {current === "actions" && <ActionsTab c={c} registry={registry} onChange={onChange} />}
+      {current === "spells" && <SpellsTab c={c} registry={registry} onChange={onChange} spells={spells} />}
+      {current === "features" && <FeaturesTab c={c} registry={registry} onChange={onChange} />}
+      {current === "equipment" && <EquipmentTab c={c} registry={registry} onChange={onChange} />}
+      {current === "companions" && <CompanionsTab c={c} registry={registry} onChange={onChange} />}
+      {current === "active" && <ActiveTab c={c} registry={registry} onChange={onChange} />}
+      {current === "rest" && <RestTab c={c} registry={registry} onChange={onChange} />}
+    </div>
+  );
+}
+
+interface TabProps {
+  c: Character;
+  registry: ContentRegistry;
+  onChange: (c: Character) => void;
+}
+
+// ---------- vitals ----------
+
+function Vitals({ c, registry, onChange }: TabProps) {
+  const [amount, setAmount] = useState("");
+  const [crit, setCrit] = useState(false);
+  const hp = currentHp(c, registry);
+  const sheet = deriveSheet(c, registry);
+  const n = Math.max(0, parseInt(amount, 10) || 0);
+  const pct = hp.max ? Math.min(100, (hp.current / hp.max) * 100) : 0;
+  const conc = c.play.concentration ? registry.get(c.play.concentration) : undefined;
+  /** The numbers on the top strip: the player chooses which show, in what order, and how big. */
+  const tileList = [
+    { id: "ac", rule: "Armor Class", label: t("Armor Class"), value: sheet.combat.ac as ReactNode, hint: sheet.combat.acSource as string | undefined },
+    { id: "initiative", rule: "Initiative", label: t("Initiative"), value: fmtMod(sheet.combat.initiative) as ReactNode, hint: undefined as string | undefined },
+    { id: "speed", rule: "Speed", label: t("Speed"), value: t("{n} ft", { n: sheet.combat.speed }) as ReactNode, hint: undefined as string | undefined },
+    { id: "passive", rule: "Passive Perception", label: t("Passive Perception"), value: sheet.combat.passivePerception as ReactNode, hint: undefined as string | undefined },
+    { id: "proficiency", rule: "Proficiency Bonus", label: t("Proficiency"), value: fmtMod(sheet.header.proficiencyBonus) as ReactNode, hint: undefined as string | undefined },
+    { id: "level", rule: "Level", label: t("Level"), value: sheet.header.level as ReactNode, hint: undefined as string | undefined },
+  ];
+  const tiles = useParts(c, "play.tiles", tileList.map((x) => ({ ...x })));
+  /** Settles the concentration save from a d20 (rolled here or typed in). */
+  const settleConcentration = (d: number) => {
+    const con = sheet.abilities.find((a) => a.ability === "con")!.save;
+    const dc = c.play.concentrationCheck!;
+    toast(t("Constitution save: {roll} + {bonus} = {total} against DC {dc}", { roll: d, bonus: con, total: d + con, dc }));
+    onChange(resolveConcentration(c, d + con >= dc));
+  };
+  const settleDeathSave = (d: number) => {
+    toast(d === 20 ? t("Death save: natural 20! You get up with 1 hit point.") : d === 1 ? t("Death save: natural 1. Two failures.") : d >= 10 ? t("Death save: {n}, a success.", { n: d }) : t("Death save: {n}, a failure.", { n: d }));
+    onChange(rollDeathSave(c, d, registry));
+  };
+
+  return (
+    <section className="grid gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-[1.4fr_1fr]">
+      <div className="bg-surface p-5">
+        <p className="text-sm text-ink-soft">
+          <Term rule="Hit Points">{t("Hit points")}</Term>
+        </p>
+        <p className="font-serif leading-none">
+          <span className={cx("text-7xl font-bold", hp.current === 0 ? "text-madder" : "text-ink")}>{hp.current}</span>
+          <span className="ml-1 text-3xl text-ink-soft">/ {hp.max}</span>
+          {hp.temp > 0 && (
+            <span className="ml-3 text-2xl text-moss">
+              +{hp.temp} <Term rule="Temporary Hit Points" className="text-base">{t("temporary")}</Term>
+            </span>
+          )}
+        </p>
+        <div className="mt-3 h-2.5 w-full max-w-md overflow-hidden rounded-full bg-sunken" aria-hidden>
+          <div className={cx("h-full rounded-full transition-[width] duration-300", pct > 50 ? "bg-moss" : pct > 0 ? "bg-gold" : "bg-madder")} style={{ width: `${pct}%` }} />
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <input aria-label={t("Amount")} type="number" min={0} placeholder="0" className={cx(inputClass, "w-24 text-lg")} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Button variant="danger" disabled={!n} onClick={() => { onChange(damage(c, n, registry, { crit: hp.current === 0 && crit })); setAmount(""); setCrit(false); }}>{t("Take damage")}</Button>
+          {hp.current === 0 && (
+            <label className="flex items-center gap-1.5 text-sm" title={t("A critical hit on someone who is down counts as two failed death saves.")}>
+              <input type="checkbox" className="size-4" checked={crit} onChange={(e) => setCrit(e.target.checked)} />
+              {t("Critical hit")}
+            </label>
+          )}
+          <Button disabled={!n} onClick={() => { onChange(heal(c, n, registry)); setAmount(""); }}>{t("Heal")}</Button>
+          <Button variant="quiet" disabled={!n} onClick={() => { onChange(setTempHp(c, n)); setAmount(""); }}>{t("Set temporary")}</Button>
+          {hp.temp > 0 && <Button variant="quiet" onClick={() => onChange(clearTempHp(c))}>{t("Remove temporary")}</Button>}
+        </div>
+        <p className="mt-1 text-xs text-ink-soft">{t("Damage uses up temporary hit points first.")}</p>
+        {c.play.concentrationCheck && (
+          <div className="mt-4 rounded-md border border-gold/60 bg-gold-wash/50 p-3">
+            <p className="font-bold">{t("You were hit while concentrating. Make a Constitution saving throw, DC {dc}.", { dc: c.play.concentrationCheck })}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Button
+                variant="primary"
+                onClick={() => settleConcentration(rollDie(20))}
+              >
+                {t("Roll the save")}
+              </Button>
+              <TypedRoll label={t("Your d20 for the Constitution save")} max={20} onUse={settleConcentration} />
+              <Button onClick={() => onChange(resolveConcentration(c, true))}>{t("I kept it")}</Button>
+              <Button variant="danger" onClick={() => onChange(resolveConcentration(c, false))}>{t("I lost it")}</Button>
+            </div>
+          </div>
+        )}
+        {hp.current === 0 && c.play.stable && (
+          <div className="mt-4 rounded-md border border-moss/50 bg-moss/10 p-3">
+            <p className="font-bold">{t("Stable. You're unconscious at 0 hit points and need no more death saves.")}</p>
+            <p className="text-sm text-ink-soft">{t("You wake with 1 hit point after 1d4 hours, or as soon as someone heals you.")}</p>
+            <div className="mt-2">
+              <Button onClick={() => onChange(heal(c, 1, registry))}>{t("Wake up with 1 hit point")}</Button>
+            </div>
+          </div>
+        )}
+        {hp.current === 0 && !c.play.stable && (
+          <div className="mt-4 rounded-md border border-madder/50 bg-madder-wash p-3">
+            <p className="font-bold">
+              {tr("You're down. Roll a {save} at the start of each of your turns.", { save: <Term rule="Death Saving Throw">{t("death saving throw")}</Term> })}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <Button variant="primary" onClick={() => settleDeathSave(rollDie(20))}>
+                <Dices aria-hidden /> {t("Roll a death saving throw")}
+              </Button>
+              <TypedRoll label={t("Your d20 for the death save")} max={20} onUse={settleDeathSave} />
+            </div>
+            <div className="mt-2 flex flex-wrap gap-6">
+              {(["success", "fail"] as const).map((k) => (
+                <span key={k} className="flex items-center gap-2">
+                  {k === "success" ? t("Successes") : t("Failures")}
+                  <Pips
+                    tone={k === "success" ? "moss" : "madder"}
+                    max={3}
+                    used={3 - c.play.deathSaves[k]}
+                    label={k === "success" ? t("death save success") : t("death save failure")}
+                    onSpend={() => onChange(setDeathSave(c, k, c.play.deathSaves[k] - 1))}
+                    onRestore={() => onChange(setDeathSave(c, k, c.play.deathSaves[k] + 1))}
+                  />
+                </span>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-ink-soft">{t("Three successes make you stable. Three failures mean death. A hit while down is a failure, two on a critical hit, and damage equal to your maximum hit points kills outright.")}</p>
+          </div>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-px bg-line">
+        {tiles.visible.map((tile) => (
+          <div key={tile.id} className={cx("relative bg-surface px-4", tiles.isCompact(tile.id) ? "py-1.5" : "py-3")}>
+            {tile.id === "initiative" && (
+              <button
+                type="button"
+                onClick={() => rollTest(t("Initiative"), sheet.combat.initiative)}
+                aria-label={t("Roll initiative")}
+                title={t("Roll initiative")}
+                className={cx("absolute right-3 grid place-items-center rounded-full border border-indigo/40 bg-indigo-wash/60 text-indigo hover:border-indigo hover:bg-indigo-wash", tiles.isCompact(tile.id) ? "top-1.5 size-6" : "top-3 size-8")}
+              >
+                <Dices className="size-4" />
+              </button>
+            )}
+            <p className={cx("font-serif font-bold", tiles.isCompact(tile.id) ? "text-xl" : "text-3xl")}>{tile.value}</p>
+            <p className="text-sm text-ink-soft">
+              <Term rule={tile.rule}>{tile.label}</Term>
+            </p>
+            {tile.hint && !tiles.isCompact(tile.id) && <p className="truncate text-xs text-ink-soft" title={tile.hint}>{tile.hint}</p>}
+          </div>
+        ))}
+        <div className="col-span-2 flex flex-wrap items-center gap-x-5 gap-y-2 bg-surface px-4 py-3">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" className="size-4 [--check:var(--gold)]" checked={c.play.heroicInspiration} onChange={(e) => onChange(setPlay(c, { heroicInspiration: e.target.checked }))} />
+            <Term rule="Heroic Inspiration">{t("Heroic Inspiration")}</Term>
+          </label>
+          <span className="flex items-center gap-2 text-sm">
+            <Term rule="Concentration">{t("Concentrating on")}</Term>
+            {conc ? (
+              <>
+                <strong>{conc.name}</strong>
+                <Button size="sm" variant="quiet" onClick={() => onChange(endConcentration(c))}>{t("End")}</Button>
+              </>
+            ) : (
+              <span className="text-ink-soft">{t("nothing")}</span>
+            )}
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- actions ----------
+
+const TIMING_HINTS: Record<Timing, string> = {
+  action: msg("One per turn."),
+  bonus: msg("One per turn, only when something gives you one."),
+  reaction: msg("One per round, in response to a trigger, even on others' turns."),
+  other: msg("Special timing: read each one."),
+  passive: "",
+};
+const TIMING_RULES: Record<Timing, string | undefined> = { action: "Action", bonus: "Bonus Action", reaction: "Reaction", other: undefined, passive: undefined };
+
+function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character; registry: ContentRegistry; onChange: (c: Character) => void }) {
+  const kindLabel = { spell: t("Spell"), attack: t("Attack"), basic: t("Basic"), feature: t("Feature") }[o.kind];
+  // Shown in the interface language when a translation exists; the option itself keeps the pack's words.
+  const rule = o.kind === "basic" ? registry.get(o.key.slice("basic:".length)) : undefined;
+  const shown = o.spell ? tx(o.spell.def) : rule ? tx(rule) : txPart(o.name, o.description);
+  const [open, setOpen] = useState(false);
+  const body = shown.description || o.description;
+  return (
+    <li className="py-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <button type="button" onClick={() => body && setOpen(!open)} aria-expanded={open} className={cx("text-left font-serif text-[1.05rem] font-bold", body && "cursor-pointer hover:text-indigo")}>
+          {shown.name}
+        </button>
+        <span className="flex shrink-0 items-center gap-1 text-xs text-ink-soft">
+          {kindLabel}
+          <button type="button" aria-pressed={c.pins.includes(o.key)} aria-label={c.pins.includes(o.key) ? t("Unpin {name}", { name: shown.name }) : t("Pin {name}", { name: shown.name })} title={c.pins.includes(o.key) ? t("Unpin from the top") : t("Pin to the top")} onClick={() => onChange(togglePin(c, o.key))} className="grid size-6 place-items-center rounded hover:bg-sunken">
+            <Star className={cx("size-4", c.pins.includes(o.key) && "fill-gold text-gold")} />
+          </button>
+        </span>
+      </div>
+      <p className="text-xs text-ink-soft">{[o.source, o.facts].filter(Boolean).join(" · ")}</p>
+      {o.attack && (
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          <RollButton
+            label={t("Attack {bonus}", { bonus: fmtMod(o.attack.bonus) })}
+            onRoll={() => rollTest(t("{name}: attack", { name: o.name }), o.attack!.bonus, (() => {
+              const f = parseDice(o.attack!.damage);
+              return f ? { label: t("{name}: critical damage", { name: o.name }), formula: f } : undefined;
+            })())}
+          />
+          {parseDice(o.attack.damage) && <RollButton label={t("Damage {dice}", { dice: o.attack.damage.split(" ")[0] })} onRoll={() => rollDice(t("{name}: damage", { name: o.name }), o.attack!.damage)} />}
+        </div>
+      )}
+      {o.resource && (
+        <div className="mt-1">
+          <Uses r={o.resource} c={c} registry={registry} onChange={onChange} />
+        </div>
+      )}
+      {o.regain && <RegainWithSlot r={o.regain} c={c} registry={registry} onChange={onChange} />}
+      {open && body && <RulesText className="mt-1 text-sm">{body}</RulesText>}
+    </li>
+  );
+}
+
+/** Spend a spell slot to get a use of a counter back (Font of Inspiration): pick which slot level pays. */
+function RegainWithSlot({ r, c, registry, onChange }: { r: ResourceState; c: Character; registry: ContentRegistry; onChange: (c: Character) => void }) {
+  const { slots } = spellSlots(c, registry);
+  const options = slots.flatMap((max, i) => (max - (c.play.slotsUsed[i] ?? 0) > 0 ? [i + 1] : []));
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+      <span className="text-ink-soft">{t("{name}: {left} of {max} left. Expend a slot to get one back:", { name: r.name, left: r.max - r.used, max: r.max })}</span>
+      {options.length === 0 || r.used === 0 ? (
+        <span className="text-xs text-ink-soft">{r.used === 0 ? t("Nothing to get back.") : t("No spell slots left.")}</span>
+      ) : (
+        options.map((lvl) => (
+          <Button key={lvl} size="sm" onClick={() => onChange(regainWithSlot(c, lvl, r.id, registry))}>
+            {t("Level {n}", { n: lvl })}
+          </Button>
+        ))
+      )}
+    </div>
+  );
+}
+
+/** The other way to a roll: type the number you got on your own dice. */
+function TypedRoll({ label, max, onUse }: { label: string; max: number; onUse: (n: number) => void }) {
+  const [v, setV] = useState("");
+  const n = parseInt(v, 10);
+  const ok = Number.isFinite(n) && n >= 1 && n <= max;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm">
+      <input type="number" min={1} max={max} aria-label={label} placeholder={`1–${max}`} className={cx(inputClass, "w-20")} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ok && (onUse(n), setV(""))} />
+      <Button size="sm" disabled={!ok} onClick={() => { onUse(n); setV(""); }}>{t("Use my roll")}</Button>
+    </span>
+  );
+}
+
+/** A small button that rolls dice into the tray. */
+function RollButton({ label, onRoll }: { label: string; onRoll: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onRoll}
+      className="inline-flex h-7 items-center gap-1.5 rounded-full border border-indigo/40 bg-indigo-wash/60 px-2.5 text-sm font-medium text-indigo transition-colors hover:border-indigo hover:bg-indigo-wash"
+    >
+      <Dices aria-hidden className="size-3.5" /> {label}
+    </button>
+  );
+}
+
+/** What the player pinned: a short strip under the numbers, so the few things they use most are one tap away. */
+function PinnedBar({ c, registry, onChange }: TabProps) {
+  const options = turnOptions(c, registry).filter((o) => c.pins.includes(o.key));
+  if (options.length === 0) return null;
+  return (
+    <section className="rounded-lg border border-line bg-surface" aria-label={t("Pinned")}>
+      <h3 className="flex items-center gap-1.5 border-b border-line px-4 py-2 font-serif text-lg font-bold">
+        <Star aria-hidden className="size-4 fill-gold text-gold" /> {t("Pinned")}
+      </h3>
+      <ul className="divide-y divide-line px-4">
+        {options.map((o) => (
+          <OptionCard key={o.key} o={o} c={c} registry={registry} onChange={onChange} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const ACTIONS_PER_PAGE = 5;
+
+/** Previous / next controls under a long list. Renders nothing when everything fits on one page. */
+function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (n: number) => void }) {
+  if (pages <= 1) return null;
+  return (
+    <nav aria-label={t("Pages")} className="flex items-center justify-between border-t border-line px-3 py-2 text-sm">
+      <Button variant="quiet" size="sm" disabled={page <= 0} onClick={() => onPage(page - 1)} aria-label={t("Previous page")}>
+        <ChevronLeft aria-hidden className="size-4" />
+      </Button>
+      <span className="text-ink-soft" aria-live="polite">{t("Page {n} of {total}", { n: page + 1, total: pages })}</span>
+      <Button variant="quiet" size="sm" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label={t("Next page")}>
+        <ChevronRight aria-hidden className="size-4" />
+      </Button>
+    </nav>
+  );
+}
+
+function ActionsTab({ c, registry, onChange }: TabProps) {
+  const [showBasic, setShowBasic] = useState(false);
+  const [pageOf, setPageOf] = useState<Partial<Record<Timing, number>>>({});
+  const [basicPageOf, setBasicPageOf] = useState<Partial<Record<Timing, number>>>({});
+  const [showSpells, setShowSpells] = useState(false);
+  const all = turnOptions(c, registry).filter((o) => o.timing !== "passive" && (showSpells || o.kind !== "spell"));
+  const mine = all.filter((o) => o.kind !== "basic");
+  const basic = all.filter((o) => o.kind === "basic");
+  const column = (tm: Timing) => {
+    const list = mine.filter((o) => o.timing === tm);
+    const pages = Math.max(1, Math.ceil(list.length / ACTIONS_PER_PAGE));
+    const page = Math.min(pageOf[tm] ?? 0, pages - 1);
+    const basicList = basic.filter((o) => o.timing === tm);
+    const basicPages = Math.max(1, Math.ceil(basicList.length / ACTIONS_PER_PAGE));
+    const basicPage = Math.min(basicPageOf[tm] ?? 0, basicPages - 1);
+    return (
+    <section key={tm} className="flex min-w-0 flex-col rounded-lg border border-line bg-surface">
+      <header className="border-b border-line px-4 py-2.5">
+        <h3 className="font-serif text-xl font-bold">{TIMING_RULES[tm] ? <Term rule={TIMING_RULES[tm]}>{t(TIMING_LABELS[tm])}</Term> : t(TIMING_LABELS[tm])}</h3>
+        <p className="text-xs text-ink-soft">{TIMING_HINTS[tm] && t(TIMING_HINTS[tm])}</p>
+      </header>
+      <ul className="divide-y divide-line px-4">
+        {list.slice(page * ACTIONS_PER_PAGE, (page + 1) * ACTIONS_PER_PAGE).map((o) => (
+          <OptionCard key={o.key} o={o} c={c} registry={registry} onChange={onChange} />
+        ))}
+        {list.length === 0 && <li className="py-3 text-sm text-ink-soft">{t("Nothing of your own yet.")}</li>}
+      </ul>
+      <Pager page={page} pages={pages} onPage={(n) => setPageOf((p) => ({ ...p, [tm]: n }))} />
+      {showBasic && basic.some((o) => o.timing === tm) && (
+        <div className="mt-auto border-t border-dashed border-line px-4 pt-2 pb-1">
+          <p className="text-xs font-bold text-ink-soft">{t("Everyone can")}</p>
+          <ul className="divide-y divide-line">
+            {basicList.slice(basicPage * ACTIONS_PER_PAGE, (basicPage + 1) * ACTIONS_PER_PAGE).map((o) => (
+              <OptionCard key={o.key} o={o} c={c} registry={registry} onChange={onChange} />
+            ))}
+          </ul>
+          <Pager page={basicPage} pages={basicPages} onPage={(n) => setBasicPageOf((p) => ({ ...p, [tm]: n }))} />
+        </div>
+      )}
+    </section>
+    );
+  };
+  const others = mine.filter((o) => o.timing === "other");
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <p className="text-ink-soft">{t("What you can do on your turn, sorted by when you can do it.")}</p>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" className="size-4" checked={showBasic} onChange={(e) => setShowBasic(e.target.checked)} />
+          {t("Show the basic actions everyone has")}
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" className="size-4" checked={showSpells} onChange={(e) => setShowSpells(e.target.checked)} />
+          {t("Also list spells here")}
+        </label>
+      </div>
+      <div className="grid items-start gap-4 xl:grid-cols-3">{(["action", "bonus", "reaction"] as Timing[]).map(column)}</div>
+      {(others.length > 0 || (showBasic && basic.some((o) => o.timing === "other"))) && column("other")}
+    </div>
+  );
+}
+
+// ---------- spells ----------
+
+function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlaySpell[] }) {
+  const { slots, pact } = spellSlots(c, registry);
+  const sources = castingSources(c, registry);
+  const levels = [...new Set(spells.map((s) => s.def.level))].sort((a, b) => a - b);
+  const slotLeft = (lvl: number) => (slots[lvl - 1] ?? 0) - Math.min(slots[lvl - 1] ?? 0, c.play.slotsUsed[lvl - 1] ?? 0);
+  const pactLeft = pact ? pact.count - c.play.pactSlotsUsed : 0;
+
+  async function cast(sp: PlaySpell, how: { slot: number } | { pact: true } | { ritual: true } | { free: true }) {
+    let next = c;
+    if ("slot" in how) next = toggleSlot(next, how.slot, true, registry, { quiet: true });
+    if ("pact" in how) next = togglePactSlot(next, true, registry, { quiet: true });
+    next = withEvents(next, [
+      {
+        kind: "cast",
+        ref: sp.ref,
+        name: sp.def.name,
+        detail: "slot" in how ? "slot" : "pact" in how ? "pact" : "ritual" in how ? "ritual" : "free",
+        ...("slot" in how ? { level: how.slot, left: slotLeft(how.slot) - 1 } : "pact" in how ? { level: pact?.level, left: pactLeft - 1 } : {}),
+      },
+    ]);
+    if (sp.def.concentration) {
+      const current = c.play.concentration;
+      if (current && current !== sp.ref && !(await ask({ title: t("Stop concentrating on {spell}?", { spell: registry.get(current)?.name ?? t("your spell") }), body: t("You can concentrate on one spell at a time. Casting {spell} ends the other one.", { spell: sp.def.name }), action: t("Cast {spell}", { spell: sp.def.name }) }))) return;
+      next = setPlay(next, { concentration: sp.ref });
+    }
+    onChange(trackSpell(next, sp.def));
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
+        <section className="rounded-lg border border-line bg-surface p-4">
+          <h3 className="font-serif text-xl font-bold">{t("Spellcasting")}</h3>
+          {sources.length === 0 && <p className="text-sm text-ink-soft">{t("Your spells come from features, not a spellcasting class.")}</p>}
+          <ul className="mt-2 flex flex-col gap-2">
+            {sources.map((s) => (
+              <li key={s.ref} className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <strong>{s.name}</strong>
+                <span className="text-sm">
+                  <Term rule="Difficulty Class">{t("Save DC")}</Term> <strong>{s.saveDc}</strong>
+                </span>
+                <span className="text-sm">
+                  <Term rule="Spell Attack">{t("Spell attack")}</Term> <strong>{fmtMod(s.attackBonus)}</strong>
+                </span>
+                <span className="text-sm text-ink-soft">{s.ability.toUpperCase()}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {(slots.length > 0 || pact) && (
+          <section className="rounded-lg border border-line bg-surface p-4">
+            <h3 className="font-serif text-xl font-bold">{t("Spell slots")}</h3>
+            <p className="text-xs text-ink-soft">{t("Filled circles are slots you still have. Casting below spends one; click a circle to fix a mistake.")}</p>
+            <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+              {slots.map((max, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <span className="w-20 text-sm text-ink-soft">{spellLevelName(i + 1)}</span>
+                  <Pips max={max} used={Math.min(max, c.play.slotsUsed[i] ?? 0)} label={t("level {n} slot", { n: i + 1 })} onSpend={() => onChange(toggleSlot(c, i + 1, true, registry))} onRestore={() => onChange(toggleSlot(c, i + 1, false, registry))} />
+                </div>
+              ))}
+              {pact && (
+                <div className="flex items-center gap-3">
+                  <span className="w-20 text-sm text-ink-soft">{t("Pact ({level})", { level: spellLevelName(pact.level) })}</span>
+                  <Pips tone="gold" max={pact.count} used={c.play.pactSlotsUsed} label={t("pact slot")} onSpend={() => onChange(togglePactSlot(c, true, registry))} onRestore={() => onChange(togglePactSlot(c, false, registry))} />
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {levels.map((lvl) => (
+        <section key={lvl}>
+          <h3 className="mb-2 flex items-baseline gap-3 border-b border-line pb-1 font-serif text-xl font-bold">
+            {lvl === 0 ? <Term rule="Cantrip">{t("Cantrips")}</Term> : spellLevelName(lvl)}
+            {lvl > 0 && (
+              <span className="text-sm font-normal text-ink-soft">
+                {slotLeft(lvl)} slot{slotLeft(lvl) === 1 ? "" : "s"} of this level left
+              </span>
+            )}
+          </h3>
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {spells.filter((s) => s.def.level === lvl).map((sp) => {
+              const d = tx(sp.def);
+              const castLevels = Array.from({ length: 9 }, (_, i) => i + 1).filter((l) => l >= d.level && slotLeft(l) > 0);
+              const canPact = !!pact && pact.level >= d.level && pactLeft > 0;
+              return (
+                <li key={sp.ref} className={cx("flex flex-col rounded-lg border bg-surface p-4", c.play.concentration === sp.ref ? "border-indigo ring-1 ring-indigo" : "border-line")}>
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="font-serif text-xl font-bold">{d.name}</span>
+                    <span className="text-sm text-ink-soft">{t(d.school)}</span>
+                    {d.concentration && <Badge tone="official"><Term rule="Concentration">{t("Concentration")}</Term></Badge>}
+                    {d.ritual && <Badge><Term rule="Ritual">{t("Ritual")}</Term></Badge>}
+                    <button type="button" aria-pressed={c.pins.includes(`spell:${sp.ref}`)} aria-label={c.pins.includes(`spell:${sp.ref}`) ? t("Unpin {name}", { name: d.name }) : t("Pin {name}", { name: d.name })} title={c.pins.includes(`spell:${sp.ref}`) ? t("Unpin from the top") : t("Pin to the top")} onClick={() => onChange(togglePin(c, `spell:${sp.ref}`))} className="ml-auto grid size-7 place-items-center rounded hover:bg-sunken">
+                      <Star className={cx("size-4", c.pins.includes(`spell:${sp.ref}`) && "fill-gold text-gold")} />
+                    </button>
+                  </div>
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+                    {(
+                      [
+                        [t("Casting time"), d.castingTime],
+                        [t("Range"), d.range],
+                        [t("Duration"), d.duration],
+                        [t("Components"), d.components.join(", ")],
+                      ] as [string, string | undefined][]
+                    ).map(([k, v]) => (
+                      <div key={k}>
+                        <dt className="text-xs text-ink-soft">{k}</dt>
+                        <dd>{v || "—"}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {d.material && <p className="mt-1 text-xs text-ink-soft">{t("Material: {value}", { value: d.material })}</p>}
+                  <p className="mt-2 text-sm text-ink-soft">
+                    {sp.how === "cantrip" ? t("Cantrip") : sp.how === "prepared" ? t("Prepared") : sp.how === "always" ? t("Always prepared") : t("Chosen")} · {sp.source}
+                    {sp.saveDc !== undefined && ` · ${t("DC {dc}, attack {bonus}", { dc: sp.saveDc, bonus: fmtMod(sp.attackBonus ?? 0) })}`}
+                  </p>
+                  <Clamp className="mt-2" text={d.description} lines={4} />
+                  {d.higherLevel && (
+                    <p className="mt-2 text-sm">
+                      <strong>{t("At higher levels.")}</strong> <span className="text-ink-soft">{d.higherLevel}</span>
+                    </p>
+                  )}
+                  <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                    {d.level === 0 ? (
+                      <span className="text-sm text-ink-soft">{t("Cast at will, no slot needed.")}</span>
+                    ) : (
+                      <>
+                        {castLevels.map((l) => (
+                          <Button key={l} size="sm" variant={l === d.level ? "primary" : "secondary"} onClick={() => cast(sp, { slot: l })} title={l > d.level ? t("Casting with a higher slot can make it stronger: see At higher levels") : undefined}>
+                            {l > d.level ? t("Cast with a level {n} slot", { n: l }) : t("Cast")}
+                          </Button>
+                        ))}
+                        {canPact && <Button size="sm" variant="primary" onClick={() => cast(sp, { pact: true })}>{t("Cast with a pact slot")}</Button>}
+                        {d.ritual && <Button size="sm" variant="quiet" onClick={() => cast(sp, { ritual: true })} title={t("Takes 10 minutes longer, no slot")}>{t("Cast as a ritual")}</Button>}
+                        {castLevels.length === 0 && !canPact && !d.ritual && <span className="text-sm text-madder">{t("No slots left for this spell. A long rest brings them back.")}</span>}
+                      </>
+                    )}
+                    {d.concentration && d.level === 0 && (
+                      <Button size="sm" variant="quiet" onClick={() => cast(sp, { free: true })}>{t("Start concentrating")}</Button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+// ---------- features ----------
+
+function FeaturesTab({ c, registry, onChange }: TabProps) {
+  const sheet = deriveSheet(c, registry);
+  const res = resources(c, registry);
+  const opts = turnOptions(c, registry).filter((o) => o.kind === "feature");
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="text-sm text-ink-soft">{t("Everything your class, subclass, species, background and feats give you. Badges show how each one is used, read from its text.")}</p>
+      {sheet.features.map((g) => (
+        <section key={g.id} className="rounded-lg border border-line bg-surface">
+          <h3 className="border-b border-line px-4 py-2.5 font-serif text-xl font-bold">{g.title}</h3>
+          <ul className="divide-y divide-line px-4">
+            {g.items.map((f, i) => {
+              const timing = timingOfText(f.description);
+              const shown = txPart(f.name, f.description);
+              const r = opts.find((o) => o.name === f.name && o.source === f.source)?.resource;
+              return (
+                <li key={`${f.name}-${i}`} className="py-3">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="font-serif text-[1.05rem] font-bold">{shown.name}</span>
+                    {timing !== "passive" && <Badge tone="official">{{ action: t("Action"), bonus: t("Bonus action"), reaction: t("Reaction"), other: t("Other timing") }[timing]}</Badge>}
+                    <span className="text-xs text-ink-soft">{f.source}</span>
+                  </div>
+                  {f.description && <Clamp className="mt-1" text={shown.description} lines={2} />}
+                  {r && (
+                    <div className="mt-1.5">
+                      <Uses r={r} c={c} registry={registry} onChange={onChange} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {res.filter((r) => !opts.some((o) => o.resource?.id === r.id)).length > 0 && (
+        <section className="rounded-lg border border-line bg-surface p-4">
+          <h3 className="font-serif text-xl font-bold">{t("Other limited uses")}</h3>
+          <ul className="mt-2 flex flex-col gap-2">
+            {res.filter((r) => !opts.some((o) => o.resource?.id === r.id)).map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-3">
+                <span className="min-w-[10rem] font-medium">{r.name}</span>
+                <Uses r={r} c={c} registry={registry} onChange={onChange} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+// ---------- equipment ----------
+
+function EquipmentTab({ c, registry, onChange }: TabProps) {
+  const sheet = deriveSheet(c, registry);
+  if (c.inventory.length === 0)
+    return (
+      <div className="flex flex-col gap-4">
+        <CoinPurse character={c} onChange={onChange} />
+        <p className="rounded-lg border border-dashed border-line p-5 text-ink-soft">{t("You're not carrying anything yet. Add items in Build, under Equipment.")}</p>
+      </div>
+    );
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+      <div className="lg:col-span-2">
+        <CoinPurse character={c} onChange={onChange} />
+      </div>
+      <section className="rounded-lg border border-line bg-surface p-4">
+        <h3 className="font-serif text-xl font-bold">{t("Attacks")}</h3>
+        <ul className="mt-1 divide-y divide-line">
+          {sheet.attacks.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-baseline gap-x-3 py-1.5">
+              <strong className="flex-1">{a.name}</strong>
+              <span>{t("{bonus} to hit", { bonus: fmtMod(a.attackBonus) })}</span>
+              <span className="text-ink-soft">{a.damage}</span>
+              {a.notes.length > 0 && <span className="w-full text-xs text-ink-soft">{a.notes.join(", ")}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="rounded-lg border border-line bg-surface p-4">
+        <h3 className="font-serif text-xl font-bold">{t("What you carry")}</h3>
+        <ul className="mt-1 divide-y divide-line">
+          {c.inventory.map((e) => {
+            const { def: packDef, name: packName, active } = inventoryItem(e, registry);
+            // Display in the interface language; a name the player typed stays as typed.
+            const def = packDef && tx(packDef);
+            const name = !e.name && def ? def.name : packName;
+            return (
+              <li key={e.id} className="py-1.5">
+                <Disclosure
+                  summary={
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      <span className={cx("font-medium", active && "text-indigo")}>
+                        {e.quantity > 1 ? `${e.quantity} × ` : ""}
+                        {name}
+                      </span>
+                      {e.equipped && <Badge tone="official">{t("equipped")}</Badge>}
+                      {e.attuned && <Badge tone="private"><Term rule="Attunement">{t("attuned")}</Term></Badge>}
+                      <span className="text-xs text-ink-soft">{def ? t(def.itemType) : t("your own item")}</span>
+                    </span>
+                  }
+                >
+                  <RulesText className="text-sm">
+                    {[def?.damage && t("Damage: {value}", { value: def.damage }), def?.armorClass && t("Armor Class: {value}", { value: def.armorClass }), def?.properties.length && t("Properties: {value}", { value: def.properties.join(", ") }), def?.description, e.notes].filter(Boolean).join("\n") || t("No description.")}
+                  </RulesText>
+                </Disclosure>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+// ---------- what's active ----------
+
+const EFFECT_TARGETS: { value: string; label: string }[] = [
+  { value: "ac", label: msg("Armor Class") },
+  { value: "speed", label: msg("Speed") },
+  { value: "initiative", label: msg("Initiative") },
+  { value: "attack", label: msg("Attack rolls") },
+  { value: "damage", label: msg("Damage rolls") },
+  { value: "save", label: msg("Saving throws") },
+  { value: "skill", label: msg("Skill checks") },
+  { value: "hp", label: msg("Maximum hit points") },
+];
+
+/** Optional turn timer: a countdown the player starts at the beginning of a turn. Nothing is saved. */
+function TurnTimer() {
+  const [length, setLength] = useState(() => {
+    try {
+      return Math.max(5, Number(localStorage.getItem("weaver.turnTimer")) || 60);
+    } catch {
+      return 60;
+    }
+  });
+  const [left, setLeft] = useState(length);
+  const [running, setRunning] = useState(false);
+  const [sound, setSound] = useState(false);
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => setLeft((v) => Math.max(0, v - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [running]);
+  useEffect(() => {
+    if (running && left === 0) {
+      setRunning(false);
+      if (sound) {
+        try {
+          const ctx = new AudioContext();
+          const osc = ctx.createOscillator();
+          osc.connect(ctx.destination);
+          osc.frequency.value = 660;
+          osc.start();
+          osc.stop(ctx.currentTime + 0.4);
+        } catch {
+          /* no audio available */
+        }
+      }
+    }
+  }, [left, running, sound]);
+  const mm = String(Math.floor(left / 60)).padStart(2, "0");
+  const ss = String(left % 60).padStart(2, "0");
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <span role="timer" aria-live="off" className={cx("font-mono text-3xl font-bold tabular-nums", left === 0 ? "text-madder" : left <= 10 ? "text-gold" : "text-ink")}>{mm}:{ss}</span>
+      <Button variant={running ? "secondary" : "primary"} onClick={() => (left === 0 ? (setLeft(length), setRunning(true)) : setRunning(!running))}>{running ? t("Pause") : left === 0 || left === length ? t("Start turn") : t("Resume")}</Button>
+      <Button variant="quiet" onClick={() => { setRunning(false); setLeft(length); }}>{t("Reset")}</Button>
+      <label className="flex items-center gap-1.5 text-sm">
+        {t("Seconds per turn")}
+        <input
+          type="number"
+          min={5}
+          max={3600}
+          className={cx(inputClass, "w-20")}
+          value={length}
+          onChange={(e) => {
+            const v = Math.max(5, Math.min(3600, Number(e.target.value) || 60));
+            setLength(v);
+            if (!running) setLeft(v);
+            try {
+              localStorage.setItem("weaver.turnTimer", String(v));
+            } catch {
+              /* private mode */
+            }
+          }}
+        />
+      </label>
+      <label className="flex items-center gap-1.5 text-sm">
+        <input type="checkbox" className="size-4" checked={sound} onChange={(e) => setSound(e.target.checked)} />
+        {t("Sound when time is up")}
+      </label>
+    </div>
+  );
+}
+
+/** Rounds and durations: count combat rounds, let timed effects run out by themselves, optional turn timer. */
+function RoundTracker({ c, onChange }: { c: Character; onChange: (c: Character) => void }) {
+  const [timer, setTimer] = useState(false);
+  const running = c.play.round > 0;
+  return (
+    <section className="rounded-lg border border-line bg-surface p-4">
+      <h3 className="font-serif text-xl font-bold">{t("Rounds and time")}</h3>
+      <p className="text-sm text-ink-soft">{t("Optional. Count combat rounds (6 seconds each) so spells and effects with a duration end by themselves.")}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        {running ? (
+          <>
+            <span className="font-serif text-3xl font-bold">{t("Round {n}", { n: c.play.round })}</span>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const r = nextRound(c);
+                onChange(r.character);
+                if (r.ended.length) toast(t("Ended: {names}", { names: r.ended.join(", ") }));
+              }}
+            >
+              {t("Next round")}
+            </Button>
+            <Button variant="quiet" onClick={() => onChange(stopRounds(c))}>{t("End the fight")}</Button>
+          </>
+        ) : (
+          <Button onClick={() => onChange(startRounds(c))}>{t("Start counting rounds")}</Button>
+        )}
+        <label className="flex items-center gap-1.5 text-sm">
+          <input type="checkbox" className="size-4" checked={c.play.trackDurations} onChange={(e) => onChange(setPlay(c, { trackDurations: e.target.checked }))} />
+          {t("Time the spells I cast")}
+        </label>
+        <label className="flex items-center gap-1.5 text-sm">
+          <input type="checkbox" className="size-4" checked={timer} onChange={(e) => setTimer(e.target.checked)} />
+          {t("Show a turn timer")}
+        </label>
+      </div>
+      {timer && <div className="mt-3 border-t border-line pt-3"><TurnTimer /></div>}
+    </section>
+  );
+}
+
+/** Switches for features like Rage, temporary effects you add, and everything else that's on right now. */
+function ActiveTab({ c, registry, onChange }: TabProps) {
+  const groups = activeEffects(c, registry);
+  const switches = toggleFeatures(c, registry);
+  const [name, setName] = useState("");
+  const [target, setTarget] = useState("none");
+  const [value, setValue] = useState("");
+  const [about, setAbout] = useState("");
+  const [rounds, setRounds] = useState("");
+  const add = () => {
+    const n = parseInt(value, 10);
+    const modifiers = target !== "none" && Number.isFinite(n) ? [{ target: target as never, value: n, note: name.trim() }] : [];
+    const r = parseInt(rounds, 10);
+    onChange(addEffect(c, name, modifiers, about, r > 0 ? r : undefined));
+    setRounds("");
+    setName("");
+    setAbout("");
+    setValue("");
+    setTarget("none");
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <RoundTracker c={c} onChange={onChange} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <section className="rounded-lg border border-line bg-surface">
+          <h3 className="border-b border-line px-4 py-2.5 font-serif text-xl font-bold">{t("Switches")}</h3>
+          <ul className="divide-y divide-line px-4">
+            {switches.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-3 py-2">
+                <label htmlFor={`sw-${s.id}`} className="min-w-0 flex-1 cursor-pointer">
+                  <span className="font-medium">{s.name}</span> <span className="text-sm text-ink-soft">{s.source}</span>
+                </label>
+                <Switch id={`sw-${s.id}`} checked={s.on} onCheckedChange={(on) => onChange(setToggle(c, s.id, on))} />
+              </li>
+            ))}
+            {switches.length === 0 && <li className="py-3 text-sm text-ink-soft">{t("Nothing to switch on yet. Features like Rage appear here.")}</li>}
+          </ul>
+        </section>
+        <section className="rounded-lg border border-line bg-surface">
+          <h3 className="border-b border-line px-4 py-2.5 font-serif text-xl font-bold">{t("Effects on you")}</h3>
+          <ul className="divide-y divide-line px-4">
+            {c.play.effects.map((e) => (
+              <li key={e.id} className="py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{e.name}{e.rounds !== undefined && <span className="ml-2 text-sm font-normal text-gold">{t("{n} rounds left", { n: e.rounds })}</span>}</span>
+                  <Button size="sm" variant="quiet" onClick={() => onChange(removeEffect(c, e.id))}>{t("End")}</Button>
+                </div>
+                {e.modifiers.length > 0 && <p className="text-sm font-medium text-indigo">{e.modifiers.map((m) => describeModifier(m)).join(", ")}</p>}
+                {e.description && <p className="text-sm whitespace-pre-line text-ink-soft">{e.description}</p>}
+              </li>
+            ))}
+            {c.play.effects.length === 0 && <li className="py-3 text-sm text-ink-soft">{t("A spell, potion or ally's blessing that's on you now: add it here and end it when it's over.")}</li>}
+          </ul>
+          <div className="flex flex-wrap items-end gap-2 border-t border-line p-3">
+            <input aria-label={t("Effect name")} placeholder={t("Haste, Bless…")} className={cx(inputClass, "min-w-[8rem] flex-1")} value={name} onChange={(e) => setName(e.target.value)} />
+            <SelectBox
+              size="sm"
+              className="w-auto"
+              aria-label={t("What it changes")}
+              value={target}
+              onValueChange={setTarget}
+              options={[{ value: "none", label: t("Just a note") }, ...EFFECT_TARGETS.map((x) => ({ value: x.value, label: t(x.label) }))]}
+            />
+            <input aria-label={t("Rounds")} type="number" min={1} placeholder={t("Rounds")} title={t("How many rounds it lasts. Leave empty to end it yourself.")} className={cx(inputClass, "w-24")} value={rounds} onChange={(e) => setRounds(e.target.value)} />
+            {target !== "none" && <input aria-label={t("Bonus")} type="number" placeholder="+2" className={cx(inputClass, "w-20")} value={value} onChange={(e) => setValue(e.target.value)} />}
+            <Button variant="primary" disabled={!name.trim()} onClick={add}>{t("Add effect")}</Button>
+            <textarea aria-label={t("What it does")} rows={2} placeholder={t("What it does: duration, advantage on…, resistance to…")} className={cx(inputClass, "basis-full font-serif")} value={about} onChange={(e) => setAbout(e.target.value)} />
+          </div>
+        </section>
+      </div>
+      {groups.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-line p-6 text-ink-soft">{t("Nothing is active right now: no concentration, conditions, worn gear or spent uses.")}</p>
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {groups.map((g) => (
+            <section key={g.id} className="rounded-lg border border-line bg-surface">
+              <h3 className="border-b border-line px-4 py-2.5 font-serif text-xl font-bold">{g.title}</h3>
+              <ul className="divide-y divide-line px-4">
+                {g.items.map((it, i) => (
+                  <li key={`${it.name}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
+                    <span className="font-medium">{it.name}</span>
+                    {it.detail && <span className="text-sm text-ink-soft">{it.detail}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- companions ----------
+
+/** Familiars, mounts, summons and wild-shape forms, with their own hit points. */
+export function CompanionsTab({ c, registry, onChange }: TabProps) {
+  const [query, setQuery] = useState("");
+  const [custom, setCustom] = useState("");
+  const [amount, setAmount] = useState<Record<string, string>>({});
+  const matches = query.trim().length >= 2 ? registry.all("creature").filter((x) => x.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8) : [];
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+        <h3 className="font-serif text-xl font-bold">{t("Add a companion")}</h3>
+        <p className="text-sm text-ink-soft">{t("A familiar, mount, summoned creature or wild-shape form. Pick a stat block, or write your own.")}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input aria-label={t("Search stat blocks")} placeholder={t("Search stat blocks…")} className={cx(inputClass, "max-w-xs")} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input aria-label={t("Name your own")} placeholder={t("Or name your own")} className={cx(inputClass, "max-w-xs")} value={custom} onChange={(e) => setCustom(e.target.value)} />
+          <Button disabled={!custom.trim()} onClick={() => { onChange(addCompanion(c, { name: custom }, registry)); setCustom(""); }}>{t("Add")}</Button>
+        </div>
+        {matches.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5">
+            {matches.map((m) => (
+              <li key={m.ref}>
+                <Button size="sm" onClick={() => { onChange(addCompanion(c, { name: m.name, creatureRef: m.ref }, registry)); setQuery(""); }}>
+                  {m.name} <span className="text-xs text-ink-soft">{m.hp.average} HP</span>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {c.companions.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-line p-6 text-ink-soft">{t("No companions yet.")}</p>
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {c.companions.map((x) => {
+            const n = Math.max(0, parseInt(amount[x.id] ?? "", 10) || 0);
+            return (
+              <section key={x.id} className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <input aria-label={t("Name")} className={cx(inputClass, "max-w-[14rem] font-serif text-lg font-bold")} value={x.name} onChange={(e) => onChange(updateCompanion(c, x.id, { name: e.target.value || x.name }))} />
+                  <Button size="sm" variant="quiet" onClick={() => onChange(removeCompanion(c, x.id))}>{t("Remove")}</Button>
+                </div>
+                <p className="font-serif leading-none">
+                  <span className={cx("text-5xl font-bold", x.hpCurrent === 0 ? "text-madder" : "text-ink")}>{x.hpCurrent}</span>
+                  <span className="ml-1 text-2xl text-ink-soft">/ {x.hpMax}</span>
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input aria-label={t("Amount")} type="number" min={0} placeholder="0" className={cx(inputClass, "w-20")} value={amount[x.id] ?? ""} onChange={(e) => setAmount({ ...amount, [x.id]: e.target.value })} />
+                  <Button variant="danger" disabled={!n} onClick={() => { onChange(hurtCompanion(c, x.id, n)); setAmount({ ...amount, [x.id]: "" }); }}>{t("Take damage")}</Button>
+                  <Button disabled={!n} onClick={() => { onChange(hurtCompanion(c, x.id, -n)); setAmount({ ...amount, [x.id]: "" }); }}>{t("Heal")}</Button>
+                </div>
+                <div className="flex flex-wrap gap-3 text-sm">
+                  <label className="flex items-center gap-1.5">{t("Max HP")}<input type="number" min={0} className={cx(inputClass, "w-20")} value={x.hpMax} onChange={(e) => onChange(updateCompanion(c, x.id, { hpMax: Math.max(0, Number(e.target.value) || 0) }))} /></label>
+                  <label className="flex items-center gap-1.5">{t("AC")}<input type="number" min={0} className={cx(inputClass, "w-16")} value={x.ac ?? ""} onChange={(e) => onChange(updateCompanion(c, x.id, { ac: e.target.value === "" ? undefined : Math.max(0, Number(e.target.value) || 0) }))} /></label>
+                  <label className="flex min-w-0 flex-1 items-center gap-1.5">{t("Speed")}<input className={cx(inputClass, "min-w-0 flex-1")} value={x.speed ?? ""} onChange={(e) => onChange(updateCompanion(c, x.id, { speed: e.target.value }))} /></label>
+                </div>
+                <textarea aria-label={t("Notes")} rows={2} placeholder={t("Notes")} className={cx(inputClass, "font-serif")} value={x.notes} onChange={(e) => onChange(updateCompanion(c, x.id, { notes: e.target.value }))} />
+                {x.creatureRef && registry.get(x.creatureRef) && <Clamp text={registry.get(x.creatureRef)!.description || ""} lines={2} />}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- rest & conditions ----------
+
+/** Retire a character or mark them dead: the sheet is kept but frozen, and they can be brought back. */
+function StatusCard({ c, onChange }: { c: Character; onChange: (c: Character) => void }) {
+  const go = async (status: "retired" | "dead") =>
+    (await ask({
+      title: status === "dead" ? t("Mark {name} as dead?", { name: c.name }) : t("Retire {name}?", { name: c.name }),
+      body: t("The sheet is kept exactly as it is, but it can't be changed in Play or in the builder. You can bring them back at any time."),
+      action: status === "dead" ? t("Mark as dead") : t("Retire"),
+      danger: status === "dead",
+    })) && onChange(setStatus(c, status));
+  return (
+    <section className="rounded-lg border border-line bg-surface p-4">
+      <h3 className="font-serif text-xl font-bold">{t("Character status")}</h3>
+      <p className="mt-1 text-sm text-ink-soft">{t("When a story ends, keep the character without playing them any more.")}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button onClick={() => go("retired")}>{t("Retire")}</Button>
+        <Button variant="danger" onClick={() => go("dead")}>{t("Mark as dead")}</Button>
+      </div>
+    </section>
+  );
+}
+
+function RestTab({ c, registry, onChange }: TabProps) {
+  const hp = currentHp(c, registry);
+  const hd = hitDice(c, registry);
+  const conditions = registry.all("condition");
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <section className="rounded-lg border border-line bg-surface p-4">
+        <h3 className="font-serif text-xl font-bold">{t("Rests")}</h3>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button onClick={() => onChange(shortRest(c, registry))}>{t("Take a short rest")}</Button>
+          <Button onClick={async () => (await ask({ title: t("Take a long rest?"), body: t("Hit points, spell slots, hit dice and limited uses come back."), action: t("Take a long rest") })) && onChange(longRest(c, registry))}>{t("Take a long rest")}</Button>
+          <Button
+            variant="quiet"
+            onClick={async () =>
+              (await ask({
+                title: t("Recover everything?"),
+                body: t("Hit points, every spell slot and limited use, hit dice and exhaustion are restored, and conditions end. Use it when the party returns to the present after a flashback or a one-shot."),
+                action: t("Recover everything"),
+              })) && onChange(fullRecover(c, registry))
+            }
+          >
+            {t("Full recover")}
+          </Button>
+        </div>
+        <p className="mt-2 text-sm text-ink-soft">
+          {tr("Read the rules: {short}, {long}, {dice}.", {
+            short: <Term rule="Short Rest">{t("short rest")}</Term>,
+            long: <Term rule="Long Rest">{t("long rest")}</Term>,
+            dice: <Term rule="Hit Point Dice">{t("hit point dice")}</Term>,
+          })}
+        </p>
+        {hd.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+            {hd.map((h) => (
+              <li key={h.classRef} className="flex flex-wrap items-center gap-3">
+                <span className="flex-1">
+                  {tr("{class} hit dice (d{die}): {left} of {max} left", { class: h.name, die: h.die, left: <strong>{h.max - h.used}</strong>, max: h.max })}
+                </span>
+                <Button size="sm" disabled={h.used >= h.max || hp.current >= hp.max} onClick={() => onChange(spendHitDie(c, h.classRef, rollDie(h.die), registry))}>
+                  {t("Roll one to heal")}
+                </Button>
+                {h.used < h.max && hp.current < hp.max && <TypedRoll label={t("Your d{n} for the hit die", { n: h.die })} max={h.die} onUse={(n) => onChange(spendHitDie(c, h.classRef, n, registry))} />}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-lg border border-line bg-surface p-4">
+        <h3 className="font-serif text-xl font-bold">
+          <Term rule="Condition">{t("Conditions")}</Term>
+        </h3>
+        {c.play.conditions.length === 0 ? (
+          <p className="mt-1 text-sm text-ink-soft">{t("No conditions right now.")}</p>
+        ) : (
+          <ul className="mt-1 divide-y divide-line">
+            {c.play.conditions.map((ref) => {
+              const def = registry.get(ref);
+              return (
+                <li key={ref} className="flex items-start gap-2 py-1">
+                  <Disclosure className="flex-1" summary={<span className="font-medium">{def?.name ?? ref}</span>} open>
+                    <RulesText className="text-sm">{def?.description}</RulesText>
+                  </Disclosure>
+                  <Button size="sm" variant="quiet" onClick={() => onChange(setPlay(c, { conditions: c.play.conditions.filter((x) => x !== ref) }))}>{t("Remove")}</Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <SelectBox
+            className="w-auto min-w-[14rem]"
+            aria-label={t("Add condition")}
+            value=""
+            placeholder={t("Add a condition…")}
+            onValueChange={(v) => v && onChange(setPlay(c, { conditions: [...c.play.conditions, v] }))}
+            options={conditions.filter((x) => !c.play.conditions.includes(x.ref)).map((x) => ({ value: x.ref, label: x.name }))}
+          />
+          <label className="flex items-center gap-2">
+            <Term rule="Exhaustion">{t("Exhaustion")}</Term> level
+            <input
+              type="number"
+              min={0}
+              max={6}
+              className={cx(inputClass, "w-16")}
+              value={c.play.exhaustion}
+              onChange={(e) => onChange(setPlay(c, { exhaustion: Math.max(0, Math.min(6, Number(e.target.value) || 0)) }))}
+            />
+          </label>
+        </div>
+      </section>
+      <StatusCard c={c} onChange={onChange} />
+    </div>
+  );
+}

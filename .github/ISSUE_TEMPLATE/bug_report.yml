@@ -1,0 +1,49 @@
+name: Bug report
+description: Something doesn't work the way it should.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping fix Weaver. Please don't paste API keys, campaign keys or private pack contents here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to Characters
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you run Weaver?
+      options:
+        - Website (GitHub Pages)
+        - Desktop app (Windows)
+        - Desktop app (macOS)
+        - Desktop app (Linux)
+        - Portable HTML file
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in Settings → About and legal, or the release you downloaded.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version (website or portable file)
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, error messages, the ruleset and packs involved

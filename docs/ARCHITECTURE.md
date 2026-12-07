@@ -1,0 +1,182 @@
+# Weaver architecture
+
+Weaver is a local-first character builder for 5th Edition fantasy games. It has three parts:
+
+1. **Builder**: characters, rules helpers, level-up flow.
+2. **Content packs**: all game content (classes, subclasses, species, ...) comes from data-only packs. There are official packs and community packs.
+3. **Assistant (optional)**: an AI agent that explains rules and recommends options from the character's mechanics *and* story. It uses the user's own API key.
+
+## Principles
+
+- **Local-first.** Characters, packs and settings live on the device (IndexedDB inside the Tauri webview). There is no Weaver server and no account.
+- **Out of scope:** sync between devices, backups and data protection. Everything is stored as plain JSON, so users can sync with tools they choose (e.g. Firebase), but Weaver does not handle that.
+- **Content is data, never code.** Packs can't run anything. This is the main security boundary.
+- **The assistant is grounded.** It only recommends what the enabled packs contain, and it can't change the character; the user applies choices.
+
+## Licensing
+
+The **SRD** (5.1 / 5.2, CC-BY-4.0) is bundled with Weaver, as the 2014 and 2024 core packs. The SRD has only one subclass per class (e.g. College of Lore for bards). Everything else comes from packs the user imports, such as homebrew or third-party content. Each pack declares a `license` and, when required, `attribution`, and the app shows both.
+
+### Where the core data comes from
+
+A maintainer-only script generates `packs/srd-5-2/pack.json`. **`npm run srd-audit` (run by CI) compares both bundled packs with the official SRD PDFs** and fails if they gain text that isn't SRD material (book passages, setting names, references to other books, the "DM" trademark); a regenerated pack must pass it before it can be merged.
+
+- Classes, subclasses, species and backgrounds come from 5e-bits/5e-database (2024 SRD data, MIT). The build cross-checks Weaver's spell slot tables against this dataset's per-level tables and fails on any mismatch.
+- Feats, optional features, spells, items (weapons, armor, gear, magic items) and conditions come from the community data format, **only entries flagged `srd52`**, renamed to their SRD names (e.g. "Melf's Acid Arrow" becomes "Acid Arrow"). Non-SRD data is never put in the core.
+- `scripts/srd-overlay.json` adds Weaver's own playstyle hints.
+
+### User imports (expansions)
+
+Users who own expansion content can load **their own** JSON data files (a common community format) in the Packs tab. The same converter (`src/core/formats/communityData.ts`) runs on the device and creates a **private** pack. Entries already in the SRD are skipped. Weaver never ships, downloads or uploads this data, and private packs must never be publishable through the marketplace.
+
+Supported: optional features (`optionalfeatures.json`: invocations, metamagic, maneuvers, runes, arcane shots, infusions), classes and subclasses (`data/class/*.json`), species (`races.json`), backgrounds, feats, spells (+ `spells/sources.json` for class lists), items, base items and conditions.
+
+Conversion rules (`src/core/formats/communityCharacter.ts`):
+- Entries marked `reprintedAs` are skipped (a newer version exists); among same-named entries, 2024 versions win. Older expansion content without a newer version is kept as legacy content.
+- Anything already in the core (same kind and name) is skipped, so core entities are never duplicated.
+- Subclasses attach to the core class when it exists (e.g. College of Glamour becomes a `srd-5-2:bard` option) and only subclasses built for the 2024 class version are used. `_copy` inheritance and feature references (`refSubclassFeature`) are resolved.
+- Each entry is validated on its own: entries that don't fit (sidekicks, a few non-standard classes) are left out and listed in the import summary instead of failing the import.
+- Ids are unique across the pack; on a name clash (feat and background "Athlete"), the background gets a `background-` prefix so background feat links keep working.
+
+## Layout
+
+```
+src/
+  core/            pure logic, no I/O (unit tested)
+    schema.ts      pack format (zod) - single source of truth
+    registry.ts    merges enabled packs, resolves `pack:id` refs, checks deps
+    character.ts   character model, level-up, pending choices, rules helpers
+    importPack.ts  safe import of untrusted .json / .zip packs
+  agent/           optional AI assistant
+    types.ts       provider-neutral contracts
+    tools.ts       read-only tools over character + registry
+    prompt.ts      static system prompt
+    providers/     one adapter per provider (anthropic.ts today)
+  storage/db.ts    IndexedDB persistence
+  ui/              React views
+packs/srd-5-2/     bundled official pack (SRD sample)
+examples/packs/    example community pack (template for authors)
+schema/            generated JSON Schema for pack authors (npm run schema)
+src-tauri/         desktop shell (Rust); hosts the webview only for now
+```
+
+## Content packs
+
+A pack is `pack.json` = `{ manifest, content[] }` (see `src/core/schema.ts` and `schema/pack.schema.json`). It can be zipped together with images (`.png/.jpg/.webp`).
+
+- **Ids** are slugs. Entities are addressed as `packId:entityId`, so two packs never collide.
+- **Extending other packs**: a subclass sets `classRef: "srd-5-2:bard"` and the pack declares `dependencies: { "srd-5-2": "0.1.0" }`. The registry rejects missing or too-old dependencies and dangling refs.
+- **Playstyle hints** (`roles`, `complexity`, `themes`) on subclasses are optional, but they help the assistant make good recommendations.
+- **Rulesets**: `5e-2014` and `5e-2024` are separate. Characters carry a ruleset and only see content from packs that fit it (one registry per ruleset; see Rulesets below).
+
+### Marketplace tiers
+
+| Tier | Where it comes from | Trust signal |
+|---|---|---|
+| Official | Bundled with the app (SRD) and, later, an official registry in this repo | Shipped in the binary; later signed with the project's Ed25519 key |
+| Community | Any external registry or a file someone shares | None. Shown as "Community" with the SHA-256 to compare |
+
+**Registry format** (implemented in `src/core/registryClient.ts`; see `docs/PUBLISHING.md`): a registry is a static `index.json` hosted anywhere (GitHub, a CDN), so it is free to run and anyone can host one:
+
+```json
+{ "format": "weaver.registry", "version": 1, "name": "My Homebrew Hub", "packs": [
+  { "id": "college-of-embers", "version": "1.0.0", "name": "...", "url": "https://.../college-of-embers-1.0.0.zip",
+    "sha256": "...", "license": "CC-BY-4.0", "signature": "optional ed25519 sig over sha256" } ] }
+```
+
+The user adds registry URLs under Packs → Registries. The app downloads a pack, checks its `sha256` against the index, then runs the normal safe import. A pack becomes "official" when it is accepted into the official registry and signed. The app verifies signatures against public keys built into the app.
+
+### Pack security
+
+Community packs are untrusted input. Defenses, most of them in `importPack.ts`:
+
+| Threat | Defense |
+|---|---|
+| Code execution | Data only: JSON is parsed and schema-validated. Nothing is eval'd, imported or rendered as HTML. Tauri CSP blocks inline and remote scripts. |
+| Zip bombs / huge files | Caps on file size, unpacked size (declared and real) and number of entries. *Limitation:* fflate unpacks allowed entries in memory; move unzip to Rust with streaming caps if this becomes a problem. |
+| Path traversal | Entries with `..`, absolute paths, drive letters or backslashes are rejected. Assets are kept in memory/IndexedDB, never written to arbitrary paths. |
+| Unexpected files | Only `pack.json` and images are allowed. |
+| XSS through text | All pack text and assistant replies are rendered as plain text. |
+| Tampering in transit | SHA-256 shown on import and checked against the registry index; signatures for official packs. |
+| Markup that could run (scripts, iframes, `<img src>`, event handlers, `javascript:` / `data:text/html` links) | `packSecurity.ts` scans every string of the raw JSON before the schema sees it. These **block** the import (packs, character files and campaign files). The official packs scan clean, so ordinary rules text is never caught. |
+| Object attacks (prototype pollution) and nesting bombs | Keys `__proto__`, `constructor`, `prototype` and nesting deeper than 40 levels block the import. Entry count and node count are capped. |
+| Text that lies | Direction-changing and invisible characters, control characters, web links and markdown images are **flagged** in the review screen (not blocked), so the user decides. |
+| Disguised pictures | Assets are identified by their bytes (PNG, JPEG, WebP only), must match their extension, may not hide script-like text (polyglots), and have size and pixel caps. Embedded portraits and maps must be real `data:image/...` URLs. |
+| Impersonation | A downloaded pack can't take the official `srd-` ids (only a pack verified by a trusted key can); `local-` ids are only for private packs made on this device; names that claim to be official or verified are flagged. |
+| Plain-http registries | Registry downloads must use https (localhost excepted), and still need the right SHA-256 and, for Official, a signature. |
+| Packs installed before these checks | Packs → "Check installed packs for problems" runs the same scan over everything already stored. |
+| Prompt injection via pack text | Assistant tools are read-only. The system prompt treats tool results as data. The user applies all changes. |
+
+## Rules as data (for pack authors and the player)
+
+Rules code never checks for a specific class, feat or item. Packs (and the player's custom data) describe effects with a few building blocks; the engine reads them:
+
+| Building block | Where it lives | Example | Read by |
+|---|---|---|---|
+| `modifiers: [{ target, value, when?, ability?, skill? }]` | features, traits, feats, optional features, items, inventory entries, `custom.modifiers` | Ring of Protection `{ac +1}`, `{save +1}`; Archery `{attack +2, when: {attack: "ranged"}}`; Alert `{initiative, value: "proficiency"}` | `src/core/modifiers.ts` → AC, saves, initiative, speed, skills, attacks, damage, spell DC/attack, HP |
+| `acFormula` | features | Unarmored Defense `10 + DEX + CON` | AC options |
+| `armor` / `weapon` | items | Chain Mail `{heavy, 16}`, Longbow `{martial, ranged, 1d8 piercing, 150/600}` | AC, attacks |
+| `levelGrants: [{ level, grants }]` | classes, subclasses | Bard `{2: expertise 2}`, `{9: expertise 2}` | skill Expertise limit, extra skill pick slots |
+| `grants` | feats | Skilled `{skills: 3}` | skill pick slots |
+| `grantedSpells: [{ level, spells, kind, variant? }]` | classes, subclasses, species, feats | Life Domain spells; Drow lineage spells | "always available" spells (don't count against limits) |
+| `spellChoices: [{ level, count, spellLevel, listRef }]` | classes, subclasses | Mystic Arcanum `11: one level-6 Warlock spell`, ... | extra spell pick slots |
+| `optionalFeatureProgression`, `featSlots`, `spellcasting`, `skillChoices` | classes, subclasses | invocations per level, ASI levels, casting tables | option/feat/spell/skill pickers |
+
+Converters fill these from data where it exists and from rules text where it doesn't (e.g. "Expertise in two of your skill proficiencies", "Choose one level 6 Warlock spell ... levels 13 (level 7 spell)"), so imported content works the same as the core. `scripts/srd-overlay.json` fixes the few things the SRD only states in prose. Item attack/damage modifiers apply only to that item; item modifiers apply while equipped and, if the item needs it, attuned.
+
+Weapon proficiency is matched against proficiency **text**, so "Martial weapons", "Longswords" and "Martial weapons that have the Finesse or Light property" all work without code.
+
+## Character sheet and customization
+
+- `src/core/sheet.ts` `deriveSheet(character, registry)` builds the whole sheet as plain data: header, abilities and saves, combat (AC, HP, initiative, speed, hit dice, passive Perception), skills, spellcasting, features grouped by source, proficiencies, story, notes. It knows no specific class or book, so pack content (core, community, private imports) appears automatically.
+- **Rules as data, not code.** AC reads structured armor data on items (`armor: {type, base, bonus}`) and `acFormula` on any feature or trait (Unarmored Defense, Draconic Resilience...). Converters detect these from rules text, so imported classes get them too. The best AC option is used unless the player picks one.
+- **User customization** lives on the character (`custom`): extra features/traits, proficiencies (armor, weapons, tools, languages, saves), modifiers (same format as packs), custom attacks and notes. The **inventory** holds pack items or fully custom items with quantity, equipped, attuned and per-entry modifiers ("+1 Longsword" = Longsword + attack/damage modifiers). Everything feeds the derived sheet.
+- **Shape migrations** (`migrateCharacterShape` in `character.ts`) run on every load and import, so stored characters keep working when the model changes (e.g. old armor/shield fields became inventory entries; old bonuses became modifiers).
+- **Sections** (`src/ui/SheetView.tsx` `SHEET_SECTIONS`) are `{ id, title, render(model), isEmpty? }`. Adding a section never touches rules code. Each character stores its own section order and hidden sections; new sections appear automatically for existing characters.
+- Print / save as PDF uses the browser print dialog with a print stylesheet (full feature text, no app chrome).
+
+## Character files (export / import)
+
+`src/core/exchange.ts`. One JSON format for a single character or a full backup:
+
+```json
+{ "format": "weaver.characters", "version": 1, "exportedAt": "...",
+  "characters": [ { ...character } ],
+  "packs": [ { "id": "srd-5-2", "name": "...", "version": "1.0.0", "private": false } ] }
+```
+
+- `packs` lists the packs the characters reference (found by scanning every `pack:id` ref), never their content. Private packs are listed so the importer can say "re-import your own files"; their content never leaves the device.
+- **Versioning:** `MIGRATIONS[n]` upgrades a version-n file by one step; after migrating, characters are validated against the current schema, whose defaults fill fields added later. Version 0 = a bare character object. Files from a newer Weaver are refused with a clear message.
+- **Import review:** shows missing or outdated packs, skips unreadable characters, and asks "replace or keep both" when a character already exists.
+- Saving uses the native save dialog in the desktop app (`tauri-plugin-dialog` + `tauri-plugin-fs`, write permission only, scoped to the path the user picks) and a normal download in a browser.
+
+## Assistant
+
+- **Bring your own key.** The user enters a provider API key in Settings. Requests go straight from the webview to the provider (`dangerouslyAllowBrowser` in the Anthropic SDK is fine here: the key belongs to the user and stays on their device). Usage is billed to the user. The key is stored in the OS keychain through a Tauri command (`src-tauri/src/secrets.rs`); if no keychain is available it falls back to app storage, and Settings says so.
+- **Provider-neutral core.** `AssistantProvider` / `AssistantSession` in `agent/types.ts`. Each adapter owns its native history and tool loop, using that provider's official SDK. Tools and the system prompt are shared.
+- **Claude adapter** (`providers/anthropic.ts`): SDK tool runner (`client.beta.messages.toolRunner` + `betaZodTool`), default model `claude-opus-5-5` (user can change it), `effort: medium`, prompt caching on the static system prompt and tools, server-side refusal fallback (`fallbacks: "default"`), capped tool iterations, abort support.
+- **Tools** (read-only): `get_character`, `list_pending_choices`, `list_subclasses`, `get_content`, `search_content`.
+- **Example flow:** "I leveled up as a bard, which college?" → the model calls `get_character` (reads level 3 and the backstory) → `list_pending_choices` (needs a subclass; options from enabled packs) → `list_subclasses` → compares e.g. Lore vs. Embers on mechanics and story fit → recommends one. The user picks it in the UI.
+
+## Rulesets
+
+`src/core/rulesets.ts`. A pack declares `manifest.ruleset` (any id) and optionally `compatibleWith`; each character has one ruleset and only sees packs that fit it (one content registry per ruleset). Edition differences are flags on a ruleset definition (e.g. `abilityIncreases: "background" | "species"`), plus data in packs (caster type `half` vs `half-floor`, `preparedFormula`, species `abilityBonuses`, feat slots...). Known: `5e-2024` (core: SRD 5.2) and `5e-2014` (core: SRD 5.1). Unknown ids (a future revision, a homebrew system) work with the newest rules as defaults; adding a revision = one definition + its core pack.
+
+The the community data format converters take an edition (`2024` prefers 2024 entries and skips reprints; `2014` prefers classic entries and reads the `srd` flag), so the 2014 core, 2024 core and user imports of either edition all go through the same tested code.
+
+## Roadmap
+
+Done:
+
+1. **Core content:** SRD 5.2 (2024) and SRD 5.1 (2014) packs, built from public datasets keeping only SRD-flagged entries: classes, subclasses, species/lineages, backgrounds, feats, class options, spells, items, conditions, creatures.
+2. **Imports of the user's own community-format files** (private packs, either ruleset): character options, class options, lineages/subraces, spells, items, creatures.
+3. **Builder:** abilities (point buy / array / manual, background or species increases), classes and multiclassing, subclasses, class options, feats at ASI/Epic Boon levels, spells (prepared/known, slots, pact magic, always-prepared, spell choices), skills (choices, grants, Expertise limits), HP, inventory with attunement, attacks, AC from equipment and formulas, modifiers from any source, user customization, level-up wizard over every pending choice.
+4. **Sheet and play:** derived sheet with per-character section layout and print/PDF; play mode with HP, temp HP, death saves, slots, per-rest resources, hit dice, conditions, short/long rests.
+5. **Compendium** for every kind of content, with stat blocks.
+6. **Export/import** of characters (versioned format with migrations).
+7. **Pack authoring** (Workshop: templates, JSON editing with live checks, validator, export) and the **publishing guide** (`docs/PUBLISHING.md`).
+8. **Registries:** add index URLs, browse, install/update with SHA-256 checks, Ed25519-signed Official packs (`npm run sign`).
+9. **Assistant:** Claude and OpenAI-compatible adapters, streaming, conversations saved per character, proposals the player applies with one confirmed click.
+10. **Hardening:** API keys in the OS keychain (fallback: app storage, stated in Settings); pack zips unpacked in Rust with real-size streaming limits.
+
+Ideas (not planned yet): more assistant providers (each is one adapter file), a pack/registry browser inside the Workshop, companion/familiar sheets from creature entries, campaign-level settings (allowed packs per campaign).

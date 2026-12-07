@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest something Weaver should do.
+labels: [enhancement, triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation at the table or while building, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: checkboxes
+    id: fit
+    attributes:
+      label: Weaver's principles
+      options:
+        - label: It works without a server or an account (Weaver stays local-first).
+        - label: It works for any ruleset, as data in packs, not only for one game.

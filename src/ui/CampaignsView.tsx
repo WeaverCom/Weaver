@@ -1,0 +1,820 @@
+/**
+ * Campaigns page: make or join a campaign, set its rules, see the party at a glance and keep session
+ * notes. See core/campaign.ts for the model and what the shared campaign file contains.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { Activity, BookOpen, Lock, LockOpen, Package, ScrollText, Swords, ChevronLeft, Crown, Download, Ellipsis, FileUp, Globe, KeyRound, LayoutDashboard, Link2, NotebookPen, Plus, Trash2, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { toast } from "sonner";
+import { campaignFile, CampaignFileError, characterLocked, joinCampaign, mergeParty, newCampaign, parseCampaignFile, touch, type Campaign, type SessionNote } from "../core/campaign";
+import { deriveSheet } from "../core/sheet";
+import { currentHp } from "../core/play";
+import { findSystem, tableSummary } from "../core/system";
+import { acceptTransfer } from "../core/handover";
+import { partyRecap } from "../core/recap";
+import { isFrozen } from "../core/progress";
+import { HandoverPanel, MyPublicKey } from "./Handover";
+import { creatureToCombatant, creatureToNpc } from "../core/bridge";
+import { addCombatant } from "../core/campaignTools";
+import { LOOKUP_KINDS, LookupButton, LookupPanel } from "./Lookup";
+import { CombatTracker, HandoutsEditor, HandoutsReader, LootStash, PartyCheck } from "./TableTools";
+import { totalLevel, type Character } from "../core/character";
+import { ImportError, parseCharacterFile } from "../core/exchange";
+import type { ContentRegistry } from "../core/registry";
+import { AbilityMethod } from "../core/abilities";
+import { DEFAULT_RULESET, packFitsRuleset, rulesetDef, rulesetShort, type RulesetDef } from "../core/rulesets";
+import type { StoredPack } from "../storage/db";
+import type { Pack } from "../core/schema";
+import { saveTextFile } from "../platform/files";
+import { useMedia } from "@/hooks/use-media";
+import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox } from "./kit";
+import { ask } from "./confirm";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { CharacterCard } from "./CharacterCard";
+import { revealContext, WorldEditor, WorldReader } from "./world/WorldView";
+import { CharacterRoles, PartyRoles, RolesEditor } from "./world/Roles";
+import { playerView } from "../core/lore";
+import { ActivityFeed, describe as describeEvent } from "./activity";
+import { CustomItemReview, LevelReview, MixReview, pendingCustomItems, pendingLevelRequests, pendingMixes } from "./MixReview";
+import { CampaignLinkPanel, releaseCharacter, setCampaignPageOpen, syncCampaignsNow } from "./campaignSync";
+import { txName } from "@/i18n/content";
+import { msg, t, tn } from "@/i18n";
+
+interface Props {
+  campaigns: Campaign[];
+  characters: Character[];
+  packs: StoredPack[];
+  rulesets: RulesetDef[];
+  /** The content a campaign's characters can use (its allowed packs). */
+  registryFor: (c: Campaign) => ContentRegistry;
+  onSave: (c: Campaign) => Promise<void>;
+  /** Save one of the player's own packs (entries saved from a campaign land there). */
+  onSavePack: (pack: Pack) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onNewCharacter: (c: Campaign) => void;
+  onOpenCharacter: (id: string) => void;
+  onAssign: (characterId: string, campaignId: string | undefined) => void;
+  /** Save one of this device's characters (its campaign roles). */
+  onUpdateCharacter: (c: Character) => void;
+}
+
+const METHOD_NAMES: Record<AbilityMethod, string> = { "point-buy": msg("Point buy"), "standard-array": msg("Standard array"), manual: msg("Manual") };
+
+async function readFiles(list: FileList): Promise<{ name: string; text: string }[]> {
+  return Promise.all([...list].map(async (f) => ({ name: f.name, text: await f.text() })));
+}
+
+export function CampaignsView(props: Props) {
+  const { campaigns, onSave } = props;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const open = campaigns.find((c) => c.id === openId);
+  useEffect(() => {
+    setCampaignPageOpen(true);
+    return () => setCampaignPageOpen(false);
+  }, []);
+
+  async function join(files: FileList) {
+    for (const f of await readFiles(files)) {
+      try {
+        const incoming = parseCampaignFile(f.text);
+        const existing = campaigns.find((c) => c.id === incoming.id);
+        if (existing?.role === "dm") {
+          toast.info(t("{name} is your own campaign: nothing to join.", { name: existing.name }));
+          continue;
+        }
+        const c = joinCampaign(existing, incoming);
+        await onSave(c);
+        setOpenId(c.id);
+        void syncCampaignsNow(c.id);
+        toast.success(existing ? t("Updated the rules of {name}.", { name: c.name }) : t("Joined {name}.", { name: c.name }));
+      } catch (e) {
+        toast.error(`${f.name}: ${e instanceof CampaignFileError ? t(e.message) : String(e)}`);
+      }
+    }
+  }
+
+  async function takeTransfer(files: FileList) {
+    for (const f of await readFiles(files)) {
+      try {
+        const { campaign, mode } = acceptTransfer(f.text);
+        await onSave(campaign);
+        setOpenId(campaign.id);
+        void syncCampaignsNow(campaign.id);
+        toast.success(mode === "handover" ? t("You are now the GM of {name}.", { name: campaign.name }) : t("You are now a co-GM of {name}.", { name: campaign.name }));
+      } catch (e) {
+        toast.error(`${f.name}: ${e instanceof CampaignFileError ? t(e.message) : String(e)}`);
+      }
+    }
+  }
+
+  if (open) return <CampaignPage key={open.id} campaign={open} {...props} onBack={() => setOpenId(null)} />;
+
+  const transferButton = (
+    <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3.5 py-1.5 font-medium hover:bg-sunken">
+      <Crown className="size-4" /> {t("Take over as GM…")}
+      <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { if (e.target.files?.length) void takeTransfer(e.target.files); e.target.value = ""; }} />
+    </label>
+  );
+  const joinButton = (primary?: boolean) => (
+    <label className={cx("inline-flex cursor-pointer items-center gap-2 rounded-md border px-3.5 py-1.5 font-medium", primary ? "border-indigo bg-indigo text-on-indigo hover:brightness-110" : "border-line bg-surface hover:bg-sunken")}>
+      <FileUp className="size-4" /> {t("Join with a file…")}
+      <input type="file" accept=".json,application/json" multiple className="sr-only" onChange={(e) => { if (e.target.files?.length) void join(e.target.files); e.target.value = ""; }} />
+    </label>
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-3xl font-bold">{t("Campaigns")}</h2>
+          <p className="text-ink-soft">{t("Your games, as GM or as a player.")}</p>
+        </div>
+        {campaigns.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {joinButton()}
+            {transferButton}
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              <Plus /> {t("New campaign")}
+            </Button>
+          </div>
+        )}
+      </header>
+
+      {campaigns.length === 0 ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <section className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface p-6 shadow-xs">
+            <Crown className="size-6 text-gold" aria-hidden />
+            <h3 className="font-serif text-2xl font-bold">{t("I'm the GM")}</h3>
+            <p className="text-ink-soft">{t("Make a campaign: choose the books and rules, build your world, and invite your players.")}</p>
+            <Button variant="primary" className="mt-2" onClick={() => setCreating(true)}>
+              <Plus /> {t("New campaign")}
+            </Button>
+          </section>
+          <section className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface p-6 shadow-xs">
+            <Users className="size-6 text-indigo" aria-hidden />
+            <h3 className="font-serif text-2xl font-bold">{t("I'm a player")}</h3>
+            <p className="text-ink-soft">{t("Open the campaign file your GM sent you.")}</p>
+            <div className="mt-2">{joinButton(true)}</div>
+          </section>
+        </div>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[...campaigns].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((c) => {
+            const count = c.role === "dm" ? c.party.length : props.characters.filter((x) => x.campaignId === c.id).length;
+            return (
+              <li key={c.id}>
+                <button type="button" onClick={() => setOpenId(c.id)} className="flex h-full w-full flex-col gap-2 rounded-xl border border-line bg-surface p-5 text-left shadow-xs transition-colors hover:border-indigo hover:bg-indigo-wash/30">
+                  <span className="flex items-center gap-2">
+                    <span className={cx("rounded-full px-2 py-0.5 text-xs font-medium", c.role === "dm" ? "bg-gold-wash text-ink" : "bg-indigo-wash text-indigo")}>{c.role === "dm" ? t("GM") : t("Player")}</span>
+                    <span className="text-xs text-ink-soft">{rulesetShort(c.ruleset)}</span>
+                    {c.link && <Link2 className="ml-auto size-4 text-indigo" aria-label={t("Party connected")} />}
+                  </span>
+                  <span className="font-serif text-2xl leading-tight font-bold">{c.name}</span>
+                  {c.description.trim() && <span className="line-clamp-2 text-sm text-ink-soft">{c.description}</span>}
+                  <span className="mt-auto pt-2 text-sm text-ink-soft">{tn(count, "{n} character", "{n} characters")}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <details className="max-w-xl">
+        <summary className="cursor-pointer text-sm font-medium text-indigo">{t("Becoming a GM or co-GM? Share your public key")}</summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <MyPublicKey />
+          {campaigns.length === 0 && <div>{transferButton}</div>}
+        </div>
+      </details>
+      <NewCampaignDialog open={creating} onClose={() => setCreating(false)} rulesets={props.rulesets} onCreate={async (c) => { await onSave(c); setCreating(false); setOpenId(c.id); }} />
+    </div>
+  );
+}
+
+function NewCampaignDialog({ open, onClose, rulesets, onCreate }: { open: boolean; onClose: () => void; rulesets: RulesetDef[]; onCreate: (c: Campaign) => void }) {
+  const [name, setName] = useState("");
+  const [ruleset, setRuleset] = useState(rulesets[0]?.id ?? DEFAULT_RULESET);
+  const create = () => {
+    onCreate(newCampaign(name.trim() || t("New campaign"), ruleset));
+    setName("");
+  };
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="font-serif text-2xl">{t("New campaign")}</DialogTitle>
+          <DialogDescription>{t("You'll be its GM. You can change everything later.")}</DialogDescription>
+        </DialogHeader>
+        <Field label={t("Name")}>
+          <input autoFocus className={inputClass} value={name} placeholder={t("For example: The Sunless Citadel")} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} />
+        </Field>
+        {rulesets.length > 1 && (
+          <Field label={t("Rules")}>
+            <SelectBox value={ruleset} onValueChange={setRuleset} options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))} />
+          </Field>
+        )}
+        <DialogFooter>
+          <Button onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="primary" onClick={create}>
+            <Plus /> {t("Create")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type Section = "overview" | "party" | "world" | "handouts" | "loot" | "combat" | "rules" | "sessions" | "connection";
+
+/** One campaign, on its own page: a short header, a side menu, one section at a time. */
+function CampaignPage({ campaign: c, characters, packs, registryFor, onSave, onSavePack, onDelete, onNewCharacter, onOpenCharacter, onAssign, onUpdateCharacter, onBack }: Props & { campaign: Campaign; onBack: () => void }) {
+  const dm = c.role === "dm";
+  const [section, setSection] = useState<Section>("overview");
+  const roomy = useMedia("(min-width: 48rem)");
+  const mine = characters.filter((x) => x.campaignId === c.id);
+  const save = (next: Campaign) => onSave(touch(next));
+  const registry = registryFor(c);
+
+  async function share() {
+    const file = `${c.name.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "campaign"}.weaver-campaign.json`;
+    if (await saveTextFile(file, campaignFile(c))) toast.success(t("Saved. Send this file to your players: it holds the rules only, not your notes or the party."));
+  }
+
+  async function remove() {
+    if (!(await ask({ title: t("Delete {name}?", { name: c.name }), body: t("The campaign, its party copies and session notes are removed from this device. Characters keep existing on their own."), action: t("Delete campaign"), danger: true }))) return;
+    for (const ch of characters.filter((x) => x.campaignId === c.id)) onAssign(ch.id, undefined);
+    await onDelete(c.id);
+    onBack();
+  }
+
+  const sections: [Section, string, LucideIcon][] = [
+    ["overview", t("Overview"), LayoutDashboard],
+    ["party", dm ? t("Party") : t("Your characters"), Users],
+    ["world", t("World"), Globe],
+    ["handouts", t("Handouts & quests"), ScrollText],
+    ...(dm ? ([["loot", t("Loot"), Package], ["combat", t("Combat"), Swords]] as [Section, string, LucideIcon][]) : []),
+    ["rules", t("Rules"), BookOpen],
+    ...(dm ? ([["sessions", t("Sessions"), NotebookPen], ["connection", t("Connection"), Link2]] as [Section, string, LucideIcon][]) : []),
+  ];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-indigo">
+          <ChevronLeft className="size-4" /> {t("All campaigns")}
+        </button>
+      </div>
+      <header className="flex flex-wrap items-start gap-3">
+        <div className="min-w-[14rem] flex-1">
+          {dm ? (
+            <input aria-label={t("Campaign name")} className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold hover:border-line focus:border-indigo focus:outline-none" value={c.name} onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })} />
+          ) : (
+            <h2 className="font-serif text-4xl font-bold">{c.name}</h2>
+          )}
+          <p className="text-ink-soft">
+            {dm ? t("You're the GM") : t("You're a player")} · {t(rulesetDef(c.ruleset).name)}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {dm && (
+            <Button variant="primary" onClick={share}>
+              <Download /> {t("Share with players")}
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button aria-label={t("More actions")} className="px-2.5">
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem variant="destructive" onSelect={remove}>
+                <Trash2 /> {t("Delete campaign")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+
+      <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
+        {/* Phones: one dropdown instead of a strip of tabs that scrolls sideways. */}
+        {!roomy && (
+          <SelectBox
+            aria-label={t("Campaign section")}
+            value={section}
+            onValueChange={(v) => setSection(v as Section)}
+            options={sections.map(([id, label]) => ({ value: id, label: id === "connection" && c.link ? `${label} · ${t("Connected")}` : label }))}
+          />
+        )}
+        <nav aria-label={t("Campaign sections")} className="hidden md:flex md:flex-col md:gap-1">
+          {sections.map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={section === id ? "page" : undefined}
+              onClick={() => setSection(id)}
+              className={cx("flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium whitespace-nowrap", section === id ? "bg-indigo-wash text-indigo" : "text-ink-soft hover:bg-sunken hover:text-ink")}
+            >
+              <Icon className="size-4" aria-hidden /> {label}
+              {id === "connection" && c.link && <span className="ml-auto size-2 rounded-full bg-indigo" aria-label={t("Connected")} />}
+            </button>
+          ))}
+        </nav>
+
+        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
+          {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
+          {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
+          {section === "party" && (dm ? <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} /> : <PlayerCharacters campaign={c} characters={characters} onNewCharacter={onNewCharacter} onOpenCharacter={onOpenCharacter} onAssign={onAssign} onUpdateCharacter={onUpdateCharacter} />)}
+          {section === "world" &&
+            (dm ? (
+              <WorldEditor campaign={c} party={c.party} onSave={save} registry={registry} packs={packs} onSavePack={onSavePack} />
+            ) : (
+              <WorldReader
+                lore={playerView(c.lore, revealContext(c, mine))}
+                empty={<p className="text-ink-soft">{mine.length ? t("Your GM hasn't revealed anything about the world yet.") : t("Add a character to this campaign (Your characters) to see what your GM revealed to it.")}</p>}
+              />
+            ))}
+          {section === "handouts" && (dm ? <HandoutsEditor campaign={c} registry={registry} onSave={save} /> : <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />)}
+          {section === "loot" && dm && <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} />}
+          {section === "combat" && dm && <CombatTracker campaign={c} registry={registry} onSave={save} />}
+          {section === "rules" && <Rules campaign={c} packs={packs} onSave={save} />}
+          {section === "sessions" && dm && <Sessions campaign={c} registry={registry} onSave={save} />}
+          {section === "connection" && dm && (
+            <div className="flex flex-col gap-3">
+              <SectionTitle title={t("Connection")} hint={t("Connect the party so characters and rule changes travel by themselves.")} />
+              <CampaignLinkPanel campaign={c} onSave={onSave} onShare={share} />
+              <HandoverPanel campaign={c} onSave={onSave} />
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function SectionTitle({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div className="mb-1">
+      <h3 className="font-serif text-2xl font-bold">{title}</h3>
+      {hint && <p className="max-w-[68ch] text-ink-soft">{hint}</p>}
+    </div>
+  );
+}
+
+/** The campaign at a glance: what it's about, whether the party is connected, what just happened. */
+function Overview({ campaign: c, mine, registry, onSave, onGo, onShare, onOpenCharacter }: { campaign: Campaign; mine: Character[]; registry: ContentRegistry; onSave: (c: Campaign) => void; onGo: (s: Section) => void; onShare: () => Promise<void>; onOpenCharacter: (id: string) => void }) {
+  const dm = c.role === "dm";
+  const [peek, setPeek] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-6">
+      {dm ? (
+        <label className="flex flex-col gap-1">
+          <span className="font-serif text-xl font-bold">{t("Description")}</span>
+          <span className="text-sm text-ink-soft">{t("What players read first about the campaign. Always shown to them.")}</span>
+          <textarea rows={4} className={cx(inputClass, "font-serif text-[1.05rem]")} placeholder={t("A few lines to set the scene…")} value={c.description} onChange={(e) => onSave({ ...c, description: e.target.value })} />
+        </label>
+      ) : c.description.trim() ? (
+        <p className="max-w-[72ch] font-serif text-[1.1rem] whitespace-pre-line">{c.description}</p>
+      ) : (
+        <p className="text-ink-soft">{t("Your GM hasn't written a description yet.")}</p>
+      )}
+
+      {dm ? (
+        <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3", c.link ? "border-line bg-sunken/40" : "border-gold/60 bg-gold-wash/40")}>
+          <Link2 className={cx("size-5", c.link ? "text-indigo" : "text-gold")} aria-hidden />
+          <span className="min-w-0 flex-1">
+            {c.link ? t("The party is connected: characters and rule changes travel by themselves.") : t("Not connected: players send you their character files by hand.")}
+          </span>
+          <Button size="sm" onClick={() => onGo("connection")}>{c.link ? t("Manage") : t("Connect the party")}</Button>
+        </div>
+      ) : (
+        <CampaignLinkPanel campaign={c} onSave={onSave} onShare={onShare} />
+      )}
+
+      {dm && pendingLevelRequests(c) > 0 && (
+        <Note tone="warn">
+          <span className="flex flex-wrap items-center gap-3">
+            {tn(pendingLevelRequests(c), "A player asks to level up.", "{n} players ask to level up.")}
+            <Button size="sm" onClick={() => onGo("party")}>{t("Review")}</Button>
+          </span>
+        </Note>
+      )}
+      {dm && pendingCustomItems(c) > 0 && (
+        <Note tone="warn">
+          <span className="flex flex-wrap items-center gap-3">
+            {tn(pendingCustomItems(c), "{n} item a player wrote in waits for your decision.", "{n} items players wrote in wait for your decision.")}
+            <Button size="sm" onClick={() => onGo("party")}>{t("Review")}</Button>
+          </span>
+        </Note>
+      )}
+      {dm && pendingMixes(c, registry) > 0 && (
+        <Note tone="warn">
+          <span className="flex flex-wrap items-center gap-3">
+            {tn(pendingMixes(c, registry), "A player wants to use {n} thing from another rules edition.", "Players want to use {n} things from other rules editions.")}
+            <Button size="sm" onClick={() => onGo("party")}>{t("Review")}</Button>
+          </span>
+        </Note>
+      )}
+      {dm ? (
+        <section className="flex flex-col gap-2">
+          <h4 className="flex items-center gap-2 font-serif text-xl font-bold">
+            <Activity className="size-5 text-indigo" aria-hidden /> {t("At the table")}
+          </h4>
+          <ActivityFeed party={c.party} registry={registry} onOpenCharacter={setPeek} />
+        </section>
+      ) : (
+        <section className="flex flex-col gap-2">
+          <h4 className="font-serif text-xl font-bold">{t("Your characters")}</h4>
+          {mine.length ? (
+            <ul className="flex flex-wrap gap-2">
+              {mine.map((ch) => (
+                <li key={ch.id}>
+                  <button type="button" onClick={() => onOpenCharacter(ch.id)} className="rounded-lg border border-line px-3 py-1.5 font-medium hover:border-indigo">
+                    {ch.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div>
+              <Button onClick={() => onGo("party")}>
+                <Plus /> {t("Add a character")}
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
+      <CharacterCard character={c.party.find((p) => p.id === peek) ?? null} registry={registry} onClose={() => setPeek(null)} />
+    </div>
+  );
+}
+
+function PlayerCharacters({ campaign: c, characters, onNewCharacter, onOpenCharacter, onAssign, onUpdateCharacter }: { campaign: Campaign; characters: Character[]; onNewCharacter: (c: Campaign) => void; onOpenCharacter: (id: string) => void; onAssign: (id: string, campaignId: string | undefined) => void; onUpdateCharacter: (c: Character) => void }) {
+  const mine = characters.filter((x) => x.campaignId === c.id);
+  const others = characters.filter((x) => x.ruleset === c.ruleset && x.campaignId !== c.id);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="max-w-[68ch] text-ink-soft">
+        {c.link ? t("Characters in this campaign only see the books and options your GM allowed. Your GM sees them as you build and level up.") : t("Characters in this campaign only see the books and options your GM allowed. When you're done, export the character and send the file to your GM.")}
+      </p>
+      {mine.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {mine.map((ch) => (
+            <li key={ch.id} className="flex flex-wrap items-center gap-2">
+              <button type="button" className="font-serif text-lg font-bold text-indigo hover:underline" onClick={() => onOpenCharacter(ch.id)}>
+                {ch.name}
+              </button>
+              <span className="text-sm text-ink-soft">{totalLevel(ch) ? t("Level {n}", { n: totalLevel(ch) }) : t("Not started")}</span>
+              <Button size="sm" onClick={() => onAssign(ch.id, undefined)}>{t("Remove from campaign")}</Button>
+              <div className="w-full">
+                <CharacterRoles campaign={c} character={ch} onChange={onUpdateCharacter} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => onNewCharacter(c)}>
+          <Plus /> {t("New character in this campaign")}
+        </Button>
+        {others.length > 0 && (
+          <SelectBox
+            className="w-auto"
+            aria-label={t("Add one of your characters")}
+            placeholder={t("Add one of your characters…")}
+            value=""
+            onValueChange={(id) => onAssign(id, c.id)}
+            options={others.map((x) => ({ value: x.id, label: x.name }))}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Party({ campaign: c, characters, packs, registry, onSave }: { campaign: Campaign; characters: Character[]; packs: StoredPack[]; registry: ContentRegistry; onSave: (c: Campaign) => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const member = c.party.find((m) => m.id === open);
+  /** A homebrew system shows its own numbers in the party table instead of 5e's. */
+  const system = findSystem(registry, c.ruleset);
+  const rows = useMemo(
+    () =>
+      c.party.map((ch) => {
+        try {
+          return { ch, sheet: deriveSheet(ch, registry) };
+        } catch {
+          return { ch, sheet: undefined };
+        }
+      }),
+    [c.party, registry],
+  );
+  const own = characters.filter((x) => x.ruleset === c.ruleset && !c.party.some((m) => m.id === x.id));
+
+  async function addFiles(list: FileList) {
+    const incoming: Character[] = [];
+    for (const f of await readFiles(list)) {
+      try {
+        incoming.push(...parseCharacterFile(f.text, packs.map((p) => p.pack.manifest)).characters);
+      } catch (e) {
+        toast.error(`${f.name}: ${e instanceof ImportError ? t(e.message) : String(e)}`);
+      }
+    }
+    const wrong = incoming.filter((x) => x.ruleset !== c.ruleset);
+    const r = mergeParty(c, incoming.filter((x) => x.ruleset === c.ruleset));
+    if (r.added || r.updated) onSave(r.campaign);
+    const parts = [r.added && tn(r.added, "{n} added", "{n} added"), r.updated && tn(r.updated, "{n} updated", "{n} updated"), r.skipped && tn(r.skipped, "{n} already up to date", "{n} already up to date"), wrong.length && tn(wrong.length, "{n} uses other rules", "{n} use other rules")].filter(Boolean);
+    if (parts.length) toast(parts.join(" · "));
+  }
+
+  const stat = (v: string | number | undefined) => <td className="px-2 py-1.5 text-center font-serif text-lg font-bold">{v ?? "–"}</td>;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="max-w-[68ch] text-ink-soft">{c.link ? t("Your players' characters in this campaign appear here by themselves. You can still add character files by hand.") : t("Add the character files your players send you. Adding a newer file of the same character updates it.")}</p>
+      <div className="flex flex-wrap gap-2">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-indigo bg-indigo px-3.5 py-1.5 font-medium text-on-indigo hover:brightness-110">
+          <UserPlus className="size-4" /> {t("Add character files…")}
+          <input type="file" accept=".json,application/json" multiple className="sr-only" onChange={(e) => { if (e.target.files?.length) void addFiles(e.target.files); e.target.value = ""; }} />
+        </label>
+        {own.length > 0 && (
+          <SelectBox className="w-auto" aria-label={t("Add one of your characters")} placeholder={t("Add one of your characters…")} value="" onValueChange={(id) => { const x = characters.find((ch) => ch.id === id); if (x) onSave(mergeParty(c, [x]).campaign); }} options={own.map((x) => ({ value: x.id, label: x.name }))} />
+        )}
+      </div>
+      <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add an ally or NPC from the compendium")}</span>}>
+        <LookupPanel
+          registry={registry}
+          kinds={["creature"]}
+          actionsFor={(e) => [
+            { label: t("Add to the world"), run: () => { onSave(creatureToNpc(c, e as never).campaign); toast.success(t("Added {name} to the world of {campaign}.", { name: e.name, campaign: c.name })); } },
+            { label: t("Add to the fight"), run: () => { onSave(addCombatant(c, creatureToCombatant(e as never))); toast.success(t("Added {name} to the fight.", { name: e.name })); } },
+          ]}
+        />
+      </Disclosure>
+      {rows.length === 0 ? (
+        <p className="text-ink-soft">{t("No one in the party yet.")}</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="w-full min-w-[40rem] text-sm">
+            <thead className="bg-sunken text-xs text-ink-soft">
+              <tr>
+                <th className="px-3 py-1.5 text-left">{t("Character")}</th>
+                {system ? (
+                  (system.tableSummary.length ? system.tableSummary : []).map((id) => (
+                    <th key={id} className="px-2 py-1.5">{[...system.stats, ...system.derived, ...system.tracks].find((x) => x.id === id)?.name ?? id}</th>
+                  ))
+                ) : (
+                  <>
+                    <th className="px-2 py-1.5">{t("AC")}</th>
+                    <th className="px-2 py-1.5">{t("Hit points")}</th>
+                    <th className="px-2 py-1.5">{t("Passive Perception")}</th>
+                    <th className="px-2 py-1.5">{t("Initiative")}</th>
+                    <th className="px-2 py-1.5">{t("Spell save DC")}</th>
+                    <th className="px-2 py-1.5 text-left">{t("Languages")}</th>
+                  </>
+                )}
+                <th className="px-2 py-1.5"><span className="sr-only">{t("Actions")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ ch, sheet }) => {
+                const cls = ch.classes.map((cl) => { const e = registry.get(cl.classRef); return `${e ? txName(e) : "?"} ${cl.level}`; }).join(" / ");
+                const dcs = sheet?.spellcasting.sources.map((s) => s.saveDc);
+                return (
+                  <tr key={ch.id} className="border-t border-line">
+                    <td className="px-3 py-1.5">
+                      <button type="button" className="font-serif text-base font-bold text-indigo hover:underline" onClick={() => setOpen(ch.id)}>{ch.name}</button>
+                      <span className="block text-xs text-ink-soft">{cls || t("Not started")}{isFrozen(ch) ? ` · ${ch.status === "dead" ? t("dead") : t("retired")}` : ""} · {t("updated {date}", { date: ch.updatedAt.slice(0, 10) })}</span>
+                    </td>
+                    {system ? (
+                      tableSummary(ch, system, registry).map((v) => stat(v.value))
+                    ) : (
+                      <>
+                        {stat(sheet?.combat.ac)}
+                        {stat(sheet ? (() => { const hp = currentHp(ch, registry); return `${hp.current}${hp.temp ? `+${hp.temp}` : ""} / ${hp.max}`; })() : undefined)}
+                        {stat(sheet?.combat.passivePerception)}
+                        {stat(sheet ? fmtMod(sheet.combat.initiative) : undefined)}
+                        {stat(dcs?.length ? [...new Set(dcs)].join(" / ") : undefined)}
+                        <td className="px-2 py-1.5 text-xs">{sheet?.proficiencies.languages.join(", ")}</td>
+                      </>
+                    )}
+                    <td className="px-2 py-1.5 text-right whitespace-nowrap">
+                      {(() => {
+                        const locked = characterLocked(c, 0, 1, ch.id);
+                        const next = locked ? "unlocked" : "locked";
+                        return (
+                          <button
+                            type="button"
+                            aria-label={locked ? t("Unlock {name}'s decisions", { name: ch.name }) : t("Lock {name}'s decisions", { name: ch.name })}
+                            title={locked ? t("Locked: click to let this player change their decisions") : t("Open: click to lock this character's decisions")}
+                            className={cx("inline-grid size-7 place-items-center rounded-md hover:bg-sunken", locked ? "text-indigo" : "text-ink-soft hover:text-ink")}
+                            onClick={() => onSave(touch({ ...c, lockOverrides: { ...c.lockOverrides, [ch.id]: next } }))}
+                          >
+                            {locked ? <Lock className="size-4" /> : <LockOpen className="size-4" />}
+                          </button>
+                        );
+                      })()}
+                      {c.link && (
+                        <button
+                          type="button"
+                          aria-label={t("Unlock {name}", { name: ch.name })}
+                          title={t("Unlock: let the player send this character again from a new device")}
+                          className="inline-grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+                          onClick={async () => {
+                            if (await ask({ title: t("Unlock {name}?", { name: ch.name }), body: t("Do this when the player has a new device or reset their browser. Their next update is accepted from whichever device sends it first. Your copy stays until then."), action: t("Unlock") })) await releaseCharacter(c, ch.id, onSave);
+                          }}
+                        >
+                          <KeyRound className="size-4" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={t("Remove {name} from the party", { name: ch.name })}
+                        title={t("Remove from the party")}
+                        className="inline-grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+                        onClick={async () => {
+                          if (await ask({ title: t("Remove {name} from the party?", { name: ch.name }), action: t("Remove"), danger: true })) onSave({ ...c, party: c.party.filter((m) => m.id !== ch.id) });
+                        }}
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <MixReview campaign={c} registry={registry} onSave={onSave} />
+      <CustomItemReview campaign={c} onSave={onSave} />
+      <LevelReview campaign={c} onSave={onSave} />
+      <PartyCheck campaign={c} registry={registry} />
+      <PartyRoles campaign={c} onSave={onSave} />
+      <CharacterCard character={member ?? null} registry={registry} onClose={() => setOpen(null)} />
+    </div>
+  );
+}
+
+function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: StoredPack[]; onSave: (c: Campaign) => void }) {
+  const dm = c.role === "dm";
+  const core = rulesetDef(c.ruleset).corePackId;
+  const fitting = packs.filter((p) => packFitsRuleset(p.pack.manifest, c.ruleset) && p.pack.manifest.id !== core).sort((a, b) => a.pack.manifest.name.localeCompare(b.pack.manifest.name));
+  const r = c.rules;
+  const set = (patch: Partial<Campaign["rules"]>) => onSave({ ...c, rules: { ...r, ...patch } });
+  const allPacks = r.allowedPacks.length === 0;
+  const installed = new Set(packs.map((p) => p.pack.manifest.id));
+  const missing = r.allowedPacks.filter((id) => !installed.has(id));
+  const [filter, setFilter] = useState("");
+
+  function togglePack(p: StoredPack) {
+    const id = p.pack.manifest.id;
+    const on = r.allowedPacks.includes(id);
+    const allowedPacks = on ? r.allowedPacks.filter((x) => x !== id) : [...r.allowedPacks, id];
+    const packNames = { ...r.packNames };
+    if (on) delete packNames[id];
+    else packNames[id] = p.pack.manifest.name;
+    set({ allowedPacks, packNames });
+  }
+
+  if (!dm)
+    return (
+      <div className="flex flex-col gap-3">
+        <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+          <dt className="text-ink-soft">{t("Books")}</dt>
+          <dd>{allPacks ? t("Every pack you have") : [core && t("The core rules"), ...r.allowedPacks.map((id) => r.packNames[id] ?? id)].filter(Boolean).join(", ")}</dd>
+          <dt className="text-ink-soft">{t("Starting level")}</dt>
+          <dd>{r.startingLevel}</dd>
+          <dt className="text-ink-soft">{t("Ability scores")}</dt>
+          <dd>{(r.abilityMethods.length ? r.abilityMethods : AbilityMethod.options).map((m) => t(METHOD_NAMES[m])).join(", ")}</dd>
+        </dl>
+        {missing.length > 0 && <Note tone="warn" title={t("Packs you don't have yet")}>{missing.map((id) => r.packNames[id] ?? id).join(", ")}</Note>}
+        {r.houseRules.trim() && (
+          <div>
+            <h4 className="font-medium">{t("House rules")}</h4>
+            <p className="max-w-[68ch] font-serif whitespace-pre-line">{r.houseRules}</p>
+          </div>
+        )}
+      </div>
+    );
+
+  const shown = fitting.filter((p) => !filter || p.pack.manifest.name.toLowerCase().includes(filter.toLowerCase()));
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <h4 className="font-medium">{t("Allowed books")}</h4>
+        <p className="max-w-[68ch] text-sm text-ink-soft">{t("The core rules are always allowed. Players only see content from the books you tick here while building.")}</p>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={allPacks} onChange={() => set(allPacks ? { allowedPacks: fitting.map((p) => p.pack.manifest.id), packNames: Object.fromEntries(fitting.map((p) => [p.pack.manifest.id, p.pack.manifest.name])) } : { allowedPacks: [], packNames: {} })} />
+          {t("Allow every pack")}
+        </label>
+        {!allPacks && (
+          <>
+            {fitting.length > 8 && <input className={cx(inputClass, "max-w-sm")} aria-label={t("Filter books")} placeholder={t("Filter books…")} value={filter} onChange={(e) => setFilter(e.target.value)} />}
+            <ul className="grid max-h-80 gap-1 overflow-y-auto rounded-md border border-line p-2 sm:grid-cols-2">
+              {shown.map((p) => (
+                <li key={p.pack.manifest.id}>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={r.allowedPacks.includes(p.pack.manifest.id)} onChange={() => togglePack(p)} />
+                    <span className="truncate">{p.pack.manifest.name}</span>
+                    {!p.enabled && <Badge>{t("off")}</Badge>}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-6">
+        <Field label={t("Starting level")}>
+          <input type="number" min={1} max={20} className={cx(inputClass, "w-24")} value={r.startingLevel} onChange={(e) => set({ startingLevel: Math.min(20, Math.max(1, Number(e.target.value) || 1)) })} />
+        </Field>
+        <fieldset className="flex flex-col gap-1">
+          <legend className="text-sm font-medium">{t("Ability score methods")}</legend>
+          {AbilityMethod.options.map((m) => {
+            const on = r.abilityMethods.length === 0 || r.abilityMethods.includes(m);
+            return (
+              <label key={m} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() => {
+                    const current = r.abilityMethods.length ? r.abilityMethods : AbilityMethod.options;
+                    const next = on ? current.filter((x) => x !== m) : [...current, m];
+                    if (next.length === 0) return; // at least one method
+                    set({ abilityMethods: next.length === AbilityMethod.options.length ? [] : next });
+                  }}
+                />
+                {t(METHOD_NAMES[m])}
+              </label>
+            );
+          })}
+        </fieldset>
+      </div>
+      <Field label={t("House rules")} hint={t("Anything players should know: banned options, variant rules, how you handle rests…")}>
+        <textarea rows={5} className={cx(inputClass, "font-serif")} value={r.houseRules} onChange={(e) => set({ houseRules: e.target.value })} />
+      </Field>
+      <label className="flex max-w-[68ch] items-start gap-3">
+        <input type="checkbox" className="mt-1 size-4" checked={r.lockCharacters} onChange={(e) => set({ lockCharacters: e.target.checked })} />
+        <span>
+          <span className="font-medium">{t("Lock finished characters")}</span>
+          <span className="block text-sm text-ink-soft">
+            {t("Off by default. Players can't change decisions already made (species, background, class, feats, skills, expertise, hit points) while they have nothing left to choose. Slots, hit points, rests and items stay free, and a new level opens its own choices.")}
+          </span>
+        </span>
+      </label>
+      <label className="flex max-w-[68ch] items-start gap-3">
+        <input type="checkbox" className="mt-1 size-4" checked={r.approveLevelUps} onChange={(e) => set({ approveLevelUps: e.target.checked })} />
+        <span>
+          <span className="font-medium">{t("I approve every level-up")}</span>
+          <span className="block text-sm text-ink-soft">{t("Off by default. Players ask from their sheet and can only take the level once you approve it.")}</span>
+        </span>
+      </label>
+      <Field label={t("How the table levels up")} className="max-w-xs">
+        <SelectBox value={r.advancement} onValueChange={(v) => set({ advancement: v as "milestone" | "xp" })} options={[{ value: "milestone", label: t("Milestones") }, { value: "xp", label: t("Experience points") }]} />
+      </Field>
+      <RolesEditor campaign={c} onSave={onSave} />
+    </div>
+  );
+}
+
+function Sessions({ campaign: c, registry, onSave }: { campaign: Campaign; registry: ContentRegistry; onSave: (c: Campaign) => void }) {
+  const sessions = [...c.sessions].sort((a, b) => b.date.localeCompare(a.date));
+  const update = (s: SessionNote) => onSave({ ...c, sessions: c.sessions.map((x) => (x.id === s.id ? s : x)) });
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <LookupButton registry={registry} kinds={LOOKUP_KINDS.table} />
+        <Button variant="primary" onClick={() => onSave({ ...c, sessions: [...c.sessions, { id: crypto.randomUUID(), date: new Date().toISOString().slice(0, 10), title: tn(c.sessions.length + 1, "Session {n}", "Session {n}"), notes: "" }] })}>
+          <Plus /> {t("New session")}
+        </Button>
+      </div>
+      {sessions.length === 0 && <p className="text-ink-soft">{t("No sessions yet. Add one to keep notes: what happened, loot, names, what's next.")}</p>}
+      {sessions.map((s) => (
+        <article key={s.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="date" aria-label={t("Date")} className={cx(inputClass, "w-auto")} value={s.date} onChange={(e) => update({ ...s, date: e.target.value })} />
+            <input aria-label={t("Title")} className={cx(inputClass, "min-w-[12rem] flex-1 font-serif font-bold")} value={s.title} onChange={(e) => update({ ...s, title: e.target.value })} />
+            <button
+              type="button"
+              aria-label={t("Delete session")}
+              title={t("Delete session")}
+              className="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+              onClick={async () => {
+                if (await ask({ title: t("Delete {name}?", { name: s.title || t("this session") }), action: t("Delete session"), danger: true })) onSave({ ...c, sessions: c.sessions.filter((x) => x.id !== s.id) });
+              }}
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+          <textarea rows={5} aria-label={t("Notes")} className={cx(inputClass, "font-serif")} value={s.notes} onChange={(e) => update({ ...s, notes: e.target.value })} />
+          {c.party.length > 0 && (
+            <div>
+              <Button size="sm" onClick={() => update({ ...s, notes: `${s.notes.trim() ? `${s.notes.trimEnd()}\n\n` : ""}## ${t("Party recap")}\n\n${partyRecap(c.party, registry, (e) => describeEvent(e, registry), s.date)}\n` })}>
+                {t("Add the party's recap")}
+              </Button>
+            </div>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}

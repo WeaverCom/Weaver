@@ -1,0 +1,759 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { abilityGenOf, newCharacter, setAbilityGen, type Character } from "./core/character";
+import { ContentRegistry, RegistryError } from "./core/registry";
+import { Pack } from "./core/schema";
+import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetDef, rulesetShort } from "./core/rulesets";
+import { db, type StoredPack } from "./storage/db";
+import type { ProviderSettings } from "./agent/types";
+import { CharacterScreen } from "./ui/CharacterScreen";
+import { PacksView } from "./ui/PacksView";
+import { SettingsView } from "./ui/SettingsView";
+import { AssistantPanel } from "./ui/AssistantPanel";
+import { ImportReview } from "./ui/ImportReview";
+import { Compendium } from "./ui/Compendium";
+import { Workshop } from "./ui/Workshop";
+import { exportCharacters, fileNameFor, ImportError, parseCharacterFile, type ParsedImport } from "./core/exchange";
+import { saveTextFile } from "./platform/files";
+import { importPackFile } from "./platform/packs";
+import { EXTRA_PACKS, EXTRA_PACKS_ID } from "./platform/extraPacks";
+import { isPrivatePack } from "./core/importPack";
+import "./index.css";
+import { t, tn, useLocale } from "@/i18n";
+import { setContentTranslations, txName, useContentVersion } from "@/i18n/content";
+import { Button, cx, Note, SelectBox } from "./ui/kit";
+import { RulesProvider } from "./ui/rules";
+import { Sigil } from "./ui/Sigil";
+import { ask, AskHost } from "./ui/confirm";
+import { FlagHost, openFlags, useFlags } from "./ui/flags";
+import { CampaignsView } from "./ui/CampaignsView";
+import { HelpView } from "./ui/HelpView";
+import { registerSync, scheduleSync, SyncStatus } from "./ui/sync";
+import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
+import { announceToDm } from "./ui/activity";
+import { newEvents } from "./core/activity";
+import { mixedEntries, mixStatus } from "./core/mixing";
+import { campaignAbilityMethods, campaignAllowsPack, type Campaign } from "./core/campaign";
+import { baseForMethod } from "./core/abilities";
+import type { SyncResult } from "./core/sync";
+import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
+import { Download, Flag, Loader2, Menu, Plus, Search, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { useMedia } from "@/hooks/use-media";
+import { isTauri } from "@tauri-apps/api/core";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Kbd } from "@/components/ui/kbd";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+
+type Tab = Page;
+
+const BACKUP_KEY = "weaver.changesSinceBackup";
+const BACKUP_EVERY = 25;
+
+/** Bundled core packs, one per ruleset Weaver ships. Loaded lazily: they're large, so each lives in its own chunk. */
+const BUNDLED = [() => import("../packs/srd-5-2/pack.json"), () => import("../packs/srd-5-1/pack.json")];
+
+/** Make sure the bundled SRD packs are installed and current. */
+async function ensureBundledPacks(): Promise<void> {
+  const installed = await db.listPacks();
+  for (const load of BUNDLED) {
+    const pack = Pack.parse((await load()).default);
+    const existing = installed.find((p) => p.pack.manifest.id === pack.manifest.id);
+    if (!existing || existing.pack.manifest.version !== pack.manifest.version) {
+      await db.savePack({ pack, sha256: "bundled", enabled: existing?.enabled ?? true, source: "bundled", importedAt: new Date().toISOString() });
+    }
+  }
+  await ensureExtraPacks(installed);
+}
+
+/** Install packs baked into this build (portable build only), once per build. */
+async function ensureExtraPacks(installed: StoredPack[]): Promise<void> {
+  if (!EXTRA_PACKS.length) return;
+  const key = "weaver.extraPacks";
+  try {
+    if (localStorage.getItem(key) === EXTRA_PACKS_ID) return;
+  } catch {
+    /* storage blocked: install again */
+  }
+  for (const { file, data } of EXTRA_PACKS) {
+    try {
+      const p = await importPackFile(Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0)), file);
+      const existing = installed.find((x) => x.pack.manifest.id === p.pack.manifest.id);
+      if (existing?.source === "bundled" || existing?.sha256 === p.sha256) continue;
+      await db.savePack({ pack: p.pack, sha256: p.sha256, enabled: existing?.enabled ?? true, source: "imported", private: isPrivatePack(p.pack), importedAt: new Date().toISOString() });
+    } catch (e) {
+      console.error(`Couldn't install bundled pack ${file}`, e);
+    }
+  }
+  try {
+    localStorage.setItem(key, EXTRA_PACKS_ID);
+  } catch {
+    /* ignore */
+  }
+}
+
+export default function App() {
+  // Re-render everything when the language changes (text is translated as it renders).
+  const locale = useLocale();
+  // Pack content translations for this language, from this device's storage.
+  useContentVersion();
+  useEffect(() => {
+    let live = true;
+    db.listTranslations(locale)
+      .then((rows) => live && setContentTranslations(rows))
+      .catch((e) => console.error("Couldn't load translations", e));
+    return () => {
+      live = false;
+    };
+  }, [locale]);
+  const [tab, setTab] = useState<Tab>("character");
+  /** Phones show notifications at the top, where they don't cover the form being filled in. */
+  const roomy = useMedia("(min-width: 48rem)");
+  /** Website only: say once where data lives, and ask the browser not to clear it on its own. */
+  const [webNotice, setWebNotice] = useState(() => {
+    try {
+      return !isTauri() && !localStorage.getItem("weaver.webNoticeSeen");
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!isTauri()) void navigator.storage?.persist?.().catch(() => false);
+  }, []);
+  const dismissWebNotice = () => {
+    setWebNotice(false);
+    try {
+      localStorage.setItem("weaver.webNoticeSeen", "1");
+    } catch {
+      /* private mode: show it again next time */
+    }
+  };
+  const [packs, setPacks] = useState<StoredPack[]>([]);
+  const [characters, setCharacters] = useState<Character[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [assistant, setAssistant] = useState<ProviderSettings | undefined>();
+  const [loading, setLoading] = useState(true);
+  const [startupError, setStartupError] = useState<string | null>(null);
+  const [pendingImport, setPendingImport] = useState<ParsedImport | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        await ensureBundledPacks();
+        const [p, c, s, camps] = await Promise.all([db.listPacks(), db.listCharacters(), db.getAssistantSettings(), db.listCampaigns()]);
+        setPacks(p);
+        setCharacters(c);
+        setCampaigns(camps);
+        setSelectedId(c[0]?.id ?? null);
+        setAssistant(s);
+        void registerSync({
+          getLocal: async () => {
+            const [characters, campaigns, tombstones] = await Promise.all([db.listCharacters(), db.listCampaigns(), db.listTombstones()]);
+            return { characters, campaigns, tombstones };
+          },
+          apply: applySync,
+        });
+        registerCampaignSync({
+          getCampaigns: () => db.listCampaigns(),
+          getCharacters: () => db.listCharacters(),
+          applyCampaign: async (camp) => {
+            // The GM hears about what players just did in Play (characters already in the party only).
+            if (camp.role === "dm") {
+              const old = (await db.listCampaigns()).find((x) => x.id === camp.id);
+              const news = camp.party.flatMap((m) => {
+                const was = old?.party.find((p) => p.id === m.id);
+                return was ? [{ name: m.name, events: newEvents(was.log, m.log) }] : [];
+              });
+              announceToDm(news, registryForRef.current(camp.ruleset), () => setTab("campaigns"));
+              // New entries from another edition waiting for the GM's decision.
+              const full = fullRegistryRef.current;
+              if (full) {
+                const pending = camp.party.flatMap((m) => {
+                  const was = old?.party.find((p) => p.id === m.id);
+                  const before = new Set(was ? mixedEntries(was, full).map((x) => x.ref) : []);
+                  return mixedEntries(m, full)
+                    .filter((x) => !before.has(x.ref) && mixStatus(camp.mixes, m.id, x.ref) === "pending")
+                    .map((x) => ({ who: m.name, x }));
+                });
+                for (const { who, x } of pending)
+                  toast(t("{name} wants to use {entry} ({edition}). Approve or decline it in the campaign.", { name: who, entry: x.name, edition: t(rulesetDef(x.ruleset).name) }), {
+                    action: { label: t("Review"), onClick: () => setTab("campaigns") },
+                  });
+              }
+            }
+            await db.saveCampaign(camp);
+            setCampaigns((cs) => (cs.some((x) => x.id === camp.id) ? cs.map((x) => (x.id === camp.id ? camp : x)) : [...cs, camp]));
+            scheduleSync();
+          },
+        });
+      } catch (e) {
+        console.error("Weaver failed to start", e);
+        setStartupError(e instanceof Error ? e.message : String(e));
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  /** One content registry per ruleset: characters only see packs written for (or compatible with) their ruleset. */
+  const rulesets = useMemo(() => availableRulesets(packs.filter((p) => p.enabled).map((p) => p.pack.manifest)), [packs]);
+  const { registries, registryError } = useMemo(() => {
+    const out = new Map<string, ContentRegistry>();
+    const errors: string[] = [];
+    for (const r of rulesets) {
+      try {
+        out.set(r.id, ContentRegistry.from(packs.filter((p) => p.enabled && packFitsRuleset(p.pack.manifest, r.id)).map((p) => p.pack)));
+      } catch (e) {
+        errors.push(`${t(r.name)}: ${e instanceof RegistryError ? e.message : String(e)}`);
+        out.set(r.id, ContentRegistry.from([]));
+      }
+    }
+    return { registries: out, registryError: errors.length ? errors.join("\n") : null };
+  }, [packs, rulesets]);
+  const registryFor = (ruleset: string) => registries.get(ruleset) ?? ContentRegistry.from([]);
+  /** For callbacks made once at startup (sync), which must see the current packs. */
+  const registryForRef = useRef(registryFor);
+  registryForRef.current = registryFor;
+  const fullRegistryRef = useRef<ContentRegistry | undefined>(undefined);
+  /** Per campaign: only the packs its GM allowed (plus what those packs build on). */
+  const campaignRegistries = useMemo(() => {
+    const out = new Map<string, ContentRegistry>();
+    for (const camp of campaigns) {
+      const core = rulesetDef(camp.ruleset).corePackId ?? "";
+      const fit = packs.filter((p) => p.enabled && packFitsRuleset(p.pack.manifest, camp.ruleset));
+      const ids = new Set(fit.filter((p) => campaignAllowsPack(camp, p.pack.manifest.id, core)).map((p) => p.pack.manifest.id));
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const p of fit) if (ids.has(p.pack.manifest.id)) for (const dep of Object.keys(p.pack.manifest.dependencies)) if (!ids.has(dep)) { ids.add(dep); grew = true; }
+      }
+      try {
+        out.set(camp.id, ContentRegistry.from(fit.filter((p) => ids.has(p.pack.manifest.id)).map((p) => p.pack)));
+      } catch {
+        out.set(camp.id, registryFor(camp.ruleset));
+      }
+    }
+    return out;
+  }, [campaigns, packs, registries]);
+  /** What a character can use: its campaign's packs when it plays in one, else every enabled pack of its rules. */
+  /** Every enabled pack of every edition: resolves entries a character took from another edition. */
+  const fullRegistry = useMemo(() => {
+    try {
+      return ContentRegistry.from(packs.filter((p) => p.enabled).map((p) => p.pack));
+    } catch {
+      return undefined;
+    }
+  }, [packs]);
+  /** Showing other editions' content in the builder: off by default, and off again for every character opened. */
+  const [showOtherEditions, setShowOtherEditions] = useState(false);
+  useEffect(() => setShowOtherEditions(false), [selectedId]);
+  fullRegistryRef.current = fullRegistry;
+  /**
+   * What a character can use. Lists offer its edition's packs (its campaign's, when in one), plus every
+   * other edition while the player has switched that on; entries it already took from another edition
+   * always resolve.
+   */
+  const characterRegistry = (c: Character, showOther = false) => {
+    const base = (c.campaignId && campaignRegistries.get(c.campaignId)) || registryFor(c.ruleset);
+    if (!fullRegistry) return base;
+    const own = new Set(base.manifests().map((m) => m.id));
+    const other = (id: string) => {
+      const m = fullRegistry.manifests().find((x) => x.id === id);
+      return !!m && !packFitsRuleset(m, c.ruleset);
+    };
+    if (!showOther && !mixedEntries(c, fullRegistry).length) return base;
+    return fullRegistry.withListing((id) => own.has(id) || (showOther && other(id)));
+  };
+  /** For the GM's views of a campaign: its packs listed, any edition resolving (players may mix). */
+  const campaignViewRegistry = (camp: Campaign) => {
+    const base = campaignRegistries.get(camp.id) ?? registryFor(camp.ruleset);
+    if (!fullRegistry) return base;
+    const own = new Set(base.manifests().map((m) => m.id));
+    return fullRegistry.withListing((id) => own.has(id));
+  };
+  const campaignOf = (c: Character | null) => (c?.campaignId ? campaigns.find((x) => x.id === c.campaignId) : undefined);
+  const [newRuleset, setNewRuleset] = useState(DEFAULT_RULESET);
+  const [compendiumRuleset, setCompendiumRuleset] = useState(DEFAULT_RULESET);
+
+  const selected = characters.find((c) => c.id === selectedId) ?? null;
+
+  async function saveCharacter(c: Character) {
+    await db.saveCharacter(c);
+    setCharacters((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
+    remindBackup();
+    scheduleSync();
+    scheduleCampaignSync();
+  }
+
+  async function saveCampaign(c: Campaign) {
+    await db.saveCampaign(c);
+    setCampaigns((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
+    scheduleSync();
+    scheduleCampaignSync();
+  }
+
+  async function deleteCampaign(id: string) {
+    await db.deleteCampaign(id);
+    setCampaigns((cs) => cs.filter((c) => c.id !== id));
+    scheduleSync();
+  }
+
+  async function assignCharacter(id: string, campaignId: string | undefined) {
+    const c = (await db.listCharacters()).find((x) => x.id === id);
+    if (c) await saveCharacter({ ...c, campaignId, updatedAt: new Date().toISOString() });
+  }
+
+  /** Apply what a sync brought: save newer records, remove ones deleted elsewhere, then reload. */
+  async function applySync(r: SyncResult) {
+    for (const c of r.save.characters) await db.saveCharacter(c);
+    for (const c of r.save.campaigns) await db.saveCampaign(c);
+    for (const id of r.remove.characters) await db.deleteCharacter(id);
+    for (const id of r.remove.campaigns) await db.deleteCampaign(id);
+    await db.saveTombstones(r.tombstones);
+    if (r.received || r.remove.characters.length || r.remove.campaigns.length) {
+      const [cs, camps] = await Promise.all([db.listCharacters(), db.listCampaigns()]);
+      setCharacters(cs);
+      setCampaigns(camps);
+      setSelectedId((id) => (id && cs.some((c) => c.id === id) ? id : cs[0]?.id ?? null));
+    }
+  }
+
+  /** Characters live only in this browser/app: every BACKUP_EVERY saved changes, suggest a backup file. */
+  function remindBackup() {
+    let n = 0;
+    try {
+      n = Number(localStorage.getItem(BACKUP_KEY) ?? 0) + 1;
+      localStorage.setItem(BACKUP_KEY, String(n));
+    } catch {
+      return;
+    }
+    if (n % BACKUP_EVERY !== 0) return;
+    toast(t("Back up your characters?"), {
+      id: "backup",
+      description: t("They're saved only on this device. A backup file keeps them safe if the browser data is cleared."),
+      duration: 20000,
+      action: { label: t("Save backup"), onClick: () => void exportFile(latest.current) },
+    });
+  }
+  const latest = useRef<Character[]>([]);
+  latest.current = characters;
+
+  async function createCharacter(campaign?: Campaign) {
+    let c: Character = { ...newCharacter(t("New hero"), campaign?.ruleset ?? newRuleset), ...(campaign && { campaignId: campaign.id }) };
+    // Start with an ability score method the campaign allows.
+    const methods = campaignAbilityMethods(campaign);
+    const gen = abilityGenOf(c);
+    if (!methods.includes(gen.method)) c = setAbilityGen(c, { ...gen, method: methods[0], base: baseForMethod(methods[0], gen.base) });
+    await saveCharacter(c);
+    setSelectedId(c.id);
+    setTab("character");
+  }
+
+  async function deleteCharacter(id: string) {
+    const name = characters.find((c) => c.id === id)?.name ?? t("this character");
+    if (!(await ask({ title: t("Delete {name}?", { name }), body: t("Their sheet, choices and notes are removed from this device. This can't be undone. Export a file first if you want a copy."), action: t("Delete character"), danger: true }))) return;
+    await db.deleteCharacter(id);
+    setCharacters((cs) => cs.filter((c) => c.id !== id));
+    scheduleSync();
+    scheduleCampaignSync();
+    setSelectedId(null);
+  }
+
+  async function exportFile(list: Character[]) {
+    if (list.length === 0) return;
+    const file = exportCharacters(list, packs.map((p) => ({ manifest: p.pack.manifest, private: p.private })));
+    try {
+      if (await saveTextFile(fileNameFor(list), JSON.stringify(file, null, 2))) {
+        toast.success(list.length === 1 ? t("Exported {name}.", { name: list[0].name }) : tn(list.length, "Exported {n} character.", "Exported {n} characters."));
+        try {
+          if (list.length === characters.length) localStorage.setItem(BACKUP_KEY, "0");
+        } catch {
+          /* ignore */
+        }
+      }
+    } catch (e) {
+      toast.error(t("Export failed: {error}", { error: e instanceof Error ? e.message : String(e) }));
+    }
+  }
+
+  async function onImportFile(file: File) {
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new ImportError(t("This file is too large to be a character file."));
+      setPendingImport(parseCharacterFile(await file.text(), packs.map((p) => p.pack.manifest)));
+    } catch (e) {
+      toast.error(e instanceof ImportError ? e.message : t("Import failed: {error}", { error: String(e) }));
+    }
+  }
+
+  async function confirmImport(list: Character[]) {
+    for (const c of list) await saveCharacter(c);
+    setPendingImport(null);
+    setSelectedId(list[0].id);
+    setTab("character");
+    toast.success(list.length === 1 ? t("Imported {name}.", { name: list[0].name }) : tn(list.length, "Imported {n} character.", "Imported {n} characters."));
+  }
+
+  async function updatePacks(next: StoredPack[]) {
+    setPacks(next);
+  }
+
+  /** Saves one of the player's own (authored) packs, as the Workshop does: used when an entry is saved to a pack from elsewhere. */
+  async function saveAuthoredPack(pack: Pack) {
+    const existing = packs.find((p) => p.pack.manifest.id === pack.manifest.id);
+    const stored: StoredPack = { pack, sha256: "authored", enabled: existing?.enabled ?? true, source: "authored", importedAt: new Date().toISOString() };
+    await db.savePack(stored);
+    setPacks([...packs.filter((p) => p.pack.manifest.id !== pack.manifest.id), stored]);
+  }
+
+  // Ctrl+K / Cmd+K opens search from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const characterLabel = (c: Character) => {
+    const lvl = c.classes.reduce((n, cl) => n + cl.level, 0);
+    const reg = registryFor(c.ruleset);
+    const cls = c.classes.map((cl) => { const e = reg.get(cl.classRef); return e && txName(e); }).filter(Boolean).join(" / ");
+    return `${lvl ? (cls ? t("Level {n} {classes}", { n: lvl, classes: cls }) : t("Level {n}", { n: lvl })) : t("Not started")}, ${rulesetShort(c.ruleset)}`;
+  };
+  const goTo = (t: Tab) => {
+    setTab(t);
+    setMenuOpen(false);
+  };
+  const openCharacter = (id: string) => {
+    setSelectedId(id);
+    goTo("character");
+  };
+
+  if (loading)
+    return (
+      <div className="grid h-screen place-items-center">
+        <div className="flex flex-col items-center gap-3 text-ink-soft">
+          <Loader2 className="size-6 animate-spin text-indigo" />
+          <p className="font-serif text-xl">{t("Loading your characters and packs…")}</p>
+        </div>
+      </div>
+    );
+  if (startupError)
+    return (
+      <div className="mx-auto max-w-xl p-8">
+        <Note tone="error" title={t("Weaver could not start")}>
+          <p>{startupError}</p>
+          <p className="mt-2 text-sm">{t("Reload the window. If this keeps happening, your browser storage may be full or blocked.")}</p>
+        </Note>
+      </div>
+    );
+
+  const rail = (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center gap-3 px-1 pt-1">
+        <WeaveMark />
+        <div>
+          <h1 className="font-serif text-2xl leading-none font-bold tracking-tight">{t("Weaver")}</h1>
+          <p className="mt-1 text-xs text-rail-soft">{t("5th Edition characters from content packs")}</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          setMenuOpen(false);
+          setSearchOpen(true);
+        }}
+        className="flex h-9 items-center gap-2 rounded-lg border border-rail-line bg-rail-raised/60 px-2.5 text-sm text-rail-soft transition-colors hover:border-rail-soft/60 hover:text-rail-ink"
+      >
+        <Search className="size-4" />
+        <span className="min-w-0 flex-1 truncate text-left">{t("Search rules and more")}</span>
+        <Kbd className="bg-rail text-rail-soft pointer-coarse:hidden">{navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} K</Kbd>
+      </button>
+
+      <nav aria-label={t("Main")} className="flex flex-col gap-0.5">
+        {PAGES.map(([id, labelKey, hintKey, Icon]) => {
+          const label = t(labelKey);
+          const hint = t(hintKey);
+          return (
+          <button
+            key={id}
+            type="button"
+            aria-current={tab === id ? "page" : undefined}
+            onClick={() => goTo(id)}
+            className={cx(
+              "relative flex items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors",
+              tab === id ? "bg-rail-raised text-rail-ink" : "text-rail-ink/85 hover:bg-rail-raised/60 hover:text-rail-ink",
+            )}
+          >
+            {tab === id && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-gold" />}
+            <Icon aria-hidden className={cx("mt-[0.2rem] size-[1.1rem] shrink-0", tab === id ? "text-gold" : "text-rail-soft")} />
+            <span className="min-w-0">
+              <span className="block font-medium">{label}</span>
+              {tab === id && <span className="block text-xs text-rail-soft">{hint}</span>}
+            </span>
+          </button>
+          );
+        })}
+      </nav>
+
+      <div className="flex flex-col gap-2">
+        <h2 className="px-1 text-xs font-bold text-rail-soft">{t("Your characters")}</h2>
+        {characters.length === 0 ? (
+          <p className="px-1 text-sm text-rail-soft">{t("None yet. Create one below.")}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {characters.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  aria-current={c.id === selectedId && tab === "character" ? "true" : undefined}
+                  onClick={() => openCharacter(c.id)}
+                  className={cx(
+                    "flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors",
+                    c.id === selectedId ? "bg-rail-raised ring-1 ring-gold/60" : "hover:bg-rail-raised/60",
+                  )}
+                >
+                  <Sigil character={c} registry={registryFor(c.ruleset)} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-serif text-base leading-tight font-bold">{c.name}</span>
+                    <span className="block truncate text-xs text-rail-soft">{characterLabel(c)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-2 flex flex-col gap-2 rounded-lg border border-rail-line p-2.5">
+          {rulesets.length > 1 && (
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-rail-soft">{t("Rules for a new character")}</span>
+              <SelectBox
+                value={newRuleset}
+                onValueChange={setNewRuleset}
+                options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))}
+                className="border-rail-line bg-rail-raised text-sm text-rail-ink shadow-none focus-visible:border-gold focus-visible:ring-gold/30 dark:bg-rail-raised [&_svg]:text-rail-soft!"
+              />
+            </label>
+          )}
+          <Button variant="gold" onClick={() => createCharacter()}>
+            <Plus /> {t("New character")}
+          </Button>
+        </div>
+        <div className="flex gap-2">
+          <label className="flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg whitespace-nowrap border border-rail-line text-sm text-rail-soft transition-colors focus-within:ring-2 focus-within:ring-gold/50 hover:border-rail-soft hover:text-rail-ink">
+            <Upload className="size-3.5" /> {t("Import file")}
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) onImportFile(f);
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={characters.length === 0}
+            onClick={() => exportFile(characters)}
+            title={t("Save every character to one backup file")}
+            className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border whitespace-nowrap border-rail-line text-sm text-rail-soft transition-colors hover:border-rail-soft hover:text-rail-ink disabled:opacity-40"
+          >
+            <Download className="size-3.5" /> {t("Export all")}
+          </button>
+        </div>
+        <FlagsButton />
+        <SyncStatus />
+      </div>
+    </div>
+  );
+
+  const showAssistant = tab === "character" && !!selected && assistantOpen;
+  return (
+    <TooltipProvider key={locale} delayDuration={300}>
+      <div className={cx("print-flat min-h-screen md:grid md:h-screen", showAssistant ? "md:grid-cols-[17rem_1fr_24rem]" : "md:grid-cols-[17rem_1fr]")}>
+        {/* Small screens: a top bar, with the rail in a slide-out menu. */}
+        <header className="no-print sticky top-0 z-30 flex items-center gap-2 bg-rail px-3 py-2 text-rail-ink md:hidden">
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger asChild>
+              <button type="button" aria-label={t("Open menu")} className="grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
+                <Menu className="size-5" />
+              </button>
+            </SheetTrigger>
+            <SheetContent side="left" className="weave w-[18rem] overflow-y-auto border-rail-line bg-rail p-4 text-rail-ink [&>button]:text-rail-soft">
+              <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
+              <SheetDescription className="sr-only">{t("Pages and characters")}</SheetDescription>
+              {rail}
+            </SheetContent>
+          </Sheet>
+          <span className="font-serif text-xl font-bold">{t("Weaver")}</span>
+          <span className="truncate text-sm text-rail-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</span>
+          <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="ml-auto grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
+            <Search className="size-5" />
+          </button>
+        </header>
+
+        <aside className="weave no-print hidden bg-rail p-4 text-rail-ink md:block md:overflow-y-auto">{rail}</aside>
+
+        <main className="print-flat min-w-0 md:overflow-y-auto">
+          <RulesProvider registry={tab !== "compendium" && selected ? characterRegistry(selected) : registryFor(tab === "compendium" ? compendiumRuleset : DEFAULT_RULESET)}>
+            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:px-8">
+              {webNotice && (
+                <Note tone="info" title={t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
+                  <p className="text-sm">{t("Weaver has no server: characters and campaigns are saved only here, on this device. Clearing your browsing data deletes them, so save a backup now and then.")}</p>
+                  <Button size="sm" className="mt-2" onClick={() => { dismissWebNotice(); setTab("settings"); }}>{t("Go to Backup in Settings")}</Button>
+                </Note>
+              )}
+              {pendingImport && (
+                <ImportReview
+                  parsed={pendingImport}
+                  existingIds={new Set(characters.map((c) => c.id))}
+                  onConfirm={confirmImport}
+                  onCancel={() => setPendingImport(null)}
+                />
+              )}
+              {registryError && (
+                <Note tone="error" title={t("Some packs can't be loaded together")}>
+                  <pre className="mt-1 text-sm whitespace-pre-wrap">{registryError}</pre>
+                  <p className="mt-1 text-sm">{t("Turn off or remove the pack named above in Packs.")}</p>
+                </Note>
+              )}
+              {tab === "character" &&
+                (selected ? (
+                  <CharacterScreen
+                    key={selected.id}
+                    character={selected}
+                    registry={characterRegistry(selected, showOtherEditions)}
+                    showOtherEditions={showOtherEditions}
+                    onShowOtherEditions={setShowOtherEditions}
+                    otherEditions={rulesets.filter((r) => r.id !== selected.ruleset).map((r) => t(r.name))}
+                    onChange={saveCharacter}
+                    onDelete={() => deleteCharacter(selected.id)}
+                    onExport={() => exportFile([selected])}
+                    assistantOpen={assistantOpen}
+                    onToggleAssistant={() => setAssistantOpen((o) => !o)}
+                    campaign={campaignOf(selected)}
+                    campaigns={campaigns.filter((x) => x.ruleset === selected.ruleset)}
+                  />
+                ) : (
+                  <div className="mx-auto mt-16 flex max-w-md flex-col items-center text-center">
+                    <WeaveMark large />
+                    <h2 className="mt-5 font-serif text-3xl font-bold">{t("Start a character")}</h2>
+                    <p className="mt-2 text-ink-soft">
+                      {t("Weaver walks you through species, background, ability scores and class, and explains each choice as you go. You can change anything later.")}
+                    </p>
+                    <Button variant="primary" size="lg" className="mt-5" onClick={() => createCharacter()}>
+                      <Plus /> {t("New character")}
+                    </Button>
+                  </div>
+                ))}
+              {tab === "compendium" && (
+                <Compendium
+                  key={compendiumRuleset}
+                  registry={registryFor(compendiumRuleset)}
+                  ruleset={compendiumRuleset}
+                  packs={packs}
+                  campaigns={campaigns.filter((x) => x.role === "dm" && x.ruleset === compendiumRuleset)}
+                  onSaveCampaign={saveCampaign}
+                  onSavePack={saveAuthoredPack}
+                  rulesetPicker={
+                    rulesets.length > 1 && (
+                      <SelectBox
+                        aria-label={t("Rules edition")}
+                        className="w-auto"
+                        value={compendiumRuleset}
+                        onValueChange={setCompendiumRuleset}
+                        options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))}
+                      />
+                    )
+                  }
+                />
+              )}
+              {tab === "packs" && <PacksView packs={packs} onChange={updatePacks} />}
+              {tab === "workshop" && <Workshop packs={packs} onChange={updatePacks} />}
+              {tab === "help" && <HelpView />}
+              {tab === "campaigns" && (
+                <CampaignsView
+                  campaigns={campaigns}
+                  characters={characters}
+                  packs={packs}
+                  rulesets={rulesets}
+                  registryFor={campaignViewRegistry}
+                  onSave={saveCampaign}
+                  onSavePack={saveAuthoredPack}
+                  onDelete={deleteCampaign}
+                  onNewCharacter={(c) => void createCharacter(c)}
+                  onOpenCharacter={openCharacter}
+                  onAssign={(id, campaignId) => void assignCharacter(id, campaignId)}
+                  onUpdateCharacter={(ch) => void saveCharacter(ch)}
+                />
+              )}
+              {tab === "settings" && <SettingsView settings={assistant} onChange={setAssistant} packs={packs} />}
+            </div>
+          </RulesProvider>
+        </main>
+
+        {showAssistant && (
+          <div className="no-print fixed inset-0 z-40 border-l border-line md:static md:inset-auto md:z-auto md:min-h-0">
+            <AssistantPanel
+              key={selected.id}
+              character={selected}
+              registry={characterRegistry(selected)}
+              settings={assistant}
+              onChange={saveCharacter}
+              onClose={() => setAssistantOpen(false)}
+            />
+          </div>
+        )}
+      </div>
+
+      <CommandPalette
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        registry={registryFor(tab === "compendium" ? compendiumRuleset : selected?.ruleset ?? DEFAULT_RULESET)}
+        characters={characters}
+        characterLabel={characterLabel}
+        onPage={goTo}
+        onCharacter={openCharacter}
+      />
+      <AskHost />
+      <FlagHost />
+      <Toaster position={roomy ? "bottom-right" : "top-center"} richColors={false} />
+    </TooltipProvider>
+  );
+}
+
+/** The app's mark: two threads crossing on a loom, warp in indigo and weft in gold. */
+/** Weaver's mark: an eye whose pupil is the infinity sign. Drawn with theme colors (docs/brand/logo.svg is the fixed-color version). */
+function WeaveMark({ large }: { large?: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 512 512" className={large ? "size-16 shrink-0" : "size-9 shrink-0"}>
+      <rect x="16" y="16" width="480" height="480" rx="112" fill="var(--rail-raised)" stroke="var(--rail-line)" strokeWidth="16" />
+      <path d="M70 268 C 140 150, 330 128, 446 236" fill="none" stroke="var(--rail-ink)" strokeWidth="30" strokeLinecap="round" opacity="0.85" />
+      <path d="M92 316 C 190 400, 350 386, 432 286" fill="none" stroke="var(--rail-ink)" strokeWidth="30" strokeLinecap="round" opacity="0.85" />
+      <path d="M256 270 C 226 220, 168 220, 168 270 C 168 320, 226 320, 256 270 C 286 220, 344 220, 344 270 C 344 320, 286 320, 256 270 Z" fill="none" stroke="var(--gold)" strokeWidth="28" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Opens the list of flagged problems; shows how many there are. */
+function FlagsButton() {
+  const n = useFlags().length;
+  return (
+    <button
+      type="button"
+      onClick={openFlags}
+      className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-rail-line text-sm whitespace-nowrap text-rail-soft transition-colors hover:border-rail-soft hover:text-rail-ink"
+    >
+      <Flag className="size-3.5" /> {n ? tn(n, "{n} flag", "{n} flags") : t("Flags")}
+    </button>
+  );
+}

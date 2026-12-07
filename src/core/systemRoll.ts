@@ -1,0 +1,124 @@
+/**
+ * Rolling for a homebrew system: the three kinds a system can declare, with optional exploding dice,
+ * advantage, and result bands ("10 or more: Success"). Takes the die roller as a parameter, so tests
+ * (and, one day, other dice) can supply their own.
+ */
+import { parseDice } from "./dice";
+
+export type Roller = (faces: number) => number;
+
+export interface ResolvedRoll {
+  id: string;
+  name: string;
+  mode: "sum" | "pool" | "under" | "best";
+  dice: string;
+  bonus: number;
+  /** Pool: how many dice, their faces, and the lowest face that counts. */
+  pool?: { count: number; die: number; successAt: number };
+  /** Under: the number to roll at or below. */
+  target?: number;
+  /** Best: how many dice, their faces, and whether the highest or lowest counts. A count of 0 or less (with zeroRule) rolls two and keeps the lowest. */
+  best?: { count: number; die: number; keep: "highest" | "lowest"; zeroRule: boolean };
+  /** Ask the player for a difficulty each time. */
+  askTarget?: boolean;
+  explode: boolean;
+  advantage: "none" | "choose";
+  outcomes: { min?: number; max?: number; label: string; description: string }[];
+}
+
+export interface RollReport {
+  /** Every die rolled, in order (exploded dice are listed after the one that exploded). */
+  dice: number[];
+  /** Sum: the total with the bonus. Pool: the successes. Under: the dice total. */
+  total: number;
+  /** The number the bands are matched against (sum: total; pool: successes; under: margin). */
+  value: number;
+  success?: boolean;
+  outcome?: { label: string; description: string };
+  /** One line saying how it came out. */
+  text: string;
+  /** The die that counted, for "best" rolls. */
+  kept?: number;
+  /** A difficulty was given: whether the total met it, and the number. */
+  dc?: number;
+  passed?: boolean;
+  /** With advantage: the other attempt that wasn't kept. */
+  other?: { dice: number[]; total: number };
+}
+
+const MAX_EXPLOSIONS = 12;
+
+function rollOne(faces: number, roller: Roller, explode: boolean): number[] {
+  const out = [roller(faces)];
+  for (let n = 0; explode && out[out.length - 1] === faces && faces > 1 && n < MAX_EXPLOSIONS; n++) out.push(roller(faces));
+  return out;
+}
+
+function once(r: ResolvedRoll, roller: Roller): Omit<RollReport, "outcome" | "text" | "other"> & { sum: number } {
+  if (r.mode === "pool" && r.pool) {
+    const dice = Array.from({ length: Math.max(0, Math.min(r.pool.count, 100)) }, () => rollOne(r.pool!.die, roller, r.explode)).flat();
+    const successes = dice.filter((d) => d >= r.pool!.successAt).length;
+    return { dice, total: successes, value: successes, success: successes > 0, sum: successes };
+  }
+  if (r.mode === "best" && r.best) {
+    const zero = r.best.zeroRule && r.best.count <= 0;
+    const n = zero ? 2 : Math.max(1, Math.min(r.best.count, 50));
+    const rolled = Array.from({ length: n }, () => roller(r.best!.die));
+    const keepLow = zero || r.best.keep === "lowest";
+    const kept = keepLow ? Math.min(...rolled) : Math.max(...rolled);
+    const total = kept + r.bonus;
+    return { dice: rolled, total, value: total, sum: total, kept };
+  }
+  const f = parseDice(r.dice);
+  const dice: number[] = [];
+  let sum = 0;
+  for (const term of f?.terms ?? []) {
+    const sign = term.count < 0 ? -1 : 1;
+    for (let i = 0; i < Math.abs(term.count); i++) {
+      for (const d of rollOne(term.die, roller, r.explode)) {
+        dice.push(d);
+        sum += sign * d;
+      }
+    }
+  }
+  sum += f?.modifier ?? 0;
+  if (r.mode === "under") {
+    const target = r.target ?? 0;
+    return { dice, total: sum, value: target - sum, success: sum <= target, sum };
+  }
+  const total = sum + r.bonus;
+  return { dice, total, value: total, sum: total };
+}
+
+const bandOf = (r: ResolvedRoll, value: number) => r.outcomes.find((o) => (o.min === undefined || value >= o.min) && (o.max === undefined || value <= o.max));
+
+/** Rolls it. `advantage` rolls twice and keeps the better (or worse) of the two. */
+export function performRoll(r: ResolvedRoll, roller: Roller, advantage?: "advantage" | "disadvantage", dc?: number): RollReport {
+  const first = once(r, roller);
+  let kept = first;
+  let other: RollReport["other"];
+  if (advantage && r.advantage === "choose") {
+    const second = once(r, roller);
+    // For "under", a lower dice total is better; otherwise a higher value is.
+    const better = (a: typeof first, b: typeof first) => (r.mode === "under" ? a.sum <= b.sum : a.value >= b.value);
+    const takeFirst = advantage === "advantage" ? better(first, second) : better(second, first);
+    kept = takeFirst ? first : second;
+    const dropped = takeFirst ? second : first;
+    other = { dice: dropped.dice, total: dropped.total };
+  }
+  const band = bandOf(r, kept.value);
+  const outcome = band ? { label: band.label, description: band.description } : undefined;
+  const passed = dc !== undefined && r.mode !== "under" && r.mode !== "pool" ? kept.value >= dc : undefined;
+  const base =
+    r.mode === "best"
+      ? `${kept.dice.join(", ")} → ${(kept as { kept?: number }).kept}${r.bonus ? ` ${r.bonus >= 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""} = ${kept.total}`
+      : r.mode === "pool"
+      ? `${kept.total} ${kept.total === 1 ? "success" : "successes"} (${kept.dice.join(", ")})`
+      : r.mode === "under"
+        ? `${kept.dice.join(" + ")} = ${kept.total} against ${r.target ?? 0}: ${kept.success ? "success" : "failure"}`
+        : `${kept.dice.join(" + ")}${r.bonus ? ` ${r.bonus >= 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""} = ${kept.total}`;
+  const { sum: _sum, ...report } = kept;
+  void _sum;
+  const dcText = passed === undefined ? "" : ` (${dc}: ${passed ? "met" : "missed"})`;
+  return { ...report, ...(outcome ? { outcome } : {}), ...(passed !== undefined ? { dc, passed } : {}), text: `${outcome ? `${base}: ${outcome.label}` : base}${dcText}`, ...(other ? { other } : {}) };
+}

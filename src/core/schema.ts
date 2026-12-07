@@ -1,0 +1,809 @@
+/**
+ * Content pack format (schemaVersion 1).
+ *
+ * A pack is DATA ONLY: one `pack.json` (optionally zipped together with images).
+ * Packs can never ship executable code. That is the main defense against
+ * malicious community packs (see docs/ARCHITECTURE.md, "Pack security").
+ *
+ * References between entities use `packId:entityId`. A bare `entityId` means
+ * "in the same pack".
+ */
+import { z } from "zod";
+
+export const SCHEMA_VERSION = 1;
+
+/** Lowercase slug: `college-of-lore`, `srd-5-2`. */
+export const Slug = z
+  .string()
+  .min(1)
+  .max(120)
+  .regex(/^[a-z0-9][a-z0-9-]*$/, "must be a lowercase slug (a-z, 0-9, -)");
+
+/** `entity` or `pack:entity`. */
+export const Ref = z
+  .string()
+  .regex(/^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$/, "must be `id` or `pack:id`");
+
+export const Ability = z.enum(["str", "dex", "con", "int", "wis", "cha"]);
+export type Ability = z.infer<typeof Ability>;
+
+/** Ruleset id ("5e-2024", "5e-2014", "5e-2026", "my-homebrew-rules"...). Behavior comes from src/core/rulesets.ts. */
+export const Ruleset = z.string().regex(/^[a-z0-9][a-z0-9.-]{1,40}$/, "must be a lowercase id like 5e-2024");
+export type Ruleset = z.infer<typeof Ruleset>;
+
+/** Plain text / limited markdown. Rendered as text, never as raw HTML. */
+const Text = z.string().max(20_000);
+
+/**
+ * A number some source adds to a derived value. Sources: class/subclass features, species traits,
+ * feats, options, items (while equipped, and attuned if required), and the player's custom list.
+ * Examples: Ring of Protection {ac +1}, {save +1}; Archery {attack +2 when ranged}; Alert {initiative +proficiency}.
+ */
+export const ModifierTarget = z.enum(["ac", "initiative", "speed", "save", "skill", "attack", "damage", "spell-dc", "spell-attack", "hp"]);
+export type ModifierTarget = z.infer<typeof ModifierTarget>;
+export const Modifier = z.object({
+  target: ModifierTarget,
+  /** A number, or "proficiency" for the proficiency bonus. */
+  value: z.union([z.number().int().min(-30).max(30), z.literal("proficiency")]),
+  /** Conditions. Unset = always. */
+  when: z
+    .object({
+      attack: z.enum(["melee", "ranged"]).optional(),
+      armor: z.enum(["worn", "none"]).optional(),
+    })
+    .optional(),
+  /** For "save": only this ability's save. For "skill": only this skill. Unset = all. */
+  ability: z.enum(["str", "dex", "con", "int", "wis", "cha"]).optional(),
+  skill: z.string().max(60).optional(),
+  note: z.string().max(200).optional(),
+  /** Class level range (class/subclass features only): Unarmored Movement grows +10, +15, +20... with level. */
+  minLevel: z.number().int().min(1).max(20).optional(),
+  maxLevel: z.number().int().min(1).max(20).optional(),
+});
+export type Modifier = z.infer<typeof Modifier>;
+
+/** Countable picks a feature or feat gives the player. */
+export const Grants = z.object({
+  /** Number of skill proficiencies that become Expertise. */
+  expertise: z.number().int().min(1).max(18).optional(),
+  /** Extra skill proficiencies to choose (empty `from` = any). */
+  skills: z.object({ count: z.number().int().min(1).max(18), from: z.array(z.string().max(60)).default([]) }).optional(),
+});
+export type Grants = z.infer<typeof Grants>;
+
+/**
+ * Spells a source gives without using the normal picks: always-prepared domain/oath spells,
+ * lineage spells. `level` is the class level (class/subclass) or character level (species/feat).
+ */
+export const GrantedSpells = z.object({
+  level: z.number().int().min(1).max(20),
+  spells: z.array(z.string().max(120)).min(1),
+  kind: z.enum(["prepared", "known", "innate"]),
+  /** Species only: the lineage/variant id this applies to. */
+  variant: z.string().max(120).optional(),
+});
+export type GrantedSpells = z.infer<typeof GrantedSpells>;
+
+/** Picks a class/subclass gives at a class level, outside the normal spell limits (Mystic Arcanum: one level-6 spell at 11). */
+export const SpellChoice = z.object({
+  level: z.number().int().min(1).max(20),
+  count: z.number().int().min(1).max(10),
+  spellLevel: z.number().int().min(0).max(9),
+  /** Class whose list is used; default = the class itself. */
+  listRef: z.string().max(120).optional(),
+  /** Feature name, for display ("Mystic Arcanum"). */
+  source: z.string().max(200),
+});
+export type SpellChoice = z.infer<typeof SpellChoice>;
+
+/** Grants (expertise, skills) a class/subclass gives at a class level. */
+export const LevelGrant = z.object({
+  level: z.number().int().min(1).max(20),
+  grants: Grants,
+  source: z.string().max(200),
+});
+
+/**
+ * A limited-use resource (Rage, Bardic Inspiration, Breath Weapon uses...).
+ * `max`: a number, a 20-entry table by level, an ability modifier ({ability, min}), or "proficiency".
+ */
+export const Resource = z.object({
+  name: z.string().min(1).max(200),
+  max: z.union([
+    z.number().int().min(0).max(100),
+    z.array(z.number().int().min(0).max(100)).length(20),
+    z.object({ ability: z.enum(["str", "dex", "con", "int", "wis", "cha"]), min: z.number().int().min(0).max(10).default(1) }),
+    z.literal("proficiency"),
+  ]),
+  recharge: z.enum(["short", "long", "none"]),
+  /** Some resources come back partly on a Short Rest (2024 Rage: one use). */
+  shortRestRegain: z.number().int().min(1).max(100).optional(),
+  /** From this level on the resource recharges on a Short Rest (Bardic Inspiration with Font of Inspiration, level 5). */
+  shortFromLevel: z.number().int().min(1).max(20).optional(),
+  /** Die size by class level, for counters that are dice (Bardic Inspiration: d6, d8 at 5, d10 at 10, d12 at 15). */
+  die: z.array(z.number().int().min(2).max(20)).length(20).optional(),
+});
+export type Resource = z.infer<typeof Resource>;
+
+/** Armor Class formula a feature grants while unarmored, e.g. Unarmored Defense: 10 + DEX + CON. */
+export const AcFormula = z.object({
+  base: z.number().int().min(0).max(30),
+  abilities: z.array(z.enum(["str", "dex", "con", "int", "wis", "cha"])).max(3),
+  /** Whether a shield still adds its bonus. */
+  allowsShield: z.boolean().default(true),
+});
+export type AcFormula = z.infer<typeof AcFormula>;
+
+/** Armor, weapon and tool proficiencies a feature, trait or feat gives (Bonus Proficiencies, Moderately Armored...). */
+export const ProficiencyGrant = z.object({
+  armor: z.array(z.string().max(100)).default([]),
+  weapons: z.array(z.string().max(100)).default([]),
+  tools: z.array(z.string().max(100)).default([]),
+});
+export type ProficiencyGrant = z.infer<typeof ProficiencyGrant>;
+
+export const Feature = z.object({
+  level: z.number().int().min(1).max(20),
+  name: z.string().min(1).max(200),
+  description: Text,
+  acFormula: AcFormula.optional(),
+  modifiers: z.array(Modifier).default([]),
+  resource: Resource.optional(),
+  proficiencies: ProficiencyGrant.optional(),
+  /** A state the player switches on and off in Play (Rage): its modifiers apply only while it's on. */
+  toggle: z.boolean().optional(),
+});
+export type Feature = z.infer<typeof Feature>;
+
+/** Species / lineage trait. `level` = character level the trait unlocks (default 1). */
+export const Trait = z.object({
+  name: z.string().min(1).max(200),
+  description: Text,
+  level: z.number().int().min(1).max(20).optional(),
+  modifiers: z.array(Modifier).default([]),
+  resource: Resource.optional(),
+  proficiencies: ProficiencyGrant.optional(),
+});
+
+/**
+ * Optional hints that help the assistant recommend options.
+ * Pack authors are encouraged to fill these in.
+ */
+export const Playstyle = z.object({
+  roles: z.array(z.enum(["support", "control", "damage", "tank", "utility", "face", "explorer"])).default([]),
+  complexity: z.number().int().min(1).max(3).optional(),
+  themes: z.array(z.string().max(60)).default([]),
+});
+
+/**
+ * How many options of some types a class/subclass lets you know, by class level.
+ * `known[0]` = level 1 ... `known[19]` = level 20 (totals, not increments).
+ */
+export const OptionalFeatureProgression = z.object({
+  name: z.string().min(1).max(200),
+  featureTypes: z.array(z.string().min(1).max(20)).min(1),
+  known: z.array(z.number().int().min(0).max(50)).length(20),
+});
+export type OptionalFeatureProgression = z.infer<typeof OptionalFeatureProgression>;
+
+/** The 18 skills (2024) and their abilities. */
+export const SKILLS = {
+  Acrobatics: "dex", "Animal Handling": "wis", Arcana: "int", Athletics: "str", Deception: "cha", History: "int",
+  Insight: "wis", Intimidation: "cha", Investigation: "int", Medicine: "wis", Nature: "int", Perception: "wis",
+  Performance: "cha", Persuasion: "cha", Religion: "int", "Sleight of Hand": "dex", Stealth: "dex", Survival: "wis",
+} as const satisfies Record<string, Ability>;
+export type Skill = keyof typeof SKILLS;
+export const SKILL_NAMES = Object.keys(SKILLS) as Skill[];
+
+/** "Choose N skills from this list" (empty `from` = any skill). */
+export const SkillChoice = z.object({
+  count: z.number().int().min(1).max(18),
+  from: z.array(z.string().max(60)).default([]),
+});
+export type SkillChoice = z.infer<typeof SkillChoice>;
+
+/**
+ * How a class or subclass casts spells. Slots come from the caster type:
+ * full, half (Paladin/Ranger, rounded up), third (Eldritch Knight/Arcane Trickster), pact (Warlock).
+ */
+export const Spellcasting = z.object({
+  ability: Ability,
+  /** half = 2024 (rounded up, slots from level 1); half-floor = 2014 (rounded down, slots from level 2). */
+  progression: z.enum(["full", "half", "half-floor", "third", "pact"]),
+  /** Cantrips known at class level 1..20. */
+  cantrips: z.array(z.number().int().min(0).max(20)).length(20),
+  /** Prepared (2024) or known (2014 known casters) spells at class level 1..20. */
+  prepared: z.array(z.number().int().min(0).max(40)).length(20),
+  /** 2014 prepared casters: ability modifier + class level / levelDivisor (min 1). Overrides `prepared`. */
+  preparedFormula: z.object({ levelDivisor: z.number().int().min(1).max(3) }).optional(),
+  /** Class whose spell list is used (defaults to the class itself), e.g. Eldritch Knight uses Wizard. */
+  spellListRef: Ref.optional(),
+});
+export type Spellcasting = z.infer<typeof Spellcasting>;
+
+/** 2014-style ability score increases from species/subrace: fixed bonuses plus an optional choice. */
+export const AbilityBonuses = z.object({
+  fixed: z.partialRecord(Ability, z.number().int().min(-4).max(4)).default({}),
+  choose: z.object({ count: z.number().int().min(1).max(6), amount: z.number().int().min(1).max(2).default(1), from: z.array(Ability).min(1) }).optional(),
+});
+export type AbilityBonuses = z.infer<typeof AbilityBonuses>;
+
+/** One thing in a starting-equipment option. Matched to an item entry by name when taken. */
+export const EquipmentItem = z.object({
+  name: z.string().min(1).max(300),
+  quantity: z.number().int().min(1).max(1000).default(1),
+  /** The player picks the actual item, e.g. "a martial weapon of your choice". */
+  choice: z.boolean().optional(),
+  /** What kind of item the choice is: a weapon category, "musical instrument", "arcane focus"... (the community data format equipment type). */
+  choiceOf: z.string().max(60).optional(),
+});
+/** One option ("A", "B"...) of a starting-equipment group: items plus coins (in copper pieces). */
+export const EquipmentOption = z.object({
+  label: z.string().max(10),
+  items: z.array(EquipmentItem).default([]),
+  coins: z.number().int().min(0).max(100_000_000).default(0),
+});
+/** Starting equipment: groups, each with one or more options the player picks between. */
+export const StartingEquipment = z.array(z.object({ options: z.array(EquipmentOption).min(1).max(8) })).max(20);
+export type StartingEquipment = z.infer<typeof StartingEquipment>;
+
+const EntityBase = z.object({
+  id: Slug,
+  name: z.string().min(1).max(300),
+  /** One plain sentence for newcomers: what this is and who it suits. Shown first when choosing. */
+  summary: z.string().max(400).optional(),
+  description: Text.default(""),
+  tags: z.array(z.string().max(60)).default([]),
+});
+
+export const ClassDef = EntityBase.extend({
+  kind: z.literal("class"),
+  hitDie: z.union([z.literal(6), z.literal(8), z.literal(10), z.literal(12)]),
+  primaryAbilities: z.array(Ability).min(1),
+  savingThrows: z.array(Ability).length(2),
+  subclassLevel: z.number().int().min(1).max(20),
+  spellcastingAbility: Ability.optional(),
+  /** Minimum scores needed to multiclass into or out of this class. */
+  multiclassMinimum: z.partialRecord(Ability, z.number().int().min(1).max(30)).optional(),
+  /** true: meeting ANY one minimum is enough (e.g. Fighter: STR or DEX 13). Default: all. */
+  multiclassMinimumAny: z.boolean().optional(),
+  skillChoices: SkillChoice.optional(),
+  features: z.array(Feature).default([]),
+  optionalFeatureProgression: z.array(OptionalFeatureProgression).default([]),
+  spellcasting: Spellcasting.optional(),
+  grantedSpells: z.array(GrantedSpells).default([]),
+  levelGrants: z.array(LevelGrant).default([]),
+  spellChoices: z.array(SpellChoice).default([]),
+  /**
+   * Spells on this class's list, by name, wherever they're defined. For classes from one book whose
+   * list includes spells from other packs (the core, other books), which can't name this class.
+   */
+  spellList: z.array(z.string().max(200)).optional(),
+  /** What a character who starts in this class begins with. */
+  startingEquipment: StartingEquipment.optional(),
+  /** Rolled starting gold, taken instead of the class and background equipment (2014 rules): dice x multiplier, in GP. */
+  startingGold: z.object({ count: z.number().int().min(1).max(20), die: z.number().int().min(2).max(20), multiplier: z.number().int().min(1).max(100) }).optional(),
+  /** Counters indexed by class level (Rage uses, Focus Points...). */
+  resources: z.array(Resource).default([]),
+  /** Starting proficiencies (taken at character level 1). */
+  proficiencies: z
+    .object({
+      armor: z.array(z.string().max(100)).default([]),
+      weapons: z.array(z.string().max(100)).default([]),
+      tools: z.array(z.string().max(100)).default([]),
+    })
+    .default({ armor: [], weapons: [], tools: [] }),
+  /** Class levels that grant a feat: Ability Score Improvement ("general") and Epic Boon ("epic-boon"). */
+  featSlots: z.array(z.object({ level: z.number().int().min(1).max(20), type: z.enum(["general", "epic-boon"]) })).default([]),
+});
+
+export const SubclassDef = EntityBase.extend({
+  kind: z.literal("subclass"),
+  classRef: Ref,
+  features: z.array(Feature).default([]),
+  playstyle: Playstyle.optional(),
+  optionalFeatureProgression: z.array(OptionalFeatureProgression).default([]),
+  /** Subclasses that add casting to a non-casting class (Eldritch Knight, Arcane Trickster). */
+  spellcasting: Spellcasting.optional(),
+  /** Always-prepared spells (domain, oath, circle spells...). */
+  grantedSpells: z.array(GrantedSpells).default([]),
+  levelGrants: z.array(LevelGrant).default([]),
+  spellChoices: z.array(SpellChoice).default([]),
+});
+
+export const SpeciesDef = EntityBase.extend({
+  kind: z.literal("species"),
+  size: z.array(z.enum(["tiny", "small", "medium", "large"])).min(1),
+  speed: z.number().int().min(0).max(120),
+  traits: z.array(Trait).default([]),
+  skillProficiencies: z.array(z.string().max(60)).default([]),
+  skillChoices: SkillChoice.optional(),
+  /** Extra max HP per character level (e.g. Dwarven Toughness: 1). */
+  hpBonusPerLevel: z.number().int().min(0).max(10).optional(),
+  grantedSpells: z.array(GrantedSpells).default([]),
+  /** 2014 rules: ability increases come from species/subrace instead of background. */
+  abilityBonuses: AbilityBonuses.optional(),
+  /** Lineages / ancestries the player picks one of (e.g. Elven Lineage: Drow). */
+  variants: z
+    .array(
+      z.object({
+        id: Slug,
+        name: z.string().min(1).max(200),
+        traits: z.array(Trait).default([]),
+        /** Base trait names this variant replaces or removes (e.g. the generic "Elven Lineage" table). */
+        replaces: z.array(z.string().max(200)).default([]),
+        abilityBonuses: AbilityBonuses.optional(),
+      }),
+    )
+    .default([]),
+});
+
+export const BackgroundDef = EntityBase.extend({
+  kind: z.literal("background"),
+  abilityOptions: z.array(Ability).default([]),
+  skillProficiencies: z.array(z.string().max(60)).default([]),
+  toolProficiencies: z.array(z.string().max(100)).default([]),
+  /** 2014 backgrounds' special feature (Charlatan's False Identity, Acolyte's Shelter of the Faithful). */
+  features: z.array(z.object({ name: z.string().min(1).max(200), description: Text })).default([]),
+  featRef: Ref.optional(),
+  /** Extra detail for the feat, e.g. "Cleric" for Magic Initiate. */
+  featNote: z.string().max(200).optional(),
+  startingEquipment: StartingEquipment.optional(),
+});
+
+/**
+ * Something a character does with a feature in a game system (a ritual, a power, a move): it costs some of a
+ * track (effort, mana, stress…) and may roll. `costs[].amount` is a formula; `roll` names one of the system's
+ * rolls (or "skill_<id>"); `dc` is a formula for the difficulty to beat.
+ */
+export const SystemUse = z.object({
+  costs: z.array(z.object({ track: z.string().regex(/^[a-z][a-z0-9_]*$/), amount: z.string().min(1).max(200), label: z.string().max(60).optional() })).max(5).default([]),
+  roll: z.string().regex(/^[a-z][a-z0-9_]*$/).optional(),
+  dc: z.string().max(200).optional(),
+  note: z.string().max(300).default(""),
+});
+export type SystemUse = z.infer<typeof SystemUse>;
+
+/**
+ * What something adds in a game system: a feature a character took, an item they carry, a condition on them.
+ * `target` names what changes ("stat:might", "derived:defense", "track:health" for its maximum,
+ * "roll:attack" for a roll's bonus, "rank:climb" for a skill); `value` is a formula; `when` is a formula too
+ * and the effect applies only while it isn't zero ("@health <= 2").
+ */
+export const SystemEffect = z.object({
+  target: z.string().regex(/^(stat|derived|track|roll|rank):[a-z][a-z0-9_]*$/, "must look like stat:might, derived:defense, track:health, roll:attack or rank:climb"),
+  value: z.string().min(1).max(200),
+  when: z.string().max(200).optional(),
+  note: z.string().max(200).optional(),
+});
+export type SystemEffect = z.infer<typeof SystemEffect>;
+
+export const FeatDef = EntityBase.extend({
+  kind: z.literal("feat"),
+  /** origin, general, fighting-style, fighting-style:paladin (class-restricted), epic-boon... */
+  category: z.string().max(60).optional(),
+  prerequisite: z.string().max(500).optional(),
+  /** Extra max HP per character level (e.g. Tough: 2). */
+  hpBonusPerLevel: z.number().int().min(0).max(10).optional(),
+  /** Minimum character level. */
+  minLevel: z.number().int().min(1).max(20).optional(),
+  /** Minimum ability scores; with `abilityMinimumAny`, meeting one is enough (Grappler: STR or DEX 13). */
+  abilityMinimum: z.partialRecord(Ability, z.number().int().min(1).max(30)).optional(),
+  abilityMinimumAny: z.boolean().optional(),
+  /** Needs a class feature with this name, e.g. "Fighting Style". */
+  requiresFeature: z.string().max(100).optional(),
+  requiresSpellcasting: z.boolean().optional(),
+  /** Ability Score Increase the feat grants: `points` spread over `from`, at most `maxPerAbility` each, up to `cap`. */
+  abilityIncrease: z
+    .object({
+      from: z.array(Ability).min(1),
+      points: z.number().int().min(1).max(4),
+      maxPerAbility: z.number().int().min(1).max(4),
+      cap: z.number().int().min(1).max(30).default(20),
+    })
+    .optional(),
+  repeatable: z.boolean().default(false),
+  modifiers: z.array(Modifier).default([]),
+  proficiencies: ProficiencyGrant.optional(),
+  grants: Grants.optional(),
+  grantedSpells: z.array(GrantedSpells).default([]),
+  /** What it adds in a homebrew game system (see SystemEffect). */
+  systemEffects: z.array(SystemEffect).max(30).default([]),
+  /** What using it costs and rolls in a homebrew game system (see SystemUse). */
+  systemUse: SystemUse.optional(),
+});
+
+export const SpellDef = EntityBase.extend({
+  kind: z.literal("spell"),
+  level: z.number().int().min(0).max(9),
+  school: z.string().max(40),
+  classRefs: z.array(Ref).default([]),
+  castingTime: z.string().max(200).optional(),
+  range: z.string().max(200).optional(),
+  components: z.array(z.enum(["V", "S", "M"])).default([]),
+  material: z.string().max(500).optional(),
+  duration: z.string().max(200).optional(),
+  concentration: z.boolean().default(false),
+  ritual: z.boolean().default(false),
+  higherLevel: Text.optional(),
+});
+
+export const ItemDef = EntityBase.extend({
+  kind: z.literal("item"),
+  /** Readable type, e.g. "Martial melee weapon", "Wondrous item", "Potion". */
+  itemType: z.string().max(100),
+  rarity: z.enum(["none", "common", "uncommon", "rare", "very rare", "legendary", "artifact", "varies", "unknown"]).default("none"),
+  magic: z.boolean().default(false),
+  /** false, true, or a requirement such as "by a wizard". */
+  attunement: z.union([z.boolean(), z.string().max(200)]).default(false),
+  weight: z.number().min(0).optional(),
+  /** Cost in copper pieces. */
+  costCp: z.number().int().min(0).optional(),
+  damage: z.string().max(100).optional(),
+  armorClass: z.string().max(100).optional(),
+  properties: z.array(z.string().max(60)).default([]),
+  mastery: z.string().max(60).optional(),
+  /** Structured weapon data for attacks. */
+  weapon: z
+    .object({
+      category: z.enum(["simple", "martial", "other"]),
+      kind: z.enum(["melee", "ranged"]),
+      damage: z.string().max(40),
+      damageType: z.string().max(40),
+      versatile: z.string().max(40).optional(),
+      range: z.string().max(40).optional(),
+    })
+    .optional(),
+  /** Applied while equipped (and attuned, if the item requires attunement). Attack/damage ones apply to this item only. */
+  modifiers: z.array(Modifier).default([]),
+  /** Spellcasting focus kind, when the item is one. */
+  focus: z.enum(["arcane", "druidic", "holy"]).optional(),
+  /** What it adds in a homebrew game system while it's equipped (see SystemEffect). */
+  systemEffects: z.array(SystemEffect).max(30).default([]),
+  /** Structured armor data for AC: light (base + DEX), medium (base + DEX max 2), heavy (base), shield (+base). */
+  armor: z
+    .object({
+      type: z.enum(["light", "medium", "heavy", "shield"]),
+      base: z.number().int().min(0).max(30),
+      /** Extra AC from magic (e.g. +1 armor). */
+      bonus: z.number().int().min(0).max(5).default(0),
+    })
+    .optional(),
+});
+
+/** Pick-from-a-list options: Eldritch Invocations, Metamagic, Maneuvers, Infusions... */
+export const OptionalFeatureDef = EntityBase.extend({
+  kind: z.literal("optional-feature"),
+  /** Type codes matched against progressions, e.g. "EI", "MM", "MV:B". */
+  featureTypes: z.array(z.string().min(1).max(20)).min(1),
+  /** Minimum class level, when the prerequisite has one. */
+  minLevel: z.number().int().min(1).max(20).optional(),
+  /** Class whose level `minLevel` refers to (lowercase name), if stated. */
+  minLevelClass: z.string().max(100).optional(),
+  /** Other prerequisites as text (e.g. "Pact of the Blade"). Shown, not enforced. */
+  prerequisite: z.string().max(500).optional(),
+  repeatable: z.boolean().default(false),
+  modifiers: z.array(Modifier).default([]),
+});
+
+/** A creature stat block (familiars, Wild Shape forms, summons, companions, foes). */
+const NamedText = z.object({ name: z.string().max(300), description: Text });
+export const CreatureDef = EntityBase.extend({
+  kind: z.literal("creature"),
+  size: z.array(z.enum(["tiny", "small", "medium", "large", "huge", "gargantuan"])).min(1),
+  creatureType: z.string().max(100),
+  alignment: z.string().max(100).default(""),
+  ac: z.number().int().min(0).max(40),
+  acNote: z.string().max(200).optional(),
+  hp: z.object({ average: z.number().int().min(0).max(10_000), formula: z.string().max(60).default("") }),
+  /** walk, fly, swim, climb, burrow -> feet. */
+  speed: z.record(z.string(), z.number().int().min(0).max(1000)).default({}),
+  abilities: z.record(Ability, z.number().int().min(1).max(30)),
+  saves: z.record(z.string(), z.string().max(20)).default({}),
+  skills: z.record(z.string(), z.string().max(20)).default({}),
+  senses: z.array(z.string().max(100)).default([]),
+  passivePerception: z.number().int().min(0).max(40).optional(),
+  languages: z.array(z.string().max(100)).default([]),
+  /** Challenge rating as text ("1/4", "5"). */
+  cr: z.string().max(10),
+  defenses: z.object({
+    immune: z.array(z.string().max(100)).default([]),
+    resist: z.array(z.string().max(100)).default([]),
+    vulnerable: z.array(z.string().max(100)).default([]),
+    conditionImmune: z.array(z.string().max(100)).default([]),
+  }).default({ immune: [], resist: [], vulnerable: [], conditionImmune: [] }),
+  traits: z.array(NamedText).default([]),
+  actions: z.array(NamedText).default([]),
+  bonusActions: z.array(NamedText).default([]),
+  reactions: z.array(NamedText).default([]),
+  legendaryActions: z.array(NamedText).default([]),
+});
+
+export const ConditionDef = EntityBase.extend({
+  kind: z.literal("condition"),
+  /** What it changes in a homebrew game system while it's on a character. */
+  systemEffects: z.array(SystemEffect).max(30).default([]),
+});
+
+/**
+ * Rules text that isn't a character option: the basic actions (Dash, Dodge...), skills, senses and the
+ * rules glossary. The interface reads these to explain things instead of hard-coding rules text.
+ */
+export const RuleDef = EntityBase.extend({
+  kind: z.literal("rule"),
+  category: z.enum(["action", "skill", "sense", "glossary"]),
+  /** Actions: when you can take it, e.g. "Action", "Bonus Action", "Reaction". */
+  time: z.string().max(100).optional(),
+  /** Skills: the ability the skill uses. */
+  ability: Ability.optional(),
+});
+
+
+/** An id that can appear in a formula: letters, digits and underscores, starting with a letter ("might", "max_hp"). */
+export const FormulaId = z.string().regex(/^[a-z][a-z0-9_]{0,30}$/, "must be lowercase letters, digits and _ (starting with a letter)");
+
+export const SystemStat = z.object({
+  id: FormulaId,
+  name: z.string().min(1).max(60),
+  abbr: z.string().max(8).optional(),
+  description: z.string().max(500).default(""),
+  min: z.number().int().min(-50).max(500).default(0),
+  max: z.number().int().min(-50).max(500).default(10),
+  /** Where it starts, and what "free" stats are set to. */
+  default: z.number().int().min(-50).max(500).default(0),
+});
+export const SystemDerived = z.object({
+  id: FormulaId,
+  name: z.string().min(1).max(60),
+  /** A formula over stats and other derived values: "10 + @agility", "floor(@might / 2)". */
+  formula: z.string().min(1).max(200),
+  description: z.string().max(500).default(""),
+});
+export const SystemTrack = z.object({
+  id: FormulaId,
+  name: z.string().min(1).max(60),
+  /** Formula for its maximum: "6 + @grit * 2". */
+  max: z.string().min(1).max(200),
+  start: z.enum(["full", "empty"]).default("full"),
+  /** The rest (by id) that refills it. Unset = only by hand. */
+  recharge: FormulaId.optional(),
+  /** Drawn as a row of pips (small maximums) or as a number. */
+  style: z.enum(["pips", "number"]).default("number"),
+  description: z.string().max(500).default(""),
+});
+export const SystemRest = z.object({ id: FormulaId, name: z.string().min(1).max(60), description: z.string().max(500).default("") });
+/** A result band for a roll: "10 or more: Success", "7 to 9: Success with a cost". */
+export const RollOutcome = z.object({ min: z.number().int().min(-1000).max(1000).optional(), max: z.number().int().min(-1000).max(1000).optional(), label: z.string().min(1).max(80), description: z.string().max(300).default("") });
+
+const rollBody = {
+  /**
+   * sum: roll the dice and add the bonus. pool: roll a number of dice and count the ones that reach a target.
+   * under: roll the dice and succeed on a result at or below a target.
+   */
+  mode: z.enum(["sum", "pool", "under", "best"]).default("sum"),
+  /** Dice, as written on the table: "2d6", "1d20", "3d10". (sum and under) */
+  dice: z.string().max(40).default("2d6"),
+  /** Formula added to the dice: "@might", "@might + @rank_climb". (sum) */
+  bonus: z.string().max(200).optional(),
+  /** Pool: how many dice (a formula), their faces, and the lowest face that counts as a success. */
+  pool: z.object({ count: z.string().min(1).max(200), die: z.number().int().min(2).max(100).default(6), successAt: z.number().int().min(1).max(100).default(5) }).optional(),
+  /** Under: the number to roll at or below (a formula). */
+  target: z.string().max(200).optional(),
+  /**
+   * Best: roll several dice and keep the highest (or lowest) one, then add the bonus. `count` is a formula; with
+   * `zeroRule`, a count of 0 or less rolls two dice and keeps the lowest.
+   */
+  best: z.object({ count: z.string().min(1).max(200), die: z.number().int().min(2).max(100).default(20), keep: z.enum(["highest", "lowest"]).default("highest"), zeroRule: z.boolean().default(true) }).optional(),
+  /** Ask for a difficulty number each time; the roll then says whether it met it. */
+  askTarget: z.boolean().default(false),
+  /** Roll the highest face again and add it (sum and pool dice). */
+  explode: z.boolean().default(false),
+  /** Roll twice and keep the better (advantage) or the worse (disadvantage) of the total. */
+  advantage: z.enum(["none", "choose"]).default("none"),
+  /** What the result means: bands over the total (sum), the successes (pool) or the margin (under). */
+  outcomes: z.array(RollOutcome).max(10).default([]),
+  description: z.string().max(500).default(""),
+};
+export const SystemRollTemplate = z.object(rollBody);
+export const SystemRoll = z.object({ id: FormulaId, name: z.string().min(1).max(60), ...rollBody });
+
+export const SystemGroup = z.object({
+  id: FormulaId,
+  name: z.string().min(1).max(60),
+  /** Feat categories this group draws from. Empty = every feat of the system. */
+  categories: z.array(z.string().max(60)).default([]),
+  /** How many you take: a formula ("2", "1 + @level"). */
+  count: z.string().min(1).max(200).default("1"),
+  description: z.string().max(500).default(""),
+});
+/** A field the player fills in on the sheet: a number, a counter, text, a choice or a tick box. */
+export const SystemField = z.object({
+  id: FormulaId,
+  name: z.string().min(1).max(60),
+  type: z.enum(["text", "longtext", "choice", "checkbox", "number", "counter"]).default("text"),
+  /** Choice: the options. */
+  options: z.array(z.string().min(1).max(80)).max(40).default([]),
+  /** Number and counter: limits. Counters are drawn with + and −. */
+  min: z.number().int().min(-1000).max(100_000).default(0),
+  max: z.number().int().min(-1000).max(100_000).default(10),
+  /** Starting value (text and choice: the text; checkbox: true or false; numbers: the number). */
+  default: z.union([z.string().max(2000), z.number().int(), z.boolean()]).optional(),
+  description: z.string().max(500).default(""),
+});
+
+/** What a part of a system's sheet shows. */
+export const SystemWidgetKind = z.enum(["stats", "derived", "tracks", "rolls", "rests", "skills", "features", "fields", "items", "conditions", "companions", "story", "appearance", "text"]);
+
+/** One block of a system's sheet. `ids` limit which stats, tracks, rolls, fields… it shows (empty = all). */
+export const SystemWidget = z.object({
+  id: FormulaId,
+  kind: SystemWidgetKind,
+  title: z.string().max(80).optional(),
+  ids: z.array(FormulaId).max(60).default([]),
+  /** A "text" widget: fixed words on the sheet (house rules, reminders). */
+  text: z.string().max(5000).default(""),
+});
+
+/** A page (tab) of the sheet, made of widgets. */
+export const SystemSection = z.object({ id: FormulaId, name: z.string().min(1).max(60), widgets: z.array(SystemWidget).max(30).default([]) });
+
+/** One step of making a character, in order. */
+export const SystemStep = z.object({
+  id: FormulaId,
+  name: z.string().min(1).max(60),
+  description: z.string().max(1000).default(""),
+  /** What the step asks for: the stats, the skill ranks, the picks of a feature group, some fields, or the level. */
+  kind: z.enum(["stats", "skills", "group", "fields", "level"]),
+  /** The group's id, or the fields' ids (empty = all fields). */
+  ids: z.array(FormulaId).max(60).default([]),
+});
+
+/** What a level gives, on top of the system's base budgets. */
+export const SystemLevelGain = z.object({
+  level: z.number().int().min(2).max(100),
+  statPoints: z.number().int().min(0).max(100).default(0),
+  skillRanks: z.number().int().min(0).max(100).default(0),
+  /** Extra picks in feature groups, by group id. */
+  picks: z.record(FormulaId, z.number().int().min(0).max(50)).default({}),
+  note: z.string().max(300).default(""),
+});
+
+export const SystemSkill = z.object({ id: FormulaId, name: z.string().min(1).max(60), stat: FormulaId.optional(), description: z.string().max(500).default("") });
+
+/**
+ * A whole game system as data, for homebrew that isn't 5e: its stats, derived numbers, tracks (health,
+ * stress, luck...), rests, rolls, skills and the groups of features a character picks. Where a rules
+ * edition would use classes and spell slots, a system uses only what it declares. It can still borrow the
+ * rest of Weaver: items, conditions, story, appearance, companions, campaigns and the dice tray.
+ * Everything is data: formulas are read by a small safe calculator, never run as code.
+ */
+export const SystemDef = EntityBase.extend({
+  kind: z.literal("system"),
+  /** How stats are set: freely, by assigning a fixed array of values, or by spending a pool of points. */
+  statMethod: z.enum(["free", "array", "pool"]).default("pool"),
+  statArray: z.array(z.number().int().min(-50).max(500)).max(20).default([]),
+  /** Pool: points to spend above each stat's minimum. */
+  statBudget: z.number().int().min(0).max(500).default(0),
+  /** When the points to spend depend on something (the class, the level): a formula instead of `statBudget`. */
+  statBudgetFormula: z.string().max(200).optional(),
+  stats: z.array(SystemStat).max(40).default([]),
+  derived: z.array(SystemDerived).max(60).default([]),
+  tracks: z.array(SystemTrack).max(30).default([]),
+  rests: z.array(SystemRest).max(10).default([]),
+  rolls: z.array(SystemRoll).max(40).default([]),
+  skills: z.array(SystemSkill).max(80).default([]),
+  /** Skill ranks: at most `max` each; `budget` points to spend in total (0 = no limit), or `budgetFormula` when it depends on other things. */
+  skillRanks: z.object({ max: z.number().int().min(1).max(50).default(3), budget: z.number().int().min(0).max(500).default(0), budgetFormula: z.string().max(200).optional() }).default({ max: 3, budget: 0 }),
+  /** A roll every skill gets. In its formulas `@stat` is the skill's stat and `@rank` its ranks. */
+  skillRoll: SystemRollTemplate.optional(),
+  groups: z.array(SystemGroup).max(20).default([]),
+  /** Whether characters have a level, and how high it goes (formulas can use `@level`). `xp`: points needed for level 2, 3, … */
+  levels: z.object({ max: z.number().int().min(1).max(100).default(10), /** Show the level as level × step plus a unit (NEX 5%, 10%…). */ display: z.object({ step: z.number().int().min(1).max(1000).default(1), unit: z.string().max(8).default("") }).optional(), xp: z.array(z.number().int().min(0)).max(100).default([]), gains: z.array(SystemLevelGain).max(100).default([]) }).optional(),
+  fields: z.array(SystemField).max(80).default([]),
+  /** The pages of the sheet. Empty: Weaver lays out everything the system declares. */
+  sections: z.array(SystemSection).max(12).default([]),
+  /** The steps of making a character. Empty: stats, skills, then each group. */
+  steps: z.array(SystemStep).max(20).default([]),
+  /** The words the screens use. Any key left out keeps Weaver's own word. */
+  labels: z.partialRecord(z.enum(["sheet", "build", "stats", "derived", "tracks", "rolls", "rests", "skills", "features", "items", "story", "level"]), z.string().min(1).max(40)).default({}),
+  /** What the table needs from a system character: hit-point-like track, defense-like number, initiative. */
+  combat: z.object({ health: FormulaId.optional(), defense: FormulaId.optional(), initiative: z.string().max(200).optional(), /** A roll of the system used for initiative instead of the formula. */ initiativeRoll: FormulaId.optional() }).default({}),
+  /** Numbers (stat, derived or track ids) shown for each character in the GM's party table. */
+  tableSummary: z.array(FormulaId).max(6).default([]),
+  /** Parts of Weaver the system also uses. */
+  uses: z.array(z.enum(["inventory", "conditions", "story", "appearance", "companions"])).default(["inventory", "story"]),
+});
+
+/**
+ * Descriptive text (lore) for an entry in another pack, e.g. a book's description of a species the
+ * core pack defines with rules only. Shown alongside that entry; it changes no rules.
+ */
+export const LoreDef = EntityBase.extend({
+  kind: z.literal("lore"),
+  /** The entry this describes, as a full ref ("srd-5-2:goliath"). */
+  target: Ref,
+});
+
+export const Entity = z.discriminatedUnion("kind", [
+  ClassDef,
+  SubclassDef,
+  SpeciesDef,
+  BackgroundDef,
+  FeatDef,
+  SpellDef,
+  ItemDef,
+  ConditionDef,
+  OptionalFeatureDef,
+  CreatureDef,
+  RuleDef,
+  LoreDef,
+  SystemDef,
+]);
+export type Entity = z.infer<typeof Entity>;
+/** What converters produce: schema defaults (empty lists, flags) may be omitted and are filled on validation. */
+export type EntityInput = z.input<typeof Entity>;
+export type EntityKind = Entity["kind"];
+export const ENTITY_KINDS = ["class", "subclass", "species", "background", "feat", "optional-feature", "system", "spell", "item", "condition", "creature", "rule", "lore"] as const satisfies readonly EntityKind[];
+export type ClassDef = z.infer<typeof ClassDef>;
+export type SubclassDef = z.infer<typeof SubclassDef>;
+
+export const PackManifest = z.object({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  id: Slug,
+  name: z.string().min(1).max(200),
+  version: z.string().regex(/^\d+\.\d+\.\d+$/, "must be semver x.y.z"),
+  description: Text.default(""),
+  authors: z.array(z.string().max(200)).default([]),
+  /** SPDX id or free text. Required so users know what they may redistribute. */
+  license: z.string().min(1).max(200),
+  /** Attribution text the license requires (e.g. CC-BY for the SRD). */
+  attribution: z.string().max(2000).optional(),
+  ruleset: Ruleset,
+  /** Other rulesets this pack also works with (e.g. homebrew written for both 2014 and 2024 rules). */
+  compatibleWith: z.array(Ruleset).default([]),
+  /** packId -> minimum version (x.y.z). */
+  dependencies: z.record(Slug, z.string().regex(/^\d+\.\d+\.\d+$/)).default({}),
+  homepage: z.url({ protocol: /^https$/ }).optional(),
+  /**
+   * How to expand this pack's ruleset: the kinds of entry an expansion may hold and the steps to write one.
+   * Declare it in the pack that defines the ruleset (the one whose id is the ruleset id); the Workshop shows
+   * it to anyone writing an expansion and checks their entries against it.
+   */
+  authoring: z
+    .object({
+      kinds: z.array(z.enum(ENTITY_KINDS)).min(1).optional(),
+      steps: z.array(z.string().min(1).max(500)).max(12).default([]),
+    })
+    .optional(),
+});
+export type PackManifest = z.infer<typeof PackManifest>;
+
+export const Pack = z.object({
+  manifest: PackManifest,
+  content: z.array(Entity).max(10_000),
+});
+export type Pack = z.infer<typeof Pack>;
+
+/** Readable names for optional feature type codes. */
+export const OPTIONAL_FEATURE_TYPES: Record<string, string> = {
+  EI: "Eldritch Invocation",
+  MM: "Metamagic",
+  "MV:B": "Maneuver",
+  AI: "Artificer Infusion",
+  AS: "Arcane Shot",
+  ED: "Elemental Discipline",
+  PB: "Pact Boon",
+  RN: "Rune",
+  RP: "Rune",
+  "FS:F": "Fighting Style",
+  "FS:R": "Fighting Style",
+  "FS:P": "Fighting Style",
+  "FS:B": "Fighting Style",
+};
+
+/** Normalizes community-style progressions ({"3": 3, "7": 5} or a 20-item array) to 20 totals. */
+export function knownByLevel(progression: Record<string, number> | number[]): number[] {
+  if (Array.isArray(progression)) return Array.from({ length: 20 }, (_, i) => progression[i] ?? progression.at(-1) ?? 0);
+  const steps = Object.entries(progression).map(([l, n]) => [Number(l), n] as const).sort((a, b) => a[0] - b[0]);
+  return Array.from({ length: 20 }, (_, i) => steps.filter(([l]) => l <= i + 1).at(-1)?.[1] ?? 0);
+}

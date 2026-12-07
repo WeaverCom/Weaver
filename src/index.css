@@ -1,0 +1,479 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./styles/shadcn-tailwind.css";
+
+/* Fonts ship with the app (no network): Alegreya for names and headings, Alegreya Sans for the interface. */
+@import "@fontsource/alegreya/500.css";
+@import "@fontsource/alegreya/700.css";
+@import "@fontsource/alegreya/500-italic.css";
+@import "@fontsource/alegreya-sans/400.css";
+@import "@fontsource/alegreya-sans/500.css";
+@import "@fontsource/alegreya-sans/700.css";
+@import "@fontsource/alegreya-sans/400-italic.css";
+/* Monospace font choices (Settings > Appearance). Files only load when the font is in use. */
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+@import "@fontsource/maple-mono/400.css";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+@import "@fontsource/atkinson-hyperlegible/400-italic.css";
+@import "@fontsource/maple-mono/500.css";
+@import "@fontsource/maple-mono/700.css";
+@import "@fontsource/maple-mono/400-italic.css";
+
+/*
+ * Appearance is set on <html> by src/ui/theme.ts (and public/theme-init.js before first paint):
+ * data-theme light|dark, data-look weaver|latte|frappe|macchiato|mocha (the colors in effect) and
+ * data-font storybook|jetbrains|maple.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Palette: indigo dye on undyed cotton. Indigo is for actions, gold thread marks a choice still to
+ * make, madder is for damage and danger, moss for "done". The shadcn/ui tokens below (background,
+ * primary, muted...) are defined from these, so every component speaks the same palette.
+ */
+:root {
+  --ground: #f1f2f7;
+  --surface: #ffffff;
+  --sunken: #e8eaf2;
+  --ink: #1e2246;
+  --ink-soft: #565b7d;
+  --line: #d8dbe8;
+  --line-strong: #c3c7da;
+  --indigo: #3f4aa8;
+  --indigo-wash: #e4e7f8;
+  --on-indigo: #ffffff;
+  --gold: #a87818;
+  --gold-wash: #f6ecd4;
+  --madder: #a93a46;
+  --madder-wash: #f7e3e5;
+  --moss: #3b7550;
+  --moss-wash: #e1efe5;
+  /* The rail: dyed-indigo cloth framing the app. */
+  --rail: #1e2246;
+  --rail-raised: #2a2f5c;
+  --rail-ink: #eceef8;
+  --rail-soft: #a9aed3;
+  --rail-line: #353b6e;
+  --radius: 0.5rem;
+  --serif: "Alegreya", Georgia, serif;
+  --sans: "Alegreya Sans", system-ui, sans-serif;
+  --base-size: 17px;
+  /* Text on gold buttons (New character). */
+  --on-gold: var(--rail);
+  color-scheme: light;
+}
+
+/* Dark: set by the theme setting (Settings), or the system setting when it is "Match my system". */
+:root[data-theme="dark"] {
+  --ground: #14162b;
+  --surface: #1c1f39;
+  --sunken: #101224;
+  --ink: #e6e7f2;
+  --ink-soft: #a2a6c6;
+  --line: #30345a;
+  --line-strong: #41467a;
+  --indigo: #9099f0;
+  --indigo-wash: #262b55;
+  --on-indigo: #14162b;
+  --gold: #e2b85c;
+  --gold-wash: #382c14;
+  --madder: #ef8c95;
+  --madder-wash: #3c1f26;
+  --moss: #8bcb9c;
+  --moss-wash: #1c3326;
+  --rail: #0e1020;
+  --rail-raised: #1b1e38;
+  --rail-ink: #e6e7f2;
+  --rail-soft: #8e93b8;
+  --rail-line: #262a4a;
+  color-scheme: dark;
+}
+
+/*
+ * Catppuccin (catppuccin.com): Latte for light, Frappe, Macchiato or Mocha for dark. Mauve is the
+ * accent, yellow marks choices still to make, red is danger, green is done. Panels sit on mantle,
+ * cards on base, the rail on crust.
+ */
+:root[data-look="latte"] {
+  --ground: #e6e9ef;
+  --surface: #eff1f5;
+  --sunken: #dce0e8;
+  --ink: #4c4f69;
+  --ink-soft: #5c5f77;
+  --line: #ccd0da;
+  --line-strong: #bcc0cc;
+  --indigo: #8839ef;
+  --on-indigo: #eff1f5;
+  --gold: #df8e1d;
+  --madder: #d20f39;
+  --moss: #40a02b;
+  --rail: #dce0e8;
+  --rail-raised: #ccd0da;
+  --rail-ink: #4c4f69;
+  --rail-soft: #6c6f85;
+  --rail-line: #bcc0cc;
+  --on-gold: #4c4f69;
+  color-scheme: light;
+}
+:root[data-look="frappe"] {
+  --ground: #292c3c;
+  --surface: #303446;
+  --sunken: #232634;
+  --ink: #c6d0f5;
+  --ink-soft: #a5adce;
+  --line: #414559;
+  --line-strong: #51576d;
+  --indigo: #ca9ee6;
+  --on-indigo: #232634;
+  --gold: #e5c890;
+  --madder: #e78284;
+  --moss: #a6d189;
+  --rail: #232634;
+  --rail-raised: #414559;
+  --rail-ink: #c6d0f5;
+  --rail-soft: #a5adce;
+  --rail-line: #414559;
+}
+:root[data-look="macchiato"] {
+  --ground: #1e2030;
+  --surface: #24273a;
+  --sunken: #181926;
+  --ink: #cad3f5;
+  --ink-soft: #a5adcb;
+  --line: #363a4f;
+  --line-strong: #494d64;
+  --indigo: #c6a0f6;
+  --on-indigo: #181926;
+  --gold: #eed49f;
+  --madder: #ed8796;
+  --moss: #a6da95;
+  --rail: #181926;
+  --rail-raised: #363a4f;
+  --rail-ink: #cad3f5;
+  --rail-soft: #a5adcb;
+  --rail-line: #363a4f;
+}
+:root[data-look="mocha"] {
+  --ground: #181825;
+  --surface: #1e1e2e;
+  --sunken: #11111b;
+  --ink: #cdd6f4;
+  --ink-soft: #a6adc8;
+  --line: #313244;
+  --line-strong: #45475a;
+  --indigo: #cba6f7;
+  --on-indigo: #11111b;
+  --gold: #f9e2af;
+  --madder: #f38ba8;
+  --moss: #a6e3a1;
+  --rail: #11111b;
+  --rail-raised: #313244;
+  --rail-ink: #cdd6f4;
+  --rail-soft: #a6adc8;
+  --rail-line: #313244;
+}
+/* Tints for highlighted rows and notices, mixed from the flavor's own colors. */
+:root:is([data-look="latte"], [data-look="frappe"], [data-look="macchiato"], [data-look="mocha"]) {
+  --indigo-wash: color-mix(in oklab, var(--indigo) 16%, var(--surface));
+  --gold-wash: color-mix(in oklab, var(--gold) 18%, var(--surface));
+  --madder-wash: color-mix(in oklab, var(--madder) 16%, var(--surface));
+  --moss-wash: color-mix(in oklab, var(--moss) 16%, var(--surface));
+  --radius: 0.65rem;
+}
+
+/* Fonts. Monospace faces run a little smaller so lines keep a comfortable length. */
+:root[data-font="jetbrains"] {
+  --serif: "JetBrains Mono Variable", ui-monospace, monospace;
+  --sans: "JetBrains Mono Variable", ui-monospace, monospace;
+  --base-size: 15px;
+}
+:root[data-font="maple"] {
+  --serif: "Maple Mono", ui-monospace, monospace;
+  --sans: "Maple Mono", ui-monospace, monospace;
+  --base-size: 15px;
+}
+
+:root[data-font="hyperlegible"] {
+  --serif: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+
+/* Reading comfort, chosen in Settings > Appearance. Everything is in rem, so the size scales the whole app. */
+:root[data-size="small"] { --scale: 0.9; }
+:root[data-size="large"] { --scale: 1.12; }
+:root[data-size="xlarge"] { --scale: 1.28; }
+:root[data-spacing="relaxed"] {
+  --leading: 1.75;
+  letter-spacing: 0.012em;
+  word-spacing: 0.06em;
+}
+/* Stronger secondary text and borders, in every look. */
+:root[data-contrast="high"][data-look] {
+  --ink-soft: color-mix(in oklab, var(--ink) 86%, var(--ground));
+  --line: color-mix(in oklab, var(--ink) 38%, var(--ground));
+  --line-strong: color-mix(in oklab, var(--ink) 55%, var(--ground));
+}
+/* The smallest text stays comfortable to read. */
+:root {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+}
+
+/* A character's own accent colour, set on its screens with data-accent. Light and dark pairs. */
+[data-accent="sea"] { --indigo: #1f7a8c; --indigo-wash: color-mix(in oklab, #1f7a8c 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="moss"] { --indigo: #3b7550; --indigo-wash: color-mix(in oklab, #3b7550 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="plum"] { --indigo: #8a3f8f; --indigo-wash: color-mix(in oklab, #8a3f8f 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="ember"] { --indigo: #b5502a; --indigo-wash: color-mix(in oklab, #b5502a 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="gold"] { --indigo: #a87818; --indigo-wash: color-mix(in oklab, #a87818 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent] { --primary: var(--indigo); --accent: var(--indigo-wash); --ring: var(--indigo); --primary-foreground: var(--on-indigo); }
+:root[data-theme="dark"] [data-accent="sea"] { --indigo: #6cc4d6; --on-indigo: #0c2a30; }
+:root[data-theme="dark"] [data-accent="moss"] { --indigo: #8bcb9c; --on-indigo: #10281a; }
+:root[data-theme="dark"] [data-accent="plum"] { --indigo: #d49ad8; --on-indigo: #2c1030; }
+:root[data-theme="dark"] [data-accent="ember"] { --indigo: #f0a07a; --on-indigo: #351808; }
+:root[data-theme="dark"] [data-accent="gold"] { --indigo: #e2b85c; --on-indigo: #2e2108; }
+
+/* shadcn/ui tokens, from the palette above. */
+:root {
+  --background: var(--ground);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--indigo);
+  --primary-foreground: var(--on-indigo);
+  --secondary: var(--sunken);
+  --secondary-foreground: var(--ink);
+  --muted: var(--sunken);
+  --muted-foreground: var(--ink-soft);
+  --accent: var(--indigo-wash);
+  --accent-foreground: var(--ink);
+  --destructive: var(--madder);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--indigo);
+  --sidebar: var(--rail);
+  --sidebar-foreground: var(--rail-ink);
+  --sidebar-primary: var(--gold);
+  --sidebar-primary-foreground: var(--on-gold);
+  --sidebar-accent: var(--rail-raised);
+  --sidebar-accent-foreground: var(--rail-ink);
+  --sidebar-border: var(--rail-line);
+  --sidebar-ring: var(--gold);
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-indigo: var(--indigo);
+  --color-indigo-wash: var(--indigo-wash);
+  --color-on-indigo: var(--on-indigo);
+  --color-gold: var(--gold);
+  --color-gold-wash: var(--gold-wash);
+  --color-madder: var(--madder);
+  --color-madder-wash: var(--madder-wash);
+  --color-moss: var(--moss);
+  --color-moss-wash: var(--moss-wash);
+  --color-rail: var(--rail);
+  --color-rail-raised: var(--rail-raised);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-soft: var(--rail-soft);
+  --color-rail-line: var(--rail-line);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --font-serif: var(--serif);
+  --font-sans: var(--sans);
+  --font-heading: var(--font-serif);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: calc(var(--base-size) * var(--scale, 1));
+    line-height: var(--leading, 1.55);
+  }
+  /* Numbers line up in columns everywhere (scores, bonuses, HP). */
+  body {
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--indigo);
+    outline-offset: 2px;
+  }
+  input,
+  select,
+  textarea {
+    color: inherit;
+  }
+  summary {
+    cursor: pointer;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /*
+   * Native checkboxes and radio buttons, drawn like the shadcn/ui Checkbox and RadioGroup. They keep
+   * native behavior (labels, forms, keyboard). Set --check on one to change its color (gold for
+   * expertise and attunement).
+   */
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: none;
+    flex-shrink: 0;
+    width: 1.05rem;
+    height: 1.05rem;
+    border: 1px solid var(--line-strong);
+    background: var(--surface) center / 80% no-repeat;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    transition: background-color 0.12s, border-color 0.12s;
+    cursor: pointer;
+  }
+  input[type="checkbox"] {
+    border-radius: 0.3rem;
+  }
+  input[type="radio"] {
+    border-radius: 999px;
+  }
+  input[type="checkbox"]:hover:not(:disabled),
+  input[type="radio"]:hover:not(:disabled) {
+    border-color: var(--check, var(--indigo));
+  }
+  input[type="checkbox"]:checked {
+    background-color: var(--check, var(--indigo));
+    border-color: var(--check, var(--indigo));
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+  input[type="radio"]:checked {
+    border-color: var(--check, var(--indigo));
+    background-image: radial-gradient(circle, var(--check, var(--indigo)) 0 38%, transparent 42%);
+    background-size: 100%;
+  }
+  input[type="checkbox"]:focus-visible,
+  input[type="radio"]:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--indigo) 30%, transparent);
+  }
+  input[type="checkbox"]:disabled,
+  input[type="radio"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Woven cloth: a faint warp-and-weft texture on the rail, in the rail's own ink, with one gold weft
+ * thread along the top.
+ */
+.weave {
+  background-image:
+    linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold) 70%, transparent) 20%, color-mix(in oklab, var(--gold) 70%, transparent) 80%, transparent),
+    repeating-linear-gradient(0deg, color-mix(in oklab, var(--rail-ink) 1.8%, transparent) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--rail-ink) 1.4%, transparent) 0 1px, transparent 1px 6px);
+  background-size:
+    100% 3px,
+    auto,
+    auto;
+  background-repeat: no-repeat, repeat, repeat;
+}
+
+/* Print: only the sheet, in black on white, with feature text expanded. */
+.print-only {
+  display: none;
+}
+/* The classic paper layout exists only while printing it. */
+.classic-sheet {
+  display: none;
+}
+@media print {
+  :root,
+  :root[data-theme][data-look] {
+    color-scheme: light;
+    --ground: #fff;
+    --surface: #fff;
+    --sunken: #fff;
+    --ink: #000;
+    --ink-soft: #333;
+    --line: #999;
+    --indigo: #000;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-flat {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  body.printing-classic > #root {
+    display: none !important;
+  }
+  body.printing-classic .classic-sheet {
+    display: block !important;
+    background: #fff;
+    color: #000;
+  }
+  @page {
+    margin: 12mm;
+  }
+}

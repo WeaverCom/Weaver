@@ -1,0 +1,46 @@
+# Publishing a pack
+
+A pack is a JSON file (or a `.zip` with `pack.json` at the root plus images). Anyone can make one and anyone can host a registry.
+
+## 1. Make it
+
+- **In the app:** open the **Workshop** tab, create a pack, add entries from templates (or copy an existing entry from a public pack and change it), and fix everything the **Check** panel reports.
+- **By hand:** start from `examples/packs/college-of-embers/pack.json` and point your editor at `schema/pack.schema.json` for validation. The rules data you can use (modifiers, granted spells, resources, spell choices, AC formulas...) is listed in `docs/ARCHITECTURE.md` under "Rules as data".
+
+Use `packId:entityId` to build on other packs (e.g. a subclass with `"classRef": "srd-5-2:bard"`) and list those packs in `dependencies`.
+
+## 2. Check the license
+
+Whoever creates or shares a pack is responsible for its content. Every pack declares a `license`:
+
+- your own writing (choose a license such as CC-BY-4.0, CC0 or "All rights reserved");
+- open content such as the SRD (CC-BY-4.0). If you copy SRD text, keep the SRD attribution in the manifest's `attribution`.
+
+**Private packs** (converted from data files the user imported) can't be published: the Workshop and the signing tool refuse them.
+
+## 3. Export and share
+
+Workshop → **Export pack**. Weaver shows the file's **SHA-256**. When you share the file anywhere (forum, Discord, your site), post the SHA-256 next to it so people can compare it in the import screen.
+
+Use semantic versions: bump **patch** for fixes, **minor** for new content, **major** when you remove or rename ids (characters that use them would lose them).
+
+## 4. List it in a registry
+
+A registry is a static `index.json` you can host for free (GitHub Pages, a gist, any web server):
+
+```json
+{ "format": "weaver.registry", "version": 1, "name": "My Hub",
+  "packs": [ { "id": "...", "name": "...", "version": "1.0.0", "url": "https://.../my-pack-1.0.0.json",
+               "sha256": "...", "license": "CC-BY-4.0", "ruleset": "5e-2024", "authors": ["..."], "description": "..." } ] }
+```
+
+Generate an entry with `npm run sign -- my-pack.json --url https://.../my-pack-1.0.0.json --unsigned` (it runs the same checks as the app and prints the entry). See `registry/index.example.json`. Users add your index URL under **Packs → Registries**; Weaver checks the SHA-256 of every download and shows updates when you raise the version.
+
+## 5. Official packs (maintainers)
+
+Official packs are signed with an Ed25519 key whose public half is built into Weaver (`TRUSTED_KEYS` in `src/core/registryClient.ts`).
+
+1. Once: `npm run sign -- --generate-key` (writes the private key to `~/.config/weaver/signing-key.json` with owner-only permissions; never commit it) and add the printed public key to `TRUSTED_KEYS`.
+2. Per release: `npm run sign -- pack.json --url https://...` and put the printed entry (with `signature` and `keyId`) in the official index.
+
+A signed entry whose signature doesn't match a trusted key is refused; unsigned entries install as Community.

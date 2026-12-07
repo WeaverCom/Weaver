@@ -1,0 +1,897 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, Note, Tabs, SelectBox } from "./kit";
+import { ask } from "./confirm";
+import { removeLevel } from "../core/levelDown";
+import { FloatingUndo } from "./DiceTray";
+import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2 } from "lucide-react";
+import { openFlag } from "./flags";
+import { AppearanceEditor } from "./Appearance";
+import { declinedChoices, declinedCustomItems, mixedEntries, mixStatus, type MixedEntry } from "../core/mixing";
+import { Switch } from "@/components/ui/switch";
+import { campaignAbilityMethods, characterLocked, LOCKED_SECTIONS, type Campaign } from "../core/campaign";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Progress } from "@/components/ui/progress";
+import { RuleNote, Term } from "./rules";
+import { deriveSheet } from "../core/sheet";
+import { isFrozen, setStatus } from "../core/progress";
+import { quickStart, randomName } from "../core/quickstart";
+import { CombatBanner, Gifts } from "./TableTools";
+import { Advancement } from "./Advancement";
+import { levelUpAllowed } from "../core/progress";
+import { LevelCompare } from "./LevelCompare";
+import { Picker, groupByBook } from "./Picker";
+import {
+  abilityGenOf,
+  optionalFeatureSlots,
+  chooseSubclass,
+  levelOrder,
+  levelUp,
+  multiclassProblems,
+  pendingChoices,
+  proficiencyBonus,
+  setAbilityGen,
+  setBackground,
+  setSpecies,
+  speciesBonusSources,
+  totalLevel,
+  type Character,
+  ALIGNMENTS,
+} from "../core/character";
+import type { ContentRegistry } from "../core/registry";
+import { AbilityBuilder } from "./AbilityBuilder";
+import { rulesetDef } from "../core/rulesets";
+import { OptionalFeatures } from "./OptionalFeatures";
+import { HitPoints } from "./HitPoints";
+import { Skills } from "./Skills";
+import { Feats } from "./Feats";
+import { Spells } from "./Spells";
+import { SheetView } from "./SheetView";
+import { Customize } from "./Customize";
+import { Inventory } from "./Inventory";
+import { CoinPurse, StartingEquipment } from "./StartingEquipment";
+import { PlayView } from "./PlayView";
+import { tx, txName } from "@/i18n/content";
+import { Sigil } from "./Sigil";
+import { allPendingChoices, type ChoiceSection } from "../core/choices";
+import { castingSources, grantedSpells, spellChoiceSlots } from "../core/spellcasting";
+import { t, tn } from "@/i18n";
+import { STORY_FIELDS } from "./fields";
+
+type SectionId = ChoiceSection | "customize" | "appearance" | "story";
+/** Sections after the main steps: useful, but nothing a new character must decide. */
+const NO_ALIGNMENT = "__none__";
+const EXTRAS = new Set<SectionId>(["customize", "appearance", "story"]);
+
+interface Props {
+  character: Character;
+  registry: ContentRegistry;
+  onChange: (c: Character) => void;
+  onDelete: () => void;
+  onExport: () => void;
+  assistantOpen: boolean;
+  onToggleAssistant: () => void;
+  /** The campaign this character plays in, if any. */
+  campaign?: Campaign;
+  /** Lists also offer other rules editions (off by default, every time a character is opened). */
+  showOtherEditions?: boolean;
+  onShowOtherEditions?: (on: boolean) => void;
+  /** Names of the other editions there are packs for ("5th Edition (2014 rules)"). */
+  otherEditions?: string[];
+  /** Campaigns it could join (same rules). */
+  campaigns?: Campaign[];
+}
+
+export function CharacterView({ character: c, registry, onChange: save, onDelete, onExport, assistantOpen, onToggleAssistant, campaign, campaigns = [], showOtherEditions = false, onShowOtherEditions, otherEditions = [] }: Props) {
+  const mixed = mixedEntries(c, registry);
+  const classes = registry.all("class");
+  const [quickClass, setQuickClass] = useState("");
+  const [levelUpClass, setLevelUpClass] = useState(c.classes[0]?.classRef ?? classes[0]?.ref ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"build" | "sheet" | "play">("build");
+  const [step, setStep] = useState<SectionId | null>(null);
+  /** Set to the new level on a level up: once the saved character reaches it, go to the next open choice. */
+  const [jumpAt, setJumpAt] = useState<number | null>(null);
+  /**
+   * Undo for Build and Sheet: the character as it was before each change, newest last (this session only).
+   * Play keeps its own history, so its changes are saved without passing through here.
+   */
+  const history = useRef<{ id: string; states: Character[] }>({ id: c.id, states: [] });
+  if (history.current.id !== c.id) history.current = { id: c.id, states: [] };
+  const [, setDepth] = useState(0);
+  const onChange = (next: Character) => {
+    history.current.states = [...history.current.states.slice(-49), c];
+    setDepth(history.current.states.length);
+    save(next);
+  };
+  const undo = () => {
+    const prev = history.current.states.pop();
+    setDepth(history.current.states.length);
+    if (prev) save({ ...prev, updatedAt: new Date().toISOString() });
+  };
+  const canUndo = history.current.states.length > 0;
+  const update = (patch: Partial<Character>) => onChange({ ...c, ...patch, updatedAt: new Date().toISOString() });
+  const level = totalLevel(c);
+  const rules = rulesetDef(c.ruleset);
+  const pending = pendingChoices(c, registry).filter((p) => p.type === "subclass");
+  const species = c.speciesRef ? registry.getKind(c.speciesRef, "species") : undefined;
+  /** The species as shown, in the interface language when a translation exists. */
+  const shownSpecies = species && tx(species);
+  const background = c.backgroundRef ? registry.getKind(c.backgroundRef, "background") : undefined;
+  const mcProblems = levelUpClass && c.classes.length > 0 ? multiclassProblems(c, levelUpClass, registry) : [];
+  const hasOptions = optionalFeatureSlots(c, registry).length > 0;
+  const hasSpells = castingSources(c, registry).length > 0 || grantedSpells(c, registry).length > 0 || spellChoiceSlots(c, registry).length > 0;
+
+  function run(fn: () => Character) {
+    try {
+      setError(null);
+      onChange(fn());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  // Choices still open, plus anything from another edition the campaign's GM declined.
+  const todo = [...allPendingChoices(c, registry), ...(campaign ? [...declinedChoices(c, registry, campaign.mixes), ...declinedCustomItems(c, campaign.mixes)] : [])];
+  const vitals = deriveSheet(c, registry);
+  /** What each ability is for, from the packs: skill entries name their ability, classes their main abilities. */
+  const abilityUses = Object.fromEntries(
+    (["str", "dex", "con", "int", "wis", "cha"] as const).map((a) => [
+      a,
+      {
+        skills: registry.all("rule").filter((r) => r.category === "skill" && r.ability === a).map((r) => r.name),
+        classes: classes.filter((k) => k.primaryAbilities.includes(a)).map((k) => k.name),
+      },
+    ]),
+  );
+  const todoSections = new Set<string>(todo.map((t) => t.section));
+  const statusOf = (id: SectionId): "todo" | "done" | undefined =>
+    todoSections.has(id) ? "todo" : ["basics", "abilities", "classes"].includes(id) || (level > 0 && !EXTRAS.has(id)) ? "done" : undefined;
+  const pb = proficiencyBonus(Math.max(1, level));
+
+  /** Every editor on the build page, by section id. The wizard reuses these for pending choices. */
+  const sections: { id: SectionId; title: string; intro?: ReactNode; hidden?: boolean; rules?: string[]; node: ReactNode }[] = [
+    {
+      id: "basics",
+      title: t("Species & background"),
+      intro: t("Who your character is: their people, and what they did before adventuring."),
+      node: (
+        <div className="flex flex-col gap-5">
+          {level === 0 && (
+            <div className="flex flex-wrap items-end gap-3 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
+              <div className="min-w-[14rem] flex-1">
+                <p className="font-serif text-lg font-bold">{t("In a hurry?")}</p>
+                <p className="text-sm text-ink-soft">{t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}</p>
+              </div>
+              <SelectBox
+                className="w-auto min-w-[12rem]"
+                aria-label={t("Class for a quick start")}
+                placeholder={t("Choose a class…")}
+                value={quickClass}
+                onValueChange={setQuickClass}
+                options={classes.map((k) => ({ value: k.ref, label: k.name }))}
+              />
+              <Button variant="primary" disabled={!quickClass} onClick={() => run(() => quickStart(c, quickClass, registry))}>
+                {t("Build me a ready character")}
+              </Button>
+            </div>
+          )}
+          {(campaigns.length > 0 || c.campaignId) && (
+            <label className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{t("Campaign")}</span>
+              <SelectBox
+                className="w-auto min-w-[12rem]"
+                aria-label={t("Campaign")}
+                value={c.campaignId ?? "none"}
+                onValueChange={(v) => update({ campaignId: v === "none" ? undefined : v })}
+                options={[{ value: "none", label: t("None") }, ...campaigns.map((x) => ({ value: x.id, label: x.name })), ...(c.campaignId && !campaigns.some((x) => x.id === c.campaignId) ? [{ value: c.campaignId, label: t("A campaign not on this device") }] : [])]}
+              />
+            </label>
+          )}
+          <div>
+            <h4 className="mb-2 font-medium">{t("Species")}</h4>
+            <Picker noun={t("species")} items={registry.all("species")} value={c.speciesRef} registry={registry} onChoose={(ref) => onChange(setSpecies(c, ref, undefined, registry))} />
+          </div>
+          {shownSpecies && shownSpecies.variants.length > 0 && (
+            <div>
+              <h4 className="font-medium">{t("{species} lineage", { species: shownSpecies.name })}</h4>
+              <p className="mb-2 text-sm text-ink-soft">{t("A lineage is a branch of your species with its own extra traits. Pick one.")}</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("{species} lineage", { species: shownSpecies.name })}>
+                {shownSpecies.variants.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={c.speciesVariantId === v.id}
+                    onClick={() => onChange(setSpecies(c, c.speciesRef, v.id, registry))}
+                    title={v.traits.map((t) => t.name).join(", ")}
+                    className={cx(
+                      "rounded-md border px-3 py-1.5 text-left",
+                      c.speciesVariantId === v.id ? "border-indigo bg-indigo-wash text-indigo" : "border-line bg-surface hover:border-indigo",
+                    )}
+                  >
+                    <span className="block font-medium">{v.name}</span>
+                    {v.traits.length > 0 && <span className="block text-xs text-ink-soft">{v.traits.map((t) => t.name).join(", ")}</span>}
+                  </button>
+                ))}
+              </div>
+              {(() => {
+                const v = shownSpecies.variants.find((x) => x.id === c.speciesVariantId);
+                return v && v.traits.length > 0 ? (
+                  <ul className="mt-3 divide-y divide-line rounded-md border border-line bg-surface px-4">
+                    {v.traits.map((t) => (
+                      <li key={t.name} className="py-2.5">
+                        <p className="font-serif font-bold">{t.name}</p>
+                        <Clamp text={t.description} lines={2} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null;
+              })()}
+            </div>
+          )}
+          <div>
+            <h4 className="mb-2 font-medium">{t("Background")}</h4>
+            <Picker
+              noun={t("background")}
+              items={registry.all("background")}
+              value={c.backgroundRef}
+              registry={registry}
+              onChoose={(ref) => onChange(setBackground(c, ref))}
+            />
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "abilities",
+      rules: ["Ability Score and Modifier", "Ability Check", "Saving Throw"],
+      title: t("Ability scores"),
+      intro: t("What your character is naturally good at. The big number on each card is what you add to dice rolls."),
+      node: (
+        <AbilityBuilder
+          gen={abilityGenOf(c)}
+          methods={campaign ? campaignAbilityMethods(campaign) : undefined}
+          backgroundAbilities={rules.abilityIncreases === "background" ? background?.abilityOptions ?? [] : []}
+          speciesBonuses={speciesBonusSources(c, registry)}
+          uses={abilityUses}
+          featIncreases={c.feats.reduce<Record<string, number>>((acc, f) => {
+            for (const [a, v] of Object.entries(f.increases)) acc[a] = (acc[a] ?? 0) + (v ?? 0);
+            return acc;
+          }, {})}
+          onChange={(gen) => onChange(setAbilityGen(c, gen))}
+        />
+      ),
+    },
+    {
+      id: "classes",
+      title: t("Class"),
+      intro: t("How your character fights and solves problems. It gives most of your abilities, and every level adds more."),
+      node: (
+        <div className="flex flex-col gap-4">
+          {c.classes.length === 0 ? (
+            <Picker
+              noun={t("class")}
+              items={classes}
+              registry={registry}
+              onChoose={(ref) => {
+                setLevelUpClass(ref);
+                run(() => {
+                  const next = levelUp(c, ref, registry);
+                  setJumpAt(level + 1);
+                  return next;
+                });
+              }}
+            />
+          ) : (
+            <>
+              <ul className="divide-y divide-line rounded-md border border-line bg-surface">
+                {c.classes.map((cl) => {
+                  const def = registry.getKind(cl.classRef, "class");
+                  return (
+                    <li key={cl.classRef} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
+                      <span className="font-serif text-xl font-bold">{def?.name ?? cl.classRef}</span>
+                      <span className="text-ink-soft">level {cl.level}</span>
+                      {cl.subclassRef && <Badge tone="official">{registry.get(cl.subclassRef)?.name ?? cl.subclassRef}</Badge>}
+                      {def && <span className="ml-auto text-sm text-ink-soft">d{def.hitDie} hit die · {registry.packName(def.packId)}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="flex min-w-[14rem] flex-1 flex-col gap-1">
+                  <span className="text-sm font-medium">{t("Class for your next level")}</span>
+                  <SelectBox
+                    value={levelUpClass}
+                    onValueChange={setLevelUpClass}
+                    groups={groupByBook(classes, registry).map(([packId, list]) => ({
+                      label: registry.rulesetOf(packId) && registry.rulesetOf(packId) !== c.ruleset ? `${registry.packName(packId)} · ${t(rulesetDef(registry.rulesetOf(packId)!).name)}` : registry.packName(packId),
+                      options: list.map((k) => ({ value: k.ref, label: c.classes.some((cl) => cl.classRef === k.ref) ? t("{name} (current)", { name: k.name }) : k.name })),
+                    }))}
+                  />
+                </label>
+                <Button
+                  variant="primary"
+                  disabled={!levelUpClass || level >= 20 || mcProblems.length > 0 || !levelUpAllowed(campaign, c)}
+                  onClick={() =>
+                    run(() => {
+                      const next = levelUp(c, levelUpClass, registry);
+                      setJumpAt(level + 1);
+                      return next;
+                    })
+                  }
+                >
+                  {t("Level up to {n}", { n: level + 1 })}
+                </Button>
+                {level > 1 && (
+                  <Button
+                    onClick={async () => {
+                      const last = registry.getKind(levelOrder(c).at(-1) ?? "", "class")?.name ?? "";
+                      if (await ask({ title: t("Remove level {n}?", { n: level }), body: t("Your character goes back to level {m}. The {cls} level and the choices made for it (a feat, spells, options, its hit point roll) are removed. You can undo this.", { m: level - 1, cls: last }), action: t("Remove level {n}", { n: level }), danger: true }))
+                        run(() => removeLevel(c, registry));
+                    }}
+                  >
+                    {t("Remove level {n}", { n: level })}
+                  </Button>
+                )}
+              </div>
+              {level >= 20 && <p className="text-sm text-ink-soft">{t("Level 20 is the highest level.")}</p>}
+              <Advancement character={c} campaign={campaign} onChange={onChange} />
+              <LevelCompare character={c} registry={registry} />
+              {mcProblems.length > 0 && <p className="text-sm text-madder">{mcProblems.join(" ")}</p>}
+            </>
+          )}
+          {pending.map((p) =>
+            p.type === "subclass" ? (
+              <div key={p.classRef}>
+                <h4 className="font-medium">{p.className} subclass</h4>
+                <p className="mb-2 text-sm text-ink-soft">A specialization for your {p.className}: it shapes most of what you get from now on.</p>
+                <Picker
+                  noun={t("subclass")}
+                  items={p.options.flatMap((ref) => registry.get(ref) ?? [])}
+                  registry={registry}
+                  onChoose={(ref) => run(() => chooseSubclass(c, p.classRef, ref, registry))}
+                />
+              </div>
+            ) : null,
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "options",
+      title: t("Class options"),
+      hidden: !hasOptions,
+      intro: t("Your class lets you pick some extra techniques. You get more picks as you level."),
+      node: <OptionalFeatures character={c} registry={registry} onChange={onChange} />,
+    },
+    {
+      id: "feats",
+      rules: ["Ability Score and Modifier"],
+      title: t("Feats"),
+      intro: t("Special talents. Your background gives one, and your class gives more at higher levels."),
+      node: <Feats character={c} registry={registry} onChange={onChange} />,
+    },
+    {
+      id: "spells",
+      hidden: !hasSpells,
+      rules: ["Spell", "Cantrip", "Ritual", "Spell Attack", "Spellcasting Focus"],
+      title: t("Spells"),
+      intro: t("Pick the spells your character knows. Cantrips can be cast any time; other spells use spell slots."),
+      node: <Spells character={c} registry={registry} onChange={onChange} />,
+    },
+    {
+      id: "hp",
+      hidden: c.classes.length === 0,
+      rules: ["Hit Points", "Hit Point Dice", "Healing"],
+      title: t("Hit points"),
+      intro: t("How much harm your character can take before falling."),
+      node: <HitPoints character={c} registry={registry} onChange={onChange} />,
+    },
+    {
+      id: "skills",
+      rules: ["Skill", "Proficiency", "Expertise", "Passive Perception"],
+      title: t("Skills"),
+      intro: t("Things your character is trained in. Trained skills add +{n} to the roll.", { n: pb }),
+      node: <Skills character={c} registry={registry} onChange={onChange} />,
+    },
+    {
+      id: "inventory",
+      rules: ["Attunement", "Armor Training", "Weapon", "Carrying Capacity"],
+      title: t("Equipment"),
+      intro: t("Your gear and money. Take your starting equipment, then add anything else you carry."),
+      node: (
+        <div className="flex flex-col gap-6">
+          <StartingEquipment character={c} registry={registry} onChange={onChange} />
+          <CoinPurse character={c} onChange={onChange} />
+          <div>
+            <h4 className="mb-2 font-serif text-xl font-bold">{t("What you carry")}</h4>
+            <>
+              <Gifts character={c} campaign={campaign} registry={registry} onChange={onChange} />
+              <Inventory character={c} registry={registry} onChange={onChange} campaign={campaign} />
+            </>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "customize",
+      title: t("Adjustments"),
+      intro: t("For house rules and special cases: change numbers by hand."),
+      node: <Customize character={c} registry={registry} onChange={onChange} />,
+    },
+    {
+      id: "appearance",
+      title: t("Appearance"),
+      intro: t("What your character looks like. Your GM sees this too."),
+      node: <AppearanceEditor character={c} onChange={onChange} />,
+    },
+    {
+      id: "story",
+      title: t("Story"),
+      intro: t("Their personality and history. Optional, but it helps you play them, and the assistant reads it too."),
+      node: (
+        <div className="flex flex-col gap-4">
+          <label className="flex max-w-xs flex-col gap-1">
+            <span className="text-sm font-medium">{t("Alignment")}</span>
+            <span className="text-sm text-ink-soft">{t("How they see right and wrong. Optional, and nothing in the rules depends on it.")}</span>
+            <SelectBox
+              value={c.story.alignment || NO_ALIGNMENT}
+              onValueChange={(v) => update({ story: { ...c.story, alignment: v === NO_ALIGNMENT ? "" : v } })}
+              options={[{ value: NO_ALIGNMENT, label: t("Not chosen") }, ...ALIGNMENTS.map((a) => ({ value: a, label: t(a) }))]}
+            />
+          </label>
+        <div className="grid gap-4 md:grid-cols-2">
+          {STORY_FIELDS.map(([key, label, hint]) => (
+            <label key={key} className="flex flex-col gap-1">
+              <span className="text-sm font-medium">{t(label)}</span>
+              <span className="text-sm text-ink-soft">{t(hint)}</span>
+              <textarea className={cx(inputClass, "font-serif")} rows={4} value={c.story[key]} onChange={(e) => update({ story: { ...c.story, [key]: e.target.value } })} />
+            </label>
+          ))}
+        </div>
+        </div>
+      ),
+    },
+  ];
+  const locked = characterLocked(campaign, todo.length, level, c.id) || isFrozen(c);
+  /** A locked section is shown read-only. Classes keep a way to level up. */
+  const lockedNode = (s: (typeof sections)[number]) => (
+    <div className="flex flex-col gap-4">
+      <div role="note" className="flex items-center gap-2 rounded-md border border-gold/60 bg-gold-wash/40 px-3 py-2 text-sm">
+        <Lock aria-hidden className="size-4" /> {isFrozen(c) ? t("This character is retired or dead. Bring them back to change anything.") : t("Your GM locked finished characters. This can't be changed here.")}
+      </div>
+      {s.id === "classes" && level < 20 && !isFrozen(c) && (
+        <div className="flex flex-col gap-3">
+        <Advancement character={c} campaign={campaign} onChange={onChange} />
+        <div className="flex flex-wrap items-center gap-2">
+          {c.classes.map((cl) => (
+            <Button key={cl.classRef} variant="primary" disabled={!levelUpAllowed(campaign, c)} onClick={() => run(() => levelUp(c, cl.classRef, registry))}>
+              {t("Level up {class} to {n}", { class: registry.get(cl.classRef)?.name ?? cl.classRef, n: cl.level + 1 })}
+            </Button>
+          ))}
+        </div>
+        </div>
+      )}
+      <div inert aria-disabled className="pointer-events-none opacity-70 select-text">{s.node}</div>
+    </div>
+  );
+  const visible = sections.filter((s) => !s.hidden).map((s) => (locked && (LOCKED_SECTIONS as readonly string[]).includes(s.id) ? { ...s, node: lockedNode(s) } : s));
+  const current: SectionId = step && visible.some((s) => s.id === step) ? step : ((todo[0]?.section as SectionId | undefined) ?? "basics");
+  // Stay on the step the player is on: finishing a choice must not skip ahead to the next open choice
+  // (e.g. from Species & background past Ability scores, which has nothing "to do" by default).
+  // The player moves on with Next, the step list, or the "choices to make" button. (App remounts this
+  // view per character, so a new character starts from its own first open step.)
+  useEffect(() => {
+    if (step === null) setStep(current);
+  }, [step, current]);
+  useEffect(() => {
+    if (jumpAt === null || level < jumpAt) return;
+    setJumpAt(null);
+    // The first open choice from the Class step on (earlier steps were already visited), else any.
+    const order = visible.map((v) => v.id);
+    const from = order.indexOf("classes");
+    const next = todo.find((t) => order.indexOf(t.section as SectionId) >= from) ?? todo[0];
+    if (next) setStep(next.section);
+  }, [jumpAt, level, todo, visible]);
+  const nameOf = (ref: string) => {
+    const e = registry.get(ref);
+    return e ? txName(e) : "";
+  };
+  const subtitle = [
+    c.classes.map((cl) => `${nameOf(cl.classRef) || "?"} ${cl.level}${cl.subclassRef ? ` (${nameOf(cl.subclassRef)})` : ""}`).join(" / "),
+    shownSpecies && `${shownSpecies.name}${c.speciesVariantId ? ` (${shownSpecies.variants.find((v) => v.id === c.speciesVariantId)?.name ?? ""})` : ""}`,
+    background && txName(background),
+  ].filter(Boolean);
+
+  return (
+    // Room at the bottom so the floating Undo (and, in Play, the dice button) never covers the last buttons.
+    <div className={cx("flex flex-col gap-5", mode === "play" && todo.length === 0 ? "pb-36" : "pb-20")}>
+      <header className="no-print overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+        <div className="flex flex-wrap items-start gap-4 px-5 pt-4">
+          <Sigil character={c} registry={registry} size="lg" className="mt-1 hidden sm:block" />
+          <div className="min-w-[16rem] flex-1">
+            <input
+              aria-label={t("Character name")}
+              value={c.name}
+              onChange={(e) => update({ name: e.target.value || t("Unnamed") })}
+              className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold tracking-tight hover:border-line focus:border-indigo focus:outline-none"
+            />
+            <button type="button" className="no-print -ml-1 mb-1 inline-flex items-center gap-1 text-xs text-ink-soft hover:text-indigo" onClick={() => update({ name: randomName() })}>
+              <Dices className="size-3.5" aria-hidden /> {t("Random name")}
+            </button>
+            <p className="text-ink-soft">
+              {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
+              {subtitle.length > 0 && ` · ${subtitle.join(" · ")}`}
+              {` · ${t(rules.name)}`}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant={assistantOpen ? "primary" : "secondary"} onClick={onToggleAssistant}>
+              <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
+            </Button>
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button aria-label={t("More actions")} className="px-2.5">
+                      <Ellipsis />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{t("More actions")}</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onSelect={onExport}>
+                  <Download /> {t("Export to a file")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setMode("sheet");
+                    setTimeout(() => window.print(), 300);
+                  }}
+                >
+                  <Printer /> {t("Print the sheet")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    openFlag({
+                      kind: "character",
+                      ref: c.id,
+                      name: c.name,
+                      detail: [level > 0 ? t("Level {n}", { n: level }) : t("Not started"), ...subtitle, mode === "build" ? t("step: {step}", { step: visible.find((s) => s.id === current)?.title ?? "" }) : mode].join(" · "),
+                      ruleset: c.ruleset,
+                      snapshot: c,
+                    })
+                  }
+                >
+                  <Flag /> {t("Flag a problem")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+                  <Trash2 /> {t("Delete character")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+        {level > 0 && mode !== "play" && (
+          <dl className="mt-3 grid grid-cols-3 border-t border-line xl:grid-cols-6">
+            {(
+              [
+                ["Armor Class", t("AC"), vitals.combat.ac, vitals.combat.acSource],
+                ["Hit Points", t("Hit points"), vitals.combat.maxHp, t("maximum")],
+                ["Speed", t("Speed"), t("{n} ft", { n: vitals.combat.speed }), undefined],
+                ["Initiative", t("Initiative"), fmtMod(vitals.combat.initiative), undefined],
+                ["Proficiency", t("Proficiency"), fmtMod(vitals.header.proficiencyBonus), t("bonus")],
+                ["Passive Perception", t("Passive Perception"), vitals.combat.passivePerception, undefined],
+              ] as [string, string, string | number, string | undefined][]
+            ).map(([rule, label, value, hint]) => (
+              <div key={rule} className="flex min-w-0 flex-col border-line px-4 py-2 not-last:border-r max-xl:nth-[3n]:border-r-0 max-xl:nth-[-n+3]:border-b">
+                <dt className="order-2 text-xs text-ink-soft">
+                  <Term rule={rule}>{label}</Term>
+                  {hint && <span className="block truncate" title={hint}>{hint}</span>}
+                </dt>
+                <dd className="order-1 font-serif text-2xl leading-tight font-bold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <div className="flex flex-wrap items-center gap-3 border-t border-line bg-sunken/40 px-5 py-2.5">
+          <Tabs
+            label={t("View")}
+            value={mode}
+            onChange={(m) => setMode(m)}
+            options={[
+              ["build", <><PencilRuler aria-hidden /> {t("Build")}</>],
+              ["sheet", <><ScrollText aria-hidden /> {t("Sheet")}</>],
+              [
+                "play",
+                todo.length > 0 ? (
+                  <span className="inline-flex items-center gap-1.5" title={t("Finish your choices in Build to play")}>
+                    <Lock aria-hidden className="text-gold" /> {t("Play")} <span className="sr-only">{t("(locked until your choices are made)")}</span>
+                  </span>
+                ) : (
+                  <><Swords aria-hidden /> {t("Play")}</>
+                ),
+              ],
+            ]}
+          />
+          <span className="text-sm text-ink-soft">
+            {mode === "build" ? t("Make your choices, one step at a time.") : mode === "sheet" ? t("Your finished character, ready to print.") : t("Use your character at the table.")}
+          </span>
+          {todo.length > 0 && (
+            <button
+              type="button"
+              onClick={() => { setMode("build"); setStep(todo[0].section); }}
+              className="ml-auto inline-flex h-9 items-center gap-2 rounded-full border border-gold/70 bg-gold-wash px-3.5 font-medium text-ink transition-[filter] hover:brightness-95"
+            >
+              <span aria-hidden className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-gold opacity-50 motion-reduce:hidden" />
+                <span className="relative inline-flex size-2 rounded-full bg-gold" />
+              </span>
+              {tn(todo.length, "{n} choice to make", "{n} choices to make")}
+            </button>
+          )}
+        </div>
+      </header>
+      {error && (
+        <Note tone="error" onDismiss={() => setError(null)}>
+          {error}
+        </Note>
+      )}
+      {/* Build and Sheet: Undo floats in the corner (Play has its own, above the dice button). */}
+      {!(mode === "play" && todo.length === 0) && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
+      {mode === "play" && todo.length > 0 ? (
+        <PlayGate
+          todo={todo}
+          sections={visible}
+          onGo={(id) => {
+            setMode("build");
+            setStep(id);
+          }}
+        />
+      ) : mode === "play" ? (
+        <>
+          <CombatBanner campaign={campaign} characterId={c.id} />
+          {isFrozen(c) && (
+            <Note tone="warn">
+              <span className="flex flex-wrap items-center gap-3">
+                {c.status === "dead" ? t("{name} died. Their sheet is kept as it was.", { name: c.name }) : t("{name} has retired. Their sheet is kept as it was.", { name: c.name })}
+                <Button size="sm" onClick={() => onChange(setStatus(c, "active"))}>{t("Bring them back")}</Button>
+              </span>
+            </Note>
+          )}
+          <div inert={isFrozen(c)} className={isFrozen(c) ? "pointer-events-none opacity-60" : undefined}>
+            <PlayView character={c} registry={registry} onChange={save} />
+          </div>
+        </>
+      ) : mode === "sheet" ? (
+        <SheetView character={c} registry={registry} onChange={onChange} />
+      ) : (
+        <>
+          {campaign && <CampaignNote campaign={campaign} level={level} />}
+          {otherEditions.length > 0 && onShowOtherEditions && (
+            <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-4 py-2.5", showOtherEditions ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
+              <Switch id="other-editions" checked={showOtherEditions} onCheckedChange={onShowOtherEditions} />
+              <label htmlFor="other-editions" className="min-w-0 flex-1 cursor-pointer">
+                <span className="font-medium">{t("Show content from other editions")}</span>
+                <span className="block text-sm text-ink-soft">
+                  {showOtherEditions
+                    ? campaign
+                      ? t("Lists now also show {editions}, grouped by edition. Your GM has to approve anything you take from them.", { editions: otherEditions.join(", ") })
+                      : t("Lists now also show {editions}, grouped by edition.", { editions: otherEditions.join(", ") })
+                    : t("Off by default so the editions don't get mixed up. It turns off again when you leave this character.")}
+                </span>
+              </label>
+            </div>
+          )}
+          {mixed.length > 0 && <MixNote mixed={mixed} campaign={campaign} characterId={c.id} />}
+          <BuildSteps sections={visible} todo={todo} current={current} onStep={setStep} statusOf={statusOf} />
+        </>
+      )}
+    </div>
+  );
+}
+
+interface StepSection {
+  id: SectionId;
+  title: string;
+  intro?: ReactNode;
+  rules?: string[];
+  node: ReactNode;
+}
+
+/**
+ * Build, one section at a time. The numbered steps on the left show what's left to decide (gold) and
+ * what's done; extras (equipment, adjustments, story) come after the steps.
+ */
+function BuildSteps({
+  sections,
+  todo,
+  current,
+  onStep,
+  statusOf,
+}: {
+  sections: StepSection[];
+  todo: { id: string; section: string; label: string; remaining?: number }[];
+  current: SectionId;
+  onStep: (id: SectionId) => void;
+  statusOf: (id: SectionId) => "todo" | "done" | undefined;
+}) {
+  const steps = sections.filter((s) => !EXTRAS.has(s.id));
+  const extras = sections.filter((s) => EXTRAS.has(s.id));
+  const order = [...steps, ...extras];
+  const index = order.findIndex((s) => s.id === current);
+  const sec = order[index];
+  const prev = order[index - 1];
+  const next = order[index + 1];
+  const done = steps.filter((s) => statusOf(s.id) !== "todo").length;
+  const item = (s: StepSection, n?: number, last?: boolean) => {
+    const st = statusOf(s.id);
+    const on = s.id === current;
+    const left = todo.filter((t) => t.section === s.id);
+    return (
+      <li key={s.id} className="relative">
+        {/* The thread joining one step to the next: indigo once this step is done. */}
+        {n !== undefined && !last && (
+          <span aria-hidden className={cx("absolute top-9 bottom-[-0.6rem] left-[1.47rem] w-0.5 rounded-full", st === "done" ? "bg-indigo/60" : "bg-line")} />
+        )}
+        <button
+          type="button"
+          onClick={() => onStep(s.id)}
+          aria-current={on ? "step" : undefined}
+          className={cx("relative flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors", on ? "bg-surface shadow-xs ring-1 ring-line" : "hover:bg-surface/70")}
+        >
+          <span
+            aria-hidden
+            className={cx(
+              "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 bg-surface text-xs font-bold",
+              st === "todo" ? "border-gold bg-gold-wash text-ink" : st === "done" ? "border-indigo bg-indigo text-on-indigo" : "border-line-strong text-ink-soft",
+            )}
+          >
+            {st === "done" ? <Check className="size-3.5" strokeWidth={3} /> : n ?? <span className="size-1 rounded-full bg-ink-soft" />}
+          </span>
+          <span className="min-w-0">
+            <span className={cx("block font-medium", on && "text-indigo")}>{s.title}</span>
+            {left.length > 0 && <span className="block text-xs text-ink-soft">{left.length === 1 ? left[0].label : tn(left.length, "{n} thing to choose", "{n} things to choose")}</span>}
+          </span>
+        </button>
+      </li>
+    );
+  };
+  return (
+    <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
+      <nav aria-label={t("Build steps")} className="no-print">
+        <div className="lg:sticky lg:top-4">
+        <div className="mb-3 px-1 lg:px-3">
+          <p className="flex items-baseline justify-between text-sm">
+            <span className="font-medium">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</span>
+          </p>
+          <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken [&>div]:bg-indigo" />
+        </div>
+        {/* Small screens: the current step in a dropdown instead of the full list. */}
+        <SelectBox
+          className="lg:hidden"
+          aria-label={t("Build step")}
+          value={current}
+          onValueChange={(v) => onStep(v as SectionId)}
+          options={order.map((s) => {
+            const st = statusOf(s.id);
+            const n = steps.indexOf(s);
+            return { value: s.id, label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? " (to do)" : st === "done" ? " (done)" : ""}` };
+          })}
+        />
+        <ol className="hidden flex-col gap-1.5 lg:flex">
+          {steps.map((s, i) => item(s, i + 1, i === steps.length - 1))}
+          {extras.length > 0 && <li className="mt-3 px-3 text-xs font-bold text-ink-soft">{t("Extras")}</li>}
+          {extras.map((s) => item(s))}
+        </ol>
+        </div>
+      </nav>
+      {sec && (
+        <section className="min-w-0" aria-labelledby={`step-${sec.id}`}>
+          <h3 id={`step-${sec.id}`} className="font-serif text-3xl font-bold">{sec.title}</h3>
+          {sec.intro && <p className="mt-1 mb-3 max-w-[60ch] text-lg text-ink-soft">{sec.intro}</p>}
+          {sec.rules && <RuleNote names={sec.rules} label={t("How this works")} />}
+          <div className="mt-4">{sec.node}</div>
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            {prev ? (
+              <Button onClick={() => onStep(prev.id)}>
+                <ChevronLeft /> {t("Back: {step}", { step: prev.title })}
+              </Button>
+            ) : (
+              <span />
+            )}
+            {next && (
+              <Button variant="primary" onClick={() => onStep(next.id)}>
+                {t("Next: {step}", { step: next.title })} <ChevronRight />
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Play needs a finished character: until every required choice is made, the Play tab explains what's
+ * left and links straight to each step.
+ */
+function PlayGate({ todo, sections, onGo }: { todo: { id: string; section: string; label: string; remaining?: number }[]; sections: StepSection[]; onGo: (id: SectionId) => void }) {
+  const steps = sections.filter((s) => todo.some((t) => t.section === s.id));
+  return (
+    <div className="mx-auto mt-4 w-full max-w-2xl rounded-xl border border-gold/50 bg-surface p-6 shadow-xs">
+      <span aria-hidden className="mb-3 grid size-11 place-items-center rounded-full bg-gold-wash text-gold">
+        <Lock className="size-5" />
+      </span>
+      <h3 className="font-serif text-3xl font-bold">{t("Finish your character first")}</h3>
+      <p className="mt-1 text-lg text-ink-soft">
+        {tn(todo.length, "Play uses everything you choose in Build, so it opens once this choice is made.", "Play uses everything you choose in Build, so it opens once these {n} choices are made.")}
+      </p>
+      <ul className="mt-5 flex flex-col gap-3">
+        {steps.map((s) => (
+          <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line p-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{s.title}</p>
+              <ul className="text-sm text-ink-soft">
+                {todo.filter((x) => x.section === s.id).map((x) => (
+                  <li key={x.id}>
+                    {x.label}
+                    {x.remaining ? ` ${t("({n} left)", { n: x.remaining })}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Button variant="primary" onClick={() => onGo(s.id)}>
+              {t("Go to {step}", { step: s.title })} <ChevronRight />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** While building in a campaign: what the GM set, so the player doesn't have to look it up. */
+/** Entries from other editions this character uses, and (in a campaign) what the GM decided. */
+function MixNote({ mixed, campaign, characterId }: { mixed: MixedEntry[]; campaign?: Campaign; characterId: string }) {
+  const declined = campaign ? mixed.filter((m) => mixStatus(campaign.mixes, characterId, m.ref) === "declined") : [];
+  return (
+    <Note tone={declined.length ? "error" : "warn"} title={t("Mixed editions")}>
+      <ul className="flex flex-col gap-0.5">
+        {mixed.map((m) => {
+          const st = campaign ? mixStatus(campaign.mixes, characterId, m.ref) : undefined;
+          return (
+            <li key={m.ref} className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-medium">{m.name}</span>
+              <span className="text-sm text-ink-soft">{t(rulesetDef(m.ruleset).name)}</span>
+              {st === "pending" && <span className="text-sm">{t("waiting for your GM")}</span>}
+              {st === "approved" && <span className="text-sm text-indigo">{t("approved by your GM")}</span>}
+              {st === "declined" && <span className="text-sm font-medium text-madder">{t("declined by your GM: choose something else")}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </Note>
+  );
+}
+
+function CampaignNote({ campaign: k, level }: { campaign: Campaign; level: number }) {
+  const r = k.rules;
+  const books = r.allowedPacks.length ? [t("the core rules"), ...r.allowedPacks.map((id) => r.packNames[id] ?? id)].join(", ") : t("every pack you have");
+  return (
+    <Note title={t("Playing in {name}", { name: k.name })}>
+      <p>
+        {t("Books: {books}.", { books })} {r.startingLevel > 1 && t("The campaign starts at level {n}.", { n: r.startingLevel })}
+        {r.startingLevel > 1 && level < r.startingLevel && level > 0 && ` ${t("Level up in the Class step to reach it.")}`}
+      </p>
+      {r.houseRules.trim() && (
+        <Disclosure className="mt-1" summary={<span className="font-medium">{t("House rules")}</span>}>
+          <p className="font-serif whitespace-pre-line">{r.houseRules}</p>
+        </Disclosure>
+      )}
+    </Note>
+  );
+}

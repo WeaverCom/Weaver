@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only by default; jobs ask for more only when they need it.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web (typecheck, tests, builds)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Registry signatures and provenance of every installed package
+        run: npm audit signatures
+      - name: Known vulnerabilities (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Bundled and example packs are valid and safe
+        run: npm run validate:packs
+      - name: Pack JSON schema is up to date
+        run: |
+          npm run schema
+          git diff --exit-code -- schema/ || { echo "::error::schema/pack.schema.json is out of date. Run 'npm run schema' and commit it."; exit 1; }
+      - name: Web build (GitHub Pages)
+        run: npm run build:pages
+      - name: Portable build
+        run: npm run build:portable
+      - name: No baked-in extra packs in public builds
+        run: |
+          # vite.portable.config.ts names baked packs pack-1.zip, pack-2.zip...; public builds must have none.
+          # (no quotes in the pattern: the minifier may write the names with backticks)
+          if grep -rl -E 'pack-[0-9]+\.zip' dist dist-portable; then echo "::error::A public build contains baked-in packs."; exit 1; fi
+
+  srd:
+    name: SRD fidelity
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # The official SRD PDFs, downloaded once and kept between runs.
+      - uses: actions/cache@v6
+        with:
+          path: .cache/srd
+          key: srd-pdfs-v1
+      - name: Bundled packs contain only SRD material
+        run: npm run srd-audit
+
+  e2e:
+    name: End-to-end (browser)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Browser for the tests
+        run: npx playwright install --with-deps chromium
+      - name: Website build
+        run: npm run build:pages
+      - name: Tests and screenshots
+        run: npm run e2e
+      - name: Screenshots and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ github.run_id }}
+          path: |
+            e2e-screenshots/
+            playwright-report/
+          retention-days: 14
+
+  rust:
+    name: Desktop (Rust)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: System libraries for Tauri
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libsecret-1-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      # Tauri embeds the web build; an empty folder is enough to compile and test the Rust side.
+      - name: Placeholder web build
+        working-directory: .
+        run: mkdir -p dist && echo '<!doctype html>' > dist/index.html
+      - name: Tests (pack unzip limits, keychain glue)
+        run: cargo test --locked
+      - name: Formatting
+        run: cargo fmt --check
+        # Advisory until the code base has had its first formatting pass in CI.
+        continue-on-error: true
+      - name: Clippy
+        run: cargo clippy --locked --all-targets
+        continue-on-error: true

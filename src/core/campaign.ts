@@ -1,0 +1,299 @@
+/**
+ * Campaigns: a group's shared rules, the party, and a session log.
+ *
+ * - The GM makes a campaign and sets its rules (which packs are allowed, starting level, how ability
+ *   scores are made, house rules). "Share with players" saves a campaign file with the rules only.
+ * - A player imports that file: the campaign appears on their device (role "player"), and characters
+ *   they put in it only see the allowed packs and methods while building.
+ * - The GM adds the players' character files to the party (stored here as copies, updated by importing
+ *   a newer file of the same character) and keeps session notes.
+ *
+ * Campaign file (JSON): { format: "weaver.campaign", version, exportedAt, campaign }. Pack content is
+ * never included, only pack ids and names, so players know what to install.
+ */
+import { z } from "zod";
+import { blockMessage, scanValue } from "./packSecurity";
+import { AbilityMethod } from "./abilities";
+import { Character } from "./character";
+import { Ruleset } from "./schema";
+import { Lore, RoleDef, shareableLore } from "./lore";
+import { msg } from "../i18n";
+
+export const CAMPAIGN_FORMAT = "weaver.campaign";
+export const CAMPAIGN_VERSION = 1;
+
+export const CampaignRules = z.object({
+  /** Pack ids players may use. Empty = every enabled pack. The ruleset's core pack is always allowed. */
+  allowedPacks: z.array(z.string()).default([]),
+  /** Names of those packs, so a player who lacks one knows what to look for. */
+  packNames: z.record(z.string(), z.string()).default({}),
+  startingLevel: z.number().int().min(1).max(20).default(1),
+  /** Ability score methods players may use. Empty = all. */
+  abilityMethods: z.array(AbilityMethod).default([]),
+  houseRules: z.string().max(20000).default(""),
+  /**
+   * Off by default. On: a finished character's decisions (species, background, abilities, class, feats,
+   * skills, hit points, adjustments) can't be changed in the builder, so nobody rewrites their character
+   * mid-campaign with what they just learned. Play (slots, hit points, rests, items) stays open.
+   */
+  lockCharacters: z.boolean().default(false),
+  /** On: a character can only take a new level once the GM approved it (they ask from their sheet). Off by default. */
+  approveLevelUps: z.boolean().default(false),
+  /** How the table levels up. Players see XP bars only when this is "xp". */
+  advancement: z.enum(["milestone", "xp"]).default("milestone"),
+});
+export type CampaignRules = z.infer<typeof CampaignRules>;
+
+export const SessionNote = z.object({
+  id: z.string(),
+  date: z.string(),
+  title: z.string().max(200).default(""),
+  notes: z.string().max(100000).default(""),
+});
+export type SessionNote = z.infer<typeof SessionNote>;
+
+/**
+ * How the party's devices exchange the campaign without files by hand. Travels in the campaign file:
+ * - folder: a folder the GM shares with the players (Google Drive, Dropbox, OneDrive...). Each device
+ *   points Weaver at its copy once. `name` helps players pick the right one.
+ * - firebase: the GM's own Firebase project. Players need nothing: Weaver signs in anonymously. The web
+ *   config (apiKey, projectId) isn't a secret; the project's security rules protect the data.
+ */
+const LinkSecurity = {
+  /** Campaign key (base64 AES-256): records in the channel are encrypted with it. */
+  key: z.string().max(100).optional(),
+  /** The GM's public signing key (hex): players only accept rules signed with it. */
+  dmKey: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  /** Other GMs' public keys (hex) whose rules players also accept: a co-GM on another device. */
+  coDmKeys: z.array(z.string().regex(/^[0-9a-f]{64}$/)).optional(),
+};
+export const CampaignLink = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("folder"), name: z.string().max(200), ...LinkSecurity }),
+  z.object({ kind: z.literal("firebase"), apiKey: z.string().min(10).max(100), projectId: z.string().regex(/^[a-z0-9-]{4,40}$/), ...LinkSecurity }),
+]);
+export type CampaignLink = z.infer<typeof CampaignLink>;
+
+/** Something the GM holds for the party, or hands to one character. */
+export const StashItem = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(200),
+  quantity: z.number().int().min(1).max(100_000).default(1),
+  notes: z.string().max(2_000).default(""),
+  ref: z.string().max(300).optional(),
+});
+export type StashItem = z.infer<typeof StashItem>;
+
+export const Gift = StashItem.extend({
+  /** The character it goes to; they take it from their inventory page. */
+  characterId: z.string().min(1),
+  /** Coins that come with it, in gold pieces. */
+  gp: z.number().int().min(0).max(100_000_000).default(0),
+  at: z.string(),
+});
+export type Gift = z.infer<typeof Gift>;
+
+/** A note the GM shares with all players or chosen characters: a handout, an NPC, or a quest. */
+export const Handout = z.object({
+  id: z.string().min(1),
+  kind: z.enum(["handout", "npc", "quest"]).default("handout"),
+  title: z.string().min(1).max(200),
+  body: z.string().max(50_000).default(""),
+  /** Character ids who can read it. Empty = everyone in the campaign. */
+  to: z.array(z.string()).default([]),
+  /** Quests only. */
+  status: z.enum(["open", "done", "failed"]).default("open"),
+  updatedAt: z.string(),
+});
+export type Handout = z.infer<typeof Handout>;
+
+export const Combatant = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(200),
+  /** Unset until someone rolls it or types it in. */
+  initiative: z.number().int().min(-20).max(60).optional(),
+  /** Party member, when it is one. */
+  characterId: z.string().optional(),
+  creatureRef: z.string().max(300).optional(),
+  hpMax: z.number().int().min(0).max(100_000).optional(),
+  hp: z.number().int().min(0).max(100_000).optional(),
+  ac: z.number().int().min(0).max(40).optional(),
+  conditions: z.array(z.string().max(60)).default([]),
+  /** Condition name -> the round it ends (it wears off when that round begins). Unset = until removed. */
+  conditionEnds: z.record(z.string(), z.number().int().min(1)).default({}),
+  /** GM only: a spell cast on it, an effect to remember... */
+  notes: z.string().max(500).default(""),
+});
+export type Combatant = z.infer<typeof Combatant>;
+
+/** An encounter in progress: who acts in what order. Monsters' hit points never leave the GM's device. */
+export const Combat = z.object({
+  active: z.boolean().default(false),
+  round: z.number().int().min(0).default(0),
+  /** Index into the initiative order of whoever's turn it is. */
+  turn: z.number().int().min(0).default(0),
+  combatants: z.array(Combatant).default([]),
+});
+export type Combat = z.infer<typeof Combat>;
+
+export const Campaign = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(200),
+  ruleset: Ruleset,
+  /** "dm" on the device that made it; "player" when joined from a campaign file. */
+  role: z.enum(["dm", "player"]).default("dm"),
+  rules: CampaignRules.default({ allowedPacks: [], packNames: {}, startingLevel: 1, abilityMethods: [], houseRules: "", lockCharacters: false, approveLevelUps: false, advancement: "milestone" }),
+  /** The GM's copies of the party's characters (from their character files). */
+  party: z.array(Character).default([]),
+  sessions: z.array(SessionNote).default([]),
+  link: CampaignLink.optional(),
+  /** GM only: the signing key each party character first arrived with, so another device can't replace it. */
+  keys: z.record(z.string(), z.string()).default({}),
+  /**
+   * Proof that the previous GM passed the campaign to the GM whose key now signs it (`link.dmKey`):
+   * the old key's signature over the campaign id and the new key. Players holding the old key accept the change.
+   */
+  handover: z.object({ from: z.string().regex(/^[0-9a-f]{64}$/), to: z.string().regex(/^[0-9a-f]{64}$/), sig: z.string().regex(/^[0-9a-f]+$/) }).optional(),
+  /** GM only: loot and gold the party holds. Never shared. */
+  stash: z.object({ items: z.array(StashItem).default([]), gp: z.number().int().min(0).default(0) }).default({ items: [], gp: 0 }),
+  /** Items and gold the GM hands to characters; each player takes theirs. */
+  gifts: z.array(Gift).default([]),
+  handouts: z.array(Handout).default([]),
+  combat: Combat.optional(),
+  /** GM only: compendium entries (conditions, rules) pinned above the combat tracker. */
+  pinned: z.array(z.string().max(300)).max(24).default([]),
+  /** GM only: per-character exceptions to "Lock finished characters" (unlocked for a respec, or locked alone). */
+  lockOverrides: z.record(z.string(), z.enum(["locked", "unlocked"])).default({}),
+  /** What the campaign is about, for the players. */
+  description: z.string().max(50000).default(""),
+  /** The world: entries, their types, story flags (core/lore.ts). */
+  lore: Lore.default({ types: [], entries: [], flags: [] }),
+  /** Campaign-only roles characters can have (hometown, faction…). */
+  roles: z.array(RoleDef).default([]),
+  /** Values of GM-set roles, by character id. */
+  roleValues: z.record(z.string(), z.record(z.string(), z.string().max(200))).default({}),
+  /** The GM's decisions on entries from other rules editions, by character id, then entry ref. */
+  mixes: z.record(z.string(), z.record(z.string(), z.enum(["approved", "declined"]))).default({}),
+  /** Sessions held so far, shared so "from session N" reveals work on players' devices. */
+  sessionsHeld: z.number().int().min(0).default(0),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Campaign = z.infer<typeof Campaign>;
+
+export function newCampaign(name: string, ruleset: string): Campaign {
+  const now = new Date().toISOString();
+  return Campaign.parse({ id: crypto.randomUUID(), name, ruleset, createdAt: now, updatedAt: now });
+}
+
+export const touch = (c: Campaign): Campaign => ({ ...c, updatedAt: new Date().toISOString() });
+
+/** Is this pack usable in the campaign? */
+export function campaignAllowsPack(c: Pick<Campaign, "rules">, packId: string, corePackId: string): boolean {
+  return packId === corePackId || c.rules.allowedPacks.length === 0 || c.rules.allowedPacks.includes(packId);
+}
+
+/** Ability methods a character in the campaign may use (all when the campaign doesn't limit them). */
+export function campaignAbilityMethods(c: Pick<Campaign, "rules"> | undefined): AbilityMethod[] {
+  return c?.rules.abilityMethods.length ? c.rules.abilityMethods : AbilityMethod.options;
+}
+
+/** Add or update party members: a character already in the party is replaced by a newer copy only. */
+export function mergeParty(c: Campaign, incoming: Character[]): { campaign: Campaign; added: number; updated: number; skipped: number } {
+  const party = [...c.party];
+  let added = 0;
+  let updated = 0;
+  let skipped = 0;
+  for (const ch of incoming) {
+    const i = party.findIndex((p) => p.id === ch.id);
+    const copy = { ...ch, campaignId: c.id };
+    if (i < 0) {
+      party.push(copy);
+      added++;
+    } else if (ch.updatedAt > party[i].updatedAt) {
+      party[i] = copy;
+      updated++;
+    } else skipped++;
+  }
+  return { campaign: added || updated ? touch({ ...c, party }) : c, added, updated, skipped };
+}
+
+/** The file players import: the rules only, never the party or the GM's session notes. */
+/** What the GM shares (file or shared storage): rules and link, never the party or session notes. */
+export const sharedCampaign = (c: Campaign): Campaign => ({
+  ...c,
+  role: "player",
+  party: [],
+  sessions: [],
+  keys: {},
+  stash: { items: [], gp: 0 },
+  combat: c.combat ? sharedCombat(c.combat) : undefined,
+  pinned: [],
+  lore: shareableLore(c.lore),
+  sessionsHeld: Math.max(c.sessionsHeld, c.sessions.length),
+});
+
+export function campaignFile(c: Campaign): string {
+  const shared = sharedCampaign(c);
+  return JSON.stringify({ format: CAMPAIGN_FORMAT, version: CAMPAIGN_VERSION, exportedAt: new Date().toISOString(), campaign: shared }, null, 2);
+}
+
+export class CampaignFileError extends Error {}
+
+export function parseCampaignFile(text: string): Campaign {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new CampaignFileError(msg("This isn't a campaign file (not JSON)."));
+  }
+  const unsafe = blockMessage(scanValue(raw), "This campaign file");
+  if (unsafe) throw new CampaignFileError(unsafe);
+  const env = z.object({ format: z.literal(CAMPAIGN_FORMAT), version: z.number().int(), campaign: z.unknown() }).safeParse(raw);
+  if (!env.success) throw new CampaignFileError(msg("This isn't a Weaver campaign file."));
+  if (env.data.version > CAMPAIGN_VERSION) throw new CampaignFileError(msg("This campaign file was made by a newer Weaver. Update Weaver to open it."));
+  const parsed = Campaign.safeParse(env.data.campaign);
+  if (!parsed.success) throw new CampaignFileError(msg("The campaign file is damaged or incomplete."));
+  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {} };
+}
+
+/** Joining again (an updated rules file) keeps what the player has locally and takes the new rules. */
+export function joinCampaign(existing: Campaign | undefined, incoming: Campaign): Campaign {
+  if (!existing) return incoming;
+  if (existing.role === "dm") return existing; // never overwrite the GM's own campaign with a shared copy
+  return {
+    ...existing,
+    name: incoming.name,
+    ruleset: incoming.ruleset,
+    rules: incoming.rules,
+    link: incoming.link,
+    description: incoming.description,
+    lore: incoming.lore,
+    roles: incoming.roles,
+    roleValues: incoming.roleValues,
+    mixes: incoming.mixes,
+    lockOverrides: incoming.lockOverrides,
+    gifts: incoming.gifts,
+    handouts: incoming.handouts,
+    combat: incoming.combat,
+    sessionsHeld: incoming.sessionsHeld,
+    updatedAt: incoming.updatedAt > existing.updatedAt ? incoming.updatedAt : existing.updatedAt };
+}
+
+/** Builder sections a lock covers: choices already made. Equipment, spells, appearance and story stay open. */
+export const LOCKED_SECTIONS = ["basics", "abilities", "classes", "options", "feats", "skills", "hp", "customize"] as const;
+
+/** Is this character's builder locked? Only once nothing is left to choose, so a new level's choices stay open. */
+export function characterLocked(campaign: (Pick<Campaign, "rules"> & Partial<Pick<Campaign, "lockOverrides">>) | undefined, pendingChoices: number, level: number, characterId?: string): boolean {
+  if (!campaign || pendingChoices !== 0 || level <= 0) return false;
+  const override = characterId ? campaign.lockOverrides?.[characterId] : undefined;
+  return override ? override === "locked" : campaign.rules.lockCharacters;
+}
+
+/** Players see who acts and when, and the party's own numbers; monsters' hit points and AC stay with the GM. */
+export function sharedCombat(c: Combat): Combat {
+  return { ...c, combatants: c.combatants.map((x) => (x.characterId ? { ...x, notes: "" } : { ...x, hp: undefined, hpMax: undefined, ac: undefined, creatureRef: undefined, notes: "" })) };
+}
+
+/** Handouts a character may read. */
+export const handoutsFor = (campaign: Pick<Campaign, "handouts">, characterIds: string[]): Handout[] =>
+  campaign.handouts.filter((h) => h.to.length === 0 || h.to.some((id) => characterIds.includes(id)));

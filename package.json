@@ -1,0 +1,81 @@
+{
+  "name": "weaver",
+  "private": true,
+  "description": "5th Edition character builder with community content packs",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WeaverCom/Weaver.git"
+  },
+  "bugs": {
+    "url": "https://github.com/WeaverCom/Weaver/issues"
+  },
+  "homepage": "https://github.com/WeaverCom/Weaver#readme",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "build:pages": "tsc && WEAVER_PAGES=1 WEAVER_BASE=${WEAVER_BASE:-/Weaver/} vite build",
+    "validate:packs": "tsx scripts/validate-packs.ts",
+    "e2e": "playwright test",
+    "srd-audit": "tsx scripts/srd-audit.ts",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "schema": "tsx scripts/gen-schema.ts",
+    "sign": "tsx scripts/sign-pack.ts",
+    "build:portable": "WEAVER_EXTRA_PACKS= vite build --config vite.portable.config.ts && mv dist-portable/index.html dist-portable/Weaver.html",
+    "build:portable:full": "WEAVER_EXTRA_PACKS=private-packs vite build --config vite.portable.config.ts && mv dist-full/index.html dist-full/Weaver-full.html"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource/alegreya": "5.3.0",
+    "@fontsource/alegreya-sans": "5.3.0",
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/maple-mono": "^5.3.0",
+    "@google/genai": "^3.7.0",
+    "@noble/ed25519": "3.2.0",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
+    "@tauri-apps/plugin-opener": "^2",
+    "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
+    "cn": "^0.5.2",
+    "fflate": "^0.8.3",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.88.0",
+    "motion": "14.14.0",
+    "openai": "7.65.0",
+    "radix-ui": "^1.8.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "3.7.1",
+    "tw-animate-css": "^1.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^6.0.2",
+    "pdfjs-dist": "6.5.438",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "7.0.2",
+    "vite": "^8.0.16",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

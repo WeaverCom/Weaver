@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+import { newCampaign, type Campaign } from "../core/campaign";
+import { newCharacter } from "../core/character";
+import { newIdentity, type Identity } from "../core/identity";
+import { NotApprovedError, OwnedElsewhereError, syncCampaign } from "../core/campaignSync";
+import { newCampaignKey } from "../core/seal";
+import { firebaseTransport, parseFirebaseConfig, type IdentityAccess } from "./firebase";
+
+type Fields = Record<string, { stringValue?: string; timestampValue?: string }>;
+
+/**
+ * A fake Firebase: anonymous sign-up, token refresh, and a Firestore that applies the same checks as
+ * FIRESTORE_RULES (owner, GM, approved member). Counts document reads like Firestore bills them.
+ */
+function fakeFirebase(opts: { anonymousOff?: boolean } = {}) {
+  const docs = new Map<string, Fields>();
+  const refresh = new Map<string, string>(); // refresh token -> uid
+  let users = 0;
+  let clock = 0;
+  let reads = 0;
+  const uidOf = (init?: RequestInit) => String((init?.headers as Record<string, string>)?.Authorization ?? "").replace("Bearer token-", "");
+  const campaignOf = (path: string) => path.split("/").slice(0, 2).join("/");
+  const isDm = (path: string, uid: string) => docs.get(campaignOf(path))?.owner?.stringValue === uid;
+  const isMember = (path: string, uid: string) => docs.get(`${campaignOf(path)}/members/${uid}`)?.status?.stringValue === "approved";
+  const canRead = (path: string, uid: string) => {
+    const parts = path.split("/");
+    if (parts[2] === "members") return isDm(path, uid) || parts[3] === uid;
+    return isDm(path, uid) || isMember(path, uid);
+  };
+  function canWrite(path: string, uid: string, next: Fields | undefined): boolean {
+    const parts = path.split("/");
+    const existing = docs.get(path);
+    if (parts.length === 2) return existing ? isDm(path, uid) && (!next || next.owner?.stringValue === existing.owner?.stringValue) : next?.owner?.stringValue === uid;
+    if (parts[2] === "members") return existing ? isDm(path, uid) : parts[3] === uid && next?.status?.stringValue === "pending";
+    if (!next) return isDm(path, uid) || existing?.owner?.stringValue === uid;
+    if (!existing) return isMember(path, uid) && next.owner?.stringValue === uid;
+    return isMember(path, uid) && existing.owner?.stringValue === uid && next.owner?.stringValue === uid;
+  }
+  const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+  const denied = () => json(403, { error: { status: "PERMISSION_DENIED", message: "Missing or insufficient permissions." } });
+
+  const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes("accounts:signUp")) {
+      if (opts.anonymousOff) return json(400, { error: { message: "ADMIN_ONLY_OPERATION" } });
+      const uid = `uid${++users}`;
+      refresh.set(`r-${uid}`, uid);
+      return json(200, { localId: uid, idToken: `token-${uid}`, refreshToken: `r-${uid}`, expiresIn: "3600" });
+    }
+    if (url.includes("securetoken")) {
+      const uid = refresh.get(decodeURIComponent(String(init?.body).split("refresh_token=")[1]));
+      return uid ? json(200, { user_id: uid, id_token: `token-${uid}`, refresh_token: `r-${uid}`, expires_in: "3600" }) : json(400, { error: { message: "INVALID_REFRESH_TOKEN" } });
+    }
+    const uid = uidOf(init);
+    const method = init?.method ?? "GET";
+    if (url.endsWith(":commit")) {
+      const { writes } = JSON.parse(String(init?.body));
+      for (const w of writes) {
+        const path = decodeURIComponent(w.update.name.split("/documents/")[1]);
+        const existing = docs.get(path);
+        if (w.currentDocument?.exists === false && existing) return json(400, { error: { status: "FAILED_PRECONDITION" } });
+        if (w.currentDocument?.exists === true && !existing) return json(404, { error: { status: "NOT_FOUND" } });
+        let next: Fields = w.updateMask ? { ...existing, ...Object.fromEntries(w.updateMask.fieldPaths.map((f: string) => [f, w.update.fields[f]])) } : { ...w.update.fields };
+        for (const tr of w.updateTransforms ?? []) next = { ...next, [tr.fieldPath]: { timestampValue: `2026-01-01T00:00:${String(++clock).padStart(2, "0")}.5Z` } };
+        if (!canWrite(path, uid, next)) return denied();
+        docs.set(path, next);
+      }
+      return json(200, {});
+    }
+    const after = decodeURIComponent(url.split("/documents/")[1]);
+    if (after.endsWith(":runQuery")) {
+      const parent = after.replace(":runQuery", "");
+      const q = JSON.parse(String(init?.body)).structuredQuery;
+      const coll = q.from[0].collectionId;
+      if (!canRead(`${parent}/${coll}/x`, uid) && !(coll === "members" && isDm(parent, uid))) return denied();
+      const f = q.where?.fieldFilter;
+      const rows = [...docs].filter(([k]) => k.startsWith(`${parent}/${coll}/`) && k.split("/").length === 4).filter(([, d]) => {
+        if (!f) return true;
+        const v = d[f.field.fieldPath];
+        return f.op === "EQUAL" ? v?.stringValue === f.value.stringValue : (v?.timestampValue ?? "") > f.value.timestampValue;
+      });
+      reads += Math.max(1, rows.length);
+      return json(200, rows.length ? rows.map(([name, fields]) => ({ document: { name: `projects/p/databases/(default)/documents/${name}`, fields } })) : [{ readTime: "x" }]);
+    }
+    const path = after;
+    if (method === "GET") {
+      reads++;
+      if (!canRead(path, uid)) return denied();
+      const d = docs.get(path);
+      return d ? json(200, { name: path, fields: d }) : json(404, { error: { status: "NOT_FOUND" } });
+    }
+    if (method === "DELETE") {
+      if (!canWrite(path, uid, undefined)) return denied();
+      docs.delete(path);
+      return json(200, {});
+    }
+    return json(400, {});
+  }) as typeof fetch;
+  return { fetchImpl, docs, reads: () => reads };
+}
+
+async function device(): Promise<IdentityAccess & { me: Identity }> {
+  let me = await newIdentity();
+  return {
+    get me() {
+      return me;
+    },
+    load: async () => me,
+    save: async (i) => {
+      me = i;
+    },
+  };
+}
+
+describe("Firebase campaign channel", () => {
+  const base = { kind: "firebase" as const, apiKey: "AIzaSyExampleKey123" };
+
+  it("reads the config snippet Firebase shows", () => {
+    const link = parseFirebaseConfig(`const firebaseConfig = {\n  apiKey: "AIzaSyExampleKey123",\n  authDomain: "x.firebaseapp.com",\n  projectId: "my-campaign-1234",\n};`);
+    expect(link).toEqual({ kind: "firebase", apiKey: "AIzaSyExampleKey123", projectId: "my-campaign-1234" });
+    expect(parseFirebaseConfig("nothing here")).toBeUndefined();
+  });
+
+  it("a player must be approved before seeing the campaign; then the party fills in", async () => {
+    const fb = fakeFirebase();
+    const dmDev = await device();
+    const playerDev = await device();
+    const link = { ...base, projectId: "proj-a", key: newCampaignKey(), dmKey: dmDev.me.signing.publicKey };
+    const dm: Campaign = { ...newCampaign("Tuesday", "5e-2024"), link };
+    const dmT = firebaseTransport(link, dm.id, { fetchImpl: fb.fetchImpl, identity: dmDev });
+    const plT = firebaseTransport(link, dm.id, { fetchImpl: fb.fetchImpl, identity: playerDev });
+
+    let dmRound = await syncCampaign(dmT, dm, { signer: dmDev.me.signing });
+    const player: Campaign = { ...dm, role: "player", updatedAt: "2000-01-01T00:00:00.000Z" };
+    await expect(syncCampaign(plT, player, { signer: playerDev.me.signing })).rejects.toThrow(NotApprovedError);
+    expect(await plT.joinStatus()).toBe("none");
+    await plT.requestJoin("Ana");
+    expect((await dmT.pendingMembers()).map((m) => m.name)).toEqual(["Ana"]);
+    await dmT.setMember(await plT.uid(), "approved");
+
+    const hero = { ...newCharacter("Mira"), campaignId: dm.id };
+    const pr = await syncCampaign(plT, player, { signer: playerDev.me.signing, mine: [hero] });
+    expect(pr.sent).toBe(1);
+    expect(pr.campaign?.name).toBe("Tuesday");
+    dmRound = await syncCampaign(dmT, dm, { signer: dmDev.me.signing, cursor: dmRound.cursor });
+    expect(dmRound.campaign?.party.map((c) => c.name)).toEqual(["Mira"]);
+    // Nothing new: the GM's next look costs one read for the query, no character reads.
+    const before = fb.reads();
+    const quiet = await syncCampaign(dmT, dmRound.campaign!, { signer: dmDev.me.signing, cursor: dmRound.cursor });
+    expect(quiet.received).toBe(0);
+    expect(fb.reads() - before).toBe(1);
+    // Firestore holds only ciphertext.
+    expect(JSON.stringify([...fb.docs.values()])).not.toContain("Mira");
+  });
+
+  it("a declined or unknown device can't read; another identity can't overwrite a character until released", async () => {
+    const fb = fakeFirebase();
+    const dmDev = await device();
+    const p1 = await device();
+    const p2 = await device();
+    const link = { ...base, projectId: "proj-b", key: newCampaignKey(), dmKey: dmDev.me.signing.publicKey };
+    const dm: Campaign = { ...newCampaign("T", "5e-2024"), link };
+    const dmT = firebaseTransport(link, dm.id, { fetchImpl: fb.fetchImpl, identity: dmDev });
+    await syncCampaign(dmT, dm, { signer: dmDev.me.signing });
+    const t1 = firebaseTransport(link, dm.id, { fetchImpl: fb.fetchImpl, identity: p1 });
+    const t2 = firebaseTransport(link, dm.id, { fetchImpl: fb.fetchImpl, identity: p2 });
+    await t1.requestJoin("Ana");
+    await t2.requestJoin("Ana (new laptop)");
+    await dmT.setMember(await t1.uid(), "approved");
+    await dmT.setMember(await t2.uid(), "approved");
+    const hero = { ...newCharacter("Mira"), campaignId: dm.id };
+    await t1.writeCharacter(hero.id, "sealed-1");
+    await expect(t2.writeCharacter(hero.id, "sealed-2")).rejects.toThrow(OwnedElsewhereError);
+    await dmT.removeCharacter(hero.id); // released by the GM
+    await t2.writeCharacter(hero.id, "sealed-2");
+    await dmT.setMember(await t1.uid(), "declined");
+    await expect(t1.readCampaign()).rejects.toThrow(NotApprovedError);
+  });
+
+  it("the same identity on a second device can still act as the GM", async () => {
+    const fb = fakeFirebase();
+    const laptop = await device();
+    const link = { ...base, projectId: "proj-c", key: newCampaignKey(), dmKey: laptop.me.signing.publicKey };
+    const dm: Campaign = { ...newCampaign("T", "5e-2024"), link };
+    await syncCampaign(firebaseTransport(link, dm.id, { fetchImpl: fb.fetchImpl, identity: laptop }), dm, { signer: laptop.me.signing });
+    // The phone receives the laptop's identity (sync folder or code).
+    let copy = laptop.me;
+    const phone: IdentityAccess = { load: async () => copy, save: async (i) => void (copy = i) };
+    const r = await syncCampaign(firebaseTransport(link, dm.id, { fetchImpl: fb.fetchImpl, identity: phone }), { ...dm, updatedAt: new Date(Date.now() + 5000).toISOString() }, { signer: copy.signing });
+    expect(r.sent).toBe(1);
+  });
+
+  it("explains a project with anonymous sign-in off", async () => {
+    const fb = fakeFirebase({ anonymousOff: true });
+    const t = firebaseTransport({ ...base, projectId: "proj-d" }, "c1", { fetchImpl: fb.fetchImpl, identity: await device() });
+    await expect(t.readCampaign()).rejects.toThrow(/Anonymous sign-in is off/);
+  });
+});

@@ -1,0 +1,369 @@
+/**
+ * The dice tray in Play: every roll button (initiative, attacks, damage, checks) drops its dice here,
+ * where the result tumbles in with how it was worked out. It also holds a dice bag for any other
+ * roll, and the advantage / disadvantage switch for the next d20.
+ */
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Undo2, X } from "lucide-react";
+import { formatFormula, parseDice, rollD20, rollFormula, type D20Mode, type D20Result, type DiceFormula, type RollResult } from "../core/dice";
+import { t } from "@/i18n";
+import { rollDie } from "./dice";
+import { cx, fmtMod, SelectBox, type SelectOption } from "./kit";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+interface TrayRoll {
+  id: number;
+  label: string;
+  result: RollResult | D20Result;
+  /** Formula as written, for damage and free rolls. */
+  formula?: string;
+  /** After a natural 20 on an attack: the damage to roll as a critical hit. */
+  critDamage?: { label: string; formula: DiceFormula };
+  critical?: boolean;
+  /** A homebrew system's roll: how it came out in words, and what that means. */
+  note?: string;
+  outcome?: { label: string; description: string };
+}
+
+// ---------- store ----------
+
+let rolls: TrayRoll[] = [];
+let open = false;
+let mode: D20Mode = "normal";
+let nextId = 1;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+const isD20 = (r: RollResult | D20Result): r is D20Result => "natural" in r;
+
+/** A finished roll, for whoever records what happened at the table. */
+export interface RollDone {
+  label: string;
+  total: number;
+  /** "natural 20", "advantage", the formula… */
+  detail?: string;
+}
+const rollListeners = new Set<(r: RollDone) => void>();
+/** Hears every roll made in the tray. Returns the unsubscribe. */
+export function onRoll(fn: (r: RollDone) => void): () => void {
+  rollListeners.add(fn);
+  return () => rollListeners.delete(fn);
+}
+
+const push = (r: Omit<TrayRoll, "id">) => {
+  rolls = [{ ...r, id: nextId++ }, ...rolls].slice(0, 12);
+  open = true;
+  emit();
+  const d = isD20(r.result) ? [`d20 ${r.result.natural}`, r.result.mode !== "normal" ? r.result.mode : ""].filter(Boolean).join(", ") : r.formula;
+  for (const l of rollListeners) l({ label: r.label, total: r.result.total, detail: d || undefined });
+};
+
+/** A D20 Test with the current advantage setting, which then goes back to normal. */
+export function rollTest(label: string, bonus: number, critDamage?: TrayRoll["critDamage"]) {
+  const result = rollD20(bonus, mode, rollDie);
+  mode = "normal";
+  push({ label, result, ...(critDamage && result.natural === 20 ? { critDamage } : {}) });
+}
+
+/** Rolls damage or any dice formula ("2d6+2 slashing"). */
+export function rollDice(label: string, text: string | DiceFormula, critical = false) {
+  const f = typeof text === "string" ? parseDice(text) : text;
+  if (!f) return;
+  push({ label, result: rollFormula(f, rollDie, critical), formula: formatFormula(f, critical), critical });
+}
+
+/** A roll from a homebrew system (pool, roll-under, bands…), already worked out: shown in the tray like any other. */
+export function rollReport(label: string, report: { dice: number[]; total: number; text: string; outcome?: { label: string; description: string }; dc?: number; passed?: boolean }, faces = 6) {
+  // Against a difficulty and with no result bands of its own: say whether it was met.
+  const outcome = report.outcome ?? (report.passed === undefined ? undefined : { label: report.passed ? t("Success") : t("Failure"), description: t("Difficulty {dc}", { dc: report.dc ?? 0 }) });
+  push({
+    label,
+    result: { dice: report.dice.map((value) => ({ die: Math.max(faces, value), value })), modifier: 0, total: report.total },
+    note: report.text,
+    ...(outcome ? { outcome } : {}),
+  });
+}
+
+const setMode = (m: D20Mode) => {
+  mode = m;
+  emit();
+};
+const setOpen = (o: boolean) => {
+  open = o;
+  emit();
+};
+
+function useTray() {
+  return {
+    rolls: useSyncExternalStore(subscribe, () => rolls),
+    open: useSyncExternalStore(subscribe, () => open),
+    mode: useSyncExternalStore(subscribe, () => mode),
+  };
+}
+
+// ---------- pieces ----------
+
+/** A d20 seen face-on: hexagon outline with the inner triangle of facets. */
+function D20Shape({ value, className, tone = "indigo" }: { value: ReactNode; className?: string; tone?: "indigo" | "gold" | "madder" }) {
+  const fill = { indigo: "var(--indigo)", gold: "var(--gold)", madder: "var(--madder)" }[tone];
+  return (
+    <span className={cx("relative inline-grid place-items-center", className)}>
+      <svg viewBox="0 0 100 104" className="absolute inset-0 size-full" aria-hidden>
+        <polygon points="50,3 93,27 93,77 50,101 7,77 7,27" fill={fill} />
+        <g fill="none" stroke="var(--surface)" strokeOpacity="0.45" strokeWidth="2.2" strokeLinejoin="round">
+          <polygon points="50,22 80,72 20,72" />
+          <path d="M50 3 L50 22 M93 27 L80 72 M93 77 L80 72 M50 101 L80 72 M50 101 L20 72 M7 77 L20 72 M7 27 L20 72 M7 27 L50 22 M93 27 L50 22" />
+        </g>
+      </svg>
+      <span className="relative font-serif font-bold text-on-indigo tabular-nums">{value}</span>
+    </span>
+  );
+}
+
+/** The newest roll, landing with a tumble while its number spins. */
+function Featured({ roll }: { roll: TrayRoll }) {
+  const reduce = useReducedMotion();
+  const r = roll.result;
+  const d20 = isD20(r);
+  const final = d20 ? r.natural : r.total;
+  const [shown, setShown] = useState<number>(reduce ? final : 1);
+  useEffect(() => {
+    if (reduce) return setShown(final);
+    const top = d20 ? 20 : Math.max(...r.dice.map((d) => d.die)) * Math.max(1, r.dice.length);
+    const timer = setInterval(() => setShown(1 + Math.floor(Math.random() * top)), 45);
+    const stop = setTimeout(() => {
+      clearInterval(timer);
+      setShown(final);
+    }, 480);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(stop);
+    };
+  }, [roll.id, final, d20, r.dice, reduce]);
+
+  const nat20 = d20 && r.natural === 20;
+  const nat1 = d20 && r.natural === 1;
+  const kept = r.dice.filter((d) => !d.dropped);
+  return (
+    <div className={cx("rounded-xl border p-3", nat20 ? "border-gold bg-gold-wash" : nat1 ? "border-madder/60 bg-madder-wash" : "border-line bg-sunken/50")}>
+      <div className="flex items-center gap-3">
+        <motion.span
+          key={roll.id}
+          initial={reduce ? false : { rotate: -280, scale: 0.3, y: -30 }}
+          animate={{ rotate: 0, scale: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 170, damping: 13 }}
+        >
+          <D20Shape value={shown} tone={nat20 ? "gold" : nat1 ? "madder" : "indigo"} className="size-16 text-2xl" />
+        </motion.span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm text-ink-soft">{roll.label}</p>
+          <p className="font-serif text-4xl leading-none font-bold" aria-live="polite">
+            {r.total}
+          </p>
+          <p className="mt-1 text-xs text-ink-soft">
+            {roll.note
+              ? roll.note
+              : d20
+              ? `${r.natural} ${fmtMod(r.modifier).replace("+", "+ ").replace("−", "− ")} = ${r.total}`
+              : `${kept.map((d) => (d.negative ? `−${d.value}` : d.value)).join(" + ")}${r.modifier ? ` ${fmtMod(r.modifier).replace("+", "+ ").replace("−", "− ")}` : ""} = ${r.total}`}
+            {roll.formula && <span className="ml-1">({roll.formula})</span>}
+          </p>
+        </div>
+      </div>
+      {d20 && r.mode !== "normal" && (
+        <p className="mt-2 text-xs text-ink-soft">
+          {r.mode === "advantage" ? t("Advantage: rolled {a} and {b}, kept the higher.", { a: r.dice[0].value, b: r.dice[1].value }) : t("Disadvantage: rolled {a} and {b}, kept the lower.", { a: r.dice[0].value, b: r.dice[1].value })}
+        </p>
+      )}
+      {roll.outcome && (
+        <p className="mt-1 font-serif text-lg font-bold text-indigo">
+          {roll.outcome.label}
+          {roll.outcome.description && <span className="block text-sm font-normal text-ink-soft">{roll.outcome.description}</span>}
+        </p>
+      )}
+      {nat20 && <p className="mt-2 font-serif text-lg font-bold text-gold">{t("Natural 20!")}</p>}
+      {nat1 && <p className="mt-2 font-serif text-lg font-bold text-madder">{t("Natural 1.")}</p>}
+      {roll.critical && <p className="mt-2 text-sm font-medium text-gold">{t("Critical hit: damage dice doubled.")}</p>}
+      {roll.critDamage && (
+        <button
+          type="button"
+          onClick={() => rollDice(roll.critDamage!.label, roll.critDamage!.formula, true)}
+          className="mt-2 w-full rounded-lg bg-gold px-3 py-2 font-bold text-[var(--on-gold)] transition-[filter] hover:brightness-110"
+        >
+          {t("Roll critical damage")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+const BAG = [4, 6, 8, 10, 12, 20, 100];
+
+/** Dice bag polygons: each die drawn as the shape you'd hold. */
+function DieGlyph({ die }: { die: number }) {
+  const shapes: Record<number, ReactNode> = {
+    4: <polygon points="12,3 22,20 2,20" />,
+    6: <rect x="4" y="4" width="16" height="16" rx="2.5" />,
+    8: <polygon points="12,2 22,12 12,22 2,12" />,
+    10: <polygon points="12,2 22,10 12,22 2,10" />,
+    12: <polygon points="12,2 21.5,8.9 17.9,20 6.1,20 2.5,8.9" />,
+    20: <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" />,
+    100: <circle cx="12" cy="12" r="9.5" />,
+  };
+  return (
+    <svg viewBox="0 0 24 24" className="size-7" aria-hidden fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+      {shapes[die]}
+    </svg>
+  );
+}
+
+// ---------- floating buttons ----------
+
+/** Undo, floating in the bottom-right corner (above the dice button where there is one), so it's always in reach. */
+export function UndoButton({ onUndo, canUndo, hint }: { onUndo: () => void; canUndo: boolean; hint: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onUndo}
+      disabled={!canUndo}
+      title={canUndo ? hint : t("Nothing to undo yet")}
+      className="no-print inline-flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink shadow-lg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface"
+    >
+      <Undo2 className="size-4" aria-hidden /> {t("Undo")}
+    </button>
+  );
+}
+
+/** Undo alone in the corner, for screens without a dice button. */
+export function FloatingUndo(props: Parameters<typeof UndoButton>[0]) {
+  return (
+    <div className="no-print fixed right-4 bottom-4 z-40">
+      <UndoButton {...props} />
+    </div>
+  );
+}
+
+// ---------- tray ----------
+
+export function DiceTray({ checks, above }: { checks: { label: string; options: (SelectOption & { bonus: number; name: string })[] }[]; /** Shown above the dice button, and above the tray while it is open (e.g. Undo). */ above?: ReactNode }) {
+  const { rolls: list, open: isOpen, mode: m } = useTray();
+  const [check, setCheck] = useState("");
+  const last = list[0];
+  const modes: [D20Mode, string, string][] = [
+    ["normal", t("Normal"), t("Roll one d20.")],
+    ["advantage", t("Advantage"), t("Roll two d20s and keep the higher.")],
+    ["disadvantage", t("Disadvantage"), t("Roll two d20s and keep the lower.")],
+  ];
+  return (
+    <div className="no-print fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3">
+      <AnimatePresence>
+        {isOpen && (
+          <motion.section
+            aria-label={t("Dice tray")}
+            initial={{ opacity: 0, y: 16, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.97 }}
+            transition={{ duration: 0.16 }}
+            className={cx("flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3.5 shadow-2xl", above ? "max-h-[min(40rem,calc(100vh-10rem))]" : "max-h-[min(40rem,calc(100vh-6rem))]")}
+          >
+            <header className="flex items-center justify-between">
+              <h3 className="font-serif text-xl font-bold">{t("Dice tray")}</h3>
+              <button type="button" aria-label={t("Close the dice tray")} onClick={() => setOpen(false)} className="rounded-md p-1 text-ink-soft hover:bg-sunken hover:text-ink">
+                <X className="size-4" />
+              </button>
+            </header>
+
+            {last ? <Featured roll={last} /> : <p className="rounded-xl border border-dashed border-line p-3 text-sm text-ink-soft">{t("Use a roll button on your sheet, or pick a die below.")}</p>}
+
+            <div>
+              <p className="mb-1 text-xs font-medium text-ink-soft">{t("Next d20 roll")}</p>
+              <div role="radiogroup" aria-label={t("Next d20 roll")} className="grid grid-cols-3 gap-1 rounded-lg bg-sunken p-1">
+                {modes.map(([v, label, hint]) => (
+                  <Tooltip key={v}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={m === v}
+                        onClick={() => setMode(v)}
+                        className={cx("truncate rounded-md px-1.5 py-1 text-sm font-medium", m === v ? (v === "advantage" ? "bg-moss text-surface" : v === "disadvantage" ? "bg-madder text-surface" : "bg-card text-ink shadow-xs") : "text-ink-soft hover:text-ink")}
+                      >
+                        {label}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>{hint}</TooltipContent>
+                  </Tooltip>
+                ))}
+              </div>
+            </div>
+
+            {checks.length > 0 && (
+              <SelectBox
+                aria-label={t("Roll a check or save")}
+                placeholder={t("Roll a check or save…")}
+                value={check}
+                groups={checks.map((g) => ({ label: g.label, options: g.options }))}
+                onValueChange={(v) => {
+                  const o = checks.flatMap((g) => g.options).find((x) => x.value === v);
+                  if (o) rollTest(o.name, o.bonus);
+                  setCheck("");
+                }}
+              />
+            )}
+
+            <div>
+              <p className="mb-1 text-xs font-medium text-ink-soft">{t("Dice bag")}</p>
+              <div className="grid grid-cols-7 gap-1">
+                {BAG.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => rollDice(`d${d}`, `1d${d}`)}
+                    aria-label={t("Roll a d{n}", { n: d })}
+                    className="flex flex-col items-center rounded-lg py-1 text-indigo transition-colors hover:bg-indigo-wash"
+                  >
+                    <DieGlyph die={d} />
+                    <span className="text-xs font-bold">d{d}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {list.length > 1 && (
+              <div>
+                <p className="mb-1 text-xs font-medium text-ink-soft">{t("Earlier rolls")}</p>
+                <ul className="flex flex-col divide-y divide-line text-sm">
+                  {list.slice(1, 8).map((r) => (
+                    <li key={r.id} className="flex items-baseline gap-2 py-1">
+                      <span className="min-w-0 flex-1 truncate text-ink-soft">{r.label}</span>
+                      {isD20(r.result) && (r.result.natural === 20 || r.result.natural === 1) && (
+                        <span className={cx("text-xs font-bold", r.result.natural === 20 ? "text-gold" : "text-madder")}>{r.result.natural === 20 ? "20!" : "1"}</span>
+                      )}
+                      <span className="font-serif text-lg font-bold">{r.result.total}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </motion.section>
+        )}
+      </AnimatePresence>
+      {/* Above the tray while it's open, just above the dice button while it's closed (moved with CSS order, so
+          the button stays the same element and keeps keyboard focus). */}
+      {above && <div className={isOpen ? "-order-1" : "order-1"}>{above}</div>}
+      <button
+        type="button"
+        onClick={() => setOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-label={isOpen ? t("Close the dice tray") : t("Open the dice tray")}
+        className="order-2 group grid size-16 place-items-center rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
+      >
+        <D20Shape value={last ? last.result.total : 20} tone="gold" className="size-12 text-xl [&_span]:text-rail" />
+      </button>
+    </div>
+  );
+}

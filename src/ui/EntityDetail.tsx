@@ -1,0 +1,442 @@
+/**
+ * What an entry is and what it gives, for any kind of content. Used by the Compendium and by the
+ * builder's pickers, so a player can read an option before taking it.
+ */
+import type { ReactNode } from "react";
+import { abilityModifier } from "../core/character";
+import { ABILITY_NAMES } from "../core/abilities";
+import type { ContentRegistry, IndexedEntity } from "../core/registry";
+import type { Ability, EntityKind } from "../core/schema";
+import { useState } from "react";
+import { Languages } from "lucide-react";
+import { FlagButton } from "./flags";
+import { isFullyTranslated, isTranslated, tx } from "@/i18n/content";
+import { Badge, Clamp, fmtMod, RulesText, spellLevelName } from "./kit";
+import { list, msg, t } from "@/i18n";
+
+
+export const KIND_NAMES: Record<EntityKind, string> = {
+  class: msg("Class"),
+  subclass: msg("Subclass"),
+  species: msg("Species"),
+  background: msg("Background"),
+  feat: msg("Feat"),
+  "optional-feature": msg("Class option"),
+  spell: msg("Spell"),
+  item: msg("Item"),
+  creature: msg("Creature"),
+  condition: msg("Condition"),
+  rule: msg("Rule"),
+  lore: msg("Lore"),
+  system: msg("Game system"),
+};
+
+/** Abilities by name, joined the way the language does it ("Strength, Dexterity and Wisdom"; "Strength or Dexterity"). */
+const abilityList = (abilities: Ability[], type: "conjunction" | "disjunction" = "conjunction") => list(abilities.map((a) => t(ABILITY_NAMES[a])), type);
+const sizes = (s: string[]) => list(s.map((x) => t(x[0].toUpperCase() + x.slice(1))), "disjunction");
+
+/** One-line summary for lists: what kind of thing it is, at a glance. */
+export function summary(e: IndexedEntity): string {
+  switch (e.kind) {
+    case "spell":
+      return `${spellLevelName(e.level)} ${t(e.school)}`.trim();
+    case "creature":
+      return t("Challenge {cr} {type}", { cr: e.cr, type: t(e.creatureType) });
+    case "item":
+      return t(e.itemType) + (e.rarity !== "none" ? `, ${t(e.rarity)}` : "");
+    case "feat":
+      return e.category ? t("{category} feat", { category: t(e.category) }) : t("Feat");
+    case "class":
+      return t("d{die} hit die, {abilities}", { die: e.hitDie, abilities: abilityList(e.primaryAbilities, "disjunction") });
+    case "species":
+      return t("{size}, speed {n} ft", { size: sizes(e.size), n: e.speed });
+    default:
+      return t(KIND_NAMES[e.kind]);
+  }
+}
+
+/** The first sentence of a text, cut at a word boundary when it's long. */
+export function firstSentence(text: string, max = 170): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const m = flat.match(/^(.{20,}?[.!?])(?:\s|$)/);
+  const sentence = m ? m[1] : flat;
+  return sentence.length > max ? `${sentence.slice(0, max).replace(/\s+\S*$/, "")}…` : sentence;
+}
+
+const STUB = /^(creature type|primary ability|size|you gain the following benefits?)\b[^.]*\.?$/i;
+
+/** The first real line of a text: skips stub lines ("Creature type: Humanoid.") and markup. */
+function firstLine(text: string | undefined): string | undefined {
+  return (text ?? "")
+    .split("\n")
+    .map((l) => l.replace(/\*\*/g, "").trim())
+    .find((l) => l.length > 0 && !STUB.test(l));
+}
+
+/** Descriptive text for an entry: a book's lore (from a lore entry), else its own description when it reads as lore. */
+export function loreOf(e: IndexedEntity, registry?: ContentRegistry, translate = true): string | undefined {
+  const lore = registry?.loreOf(e.ref)[0];
+  const fromPack = lore && (translate ? tx(lore) : lore).description;
+  if (fromPack) return fromPack;
+  if (!["species", "class", "subclass", "background"].includes(e.kind)) return undefined;
+  return firstLine(e.description) ? e.description : undefined;
+}
+
+/**
+ * One line that says what an entry is, to compare options without opening them: its beginner
+ * summary, else the first sentence of its lore or description, else a line built from its data.
+ */
+export function blurb(entry: IndexedEntity, registry?: ContentRegistry, translate = true): string {
+  const e = translate ? tx(entry) : entry;
+  if (e.summary) return e.summary;
+  const lore = registry?.loreOf(entry.ref)[0];
+  const line = firstLine(lore && (translate ? tx(lore) : lore).description) ?? firstLine(e.description);
+  if (line) return firstSentence(line);
+  switch (e.kind) {
+    case "species":
+      return e.traits.length ? t("Traits: {list}.", { list: e.traits.map((x) => x.name).join(", ") }) : summary(e);
+    case "background":
+      return [e.skillProficiencies.length && t("Skills: {list}", { list: list(e.skillProficiencies.map((s) => t(s))) }), e.toolProficiencies.length && t("Tools: {list}", { list: e.toolProficiencies.join(", ") })].filter(Boolean).join(". ") || summary(e);
+    case "class":
+    case "subclass":
+      return e.features.length ? t("Features: {list}", { list: `${e.features.slice(0, 5).map((f) => f.name).join(", ")}${e.features.length > 5 ? "…" : ""}` }) : summary(e);
+    default:
+      return summary(e);
+  }
+}
+
+const TOUGHNESS: Record<number, string> = { 6: msg("Low"), 8: msg("Moderate"), 10: msg("High"), 12: msg("Very high") };
+
+/**
+ * The short version for choosing: the summary, a few plain facts, the key traits or early features
+ * by name with their first sentence, and the lore. Everything else is one click away.
+ */
+export function EntityBrief({ e: entry, registry }: { e: IndexedEntity; registry: ContentRegistry }) {
+  const [original, setOriginal] = useState(false);
+  const e = original ? entry : tx(entry);
+  const lore = loreOf(entry, registry, !original);
+  const name = (x: IndexedEntity) => (original ? x.name : tx(x).name);
+  const facts: [string, string][] = [];
+  const points: { name: string; text: string }[] = [];
+  const first = (text: string) => firstSentence(firstLine(text) ?? text, 150);
+  if (e.kind === "species") {
+    facts.push([t("Size"), sizes(e.size)], [t("Speed"), t("{n} ft", { n: e.speed })]);
+    for (const trait of e.traits) points.push({ name: trait.name, text: first(trait.description) });
+  } else if (e.kind === "class") {
+    facts.push(
+      [t("Toughness"), t("{level} (d{die} hit die)", { level: t(TOUGHNESS[e.hitDie] ?? "Moderate"), die: e.hitDie })],
+      [t("Main ability"), abilityList(e.primaryAbilities, "disjunction")],
+      [t("Magic"), e.spellcastingAbility ? t("Yes, using {ability}", { ability: t(ABILITY_NAMES[e.spellcastingAbility]) }) : t("No spells")],
+      [t("Armor"), e.proficiencies.armor.join(", ") || t("None")],
+    );
+    for (const f of e.features.filter((f) => f.level <= 3)) points.push({ name: t("{name} (level {n})", { name: f.name, n: f.level }), text: first(f.description) });
+  } else if (e.kind === "subclass") {
+    if (e.playstyle?.roles.length) facts.push([t("Role"), e.playstyle.roles.join(", ")]);
+    for (const f of [...e.features].sort((a, b) => a.level - b.level).slice(0, 4)) points.push({ name: t("{name} (level {n})", { name: f.name, n: f.level }), text: first(f.description) });
+  } else if (e.kind === "background") {
+    const feat = e.featRef ? registry.get(e.featRef.includes(":") ? e.featRef : `${e.packId}:${e.featRef}`) : undefined;
+    if (e.abilityOptions.length) facts.push([t("Raises"), abilityList(e.abilityOptions)]);
+    if (e.skillProficiencies.length) facts.push([t("Skills"), list(e.skillProficiencies.map((s) => t(s)))]);
+    if (e.toolProficiencies.length) facts.push([t("Tool"), e.toolProficiencies.join(", ")]);
+    if (feat) {
+      facts.push([t("Starting feat"), `${name(feat)}${e.featNote ? ` (${e.featNote})` : ""}`]);
+      points.push({ name: name(feat), text: blurb(feat, registry, !original) });
+    }
+  }
+  return (
+    <article className="flex min-w-0 flex-col gap-4">
+      <header>
+        <h3 className="font-serif text-3xl leading-tight font-bold">{e.name}</h3>
+        <p className="mt-1 text-sm text-ink-soft">{registry.packName(e.packId)}</p>
+        <TranslationNote entry={entry} original={original} onToggle={() => setOriginal(!original)} />
+      </header>
+      <p className="max-w-[60ch] font-serif text-xl leading-snug">{blurb(entry, registry, !original)}</p>
+      {facts.length > 0 && (
+        <dl className="flex flex-wrap gap-x-6 gap-y-2">
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-xs text-ink-soft">{k}</dt>
+              <dd className="font-medium">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {points.length > 0 && (
+        <div>
+          <h4 className="mb-1 text-sm font-bold text-ink-soft">{e.kind === "species" ? t("What you get") : e.kind === "background" ? t("Your feat") : t("First features")}</h4>
+          <ul className="flex flex-col gap-2">
+            {points.map((p) => (
+              <li key={p.name} className="max-w-[65ch]">
+                <span className="font-bold">{p.name}.</span> <span className="text-ink-soft">{p.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {lore && (
+        <div>
+          <h4 className="mb-1 text-sm font-bold text-ink-soft">{t("About")}</h4>
+          <Clamp text={lore} lines={4} />
+        </div>
+      )}
+    </article>
+  );
+}
+
+/** Says a text is an unofficial translation, with a button to read the pack's original. */
+function TranslationNote({ entry, original, onToggle }: { entry: IndexedEntity; original: boolean; onToggle: () => void }) {
+  if (!isTranslated(entry)) return null;
+  return (
+    <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+      <Languages aria-hidden className="size-3.5 text-gold" />
+      {original
+        ? t("Showing the original text.")
+        : isFullyTranslated(entry)
+          ? t("Unofficial translation: it may contain mistakes.")
+          : t("Name and summary translated (unofficial). The rules text is in the pack's language.")}
+      <button type="button" onClick={onToggle} className="font-medium text-indigo hover:underline">
+        {original ? t("Show translation") : t("Show original")}
+      </button>
+    </p>
+  );
+}
+
+/** A compact fact table: label on the left, value on the right. Empty values are skipped. */
+function Facts({ rows }: { rows: [string, ReactNode][] }) {
+  const shown = rows.filter(([, v]) => v !== undefined && v !== null && v !== "" && v !== false);
+  if (shown.length === 0) return null;
+  return (
+    <dl className="my-3 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 border-y border-line py-2 text-sm">
+      {shown.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="font-medium text-ink-soft">{k}</dt>
+          <dd className="min-w-0">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Features or traits in level order, each with its rules text shown (long ones open with "Read more"). */
+function FeatureList({ title, items }: { title: string; items: { name: string; description: string; level?: number }[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="mt-5">
+      <h4 className="mb-1 font-serif text-lg font-bold">{title}</h4>
+      <ul className="divide-y divide-line">
+        {items.map((f, i) => (
+          <li key={`${f.name}-${i}`} className="py-2.5">
+            <p className="flex items-baseline gap-2">
+              {f.level !== undefined && <span className="shrink-0 rounded bg-sunken px-1.5 text-xs text-ink-soft">Level {f.level}</span>}
+              <span className="font-serif font-bold">{f.name}</span>
+            </p>
+            {f.description ? <Clamp className="mt-0.5" text={f.description} lines={3} /> : <p className="text-sm text-ink-soft">{t("No description in this pack.")}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity; registry: ContentRegistry; compact?: boolean }) {
+  const [original, setOriginal] = useState(false);
+  const e = original ? entry : tx(entry);
+  const name = (x: IndexedEntity) => (original ? x.name : tx(x).name);
+  const book = registry.packName(e.packId);
+  const flagTarget = { kind: "entry" as const, ref: entry.ref, name: entry.name, detail: `${summary(entry)} · ${book}` };
+  const featOf = (ref?: string) => (ref ? registry.get(ref.includes(":") ? ref : `${e.packId}:${ref}`) : undefined);
+
+  return (
+    <article className="min-w-0">
+      {!compact && (
+        <header className="mb-1">
+          <h3 className="font-serif text-2xl leading-tight font-bold">{e.name}</h3>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+            <span>{summary(e)}</span>
+            <Badge title={t("The pack (book) this comes from")}>{book}</Badge>
+            <FlagButton className="ml-auto" target={flagTarget} />
+          </div>
+          <TranslationNote entry={entry} original={original} onToggle={() => setOriginal(!original)} />
+        </header>
+      )}
+      {compact && (
+        <div className="flex flex-wrap items-start gap-2">
+          <TranslationNote entry={entry} original={original} onToggle={() => setOriginal(!original)} />
+          <FlagButton className="ml-auto" target={flagTarget} />
+        </div>
+      )}
+
+      {e.kind === "class" && (
+        <Facts
+          rows={[
+            [t("Hit die"), t("d{die} per level", { die: e.hitDie })],
+            [t("Main abilities"), abilityList(e.primaryAbilities, "disjunction")],
+            [t("Saving throws"), abilityList(e.savingThrows)],
+            [t("Spellcasting"), e.spellcastingAbility ? t("Uses {ability}", { ability: t(ABILITY_NAMES[e.spellcastingAbility]) }) : t("None")],
+            [t("Subclass at"), t("Level {n}", { n: e.subclassLevel })],
+            [t("Skills"), e.skillChoices ? (e.skillChoices.from.length ? t("Choose {n} from {list}", { n: e.skillChoices.count, list: list(e.skillChoices.from.map((s) => t(s)), "disjunction") }) : t("Choose any {n}", { n: e.skillChoices.count })) : undefined],
+            [t("Armor"), e.proficiencies.armor.join(", ")],
+            [t("Weapons"), e.proficiencies.weapons.join(", ")],
+            [t("Tools"), e.proficiencies.tools.join(", ")],
+          ]}
+        />
+      )}
+      {e.kind === "subclass" && <Facts rows={[[t("Subclass of"), (registry.get(e.classRef) ? name(registry.get(e.classRef)!) : e.classRef)]]} />}
+      {e.kind === "species" && (
+        <Facts
+          rows={[
+            [t("Size"), sizes(e.size)],
+            [t("Speed"), t("{n} ft", { n: e.speed })],
+            [t("Skills"), list(e.skillProficiencies.map((s) => t(s))) || (e.skillChoices ? t("Choose any {n}", { n: e.skillChoices.count }) : undefined)],
+            [t("Ability increases"), e.abilityBonuses ? describeBonuses(e.abilityBonuses) : undefined],
+            [t("Extra hit points"), e.hpBonusPerLevel ? t("+{n} per level", { n: e.hpBonusPerLevel }) : undefined],
+            [t("Lineages"), e.variants.length ? e.variants.map((v) => v.name).join(", ") : undefined],
+          ]}
+        />
+      )}
+      {e.kind === "background" && (
+        <Facts
+          rows={[
+            [t("Ability increases"), e.abilityOptions.length ? t("Choose among {abilities}", { abilities: abilityList(e.abilityOptions) }) : undefined],
+            [t("Skills"), list(e.skillProficiencies.map((s) => t(s)))],
+            [t("Tools"), e.toolProficiencies.join(", ")],
+            [t("Feat"), e.featRef ? `${featOf(e.featRef) ? name(featOf(e.featRef)!) : e.featRef}${e.featNote ? ` (${e.featNote})` : ""}` : undefined],
+            [t("Feature"), e.features?.length ? e.features.map((f) => f.name).join(", ") : undefined],
+          ]}
+        />
+      )}
+      {e.kind === "spell" && (
+        <Facts
+          rows={[
+            [t("Casting time"), e.castingTime],
+            [t("Range"), e.range],
+            [t("Components"), e.components.join(", ") + (e.material ? ` (${e.material})` : "")],
+            [t("Duration"), e.duration],
+            [t("Ritual"), e.ritual ? t("Yes") : undefined],
+            [t("Concentration"), e.concentration ? t("Yes") : undefined],
+            [t("Classes"), e.classRefs.length ? e.classRefs.map((r) => (registry.get(r) ? name(registry.get(r)!) : r.split(":").pop())).join(", ") : undefined],
+          ]}
+        />
+      )}
+      {e.kind === "item" && (
+        <Facts
+          rows={[
+            [t("Type"), t(e.itemType)],
+            [t("Rarity"), e.rarity !== "none" ? t(e.rarity) : undefined],
+            [t("Damage"), e.damage],
+            [t("Armor Class"), e.armorClass],
+            [t("Properties"), e.properties.join(", ")],
+            [t("Mastery"), e.mastery],
+            [t("Attunement"), e.attunement ? t("Required") : undefined],
+          ]}
+        />
+      )}
+      {e.kind === "feat" && <Facts rows={[[t("Category"), e.category], [t("Prerequisite"), e.prerequisite]]} />}
+      {e.kind === "optional-feature" && (
+        <Facts rows={[[t("Prerequisite"), [e.minLevel && t("Level {n}+", { n: e.minLevel }), e.prerequisite].filter(Boolean).join(", ")]]} />
+      )}
+      {e.kind === "rule" && (
+        <Facts
+          rows={[
+            [t("Kind"), { action: t("Action anyone can take"), skill: t("Skill"), sense: t("Sense"), glossary: t("Rules glossary") }[e.category]],
+            [t("Takes"), e.time],
+            [t("Ability"), e.ability ? t(ABILITY_NAMES[e.ability]) : undefined],
+          ]}
+        />
+      )}
+      {e.kind === "creature" && <StatBlock c={e} />}
+
+      {registry.loreOf(e.ref)[0] && (
+        <div className="mt-3">
+          <h4 className="mb-1 text-sm font-bold text-ink-soft">About (from {registry.packName(registry.loreOf(e.ref)[0].packId)})</h4>
+          <Clamp text={registry.loreOf(e.ref)[0].description} lines={4} />
+        </div>
+      )}
+      {e.description ? <RulesText className="mt-3">{e.description}</RulesText> : !compact && <p className="mt-3 text-ink-soft italic">{t("This pack has no description for it.")}</p>}
+      {e.kind === "spell" && e.higherLevel && (
+        <RulesText className="mt-2">
+          <strong>{t("At higher levels.")}</strong> {e.higherLevel}
+        </RulesText>
+      )}
+
+      {(e.kind === "class" || e.kind === "subclass") && <FeatureList title={t("Features by level")} items={[...e.features].sort((a, b) => a.level - b.level)} />}
+      {e.kind === "class" && (
+        <p className="mt-3 text-sm text-ink-soft">
+          {t("Subclasses in your packs: {list}", { list: registry.subclassesOf(e.ref).map((s) => s.name).join(", ") || t("none") })}
+        </p>
+      )}
+      {e.kind === "species" && (
+        <>
+          <FeatureList title={t("Traits")} items={e.traits} />
+          {e.variants.map((v) => (
+            <FeatureList key={v.id} title={`${v.name} lineage`} items={v.traits} />
+          ))}
+        </>
+      )}
+    </article>
+  );
+}
+
+function describeBonuses(b: NonNullable<IndexedEntity<"species">["abilityBonuses"]>): string {
+  const fixed = Object.entries(b.fixed ?? {}).map(([a, v]) => `${t(ABILITY_NAMES[a as Ability])} +${v}`);
+  const choose = b.choose ? [t("+{amount} to {count} of {abilities}", { amount: b.choose.amount, count: b.choose.count, abilities: abilityList(b.choose.from) })] : [];
+  return [...fixed, ...choose].join(", ");
+}
+
+function StatBlock({ c }: { c: IndexedEntity<"creature"> }) {
+  const block = (title: string, list: { name: string; description: string }[]) =>
+    list.length > 0 && (
+      <div className="mt-3">
+        <h4 className="border-b border-madder/40 font-serif text-lg font-bold text-madder">{title}</h4>
+        {list.map((x, i) => (
+          <RulesText key={`${x.name}-${i}`} className="mt-1.5">
+            <strong className="italic">{x.name}.</strong> {x.description}
+          </RulesText>
+        ))}
+      </div>
+    );
+  const d = c.defenses;
+  return (
+    <div className="mt-2">
+      <p className="text-sm text-ink-soft italic">
+        {c.size.join(" or ")} {c.creatureType}
+        {c.alignment ? `, ${c.alignment}` : ""}
+      </p>
+      <Facts
+        rows={[
+          [t("Armor Class"), `${c.ac}${c.acNote ? ` (${c.acNote})` : ""}`],
+          [t("Hit points"), `${c.hp.average}${c.hp.formula ? ` (${c.hp.formula})` : ""}`],
+          [t("Speed"), Object.entries(c.speed).map(([k, v]) => (k === "walk" ? t("{n} ft", { n: v }) : `${t(k)} ${t("{n} ft", { n: v })}`)).join(", ")],
+        ]}
+      />
+      <div className="grid grid-cols-3 gap-1 text-center sm:grid-cols-6">
+        {Object.entries(c.abilities).map(([a, v]) => (
+          <div key={a} className="rounded border border-line py-1">
+            <div className="text-xs text-ink-soft">{ABILITY_NAMES[a as Ability] ? t(ABILITY_NAMES[a as Ability]) : a}</div>
+            <div className="font-bold">
+              {v} <span className="font-normal text-ink-soft">({fmtMod(abilityModifier(v))})</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <Facts
+        rows={[
+          [t("Saving throws"), Object.entries(c.saves).map(([k, v]) => `${k.toUpperCase()} ${v}`).join(", ")],
+          [t("Skills"), Object.entries(c.skills).map(([k, v]) => `${k} ${v}`).join(", ")],
+          [t("Vulnerable"), d.vulnerable.join(", ")],
+          [t("Resistant"), d.resist.join(", ")],
+          [t("Immune"), d.immune.join(", ")],
+          [t("Condition immunities"), d.conditionImmune.join(", ")],
+          [t("Senses"), [...c.senses, c.passivePerception !== undefined ? t("Passive Perception {n}", { n: c.passivePerception }) : ""].filter(Boolean).join(", ")],
+          [t("Languages"), c.languages.join(", ") || t("None")],
+          [t("Challenge"), c.cr],
+        ]}
+      />
+      {block(t("Traits"), c.traits)}
+      {block(t("Actions"), c.actions)}
+      {block(t("Bonus actions"), c.bonusActions)}
+      {block(t("Reactions"), c.reactions)}
+      {block(t("Legendary actions"), c.legendaryActions)}
+    </div>
+  );
+}

@@ -1,0 +1,37 @@
+title: "[Pack] "
+labels: [packs]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share a pack you made: a subclass, species, spells, items, monsters or a whole game system.
+        Only share content you wrote yourself or that is openly licensed (such as SRD material with its attribution).
+        Don't post content copied from published books.
+  - type: input
+    id: what
+    attributes:
+      label: What's in it?
+      placeholder: "A 2024-rules subclass for the Bard, two spells and a magic item"
+    validations:
+      required: true
+  - type: input
+    id: ruleset
+    attributes:
+      label: Ruleset
+      placeholder: "5e-2024, 5e-2014, or your own system's id"
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: License
+      placeholder: "CC-BY-4.0, CC0-1.0..."
+    validations:
+      required: true
+  - type: textarea
+    id: link
+    attributes:
+      label: Download
+      description: Attach the .json or .zip, or link to where it is hosted. Add its SHA-256 from the Workshop's export so people can check the file.
+    validations:
+      required: true

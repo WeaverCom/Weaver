@@ -1,0 +1,69 @@
+# Maintaining Weaver
+
+What a maintainer sets up once on GitHub, and how releases work. Settings can't live in the repository, so this
+is the checklist.
+
+## One-time repository settings
+
+**General**
+- Features: turn on **Issues** and **Discussions** (the issue forms point questions to Discussions). Turn off
+  Wikis and Projects unless you use them.
+- Pull requests: allow **squash merging** only; turn on "Always suggest updating pull request branches" and
+  "Automatically delete head branches".
+
+**Rules → Rulesets → New ruleset → Import a ruleset**: import `.github/rulesets/main.json`. It protects `main`:
+no deletion or force push, linear history, changes through pull requests with resolved conversations, and the
+CI checks must pass. Required approvals are 0 so a single maintainer can merge their own pull requests; raise it
+when there are more maintainers. The status check names only become selectable after CI has run once.
+
+**Actions → General**
+- Workflow permissions: **Read repository contents** (the workflows ask for more per job).
+- Turn off "Allow GitHub Actions to create and approve pull requests".
+- Fork pull request workflows: **Require approval for all external contributors**.
+
+**Pages**: Source **GitHub Actions**. The site deploys from `main` to
+`https://weavercom.github.io/Weaver/`. On a free plan this needs the repository to be public.
+
+**Advanced Security** (public repository): turn on Dependency graph, Dependabot alerts, Dependabot security
+updates, **Secret scanning** with **Push protection**, **Private vulnerability reporting**, and CodeQL (the
+`codeql.yml` workflow; choose "Advanced" setup if GitHub offers the default one).
+
+**Environments → github-pages**: limit deployments to the `main` branch.
+
+**Organization (WeaverCom)**: require two-factor authentication for members; set the base permission for
+members to "Read".
+
+## Pull requests
+
+- Contributor commits must be signed off (DCO); the **DCO** workflow checks it. Maintainers sign off too:
+  `git commit -s`.
+- Squash-merge, with a title that reads well in the changelog.
+
+## Security reports
+
+Private reports arrive under Security → Advisories and at theweavercom@gmail.com. Confirm receipt within 7 days,
+work on the fix in the advisory's private fork, request a CVE from the advisory if it applies, and publish the
+advisory together with the release. See SECURITY.md for the promises made to reporters.
+
+## Releases
+
+1. Update `CHANGELOG.md` (move "Unreleased" under the new version) and the version in `package.json`,
+   `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
+2. Merge to `main`, then tag: `git tag v0.2.0 && git push origin v0.2.0`.
+3. The **Release** workflow builds Windows, macOS and Linux installers and the portable HTML file into a
+   **draft** release. Check it, then publish.
+
+### Code signing (later)
+
+The builds are unsigned, so macOS and Windows warn on first open. When you have certificates, add the secrets
+`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`,
+`APPLE_TEAM_ID` (already passed in `release.yml`), and for Windows follow Tauri's signing guide. Automatic
+updates (Tauri's updater plugin) need signed update files and a key pair; add them together.
+
+## Hardening still open
+
+- Pin third-party actions to full commit SHAs (Dependabot keeps them updated afterwards); the OpenSSF
+  Scorecard lists each one.
+- Make `cargo fmt --check` and `cargo clippy` blocking in `ci.yml` once they pass (they are advisory now).
+- Narrow the desktop app's file access (`src-tauri/capabilities/default.json`) from the whole home folder to
+  folders the user picks, keeping them across restarts.
