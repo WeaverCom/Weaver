@@ -7,6 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { SYSTEM_PROMPT } from "../prompt";
 import { assistantTools } from "../tools";
+import { PROVIDER_META } from "./meta";
 import type { AssistantContext, AssistantProvider, AssistantSession, ProviderSettings } from "../types";
 
 const MAX_TOOL_ITERATIONS = 12;
@@ -100,11 +101,7 @@ class AnthropicSession implements AssistantSession {
 }
 
 export const anthropicProvider: AssistantProvider = {
-  id: "anthropic",
-  label: "Anthropic (Claude)",
-  defaultModel: "claude-opus-5-5",
-  keyHint: "Create a key at console.anthropic.com.",
-  supportsBaseURL: false,
+  ...PROVIDER_META.anthropic,
   createSession: (settings, ctx, saved, fetchImpl) => new AnthropicSession(settings, ctx, saved, fetchImpl),
   async listModels({ apiKey }, fetchImpl) {
     const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, ...(fetchImpl ? { fetch: fetchImpl } : {}) });

@@ -118,3 +118,13 @@ test("undo stays above the dice tray when it opens", async ({ page }) => {
   // Entirely above the tray, not hidden behind it.
   expect(undo!.y + undo!.height).toBeLessThanOrEqual(tray!.y + 1);
 });
+
+test("undo survives a reload", async ({ page }) => {
+  await page.getByRole("button", { name: "New character" }).last().click();
+  await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+  await page.getByRole("option", { name: /^Fighter/ }).click();
+  await page.getByRole("button", { name: "Build me a ready character" }).click();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+});

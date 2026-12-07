@@ -3,9 +3,6 @@
  * provider). Entries go in batches as JSON; each reply is checked and saved as soon as it arrives,
  * so stopping keeps what's done. The result is an unofficial translation for display only.
  */
-import Anthropic from "@anthropic-ai/sdk";
-import OpenAI from "openai";
-import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { CATALOGS, LOCALES, type Locale } from "../i18n";
 import { sourceHash, sourceOf, type EntryTranslation, type SourceText } from "../i18n/content";
@@ -59,16 +56,20 @@ const Reply = z.array(Item);
 
 /** One request: system prompt + user text in, reply text out. */
 async function complete(settings: ProviderSettings, system: string, user: string, signal?: AbortSignal): Promise<string> {
+  // Each SDK is loaded only when its provider is used.
   if (settings.provider === "anthropic") {
+    const { default: Anthropic } = await import("@anthropic-ai/sdk");
     const client = new Anthropic({ apiKey: settings.apiKey, dangerouslyAllowBrowser: true });
     const res = await client.messages.create({ model: settings.model, max_tokens: 32000, system, messages: [{ role: "user", content: user }] }, { signal });
     return res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   }
   if (settings.provider === "gemini") {
+    const { GoogleGenAI } = await import("@google/genai");
     const client = new GoogleGenAI({ apiKey: settings.apiKey });
     const res = await client.models.generateContent({ model: settings.model, contents: user, config: { systemInstruction: system, abortSignal: signal } });
     return res.text ?? "";
   }
+  const { default: OpenAI } = await import("openai");
   const client = new OpenAI({ apiKey: settings.apiKey, dangerouslyAllowBrowser: true, ...(settings.baseURL ? { baseURL: settings.baseURL } : {}) });
   const res = await client.chat.completions.create(
     { model: settings.model, messages: [{ role: "system", content: system }, { role: "user", content: user }] },

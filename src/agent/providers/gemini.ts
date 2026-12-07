@@ -8,6 +8,7 @@ import { ApiError, GoogleGenAI, type Content, type FunctionCall, type Part } fro
 import { z } from "zod";
 import { SYSTEM_PROMPT } from "../prompt";
 import { assistantTools } from "../tools";
+import { PROVIDER_META } from "./meta";
 import type { AssistantContext, AssistantProvider, AssistantSession, ProviderSettings } from "../types";
 
 const MAX_TOOL_ROUNDS = 12;
@@ -112,12 +113,7 @@ class GeminiSession implements AssistantSession {
 }
 
 export const geminiProvider: AssistantProvider = {
-  id: "gemini",
-  label: "Google (Gemini)",
-  // No default: Google renames and retires models often. The player picks one from "Load models".
-  defaultModel: "",
-  keyHint: "Create a key at aistudio.google.com. Free keys work with Flash models.",
-  supportsBaseURL: false,
+  ...PROVIDER_META.gemini,
   createSession: (settings, ctx, saved, fetchImpl) => new GeminiSession(settings, ctx, saved, fetchImpl),
   async listModels({ apiKey }, fetchImpl) {
     const client = new GoogleGenAI({ apiKey, ...(fetchImpl ? { httpOptions: { fetch: fetchImpl } } : {}) });
