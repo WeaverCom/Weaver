@@ -35,7 +35,7 @@ export const PROFICIENCY_RULES: ProfRule[] = [
 ];
 
 const stems = (x: string) => x.toLowerCase().replace(/s$/, "");
-const said = (text: string, item: string) => text.toLowerCase().includes(stems(item).replace(/^heavy armor$/, "heavy armor"));
+const said = (text: string, item: string) => text.toLowerCase().includes(stems(item));
 
 function grant(owner: string, feature: string | undefined, text: string) {
   const out = { armor: [] as string[], weapons: [] as string[], tools: [] as string[] };
