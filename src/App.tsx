@@ -36,7 +36,7 @@ import { campaignAbilityMethods, campaignAllowsPack, type Campaign } from "./cor
 import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
-import { Download, Flag, Loader2, Menu, Plus, Search, Upload } from "lucide-react";
+import { ChevronDown, Download, Flag, Loader2, Menu, Plus, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useMedia } from "@/hooks/use-media";
 import { isTauri } from "@tauri-apps/api/core";
@@ -91,6 +91,8 @@ async function ensureExtraPacks(installed: StoredPack[]): Promise<void> {
     /* ignore */
   }
 }
+
+const RECENT_KEY = "weaver.recentCharacters";
 
 export default function App() {
   // Re-render everything when the language changes (text is translated as it renders).
@@ -280,17 +282,51 @@ export default function App() {
 
   const selected = characters.find((c) => c.id === selectedId) ?? null;
 
+  // Most recently opened first; characters never opened here fall back to their last edit.
+  const [recent, setRecent] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [showAllCharacters, setShowAllCharacters] = useState(false);
+  useEffect(() => {
+    if (!selectedId) return;
+    setRecent((r) => {
+      if (r[0] === selectedId) return r;
+      const next = [selectedId, ...r.filter((id) => id !== selectedId)].slice(0, 50);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        /* storage blocked: the order just won't survive a reload */
+      }
+      return next;
+    });
+  }, [selectedId]);
+  const byRecent = useMemo(() => {
+    const rank = (c: Character) => {
+      const i = recent.indexOf(c.id);
+      return i === -1 ? Infinity : i;
+    };
+    return [...characters].sort((a, b) => rank(a) - rank(b) || b.updatedAt.localeCompare(a.updatedAt));
+  }, [characters, recent]);
+  const railCharacters = showAllCharacters ? byRecent : byRecent.slice(0, 1);
+
   async function saveCharacter(c: Character) {
-    await db.saveCharacter(c);
+    // State first, then disk: a controlled input that waits on the write snaps back to its old value
+    // in between, which drops fast keystrokes and cancels dead-key accents (~ + a = ã).
     setCharacters((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
+    await db.saveCharacter(c);
     remindBackup();
     scheduleSync();
     scheduleCampaignSync();
   }
 
   async function saveCampaign(c: Campaign) {
-    await db.saveCampaign(c);
+    // State first, then disk (see saveCharacter).
     setCampaigns((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
+    await db.saveCampaign(c);
     scheduleSync();
     scheduleCampaignSync();
   }
@@ -333,8 +369,8 @@ export default function App() {
     if (n % BACKUP_EVERY !== 0) return;
     toast(t("Back up your characters?"), {
       id: "backup",
-      description: t("They're saved only on this device. A backup file keeps them safe if the browser data is cleared."),
-      duration: 20000,
+      duration: 8000,
+      closeButton: true,
       action: { label: t("Save backup"), onClick: () => void exportFile(latest.current) },
     });
   }
@@ -509,7 +545,7 @@ export default function App() {
           <p className="px-1 text-sm text-rail-soft">{t("None yet. Create one below.")}</p>
         ) : (
           <ul className="flex flex-col gap-1">
-            {characters.map((c) => (
+            {railCharacters.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
@@ -529,6 +565,17 @@ export default function App() {
               </li>
             ))}
           </ul>
+        )}
+        {characters.length > 1 && (
+          <button
+            type="button"
+            aria-expanded={showAllCharacters}
+            onClick={() => setShowAllCharacters((v) => !v)}
+            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-left text-sm text-rail-soft transition-colors hover:bg-rail-raised/60 hover:text-rail-ink"
+          >
+            <ChevronDown aria-hidden className={cx("size-4 transition-transform", showAllCharacters && "rotate-180")} />
+            {showAllCharacters ? t("Show less") : tn(characters.length - 1, "Show {n} more character", "Show {n} more characters")}
+          </button>
         )}
         <div className="mt-2 flex flex-col gap-2 rounded-lg border border-rail-line p-2.5">
           {rulesets.length > 1 && (
@@ -579,7 +626,7 @@ export default function App() {
   const showAssistant = tab === "character" && !!selected && assistantOpen;
   return (
     <TooltipProvider key={locale} delayDuration={300}>
-      <div className={cx("print-flat min-h-screen md:grid md:h-screen", showAssistant ? "md:grid-cols-[17rem_1fr_24rem]" : "md:grid-cols-[17rem_1fr]")}>
+      <div className={cx("print-flat relative min-h-screen md:grid md:h-screen md:grid-rows-[minmax(0,1fr)] md:overflow-hidden", "md:grid-cols-[17rem_1fr]")}>
         {/* Small screens: a top bar, with the rail in a slide-out menu. */}
         <header className="no-print sticky top-0 z-30 flex items-center gap-2 bg-rail px-3 py-2 text-rail-ink md:hidden">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -601,9 +648,9 @@ export default function App() {
           </button>
         </header>
 
-        <aside className="weave no-print hidden bg-rail p-4 text-rail-ink md:block md:overflow-y-auto">{rail}</aside>
+        <aside className="weave no-print relative hidden bg-rail p-4 text-rail-ink md:block md:overflow-y-auto md:[scrollbar-width:none]">{rail}</aside>
 
-        <main className="print-flat min-w-0 md:overflow-y-auto">
+        <main className="print-flat relative min-w-0 md:overflow-y-auto">
           <RulesProvider registry={tab !== "compendium" && selected ? characterRegistry(selected) : registryFor(tab === "compendium" ? compendiumRuleset : DEFAULT_RULESET)}>
             <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:px-8">
               {webNotice && (
@@ -702,16 +749,14 @@ export default function App() {
         </main>
 
         {showAssistant && (
-          <div className="no-print fixed inset-0 z-40 border-l border-line md:static md:inset-auto md:z-auto md:min-h-0">
-            <AssistantPanel
-              key={selected.id}
-              character={selected}
-              registry={characterRegistry(selected)}
-              settings={assistant}
-              onChange={saveCharacter}
-              onClose={() => setAssistantOpen(false)}
-            />
-          </div>
+          <AssistantPanel
+            key={selected.id}
+            character={selected}
+            registry={characterRegistry(selected)}
+            settings={assistant}
+            onChange={saveCharacter}
+            onClose={() => setAssistantOpen(false)}
+          />
         )}
       </div>
 

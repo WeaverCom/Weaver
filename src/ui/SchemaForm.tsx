@@ -166,7 +166,11 @@ export function FieldInput({ node, value, onChange, name, ctx, depth = 0 }: { no
         min={node.minimum}
         max={node.maximum}
         value={typeof value === "number" ? value : ""}
-        onChange={(e) => (e.target.value === "" ? onChange(undefined) : onChange(node.type === "integer" ? Math.round(Number(e.target.value)) : Number(e.target.value)))}
+        onChange={(e) => {
+          if (e.target.value === "") return onChange(undefined);
+          const n = node.type === "integer" ? Math.round(Number(e.target.value)) : Number(e.target.value);
+          onChange(Math.min(node.maximum ?? Infinity, Math.max(node.minimum ?? -Infinity, n)));
+        }}
       />
     );
   }
@@ -216,7 +220,7 @@ function ArrayInput({ node, value, onChange, name, ctx, depth }: { node: Node; v
         {cells.map((n, i) => (
           <label key={i} className="flex flex-col text-center text-xs text-ink-soft">
             {i + 1}
-            <input type="number" aria-label={`${label}, ${t("level {n}", { n: i + 1 })}`} className={cx(inputClass, "w-full px-1 text-center")} min={item.minimum} max={item.maximum} value={n} onChange={(e) => onChange(cells.map((c, j) => (j === i ? Math.round(Number(e.target.value) || 0) : c)))} />
+            <input type="number" aria-label={`${label}, ${t("level {n}", { n: i + 1 })}`} className={cx(inputClass, "w-full px-1 text-center")} min={item.minimum} max={item.maximum} value={n} onChange={(e) => onChange(cells.map((c, j) => (j === i ? Math.min(item.maximum ?? Infinity, Math.max(item.minimum ?? -Infinity, Math.round(Number(e.target.value) || 0))) : c)))} />
           </label>
         ))}
       </div>

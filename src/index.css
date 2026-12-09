@@ -491,3 +491,10 @@
 
 /* Catppuccin dark flavors: their yellow works as fill and on the rail as it is. */
 :root:is([data-look="frappe"], [data-look="macchiato"], [data-look="mocha"]) { --gold-fill: var(--gold); --gold-rail: var(--gold); }
+
+/* The assistant's "thinking" dots (the companion itself moves from script, see Companion.tsx). */
+@keyframes companion-dot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.typing-dot { animation: companion-dot 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot { animation: none !important; }
+}

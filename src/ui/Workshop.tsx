@@ -1,5 +1,5 @@
 import { EntryForm } from "./SchemaForm";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
 import { Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
@@ -371,7 +371,7 @@ function EntryEditor({ entry, packId, others, siblings, onApply, onDelete }: { e
     }
   }, [others, packId, siblings]);
   // Preview against the user's packs so references (classRef, featRef...) resolve.
-  const preview = useMemo(() => {
+  const livePreview = useMemo(() => {
     if (!parsed.entity) return undefined;
     try {
       const reg = ContentRegistry.from([...others, { manifest: { ...others[0]?.manifest, id: packId, name: packId, version: "0.0.0", dependencies: {} } as PackManifest, content: [parsed.entity] }]);
@@ -380,6 +380,10 @@ function EntryEditor({ entry, packId, others, siblings, onApply, onDelete }: { e
       return undefined;
     }
   }, [parsed, others, packId]);
+  // While the draft is invalid, keep showing the last valid preview instead of blanking it.
+  const lastPreview = useRef(livePreview);
+  if (livePreview) lastPreview.current = livePreview;
+  const preview = livePreview ?? lastPreview.current;
   const dirty = JSON.stringify(parsed.entity ?? draft) !== JSON.stringify(entry);
   const errors = jsonError ? [jsonError, ...parsed.errors] : parsed.errors;
 
@@ -444,7 +448,7 @@ function EntryEditor({ entry, packId, others, siblings, onApply, onDelete }: { e
       </div>
       {preview?.e && (
         <div className="min-w-0 rounded-md border border-line p-4">
-          <p className="mb-2 text-sm text-ink-soft">{t("Preview: how players will see it")}</p>
+          <p className="mb-2 text-sm text-ink-soft">{t("Preview: how players will see it")}{!livePreview && ` ${t("(last valid version; fix the errors to update)")}`}</p>
           <EntityDetail e={preview.e} registry={preview.reg} />
         </div>
       )}
