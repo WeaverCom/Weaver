@@ -349,7 +349,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                     <Dices className="size-4" />
                   </button>
                 </span>
-                <span className="min-w-0 flex-1 font-serif text-lg font-bold">
+                <span className="min-w-[8rem] flex-1 font-serif text-lg font-bold leading-snug [overflow-wrap:anywhere]">
                   {x.name} {isNow && <Badge tone="official">{t("acting now")}</Badge>}
                   {x.characterId && <span className="ml-2 text-xs font-normal text-ink-soft">{t("player")}</span>}
                 </span>
@@ -367,7 +367,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                 {x.creatureRef && registry.getKind(x.creatureRef, "creature") && (
                   <Button size="sm" variant="quiet" onClick={() => { onSave(creatureToNpc(c, registry.getKind(x.creatureRef!, "creature")!).campaign); toast.success(t("Added {name} to the world of {campaign}.", { name: x.name, campaign: c.name })); }}>{t("Make an NPC")}</Button>
                 )}
-                <input aria-label={t("Conditions of {name}", { name: x.name })} placeholder={t("Conditions")} className={cx(inputClass, "w-36 text-sm")} value={x.conditions.join(", ")} onChange={(e) => onSave(setConditions(c, x.id, e.target.value.split(",").map((s) => s.trim()).filter(Boolean)))} />
+                <ConditionsInput label={t("Conditions of {name}", { name: x.name })} conditions={x.conditions} onCommit={(list) => onSave(setConditions(c, x.id, list))} />
                 <button type="button" aria-label={t("Remove {name}", { name: x.name })} className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink" onClick={() => onSave(removeCombatant(c, x.id))}>
                   <X className="size-4" />
                 </button>
@@ -451,3 +451,26 @@ export function PartyCheck({ campaign: c, registry }: { campaign: Campaign; regi
   );
 }
 
+/** A comma-separated conditions field. It keeps its own draft while typing, so a trailing comma or space
+ *  survives until the field loses focus (or Enter), and only then commits the cleaned-up list. */
+function ConditionsInput({ label, conditions, onCommit }: { label: string; conditions: string[]; onCommit: (list: string[]) => void }) {
+  const joined = conditions.join(", ");
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const list = draft.split(",").map((s) => s.trim()).filter(Boolean);
+    setDraft(null);
+    if (list.join(", ") !== joined) onCommit(list);
+  };
+  return (
+    <input
+      aria-label={label}
+      placeholder={t("Conditions")}
+      className={cx(inputClass, "w-36 text-sm")}
+      value={draft ?? joined}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === "Enter" && commit()}
+    />
+  );
+}

@@ -86,6 +86,7 @@ export function SettingsView({ settings, onChange, packs }: Props) {
             {t("The assistant explains rules and recommends choices for your characters. It's optional. You use your own API key: Weaver has no shared key and no server. The key stays on this device, requests go straight from this app to the provider, and usage is billed to your account. Leave the key empty to turn the assistant off.")}
           </p>
         </div>
+        <p className="text-sm text-ink-soft">{t("Replies come from the AI model you choose. They can be wrong or unsuitable, and Weaver doesn't filter them: your provider's terms and usage policies apply, and you're responsible for how you use your key.")}</p>
         <Note tone="warn">{t("Watch your AI costs. Every message can make several requests to the provider (one per lookup), and long conversations resend the whole chat each time, so costs add up quickly. Set a spending limit in your provider's dashboard, clear old chats, and prefer cheaper or free-tier models when you can.")}</Note>
         <Field label={t("Provider")} hint={t("Claude, Gemini, or any server that speaks the OpenAI format (OpenRouter, a local model, and so on).")}>
           <SelectBox value={providerId} onValueChange={(v) => pick(v as ProviderSettings["provider"])} options={Object.values(providers).map((p) => ({ value: p.id, label: p.label }))} />

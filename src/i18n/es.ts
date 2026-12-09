@@ -245,6 +245,7 @@ const es: Catalog = {
   "Blessings, curses, house rules: anything that changes a number. They work exactly like bonuses from packs.": "Bendiciones, maldiciones, reglas de la casa: todo lo que cambia un número. Funcionan igual que los bonificadores de los paquetes.",
   Bonus: "Bonificador",
   "You're responsible for the content of the packs you create and share.": "Eres responsable del contenido de los paquetes que creas y compartes.",
+  "(last valid version; fix the errors to update)": "(última versión válida; corrige los errores para actualizar)",
   "Bonus action": "Acción adicional",
   "Bonuses and penalties": "Bonificadores y penalizadores",
   "Bonuses from this item": "Bonificadores de este objeto",
@@ -732,6 +733,9 @@ const es: Catalog = {
   Settings: "Ajustes",
   Sheet: "Hoja",
   "Ships with Weaver, or signed with a key built into Weaver.": "Viene con Weaver, o está firmado con una clave incluida en Weaver.",
+  "Show {n} more characters": { one: "Mostrar un personaje más", other: "Mostrar {n} personajes más" },
+  "Talking…": "Hablando…",
+  "Helping with {name}": "Ayudando con {name}",
   "Show less": "Mostrar menos",
   "Show the basic actions everyone has": "Mostrar las acciones básicas que todos tienen",
   "Show {section}": "Mostrar {section}",
@@ -1115,7 +1119,6 @@ const es: Catalog = {
   "Unofficial translation: it may contain mistakes.": "Traducción no oficial: puede contener errores.",
   "Unofficial translations": "Traducciones no oficiales",
   "Back up your characters?": "¿Hacer copia de seguridad de tus personajes?",
-  "They're saved only on this device. A backup file keeps them safe if the browser data is cleared.": "Solo se guardan en este dispositivo. Un archivo de copia los protege si se borran los datos del navegador.",
   "Save backup": "Guardar copia",
   "Export flags": "Exportar avisos",
   "Export them first if you haven't sent them yet.": "Expórtalos primero si aún no los has enviado.",
@@ -2323,6 +2326,9 @@ const es: Catalog = {
   "Your character goes back to level {m}. The {cls} level and the choices made for it (a feat, spells, options, its hit point roll) are removed. You can undo this.": "Tu personaje vuelve al nivel {m}. Se quitan el nivel de {cls} y las elecciones hechas para él (una dote, conjuros, opciones, su tirada de puntos de golpe). Puedes deshacerlo.",
   "Takes back your last change to this character": "Deshace tu último cambio en este personaje",
   "Nothing to undo yet": "Todavía no hay nada que deshacer",
+  "Replies come from the AI model you chose, not from Weaver or a person. They can be wrong or unsuitable, so check the rulebook when it matters. Weaver doesn't filter them; your provider's terms apply.": "Las respuestas vienen del modelo de IA que elegiste, no de Weaver ni de una persona. Pueden ser incorrectas o inapropiadas, así que consulta el libro de reglas cuando importe. Weaver no las filtra; se aplican los términos de tu proveedor.",
+  "AI replies can be wrong. Check the rulebook when it matters.": "Las respuestas de la IA pueden ser incorrectas. Consulta el libro de reglas cuando importe.",
+  "Replies come from the AI model you choose. They can be wrong or unsuitable, and Weaver doesn't filter them: your provider's terms and usage policies apply, and you're responsible for how you use your key.": "Las respuestas vienen del modelo de IA que elijas. Pueden ser incorrectas o inapropiadas, y Weaver no las filtra: se aplican los términos y las políticas de uso de tu proveedor, y eres responsable de cómo usas tu clave.",
 };
 
 export default es;
