@@ -8,8 +8,19 @@ import { join } from "node:path";
 
 /** A string literal in double or single quotes (the formatter picks whichever needs fewer escapes). */
 const STR = String.raw`(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')`;
+const ESCAPES: Record<string, string> = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", v: "\v", "0": "\0" };
+
+/** The text of a string literal's body: decodes its escapes (\n, \u00e9, \', \" ...) whichever quotes it used. */
+export function decodeLiteral(body: string): string {
+  return body.replace(/\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g, (_, e: string) => {
+    if (e[0] === "u" && e.length > 1) return String.fromCodePoint(parseInt(e[1] === "{" ? e.slice(2, -1) : e.slice(1), 16));
+    if (e[0] === "x" && e.length > 1) return String.fromCharCode(parseInt(e.slice(1), 16));
+    return ESCAPES[e] ?? e;
+  });
+}
+
 /** The text of a matched literal: from its double-quoted or its single-quoted group. */
-const text = (dq: string | undefined, sq: string | undefined): string => (dq !== undefined ? JSON.parse(`"${dq}"`) : JSON.parse(`"${sq!.replace(/\\'/g, "'").replace(/"/g, '\\"')}"`));
+const text = (dq: string | undefined, sq: string | undefined): string => decodeLiteral(dq ?? sq ?? "");
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

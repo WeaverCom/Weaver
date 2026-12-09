@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { englishSource, interfaceKeys } from "../../scripts/i18n-keys";
+import { decodeLiteral, englishSource, interfaceKeys } from "../../scripts/i18n-keys";
 import { CATALOGS, fromI18next, LOCALES, type Catalog } from "./index";
 
 const SRC = join(__dirname, "..");
@@ -39,5 +39,9 @@ describe("translations", () => {
   });
   it("reads i18next plural forms and skips untranslated entries", () => {
     expect(fromI18next({ a: "A", "{n} cats_one": "{n} gato", "{n} cats_other": "{n} gatos", empty: "" })).toEqual({ a: "A", "{n} cats": { one: "{n} gato", other: "{n} gatos" } });
+  });
+  it("decodes string literals in either quote style", () => {
+    expect(decodeLiteral(String.raw`That doesn\'t say \"hi\"`)).toBe(`That doesn't say "hi"`);
+    expect(decodeLiteral(String.raw`a\\b \u00e9\u{1F600} \x41\nz`)).toBe("a\\b \u00e9\u{1F600} A\nz");
   });
 });
