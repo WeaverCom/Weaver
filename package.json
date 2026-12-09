@@ -31,6 +31,7 @@
     "format": "biome format --write",
     "check": "biome ci",
     "schema": "tsx scripts/gen-schema.ts",
+    "i18n": "tsx scripts/i18n.ts",
     "sign": "tsx scripts/sign-pack.ts",
     "build:portable": "WEAVER_EXTRA_PACKS= vite build --config vite.portable.config.ts && mv dist-portable/index.html dist-portable/Weaver.html",
     "build:portable:full": "WEAVER_EXTRA_PACKS=private-packs vite build --config vite.portable.config.ts && mv dist-full/index.html dist-full/Weaver-full.html"

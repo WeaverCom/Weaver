@@ -8,7 +8,8 @@ player's device, and all game content in data packs. Contributions that keep it 
 - **Report bugs** and suggest features with the issue forms.
 - **Make packs.** Most content belongs in packs, not in the app: see the Workshop in the app,
   [docs/PUBLISHING.md](docs/PUBLISHING.md) and [docs/SYSTEMS.md](docs/SYSTEMS.md). Share them in Discussions.
-- **Translate.** Interface text lives in `src/i18n/` (Portuguese and Spanish today). New languages are welcome.
+- **Translate.** Interface text lives in `src/i18n/locales/` (Portuguese and Spanish today). New languages are
+  welcome: see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - **Code**: fixes, tests, accessibility and performance work. For bigger changes, open an issue or discussion
   first so we agree on the approach.
 
@@ -31,6 +32,7 @@ npm run check          # lint and formatting (Biome); `npm run format` fixes the
 npm test
 npm run validate:packs # if you touched packs, the schema or the importer
 npm run schema         # if you changed src/core/schema.ts; commit the result
+npm run i18n           # if you added or changed interface text; commit src/i18n/locales/en.json
 ```
 
 CI runs all of this, plus the Rust tests, CodeQL and a dependency review, on every pull request.
