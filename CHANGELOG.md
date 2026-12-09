@@ -3,6 +3,16 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Adjustments: your own limited uses (a number, the proficiency bonus or an ability modifier; back on a Short
+  or Long Rest, or by hand). They show in Play with the others. Your own features and attacks can be edited.
+- Customize: rename any part of a screen, and pick any colour as a character's accent.
+- Settings → Appearance: an accent colour for the whole app, sharp or round corners, and animations always off.
+- Campaign rules: the GM can limit how hit points grow (including a new "full hit die" house rule) and set the
+  carrying-weight rules for every character.
+
 ## [0.1.0] - 2026-12-07
 
 The first public version.

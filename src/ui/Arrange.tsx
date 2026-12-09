@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Check, Eye, EyeOff, LayoutPanelLeft, Minimize2, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, LayoutPanelLeft, Minimize2, Pencil, Pipette, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Character } from "../core/character";
-import { ACCENTS, arranged, isArranged, movePart, prefsOf, resetScreen, setAccent, setAllCompact, toggleCompact, toggleHidden, type Part } from "../core/layout";
-import { Button, cx } from "./kit";
+import { ACCENTS, arranged, inkOn, isArranged, isCustomAccent, movePart, prefsOf, renamePart, resetScreen, setAccent, setAllCompact, toggleCompact, toggleHidden, type Part } from "../core/layout";
+import { Button, cx, inputClass } from "./kit";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { t } from "@/i18n";
 
@@ -19,7 +19,6 @@ export function useParts<T extends Part>(c: Character, screen: string, parts: T[
  */
 export function Arrange({ character: c, screen, parts, onChange, title, compactable = true, className }: { character: Character; screen: string; parts: Part[]; onChange: (c: Character) => void; title?: string; compactable?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
-  const list = arranged(parts, prefsOf(c, screen));
   const changed = isArranged(c, screen);
   return (
     <>
@@ -31,29 +30,9 @@ export function Arrange({ character: c, screen, parts, onChange, title, compacta
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-serif text-2xl">{title ?? t("Arrange this screen")}</DialogTitle>
-            <DialogDescription>{t("Move things, hide what you don't use, and make some compact. It applies to this character only, whatever the rules you play with.")}</DialogDescription>
+            <DialogDescription>{t("Move things, rename them, hide what you don't use, and make some compact. It applies to this character only, whatever the rules you play with.")}</DialogDescription>
           </DialogHeader>
-          <ul className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
-            {list.map((p, i) => (
-              <li key={p.id} className={cx("flex items-center gap-1 rounded-md border px-2 py-1.5", p.shown ? "border-line" : "border-dashed border-line opacity-60")}>
-                <span className="min-w-0 flex-1 truncate font-medium">{p.label}</span>
-                {compactable && (
-                  <Button size="sm" variant={p.compact ? "primary" : "quiet"} aria-pressed={p.compact} aria-label={t("Compact: {name}", { name: p.label })} title={t("Compact")} onClick={() => onChange(toggleCompact(c, screen, p.id))}>
-                    <Minimize2 />
-                  </Button>
-                )}
-                <Button size="sm" variant="quiet" aria-label={p.shown ? t("Hide {name}", { name: p.label }) : t("Show {name}", { name: p.label })} title={p.shown ? t("Hide") : t("Show")} onClick={() => onChange(toggleHidden(c, screen, p.id))}>
-                  {p.shown ? <Eye /> : <EyeOff />}
-                </Button>
-                <Button size="sm" variant="quiet" aria-label={t("Move {name} up", { name: p.label })} disabled={i === 0} onClick={() => onChange(movePart(c, screen, parts, p.id, -1))}>
-                  <ArrowUp />
-                </Button>
-                <Button size="sm" variant="quiet" aria-label={t("Move {name} down", { name: p.label })} disabled={i === list.length - 1} onClick={() => onChange(movePart(c, screen, parts, p.id, 1))}>
-                  <ArrowDown />
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <PartRows c={c} screen={screen} parts={parts} onChange={onChange} compactable={compactable} />
           <DialogFooter>
             <Button variant="quiet" disabled={!changed} onClick={() => onChange(resetScreen(c, screen))}>
               <RotateCcw /> {t("Back to the default")}
@@ -66,14 +45,40 @@ export function Arrange({ character: c, screen, parts, onChange, title, compacta
   );
 }
 
-/** The rows of one screen's parts: move, hide, compact. */
+/** The rows of one screen's parts: rename, move, hide, compact. */
 function PartRows({ c, screen, parts, onChange, compactable }: { c: Character; screen: string; parts: Part[]; onChange: (c: Character) => void; compactable: boolean }) {
   const list = arranged(parts, prefsOf(c, screen));
+  const [editing, setEditing] = useState<string | null>(null);
   return (
     <ul className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto">
       {list.map((p, i) => (
         <li key={p.id} className={cx("flex items-center gap-1 rounded-md border px-2 py-1.5", p.shown ? "border-line" : "border-dashed border-line opacity-60")}>
-          <span className="min-w-0 flex-1 truncate font-medium">{p.label}</span>
+          {editing === p.id ? (
+            <input
+              autoFocus
+              className={cx(inputClass, "h-8 min-w-0 flex-1")}
+              aria-label={t("New name for {name}", { name: p.defaultLabel })}
+              placeholder={p.defaultLabel}
+              defaultValue={p.label === p.defaultLabel ? "" : p.label}
+              maxLength={60}
+              onBlur={(e) => {
+                onChange(renamePart(c, screen, p.id, e.target.value));
+                setEditing(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Escape") setEditing(null);
+              }}
+            />
+          ) : (
+            <span className="min-w-0 flex-1 truncate font-medium" title={p.label === p.defaultLabel ? undefined : p.defaultLabel}>
+              {p.label}
+              {p.label !== p.defaultLabel && <span className="ml-1.5 text-xs font-normal text-ink-soft">({p.defaultLabel})</span>}
+            </span>
+          )}
+          <Button size="sm" variant="quiet" aria-label={t("Rename {name}", { name: p.label })} title={t("Rename")} onClick={() => setEditing(editing === p.id ? null : p.id)}>
+            <Pencil />
+          </Button>
           {compactable && (
             <Button size="sm" variant={p.compact ? "primary" : "quiet"} aria-pressed={p.compact} aria-label={t("Compact: {name}", { name: p.label })} title={t("Compact")} onClick={() => onChange(toggleCompact(c, screen, p.id))}>
               <Minimize2 />
@@ -114,6 +119,7 @@ export function Customize({ character: c, groups, onChange, look = true }: { cha
   const [tab, setTab] = useState(tabs[0]?.id ?? "");
   const group = groups.find((g) => g.id === tab);
   const any = groups.some((g) => isArranged(c, g.screen)) || !!c.accent;
+  const custom = isCustomAccent(c.accent);
   const allCompact = groups.every((g) => g.parts.every((p) => prefsOf(c, g.screen).compact.includes(p.id)));
   return (
     <>
@@ -148,6 +154,14 @@ export function Customize({ character: c, groups, onChange, look = true }: { cha
                       {c.accent === id && <Check className="size-4" style={{ color: id ? "var(--on-indigo)" : "var(--ink)" }} />}
                     </button>
                   ))}
+                  <label
+                    title={t("Any colour")}
+                    className={cx("relative grid size-9 cursor-pointer place-items-center rounded-full border-2 focus-within:ring-2 focus-within:ring-ring", custom ? "border-ink" : "border-line")}
+                    style={{ background: custom ? c.accent : "conic-gradient(#d94c4c, #d9b44c, #4cd97a, #4cb4d9, #8a4cd9, #d94c4c)" }}
+                  >
+                    <input type="color" className="absolute inset-0 size-full cursor-pointer opacity-0" aria-label={t("Any colour")} value={custom ? c.accent : "#3f4aa8"} onChange={(e) => onChange(setAccent(c, e.target.value))} />
+                    {custom ? <Check className="size-4" style={{ color: inkOn(c.accent) }} /> : <Pipette className="size-4 text-white drop-shadow" aria-hidden />}
+                  </label>
                 </div>
               </div>
               <label className="flex items-center gap-2 text-sm">

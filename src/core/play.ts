@@ -30,6 +30,9 @@ function maxOf(r: Resource, level: number, c: Character): number {
   return Math.max(r.max.min, abilityModifier(c.abilityScores[r.max.ability]));
 }
 
+/** Source ref of the player's own resources (Customize > Your own limited uses). */
+export const CUSTOM_SOURCE = "custom";
+
 export function resources(c: Character, reg: ContentRegistry): ResourceState[] {
   const out: ResourceState[] = [];
   const level = totalLevel(c);
@@ -55,6 +58,7 @@ export function resources(c: Character, reg: ContentRegistry): ResourceState[] {
       if (t.resource && (t.level ?? 1) <= level) push(species.ref, species.name, t.resource, level);
     }
   }
+  for (const r of c.custom.resources) push(CUSTOM_SOURCE, "Custom", r, level);
   return out;
 }
 

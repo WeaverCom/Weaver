@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newCharacter } from "./character";
-import { campaignAbilityMethods, campaignAllowsPack, campaignFile, CampaignFileError, joinCampaign, mergeParty, newCampaign, parseCampaignFile } from "./campaign";
+import { applyCampaignRules, campaignAbilityMethods, campaignHpMethods, campaignAllowsPack, campaignFile, CampaignFileError, joinCampaign, mergeParty, newCampaign, parseCampaignFile } from "./campaign";
 
 describe("campaigns", () => {
   it("shares rules only: no party, no session notes", () => {
@@ -53,5 +53,19 @@ describe("campaigns", () => {
     expect(joinCampaign(dm, shared)).toBe(dm);
     const player = { ...shared, rules: { ...shared.rules, startingLevel: 1 } };
     expect(joinCampaign(player, shared).rules.startingLevel).toBe(3);
+  });
+});
+
+describe("structured house rules", () => {
+  it("limit hit point methods and set carrying rules, changing nothing when already followed", () => {
+    const camp = newCampaign("Table", "5e-2024");
+    const ch = newCharacter("P");
+    expect(applyCampaignRules(ch, camp)).toBe(ch);
+    expect(applyCampaignRules(ch, undefined)).toBe(ch);
+    expect(campaignHpMethods(camp)).toEqual(["average", "rolled", "max"]);
+    const strict = { ...camp, rules: { ...camp.rules, hpMethods: ["rolled" as const], encumbrance: "variant" as const } };
+    const ruled = applyCampaignRules(ch, strict);
+    expect([ruled.hp.method, ruled.encumbrance]).toEqual(["rolled", "variant"]);
+    expect(applyCampaignRules(ruled, strict)).toBe(ruled);
   });
 });

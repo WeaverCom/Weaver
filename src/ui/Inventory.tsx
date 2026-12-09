@@ -7,7 +7,7 @@ import { customItemStatus } from "../core/mixing";
 import type { ContentRegistry } from "../core/registry";
 import { ModifierEditor } from "./ModifierEditor";
 import { Button, cx, Field, inputClass, RulesText, SelectBox } from "./kit";
-import { t } from "@/i18n";
+import { msg, t } from "@/i18n";
 import { tx } from "@/i18n/content";
 
 interface Props {
@@ -20,6 +20,12 @@ interface Props {
 
 /** 2024 rule: at most three attuned items. Shown as a warning, not enforced (GMs can rule otherwise). */
 export const ATTUNEMENT_LIMIT = 3;
+
+export const ENCUMBRANCE_NAMES: Record<Character["encumbrance"], string> = {
+  off: msg("Not tracked"),
+  standard: msg("Standard: just the limit"),
+  variant: msg("Variant: heavy loads slow you down"),
+};
 
 export function Inventory({ character: c, registry, onChange, campaign }: Props) {
   const [query, setQuery] = useState("");
@@ -52,13 +58,11 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
             className="w-auto"
             aria-label={t("Carrying weight rules")}
             value={c.encumbrance}
+            disabled={!!campaign?.rules.encumbrance}
             onValueChange={(v) => onChange({ ...c, encumbrance: v as Character["encumbrance"], updatedAt: new Date().toISOString() })}
-            options={[
-              { value: "off", label: t("Not tracked") },
-              { value: "standard", label: t("Standard: just the limit") },
-              { value: "variant", label: t("Variant: heavy loads slow you down") },
-            ]}
+            options={(["off", "standard", "variant"] as const).map((value) => ({ value, label: t(ENCUMBRANCE_NAMES[value]) }))}
           />
+          {campaign?.rules.encumbrance && <span className="text-sm text-ink-soft">{t("Set by your GM")}</span>}
         </div>
         {c.encumbrance !== "off" && (
           <>

@@ -8,7 +8,8 @@ import type { ReactNode } from "react";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { msg, t } from "@/i18n";
 import { cx } from "./kit";
-import { CONTRASTS, DAY_LOOKS, FONTS, NIGHT_LOOKS, SIZES, SPACINGS, useTheme, type Contrast, type DayLook, type Font, type NightLook, type Spacing, type TextSize, type ThemeChoice } from "./theme";
+import { APP_ACCENTS, CONTRASTS, DAY_LOOKS, FONTS, MOTIONS, NIGHT_LOOKS, RADII, SIZES, SPACINGS, useTheme, type Contrast, type DayLook, type Font, type Motion, type NightLook, type Radius, type Spacing, type TextSize, type ThemeChoice } from "./theme";
+import { ACCENTS } from "../core/layout";
 
 interface Swatch {
   rail: string;
@@ -151,6 +152,8 @@ const FONT_INFO: Record<Font, [string, string, string]> = {
 const SIZE_NAMES: Record<TextSize, string> = { small: msg("Small"), normal: msg("Normal"), large: msg("Large"), xlarge: msg("Extra large") };
 const SPACING_NAMES: Record<Spacing, string> = { normal: msg("Normal"), relaxed: msg("Relaxed") };
 const CONTRAST_NAMES: Record<Contrast, string> = { standard: msg("Standard"), high: msg("High") };
+const RADIUS_NAMES: Record<Radius, string> = { sharp: msg("Sharp"), normal: msg("Normal"), round: msg("Round") };
+const MOTION_NAMES: Record<Motion, string> = { system: msg("Follow my system"), reduce: msg("Always reduced") };
 
 /** A row of choices as one radio group. */
 function Segmented<T extends string>({ label, hint, value, options, names, onPick }: { label: string; hint?: string; value: T; options: T[]; names: Record<T, string>; onPick: (v: T) => void }) {
@@ -253,6 +256,30 @@ export function AppearanceSettings() {
           })}
         </div>
       </fieldset>
+
+      <div className="flex flex-col gap-5 border-t border-line pt-5">
+        <div>
+          <h4 className="font-serif text-xl font-bold">{t("Details")}</h4>
+          <p className="text-sm text-ink-soft">{t("Small touches on top of the look.")}</p>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <p className="font-medium">{t("Accent colour")}</p>
+          <p className="text-sm text-ink-soft">{t("Buttons, links and highlights. A character's own colour still wins on its screens.")}</p>
+          <div role="radiogroup" aria-label={t("Accent colour")} className="flex flex-wrap gap-2">
+            {APP_ACCENTS.map((id) => {
+              const name = ACCENTS.find(([x]) => x === id)?.[1] ?? id;
+              const on = a.accent === id;
+              return (
+                <button key={id || "default"} type="button" role="radio" aria-checked={on} aria-label={id ? t(name) : t("The look's own")} title={id ? t(name) : t("The look's own")} data-accent={id || undefined} onClick={() => set({ accent: id })} className={cx("grid size-9 place-items-center rounded-full border-2", on ? "border-ink" : "border-line")} style={{ background: id ? "var(--indigo)" : "var(--surface)" }}>
+                  {on && <Check className="size-4" style={{ color: id ? "var(--on-indigo)" : "var(--ink)" }} />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <Segmented label={t("Corners")} value={a.radius} options={RADII} names={RADIUS_NAMES} onPick={(radius) => set({ radius })} />
+        <Segmented label={t("Animations")} hint={t("Reduced turns off movement and fades, whatever your system says.")} value={a.motion} options={MOTIONS} names={MOTION_NAMES} onPick={(motion) => set({ motion })} />
+      </div>
 
       <div className="flex flex-col gap-5 border-t border-line pt-5">
         <div>

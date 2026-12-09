@@ -1,7 +1,8 @@
 /**
  * How Weaver looks: light or dark (or follow the system), which look to use by day and by night,
  * and the font. Saved per device (localStorage). The look in effect is written as data attributes on
- * <html> (data-theme light|dark, data-look, data-font, data-size, data-spacing, data-contrast), which index.css reads. public/theme-init.js
+ * <html> (data-theme light|dark, data-look, data-font, data-size, data-spacing, data-contrast, data-app-accent,
+ * data-radius, data-motion), which index.css reads. public/theme-init.js
  * applies the saved choice before the first paint, so the app never flashes the wrong colors; keep
  * the two in sync.
  */
@@ -15,6 +16,10 @@ export type Font = "storybook" | "jetbrains" | "maple" | "hyperlegible";
 export type TextSize = "small" | "normal" | "large" | "xlarge";
 export type Spacing = "normal" | "relaxed";
 export type Contrast = "standard" | "high";
+/** App-wide accent: "" keeps the look's own. Same ids as a character's accent (core/layout.ts ACCENTS). */
+export type AppAccent = "" | "sea" | "moss" | "plum" | "ember" | "gold";
+export type Radius = "sharp" | "normal" | "round";
+export type Motion = "system" | "reduce";
 
 export interface Appearance {
   mode: ThemeChoice;
@@ -29,18 +34,27 @@ export interface Appearance {
   spacing: Spacing;
   /** Stronger text and borders. */
   contrast: Contrast;
+  /** Colour of buttons, links and highlights everywhere (a character's own accent still wins on its screens). */
+  accent: AppAccent;
+  /** How round corners are. */
+  radius: Radius;
+  /** Follow the system's reduced-motion setting, or always turn animations off. */
+  motion: Motion;
 }
 
 const KEY = "weaver.appearance";
 /** Older versions saved only the mode under this key. */
 const OLD_KEY = "weaver.theme";
-export const DEFAULT_APPEARANCE: Appearance = { mode: "system", day: "weaver", night: "weaver", font: "storybook", size: "normal", spacing: "normal", contrast: "standard" };
+export const DEFAULT_APPEARANCE: Appearance = { mode: "system", day: "weaver", night: "weaver", font: "storybook", size: "normal", spacing: "normal", contrast: "standard", accent: "", radius: "normal", motion: "system" };
 export const DAY_LOOKS: DayLook[] = ["weaver", "latte"];
 export const NIGHT_LOOKS: NightLook[] = ["weaver", "frappe", "macchiato", "mocha"];
 export const FONTS: Font[] = ["storybook", "hyperlegible", "jetbrains", "maple"];
 export const SIZES: TextSize[] = ["small", "normal", "large", "xlarge"];
 export const SPACINGS: Spacing[] = ["normal", "relaxed"];
 export const CONTRASTS: Contrast[] = ["standard", "high"];
+export const APP_ACCENTS: AppAccent[] = ["", "sea", "moss", "plum", "ember", "gold"];
+export const RADII: Radius[] = ["sharp", "normal", "round"];
+export const MOTIONS: Motion[] = ["system", "reduce"];
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 
@@ -63,6 +77,9 @@ export function parseAppearance(raw: string | null, oldMode: string | null = nul
     size: pick(saved.size, SIZES, d.size),
     spacing: pick(saved.spacing, SPACINGS, d.spacing),
     contrast: pick(saved.contrast, CONTRASTS, d.contrast),
+    accent: pick(saved.accent, APP_ACCENTS, d.accent),
+    radius: pick(saved.radius, RADII, d.radius),
+    motion: pick(saved.motion, MOTIONS, d.motion),
   };
 }
 
@@ -88,6 +105,10 @@ function apply() {
   el.size = current.size;
   el.spacing = current.spacing;
   el.contrast = current.contrast;
+  if (current.accent) el.appAccent = current.accent;
+  else delete el.appAccent;
+  el.radius = current.radius;
+  el.motion = current.motion;
   listeners.forEach((l) => l());
 }
 

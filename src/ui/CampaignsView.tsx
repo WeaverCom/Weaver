@@ -17,7 +17,9 @@ import { creatureToCombatant, creatureToNpc } from "../core/bridge";
 import { addCombatant } from "../core/campaignTools";
 import { LOOKUP_KINDS, LookupButton, LookupPanel } from "./Lookup";
 import { CombatTracker, HandoutsEditor, HandoutsReader, LootStash, PartyCheck } from "./TableTools";
-import { totalLevel, type Character } from "../core/character";
+import { HpMethod, totalLevel, type Character } from "../core/character";
+import { HP_METHOD_NAMES } from "./HitPoints";
+import { ENCUMBRANCE_NAMES } from "./Inventory";
 import { ImportError, parseCharacterFile } from "../core/exchange";
 import type { ContentRegistry } from "../core/registry";
 import { AbilityMethod } from "../core/abilities";
@@ -685,6 +687,10 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
           <dd>{r.startingLevel}</dd>
           <dt className="text-ink-soft">{t("Ability scores")}</dt>
           <dd>{(r.abilityMethods.length ? r.abilityMethods : AbilityMethod.options).map((m) => t(METHOD_NAMES[m])).join(", ")}</dd>
+          <dt className="text-ink-soft">{t("Hit points")}</dt>
+          <dd>{(r.hpMethods.length ? r.hpMethods : HpMethod.options).map((m) => t(HP_METHOD_NAMES[m])).join(", ")}</dd>
+          <dt className="text-ink-soft">{t("Carrying weight")}</dt>
+          <dd>{r.encumbrance ? t(ENCUMBRANCE_NAMES[r.encumbrance]) : t("Each player chooses")}</dd>
         </dl>
         {missing.length > 0 && <Note tone="warn" title={t("Packs you don't have yet")}>{missing.map((id) => r.packNames[id] ?? id).join(", ")}</Note>}
         {r.houseRules.trim() && (
@@ -748,6 +754,34 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
             );
           })}
         </fieldset>
+        <fieldset className="flex flex-col gap-1">
+          <legend className="text-sm font-medium">{t("Hit points at later levels")}</legend>
+          {HpMethod.options.map((m) => {
+            const on = r.hpMethods.length === 0 || r.hpMethods.includes(m);
+            return (
+              <label key={m} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() => {
+                    const current = r.hpMethods.length ? r.hpMethods : HpMethod.options;
+                    const next = on ? current.filter((x) => x !== m) : HpMethod.options.filter((x) => x === m || current.includes(x));
+                    if (next.length === 0) return; // at least one method
+                    set({ hpMethods: next.length === HpMethod.options.length ? [] : next });
+                  }}
+                />
+                {t(HP_METHOD_NAMES[m])}
+              </label>
+            );
+          })}
+        </fieldset>
+        <Field label={t("Carrying weight")} className="max-w-xs" hint={t("Applies to every character in the campaign.")}>
+          <SelectBox
+            value={r.encumbrance || "player"}
+            onValueChange={(v) => set({ encumbrance: v === "player" ? "" : (v as Character["encumbrance"]) })}
+            options={[{ value: "player", label: t("Each player chooses") }, ...(["off", "standard", "variant"] as const).map((value) => ({ value, label: t(ENCUMBRANCE_NAMES[value]) }))]}
+          />
+        </Field>
       </div>
       <Field label={t("House rules")} hint={t("Anything players should know: banned options, variant rules, how you handle rests…")}>
         <textarea rows={5} className={cx(inputClass, "font-serif")} value={r.houseRules} onChange={(e) => set({ houseRules: e.target.value })} />

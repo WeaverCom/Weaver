@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { accentProps } from "../core/layout";
 import { findSystem } from "../core/system";
 import { CharacterView } from "./CharacterView";
 import { SystemView } from "./SystemView";
@@ -10,7 +11,7 @@ import { SystemView } from "./SystemView";
 export function CharacterScreen(props: ComponentProps<typeof CharacterView>) {
   const system = findSystem(props.registry, props.character.ruleset);
   /** The character's accent colour tints everything inside. */
-  const wrap = (node: ReactNode) => <div data-accent={props.character.accent || undefined}>{node}</div>;
+  const wrap = (node: ReactNode) => <div {...accentProps(props.character.accent)}>{node}</div>;
   if (system) {
     return wrap(
       <SystemView

@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { isSafeImageUrl } from "./packSecurity";
-import { Ability, Modifier, Ref, Ruleset } from "./schema";
+import { Ability, Modifier, Ref, Resource, Ruleset } from "./schema";
 import { ActivityEvent } from "./activity";
 import { DEFAULT_RULESET } from "./rulesets";
 import type { ContentRegistry } from "./registry";
@@ -36,6 +36,10 @@ export const InventoryEntry = z.object({
 export type InventoryEntry = z.infer<typeof InventoryEntry>;
 
 /** A custom attack the player defines (homebrew weapons, unusual attacks). */
+/** How later levels add hit points: the die's average, a roll, or the full die (a house rule). */
+export const HpMethod = z.enum(["average", "rolled", "max"]);
+export type HpMethod = z.infer<typeof HpMethod>;
+
 export const CustomAttack = z.object({
   name: z.string().min(1).max(200),
   attackBonus: z.number().int().min(-30).max(30).default(0),
@@ -149,7 +153,8 @@ export const Character = z.preprocess(migrateCharacterShape, z.object({
   classes: z.array(ClassLevel).default([]),
   hp: z
     .object({
-      method: z.enum(["average", "rolled"]).default("average"),
+      /** "max": every level adds the full hit die (a common house rule). */
+      method: HpMethod.default("average"),
       /** Rolled hit die results per class, in the order levels were gained (level-1 max HP not included). */
       rolls: z.record(z.string(), z.array(z.number().int().min(1).max(12))).default({}),
       /** Manual adjustment for anything Weaver doesn't track (magic items, GM rulings). */
@@ -212,6 +217,8 @@ export const Character = z.preprocess(migrateCharacterShape, z.object({
       /** The player's own modifiers (GM blessings, homebrew), same format packs use. */
       modifiers: z.array(Modifier).default([]),
       attacks: z.array(CustomAttack).default([]),
+      /** The player's own limited uses (a homebrew feature's charges, a GM boon usable once per day). Same format packs use. */
+      resources: z.array(Resource).max(50).default([]),
       notes: z.string().max(50_000).default(""),
     })
     .default({
@@ -219,6 +226,7 @@ export const Character = z.preprocess(migrateCharacterShape, z.object({
       proficiencies: { armor: [], weapons: [], tools: [], languages: [], saves: [] },
       modifiers: [],
       attacks: [],
+      resources: [],
       notes: "",
     }),
   /** At-the-table state: what's used up right now. Rests restore it. */
@@ -279,7 +287,7 @@ export const Character = z.preprocess(migrateCharacterShape, z.object({
     .default({ fields: [], description: "" }),
   /** What happened in Play, newest last (core/activity.ts). Travels with the character to a connected GM. */
   log: z.array(ActivityEvent).max(500).default([]),
-  /** Accent colour for this character's screens ("" = the look's own). */
+  /** Accent colour for this character's screens: an ACCENTS id, a "#rrggbb" colour, or "" for the look's own. */
   accent: z.string().max(20).default(""),
   /** Things pinned to the top of Play: keys of actions, spells and features (see core/turn.ts). */
   pins: z.array(z.string().max(300)).max(40).default([]),
@@ -291,6 +299,8 @@ export const Character = z.preprocess(migrateCharacterShape, z.object({
         order: z.array(z.string()).default([]),
         hidden: z.array(z.string()).default([]),
         compact: z.array(z.string()).default([]),
+        /** The player's own names for parts, by part id. */
+        labels: z.record(z.string(), z.string().max(60)).default({}),
       }),
     )
     .default({}),

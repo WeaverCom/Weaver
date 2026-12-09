@@ -1,7 +1,7 @@
 /**
  * Hit points (2024 rules):
  * - Character level 1 (first level of the starting class): max hit die + Con modifier.
- * - Every other level: fixed value (half the die + 1) or a roll, + Con modifier, minimum 1 per level.
+ * - Every other level: fixed value (half the die + 1), a roll, or the full die (house rule), + Con modifier, minimum 1 per level.
  * - Plus per-level bonuses from species (Dwarven Toughness) and feats (Tough), plus a manual adjustment.
  */
 import { abilityModifier, totalLevel, type Character } from "./character";
@@ -49,7 +49,7 @@ export function hitPoints(c: Character, reg: ContentRegistry): HpResult {
     if (startingClass) classHp += Math.max(1, die + con);
     const rolls = c.hp.rolls[cl.classRef] ?? [];
     for (let k = 0; k < rollCount; k++) {
-      const gained = c.hp.method === "rolled" && rolls[k] ? Math.min(rolls[k], die) : averageRoll(die);
+      const gained = c.hp.method === "max" ? die : c.hp.method === "rolled" && rolls[k] ? Math.min(rolls[k], die) : averageRoll(die);
       classHp += Math.max(1, gained + con);
     }
     lines.push({ label: startingClass

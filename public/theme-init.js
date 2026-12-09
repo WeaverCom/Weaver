@@ -23,4 +23,8 @@
   el.size = one(a.size, ["small", "normal", "large", "xlarge"], "normal");
   el.spacing = one(a.spacing, ["normal", "relaxed"], "normal");
   el.contrast = one(a.contrast, ["standard", "high"], "standard");
+  var accent = one(a.accent, ["sea", "moss", "plum", "ember", "gold"], "");
+  if (accent) el.appAccent = accent;
+  el.radius = one(a.radius, ["sharp", "normal", "round"], "normal");
+  el.motion = one(a.motion, ["system", "reduce"], "system");
 })();
