@@ -14,7 +14,7 @@
 import { z } from "zod";
 import { blockMessage, scanValue } from "./packSecurity";
 import { AbilityMethod } from "./abilities";
-import { Character } from "./character";
+import { Character, HpMethod } from "./character";
 import { Ruleset } from "./schema";
 import { Lore, RoleDef, shareableLore } from "./lore";
 import { msg } from "../i18n";
@@ -41,6 +41,10 @@ export const CampaignRules = z.object({
   approveLevelUps: z.boolean().default(false),
   /** How the table levels up. Players see XP bars only when this is "xp". */
   advancement: z.enum(["milestone", "xp"]).default("milestone"),
+  /** How characters may add hit points at later levels. Empty = all. */
+  hpMethods: z.array(HpMethod).default([]),
+  /** Carrying rules every character uses. "" = each player chooses. */
+  encumbrance: z.enum(["", "off", "standard", "variant"]).default(""),
 });
 export type CampaignRules = z.infer<typeof CampaignRules>;
 
@@ -141,7 +145,7 @@ export const Campaign = z.object({
   ruleset: Ruleset,
   /** "dm" on the device that made it; "player" when joined from a campaign file. */
   role: z.enum(["dm", "player"]).default("dm"),
-  rules: CampaignRules.default({ allowedPacks: [], packNames: {}, startingLevel: 1, abilityMethods: [], houseRules: "", lockCharacters: false, approveLevelUps: false, advancement: "milestone" }),
+  rules: CampaignRules.default({ allowedPacks: [], packNames: {}, startingLevel: 1, abilityMethods: [], houseRules: "", lockCharacters: false, approveLevelUps: false, advancement: "milestone", hpMethods: [], encumbrance: "" }),
   /** The GM's copies of the party's characters (from their character files). */
   party: z.array(Character).default([]),
   sessions: z.array(SessionNote).default([]),
@@ -195,6 +199,24 @@ export function campaignAllowsPack(c: Pick<Campaign, "rules">, packId: string, c
 /** Ability methods a character in the campaign may use (all when the campaign doesn't limit them). */
 export function campaignAbilityMethods(c: Pick<Campaign, "rules"> | undefined): AbilityMethod[] {
   return c?.rules.abilityMethods.length ? c.rules.abilityMethods : AbilityMethod.options;
+}
+
+/** Hit point methods a character in the campaign may use (all when the campaign doesn't limit them). */
+export function campaignHpMethods(c: Pick<Campaign, "rules"> | undefined): HpMethod[] {
+  return c?.rules.hpMethods.length ? c.rules.hpMethods : HpMethod.options;
+}
+
+/**
+ * The character with the campaign's structured house rules applied (hit point method, carrying rules).
+ * Returns the same object when nothing changes, so callers can compare by reference.
+ */
+export function applyCampaignRules(ch: Character, c: Pick<Campaign, "rules"> | undefined): Character {
+  if (!c) return ch;
+  const methods = campaignHpMethods(c);
+  const method = methods.includes(ch.hp.method) ? ch.hp.method : methods[0];
+  const encumbrance = c.rules.encumbrance || ch.encumbrance;
+  if (method === ch.hp.method && encumbrance === ch.encumbrance) return ch;
+  return { ...ch, hp: { ...ch.hp, method }, encumbrance, updatedAt: new Date().toISOString() };
 }
 
 /** Add or update party members: a character already in the party is replaced by a newer copy only. */

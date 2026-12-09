@@ -230,13 +230,22 @@
   --text-xs--line-height: 1.45;
 }
 
-/* A character's own accent colour, set on its screens with data-accent. Light and dark pairs. */
-[data-accent="sea"] { --indigo: #1f7a8c; --indigo-wash: color-mix(in oklab, #1f7a8c 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent="moss"] { --indigo: #3b7550; --indigo-wash: color-mix(in oklab, #3b7550 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent="plum"] { --indigo: #8a3f8f; --indigo-wash: color-mix(in oklab, #8a3f8f 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent="ember"] { --indigo: #b5502a; --indigo-wash: color-mix(in oklab, #b5502a 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent="gold"] { --indigo: #8a6210; --indigo-wash: color-mix(in oklab, #8a6210 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent] { --primary: var(--indigo); --accent: var(--indigo-wash); --ring: var(--indigo); --primary-foreground: var(--on-indigo); }
+/*
+ * Accent colours. A character's own accent is set on its screens with data-accent; the app-wide one on
+ * <html> with data-app-accent (Settings > Appearance). The character's wins inside its screens. Light and
+ * dark pairs. data-accent="custom" carries its colours as inline variables (any colour the player picks).
+ */
+[data-accent="sea"], :root[data-app-accent="sea"] { --indigo: #1f7a8c; --indigo-wash: color-mix(in oklab, #1f7a8c 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="moss"], :root[data-app-accent="moss"] { --indigo: #3b7550; --indigo-wash: color-mix(in oklab, #3b7550 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="plum"], :root[data-app-accent="plum"] { --indigo: #8a3f8f; --indigo-wash: color-mix(in oklab, #8a3f8f 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="ember"], :root[data-app-accent="ember"] { --indigo: #b5502a; --indigo-wash: color-mix(in oklab, #b5502a 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="gold"], :root[data-app-accent="gold"] { --indigo: #8a6210; --indigo-wash: color-mix(in oklab, #8a6210 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent], :root[data-app-accent] { --primary: var(--indigo); --accent: var(--indigo-wash); --ring: var(--indigo); --primary-foreground: var(--on-indigo); }
+:root[data-theme="dark"][data-app-accent="sea"] { --indigo: #6cc4d6; --on-indigo: #0c2a30; }
+:root[data-theme="dark"][data-app-accent="moss"] { --indigo: #8bcb9c; --on-indigo: #10281a; }
+:root[data-theme="dark"][data-app-accent="plum"] { --indigo: #d49ad8; --on-indigo: #2c1030; }
+:root[data-theme="dark"][data-app-accent="ember"] { --indigo: #f0a07a; --on-indigo: #351808; }
+:root[data-theme="dark"][data-app-accent="gold"] { --indigo: #e2b85c; --on-indigo: #2e2108; }
 :root[data-theme="dark"] [data-accent="sea"] { --indigo: #6cc4d6; --on-indigo: #0c2a30; }
 :root[data-theme="dark"] [data-accent="moss"] { --indigo: #8bcb9c; --on-indigo: #10281a; }
 :root[data-theme="dark"] [data-accent="plum"] { --indigo: #d49ad8; --on-indigo: #2c1030; }
@@ -427,6 +436,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* Settings > Appearance: animations off whatever the system says. */
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+/* Settings > Appearance: corner roundness, over each look's own. */
+:root[data-radius="sharp"][data-radius] { --radius: 0.15rem; }
+:root[data-radius="round"][data-radius] { --radius: 0.95rem; }
 
 /*
  * Woven cloth: a faint warp-and-weft texture on the rail, in the rail's own ink, with one gold weft

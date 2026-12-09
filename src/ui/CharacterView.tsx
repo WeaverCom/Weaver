@@ -9,7 +9,7 @@ import { openFlag } from "./flags";
 import { AppearanceEditor } from "./Appearance";
 import { declinedChoices, declinedCustomItems, mixedEntries, mixStatus, type MixedEntry } from "../core/mixing";
 import { Switch } from "@/components/ui/switch";
-import { campaignAbilityMethods, characterLocked, LOCKED_SECTIONS, type Campaign } from "../core/campaign";
+import { applyCampaignRules, campaignAbilityMethods, characterLocked, LOCKED_SECTIONS, type Campaign } from "../core/campaign";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -43,7 +43,8 @@ import type { ContentRegistry } from "../core/registry";
 import { AbilityBuilder } from "./AbilityBuilder";
 import { rulesetDef } from "../core/rulesets";
 import { OptionalFeatures } from "./OptionalFeatures";
-import { HitPoints } from "./HitPoints";
+import { HitPoints, HP_METHOD_NAMES } from "./HitPoints";
+import { ENCUMBRANCE_NAMES } from "./Inventory";
 import { Skills } from "./Skills";
 import { Feats } from "./Feats";
 import { Spells } from "./Spells";
@@ -116,6 +117,12 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
     if (prev) save({ ...prev, updatedAt: new Date().toISOString() });
   };
   const canUndo = history.current.states.length > 0;
+  // The campaign's structured house rules (hit point method, carrying rules) apply to every character in it.
+  useEffect(() => {
+    if (isFrozen(c)) return;
+    const ruled = applyCampaignRules(c, campaign);
+    if (ruled !== c) save(ruled);
+  }, [c, campaign, save]);
   const update = (patch: Partial<Character>) => onChange({ ...c, ...patch, updatedAt: new Date().toISOString() });
   const level = totalLevel(c);
   const rules = rulesetDef(c.ruleset);
@@ -392,7 +399,7 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
       rules: ["Hit Points", "Hit Point Dice", "Healing"],
       title: t("Hit points"),
       intro: t("How much harm your character can take before falling."),
-      node: <HitPoints character={c} registry={registry} onChange={onChange} />,
+      node: <HitPoints character={c} registry={registry} onChange={onChange} campaign={campaign} />,
     },
     {
       id: "skills",
@@ -893,6 +900,12 @@ function CampaignNote({ campaign: k, level }: { campaign: Campaign; level: numbe
         {t("Books: {books}.", { books })} {r.startingLevel > 1 && t("The campaign starts at level {n}.", { n: r.startingLevel })}
         {r.startingLevel > 1 && level < r.startingLevel && level > 0 && ` ${t("Level up in the Class step to reach it.")}`}
       </p>
+      {(r.hpMethods.length > 0 || r.encumbrance) && (
+        <p className="mt-1">
+          {r.hpMethods.length > 0 && t("Hit points at later levels: {methods}.", { methods: r.hpMethods.map((m) => t(HP_METHOD_NAMES[m])).join(", ") })}{" "}
+          {r.encumbrance && t("Carrying weight: {rule}.", { rule: t(ENCUMBRANCE_NAMES[r.encumbrance]) })}
+        </p>
+      )}
       {r.houseRules.trim() && (
         <Disclosure className="mt-1" summary={<span className="font-medium">{t("House rules")}</span>}>
           <p className="font-serif whitespace-pre-line">{r.houseRules}</p>

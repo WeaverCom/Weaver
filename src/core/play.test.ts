@@ -62,3 +62,18 @@ describe("hit points in play", () => {
     expect(c.play.slotsUsed[0]).toBe(2);
   });
 });
+
+describe("the player's own limited uses", () => {
+  it("show with the others, follow the ability or proficiency bonus, and come back on the right rest", () => {
+    let c = make("fighter", 5);
+    c = { ...c, custom: { ...c.custom, resources: [{ name: "Lucky Coin", max: 2, recharge: "long" }, { name: "Boon", max: "proficiency", recharge: "short" }, { name: "Charm", max: { ability: "cha", min: 1 }, recharge: "none" }] } };
+    expect(find(c, "Lucky Coin")).toMatchObject({ id: "custom#Lucky Coin", max: 2, source: "Custom" });
+    expect(find(c, "Boon").max).toBe(3);
+    expect(find(c, "Charm").max).toBe(3);
+    for (const name of ["Lucky Coin", "Boon", "Charm"]) c = useResource(c, find(c, name).id, 1, reg);
+    c = shortRest(c, reg);
+    expect([find(c, "Lucky Coin").used, find(c, "Boon").used, find(c, "Charm").used]).toEqual([1, 0, 1]);
+    c = longRest(c, reg);
+    expect(find(c, "Lucky Coin").used).toBe(0);
+  });
+});

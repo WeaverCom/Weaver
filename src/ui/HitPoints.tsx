@@ -1,19 +1,30 @@
-import { abilityModifier, type Character } from "../core/character";
+import { abilityModifier, type Character, type HpMethod } from "../core/character";
+import { campaignHpMethods, type Campaign } from "../core/campaign";
 import { averageRoll, hitPoints } from "../core/hp";
 import type { ContentRegistry } from "../core/registry";
 import { rollDie } from "./dice";
 import { Button, cx, inputClass, Tabs } from "./kit";
-import { t, tn } from "@/i18n";
+import { msg, t, tn } from "@/i18n";
 import { Dices } from "lucide-react";
 
 interface Props {
   character: Character;
   registry: ContentRegistry;
   onChange: (c: Character) => void;
+  /** The campaign the character plays in: its GM may allow only some methods. */
+  campaign?: Campaign;
 }
 
+export const HP_METHOD_NAMES: Record<HpMethod, string> = { average: msg("Fixed average"), rolled: msg("Roll each level"), max: msg("Full hit die") };
+const HP_METHOD_HINTS: Record<HpMethod, string> = {
+  average: msg("Each level after the first adds the die's average, rounded up. Steady and predictable."),
+  rolled: msg("Each level after the first adds a roll of your hit die. Type your roll or use the roll button. Empty rolls count as the average."),
+  max: msg("House rule: each level after the first adds the full hit die. Tougher characters; ask your GM first."),
+};
 
-export function HitPoints({ character: c, registry, onChange }: Props) {
+
+export function HitPoints({ character: c, registry, onChange, campaign }: Props) {
+  const methods = campaignHpMethods(campaign);
   const hp = hitPoints(c, registry);
   const set = (patch: Partial<Character["hp"]>) => onChange({ ...c, hp: { ...c.hp, ...patch }, updatedAt: new Date().toISOString() });
   const setRoll = (classRef: string, k: number, v: number | undefined) => {
@@ -35,13 +46,12 @@ export function HitPoints({ character: c, registry, onChange }: Props) {
           label={t("How later levels add hit points")}
           value={c.hp.method}
           onChange={(m) => set({ method: m })}
-          options={[["average", t("Fixed average")], ["rolled", t("Roll each level")]]}
+          options={methods.map((m) => [m, t(HP_METHOD_NAMES[m])] as [HpMethod, string])}
         />
       </div>
       <p className="max-w-[68ch] text-sm text-ink-soft">
-        {c.hp.method === "average"
-          ? t("Each level after the first adds the die's average, rounded up. Steady and predictable.")
-          : t("Each level after the first adds a roll of your hit die. Type your roll or use the roll button. Empty rolls count as the average.")}
+        {t(HP_METHOD_HINTS[c.hp.method])}
+        {methods.length < 3 && ` ${t("Your GM chose which methods the campaign uses.")}`}
       </p>
 
       {c.hp.method === "rolled" &&

@@ -7,7 +7,7 @@
 import type { Character } from "./character";
 
 export type Prefs = Character["layout"][string];
-export const EMPTY_PREFS: Prefs = { order: [], hidden: [], compact: [] };
+export const EMPTY_PREFS: Prefs = { order: [], hidden: [], compact: [], labels: {} };
 
 export interface Part {
   id: string;
@@ -16,8 +16,11 @@ export interface Part {
 
 export const prefsOf = (c: Pick<Character, "layout">, screen: string): Prefs => c.layout[screen] ?? EMPTY_PREFS;
 
-/** The parts in the player's order (unknown ids dropped, new ones last), each with whether it's shown and compact. */
-export function arranged<T extends Part>(parts: T[], prefs: Prefs): (T & { shown: boolean; compact: boolean })[] {
+/**
+ * The parts in the player's order (unknown ids dropped, new ones last), each with whether it's shown and compact.
+ * `label` is the player's name for the part when they gave one; `defaultLabel` is always the original.
+ */
+export function arranged<T extends Part>(parts: T[], prefs: Prefs): (T & { shown: boolean; compact: boolean; defaultLabel: string })[] {
   const rank = (id: string) => {
     const i = prefs.order.indexOf(id);
     return i < 0 ? Number.MAX_SAFE_INTEGER : i;
@@ -25,7 +28,7 @@ export function arranged<T extends Part>(parts: T[], prefs: Prefs): (T & { shown
   return parts
     .map((p, i) => ({ p, i }))
     .sort((a, b) => rank(a.p.id) - rank(b.p.id) || a.i - b.i)
-    .map(({ p }) => ({ ...p, shown: !prefs.hidden.includes(p.id), compact: prefs.compact.includes(p.id) }));
+    .map(({ p }) => ({ ...p, label: prefs.labels?.[p.id] || p.label, defaultLabel: p.label, shown: !prefs.hidden.includes(p.id), compact: prefs.compact.includes(p.id) }));
 }
 
 /** Only what's shown, in order. */
@@ -52,6 +55,15 @@ const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter(
 export const toggleHidden = (c: Character, screen: string, id: string): Character => save(c, screen, { ...prefsOf(c, screen), hidden: toggle(prefsOf(c, screen).hidden, id) });
 export const toggleCompact = (c: Character, screen: string, id: string): Character => save(c, screen, { ...prefsOf(c, screen), compact: toggle(prefsOf(c, screen).compact, id) });
 
+/** Gives a part the player's own name; an empty name goes back to the original. */
+export function renamePart(c: Character, screen: string, id: string, label: string): Character {
+  const prefs = prefsOf(c, screen);
+  const { [id]: _old, ...labels } = prefs.labels ?? {};
+  void _old;
+  const name = label.trim().slice(0, 60);
+  return save(c, screen, { ...prefs, labels: name ? { ...labels, [id]: name } : labels });
+}
+
 /** Back to the pack's or Weaver's own arrangement. */
 export function resetScreen(c: Character, screen: string): Character {
   const { [screen]: _gone, ...rest } = c.layout;
@@ -61,13 +73,41 @@ export function resetScreen(c: Character, screen: string): Character {
 
 export const isArranged = (c: Pick<Character, "layout">, screen: string) => {
   const p = c.layout[screen];
-  return !!p && (p.order.length > 0 || p.hidden.length > 0 || p.compact.length > 0);
+  return !!p && (p.order.length > 0 || p.hidden.length > 0 || p.compact.length > 0 || Object.keys(p.labels ?? {}).length > 0);
 };
 
 /** The accent colours a character can have: [id, name]. "" is the look's own. */
 export const ACCENTS: [string, string][] = [["", "Default"], ["sea", "Sea"], ["moss", "Moss"], ["plum", "Plum"], ["ember", "Ember"], ["gold", "Gold"]];
 
-export const setAccent = (c: Character, accent: string): Character => ({ ...c, accent: ACCENTS.some(([id]) => id === accent) ? accent : "", updatedAt: new Date().toISOString() });
+/** A colour the player picked themselves: "#rrggbb". */
+export const isCustomAccent = (accent: string) => /^#[0-9a-f]{6}$/i.test(accent);
+
+export const setAccent = (c: Character, accent: string): Character => ({
+  ...c,
+  accent: ACCENTS.some(([id]) => id === accent) ? accent : isCustomAccent(accent) ? accent.toLowerCase() : "",
+  updatedAt: new Date().toISOString(),
+});
+
+/** Text colour that reads on a background colour: black or white, by relative luminance (WCAG). */
+export function inkOn(hex: string): "#000000" | "#ffffff" {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Contrast with white is 1.05/(L+0.05), with black (L+0.05)/0.05: pick the larger.
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? "#ffffff" : "#000000";
+}
+
+/**
+ * Attributes for an element showing a character's screens in its accent: a named accent is a data attribute
+ * index.css colours; a custom colour also carries its colours as CSS variables.
+ */
+export function accentProps(accent: string): { "data-accent"?: string; style?: Record<string, string> } {
+  if (!accent) return {};
+  if (!isCustomAccent(accent)) return { "data-accent": accent };
+  return { "data-accent": "custom", style: { "--indigo": accent, "--indigo-wash": `color-mix(in oklab, ${accent} 14%, var(--surface))`, "--on-indigo": inkOn(accent) } };
+}
 
 /** Pins (or unpins) something at the top of Play. */
 export const togglePin = (c: Character, key: string): Character => ({

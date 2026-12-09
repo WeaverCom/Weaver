@@ -50,6 +50,10 @@ describe("hit points", () => {
     const weak = { ...c, abilityScores: { ...c.abilityScores, con: 6 } }; // Con -2
     expect(hitPoints({ ...weak, hp: { method: "rolled", rolls: { "srd-5-2:wizard": [1, 1] }, adjust: 0 } }, reg).max).toBe(4 + 1 + 1);
   });
+  it("the full-die house rule adds the whole hit die every level", () => {
+    const c = make([["srd-5-2:wizard", 3]]);
+    expect(hitPoints({ ...c, hp: { method: "max", rolls: { "srd-5-2:wizard": [1] }, adjust: 0 } }, reg).max).toBe(8 + 8 + 8);
+  });
   it("adds Dwarven Toughness per level and the manual adjustment", () => {
     const c = make([["srd-5-2:fighter", 2]], { speciesRef: "srd-5-2:dwarf", hp: { method: "average", rolls: {}, adjust: 3 } });
     expect(hitPoints(c, reg).max).toBe(12 + 8 + 2 + 3);

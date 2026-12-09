@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ABILITIES, ABILITY_NAMES } from "../core/abilities";
 import type { Character } from "../core/character";
+import type { Ability } from "../core/schema";
 import type { ContentRegistry } from "../core/registry";
 import { armorClass, wornArmor } from "../core/sheet";
 import { ModifierEditor } from "./ModifierEditor";
@@ -67,6 +68,10 @@ export function Customize({ character: c, registry, onChange }: Props) {
         <CustomAttacks attacks={c.custom.attacks} onChange={(attacks) => setCustom({ attacks })} />
       </Group>
 
+      <Group title={t("Your own limited uses")} hint={t("Charges, once-a-day boons, homebrew counters. They show in Play with the others and come back when you rest.")}>
+        <CustomResources resources={c.custom.resources} onChange={(resources) => setCustom({ resources })} />
+      </Group>
+
       <Group title={t("Extra proficiencies")} hint={t("Training from your GM or your backstory. Separate entries with commas.")}>
         <div className="grid gap-3 sm:grid-cols-2">
           {LIST_FIELDS.map(([key, label]) => (
@@ -110,10 +115,20 @@ export function Customize({ character: c, registry, onChange }: Props) {
   );
 }
 
+/** Puts the edited entry back in place, or adds a new one at the end. */
+const putAt = <T,>(list: T[], index: number | null, item: T) => (index === null ? [...list, item] : list.map((x, i) => (i === index ? item : x)));
+
 function CustomAttacks({ attacks, onChange }: { attacks: Custom["attacks"]; onChange: (a: Custom["attacks"]) => void }) {
   const [name, setName] = useState("");
   const [bonus, setBonus] = useState("0");
   const [damage, setDamage] = useState("");
+  const [editing, setEditing] = useState<number | null>(null);
+  const clear = () => {
+    setName("");
+    setBonus("0");
+    setDamage("");
+    setEditing(null);
+  };
   return (
     <div className="flex flex-col gap-2">
       {attacks.length > 0 && (
@@ -123,7 +138,8 @@ function CustomAttacks({ attacks, onChange }: { attacks: Custom["attacks"]; onCh
               <strong className="flex-1">{a.name}</strong>
               <span>{a.attackBonus >= 0 ? "+" : ""}{a.attackBonus} to hit</span>
               <span className="text-ink-soft">{a.damage}</span>
-              <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: a.name })} onClick={() => onChange(attacks.filter((_, j) => j !== i))}>{t("Remove")}</Button>
+              <Button size="sm" variant="quiet" aria-label={t("Edit {name}", { name: a.name })} onClick={() => { setEditing(i); setName(a.name); setBonus(String(a.attackBonus)); setDamage(a.damage); }}>{t("Edit")}</Button>
+              <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: a.name })} onClick={() => { onChange(attacks.filter((_, j) => j !== i)); clear(); }}>{t("Remove")}</Button>
             </li>
           ))}
         </ul>
@@ -135,13 +151,13 @@ function CustomAttacks({ attacks, onChange }: { attacks: Custom["attacks"]; onCh
         <Button
           disabled={!name.trim()}
           onClick={() => {
-            onChange([...attacks, { name: name.trim(), attackBonus: parseInt(bonus, 10) || 0, damage: damage.trim(), notes: "" }]);
-            setName("");
-            setDamage("");
+            onChange(putAt(attacks, editing, { ...(editing !== null ? attacks[editing] : { notes: "" }), name: name.trim(), attackBonus: parseInt(bonus, 10) || 0, damage: damage.trim() }));
+            clear();
           }}
         >
-          {t("Add attack")}
+          {editing === null ? t("Add attack") : t("Save changes")}
         </Button>
+        {editing !== null && <Button variant="quiet" onClick={clear}>{t("Cancel")}</Button>}
       </div>
     </div>
   );
@@ -166,6 +182,13 @@ function CustomFeatures({ features, onChange }: { features: Custom["features"]; 
   const [name, setName] = useState("");
   const [source, setSource] = useState("");
   const [description, setDescription] = useState("");
+  const [editing, setEditing] = useState<number | null>(null);
+  const clear = () => {
+    setName("");
+    setSource("");
+    setDescription("");
+    setEditing(null);
+  };
   return (
     <div className="flex flex-col gap-2">
       {features.length > 0 && (
@@ -182,7 +205,8 @@ function CustomFeatures({ features, onChange }: { features: Custom["features"]; 
               >
                 <RulesText>{f.description}</RulesText>
               </Disclosure>
-              <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: f.name })} onClick={() => onChange(features.filter((_, j) => j !== i))}>{t("Remove")}</Button>
+              <Button size="sm" variant="quiet" aria-label={t("Edit {name}", { name: f.name })} onClick={() => { setEditing(i); setName(f.name); setSource(f.source); setDescription(f.description); }}>{t("Edit")}</Button>
+              <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: f.name })} onClick={() => { onChange(features.filter((_, j) => j !== i)); clear(); }}>{t("Remove")}</Button>
             </li>
           ))}
         </ul>
@@ -192,18 +216,110 @@ function CustomFeatures({ features, onChange }: { features: Custom["features"]; 
         <input className={inputClass} placeholder={t("Where it comes from, e.g. GM reward")} aria-label={t("Feature source")} value={source} onChange={(e) => setSource(e.target.value)} />
       </div>
       <textarea className={inputClass} rows={2} placeholder={t("What it does")} aria-label={t("Feature description")} value={description} onChange={(e) => setDescription(e.target.value)} />
-      <div>
+      <div className="flex gap-2">
         <Button
           disabled={!name.trim()}
           onClick={() => {
-            onChange([...features, { name: name.trim(), description, source: source.trim() || t("Custom") }]);
-            setName("");
-            setSource("");
-            setDescription("");
+            onChange(putAt(features, editing, { name: name.trim(), description, source: source.trim() || t("Custom") }));
+            clear();
           }}
         >
-          {t("Add feature")}
+          {editing === null ? t("Add feature") : t("Save changes")}
         </Button>
+        {editing !== null && <Button variant="quiet" onClick={clear}>{t("Cancel")}</Button>}
+      </div>
+    </div>
+  );
+}
+
+type Resource = Custom["resources"][number];
+type MaxKind = "number" | "proficiency" | Ability;
+const RECHARGE_NAMES: Record<Resource["recharge"], string> = { short: msg("Short or Long Rest"), long: msg("Long Rest"), none: msg("Never (refill by hand)") };
+
+/** How many uses, in words: "3", "proficiency bonus", "Wisdom modifier (min 1)". */
+function describeMax(max: Resource["max"]): string {
+  if (typeof max === "number") return String(max);
+  if (max === "proficiency") return t("proficiency bonus");
+  if (Array.isArray(max)) return t("by level");
+  return t("{ability} modifier (min {n})", { ability: t(ABILITY_NAMES[max.ability]), n: max.min });
+}
+
+/** The player's own limited uses: a name, how many (a number, the proficiency bonus or an ability modifier) and when they come back. */
+function CustomResources({ resources, onChange }: { resources: Resource[]; onChange: (r: Resource[]) => void }) {
+  const [name, setName] = useState("");
+  const [kind, setKind] = useState<MaxKind>("number");
+  const [count, setCount] = useState("1");
+  const [recharge, setRecharge] = useState<Resource["recharge"]>("long");
+  const [editing, setEditing] = useState<number | null>(null);
+  const clear = () => {
+    setName("");
+    setKind("number");
+    setCount("1");
+    setRecharge("long");
+    setEditing(null);
+  };
+  const edit = (i: number) => {
+    const r = resources[i];
+    setEditing(i);
+    setName(r.name);
+    setRecharge(r.recharge);
+    if (typeof r.max === "number") {
+      setKind("number");
+      setCount(String(r.max));
+    } else if (r.max === "proficiency") setKind("proficiency");
+    else if (!Array.isArray(r.max)) setKind(r.max.ability);
+  };
+  const taken = resources.some((r, i) => i !== editing && r.name.toLowerCase() === name.trim().toLowerCase());
+  const max: Resource["max"] = kind === "number" ? Math.min(100, Math.max(1, parseInt(count, 10) || 1)) : kind === "proficiency" ? "proficiency" : { ability: kind, min: 1 };
+  return (
+    <div className="flex flex-col gap-2">
+      {resources.length > 0 && (
+        <ul className="divide-y divide-line rounded-md border border-line bg-surface">
+          {resources.map((r, i) => (
+            <li key={r.name} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
+              <strong className="flex-1">{r.name}</strong>
+              <span>{describeMax(r.max)}</span>
+              <span className="text-ink-soft">{t(RECHARGE_NAMES[r.recharge])}</span>
+              <Button size="sm" variant="quiet" aria-label={t("Edit {name}", { name: r.name })} onClick={() => edit(i)}>{t("Edit")}</Button>
+              <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: r.name })} onClick={() => { onChange(resources.filter((_, j) => j !== i)); clear(); }}>{t("Remove")}</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label={t("Name")} className="w-48">
+          <input className={inputClass} placeholder={t("e.g. Lucky Coin")} value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label={t("Uses")} className="w-52">
+          <SelectBox
+            value={kind}
+            onValueChange={(v) => setKind(v as MaxKind)}
+            options={[
+              { value: "number", label: t("A number") },
+              { value: "proficiency", label: t("Proficiency bonus") },
+              ...ABILITIES.map((a) => ({ value: a, label: t("{ability} modifier", { ability: t(ABILITY_NAMES[a]) }) })),
+            ]}
+          />
+        </Field>
+        {kind === "number" && (
+          <Field label={t("How many")} className="w-20">
+            <input type="number" min={1} max={100} className={inputClass} value={count} onChange={(e) => setCount(e.target.value)} />
+          </Field>
+        )}
+        <Field label={t("Comes back after")} className="w-56">
+          <SelectBox value={recharge} onValueChange={(v) => setRecharge(v as Resource["recharge"])} options={(["short", "long", "none"] as const).map((v) => ({ value: v, label: t(RECHARGE_NAMES[v]) }))} />
+        </Field>
+        <Button
+          disabled={!name.trim() || taken}
+          title={taken ? t("You already have one with this name") : undefined}
+          onClick={() => {
+            onChange(putAt(resources, editing, { name: name.trim(), max, recharge }));
+            clear();
+          }}
+        >
+          {editing === null ? t("Add limited use") : t("Save changes")}
+        </Button>
+        {editing !== null && <Button variant="quiet" onClick={clear}>{t("Cancel")}</Button>}
       </div>
     </div>
   );

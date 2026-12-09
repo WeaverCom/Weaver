@@ -414,13 +414,13 @@ describe("compendium and campaign, both ways", () => {
   });
 });
 
-import { arranged, isArranged, movePart, resetScreen, toggleCompact, toggleHidden, visibleParts } from "./layout";
+import { accentProps, arranged, isArranged, movePart, renamePart, resetScreen, toggleCompact, toggleHidden, visibleParts } from "./layout";
 
 describe("arranging screens", () => {
   const parts = [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "c", label: "C" }];
   it("reorders, hides and compacts per screen, and a new part lands last", () => {
     let c = make("fighter", 1);
-    expect(arranged(parts, {order:[],hidden:[],compact:[]}).map((p) => p.id)).toEqual(["a", "b", "c"]);
+    expect(arranged(parts, {order:[],hidden:[],compact:[],labels:{}}).map((p) => p.id)).toEqual(["a", "b", "c"]);
     c = movePart(c, "s", parts, "c", -1);
     c = toggleHidden(c, "s", "a");
     c = toggleCompact(c, "s", "b");
@@ -434,8 +434,28 @@ describe("arranging screens", () => {
   it("moving past the ends does nothing, and unknown saved ids are ignored", () => {
     let c = make("fighter", 1);
     expect(movePart(c, "s", parts, "a", -1)).toBe(c);
-    c = { ...c, layout: { s: { order: ["zzz", "c"], hidden: ["gone"], compact: [] } } };
+    c = { ...c, layout: { s: { order: ["zzz", "c"], hidden: ["gone"], compact: [], labels: {} } } };
     expect(arranged(parts, c.layout.s).map((p) => p.id)).toEqual(["c", "a", "b"]);
+  });
+  it("renames a part, keeps the original, and an empty name goes back to it", () => {
+    let c = make("fighter", 1);
+    c = renamePart(c, "s", "b", "  Loot  ");
+    const b = arranged(parts, c.layout.s).find((p) => p.id === "b")!;
+    expect([b.label, b.defaultLabel]).toEqual(["Loot", "B"]);
+    expect(isArranged(c, "s")).toBe(true);
+    c = renamePart(c, "s", "b", "");
+    expect(arranged(parts, c.layout.s).find((p) => p.id === "b")!.label).toBe("B");
+    expect(isArranged(c, "s")).toBe(false);
+  });
+  it("takes a named or custom accent, and ignores anything else", () => {
+    const c = make("fighter", 1);
+    expect(setAccent(c, "sea").accent).toBe("sea");
+    expect(setAccent(c, "#AABBCC").accent).toBe("#aabbcc");
+    expect(setAccent(c, "red; background:url(x)").accent).toBe("");
+    expect(accentProps("")).toEqual({});
+    expect(accentProps("moss")).toEqual({ "data-accent": "moss" });
+    expect(accentProps("#ffff00").style?.["--on-indigo"]).toBe("#000000");
+    expect(accentProps("#1e2246").style?.["--on-indigo"]).toBe("#ffffff");
   });
 });
 
