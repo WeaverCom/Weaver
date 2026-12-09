@@ -41,6 +41,8 @@ CI runs all of this, plus the Rust tests, CodeQL and a dependency review, on eve
 
 - **Rules are data.** Anything specific to one game or edition goes in a pack or in `src/core/rulesets.ts`,
   not in a code branch.
+- **Tests.** New behaviour comes with tests, and a bug fix with a test that failed before it. Pull requests
+  without them are asked for them.
 - **Interface text** goes through `t("…")`, and every new string gets Portuguese and Spanish entries (a test
   fails otherwise). Keep the tone plain and short.
 - **Content and licensing.** Only System Reference Document material (CC-BY-4.0) and your own writing. Never
