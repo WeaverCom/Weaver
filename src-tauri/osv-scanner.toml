@@ -1,0 +1,24 @@
+# Advisories reviewed and accepted for the desktop app's Rust dependencies.
+# OpenSSF Scorecard and osv-scanner read this file. Review it whenever Tauri is updated:
+# drop an entry as soon as the crate leaves Cargo.lock or a maintained replacement lands upstream.
+# Each entry expires so it gets looked at again.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-06-30
+reason = "chrono is marked unmaintained, not vulnerable. It is a transitive dependency (via serde_with in Tauri's build tooling); Weaver does not use it directly."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-06-30
+reason = "zvariant is marked unmaintained, not vulnerable. It comes from zbus, used by Tauri for D-Bus on Linux; Weaver does not use it directly."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-06-30
+reason = "zbus_names is marked unmaintained, not vulnerable. It comes from zbus, used by Tauri for D-Bus on Linux; Weaver does not use it directly."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-06-30
+reason = "zvariant_derive is marked unmaintained, not vulnerable. It comes from zbus, used by Tauri for D-Bus on Linux; Weaver does not use it directly."
