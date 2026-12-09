@@ -6,8 +6,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const STR = String.raw`"((?:[^"\\]|\\.)*)"`;
-const unquote = (s: string): string => JSON.parse(`"${s}"`);
+/** A string literal in double or single quotes (the formatter picks whichever needs fewer escapes). */
+const STR = String.raw`(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')`;
+/** The text of a matched literal: from its double-quoted or its single-quoted group. */
+const text = (dq: string | undefined, sq: string | undefined): string => (dq !== undefined ? JSON.parse(`"${dq}"`) : JSON.parse(`"${sq!.replace(/\\'/g, "'").replace(/"/g, '\\"')}"`));
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -23,11 +25,11 @@ export function interfaceKeys(src: string): Map<string, { one?: string }> {
   for (const file of sourceFiles(src)) {
     const s = readFileSync(file, "utf8");
     for (const m of s.matchAll(new RegExp(String.raw`(?<![\w.])(?:t|tr|msg)\(\s*` + STR, "g"))) {
-      const k = unquote(m[1]);
+      const k = text(m[1], m[2]);
       if (!keys.has(k)) keys.set(k, {});
     }
-    for (const m of s.matchAll(new RegExp(String.raw`(?<![\w.])tn\((?:[^,()]|\([^()]*\))+,\s*` + STR + String.raw`,\s*` + STR, "g"))) keys.set(unquote(m[2]), { one: unquote(m[1]) });
-    for (const m of s.matchAll(new RegExp(String.raw`(?<![\w.])msgn\(\s*` + STR + String.raw`,\s*` + STR, "g"))) keys.set(unquote(m[2]), { one: unquote(m[1]) });
+    for (const m of s.matchAll(new RegExp(String.raw`(?<![\w.])tn\((?:[^,()]|\([^()]*\))+,\s*` + STR + String.raw`,\s*` + STR, "g"))) keys.set(text(m[3], m[4]), { one: text(m[1], m[2]) });
+    for (const m of s.matchAll(new RegExp(String.raw`(?<![\w.])msgn\(\s*` + STR + String.raw`,\s*` + STR, "g"))) keys.set(text(m[3], m[4]), { one: text(m[1], m[2]) });
   }
   return keys;
 }

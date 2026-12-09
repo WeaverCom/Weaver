@@ -28,7 +28,7 @@ Before opening a pull request:
 
 ```sh
 npm run typecheck
-npm run check          # lint and formatting (Biome); `npm run format` fixes the formatting
+npm run lint           # Biome
 npm test
 npm run validate:packs # if you touched packs, the schema or the importer
 npm run schema         # if you changed src/core/schema.ts; commit the result

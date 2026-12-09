@@ -1,6 +1,7 @@
 {
   "\"{dep}\" is for {other}, but this pack is for {mine}.": "\"{dep}\" is for {other}, but this pack is for {mine}.",
   "\"{entry}\" points into \"{dep}\", which is for another ruleset.": "\"{entry}\" points into \"{dep}\", which is for another ruleset.",
+  "\"{entry}\" points into \"{dep}\", which isn't listed under \"Builds on\".": "\"{entry}\" points into \"{dep}\", which isn't listed under \"Builds on\".",
   "(10 + your Perception bonus: what you notice without rolling)": "(10 + your Perception bonus: what you notice without rolling)",
   "(a private pack made from your own files: make it again from those files)": "(a private pack made from your own files: make it again from those files)",
   "(expertise)": "(expertise)",
@@ -1692,6 +1693,7 @@
   "Text size": "Text size",
   "Thalia Brightwater": "Thalia Brightwater",
   "That device stops seeing the campaign. Their characters stay in your party.": "That device stops seeing the campaign. Their characters stay in your party.",
+  "That doesn't look like the Firebase code. Copy everything from \"const firebaseConfig\" to the closing \"};\" and paste it again.": "That doesn't look like the Firebase code. Copy everything from \"const firebaseConfig\" to the closing \"};\" and paste it again.",
   "That id is taken or not valid.": "That id is taken or not valid.",
   "That id is taken.": "That id is taken.",
   "That isn't a Weaver transfer code.": "That isn't a Weaver transfer code.",
