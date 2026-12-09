@@ -33,7 +33,15 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Registry signatures and provenance of every installed package
-        run: npm audit signatures
+        # A network hiccup while fetching signature data is reported as "invalid attestation", so retry
+        # up to twice. Real tampering fails every attempt, so the step still fails then.
+        run: |
+          for attempt in 1 2 3; do
+            npm audit signatures && exit 0
+            echo "::warning::npm audit signatures failed (attempt $attempt of 3)"
+            [ "$attempt" -lt 3 ] && sleep 20
+          done
+          exit 1
       - name: Known vulnerabilities (production dependencies)
         run: npm audit --omit=dev --audit-level=high
       - name: Typecheck
