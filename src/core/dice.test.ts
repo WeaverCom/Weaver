@@ -14,7 +14,13 @@ describe("parseDice", () => {
     expect(parseDice("d20")).toEqual({ terms: [{ count: 1, die: 20 }], modifier: 0 });
   });
   it("handles several dice, spaces and minus signs", () => {
-    expect(parseDice("1d8 + 1d6 − 1")).toEqual({ terms: [{ count: 1, die: 8 }, { count: 1, die: 6 }], modifier: -1 });
+    expect(parseDice("1d8 + 1d6 − 1")).toEqual({
+      terms: [
+        { count: 1, die: 8 },
+        { count: 1, die: 6 },
+      ],
+      modifier: -1,
+    });
   });
   it("returns nothing without dice, or for absurd dice", () => {
     expect(parseDice("5 piercing")).toBeUndefined();

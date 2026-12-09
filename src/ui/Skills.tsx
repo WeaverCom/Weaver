@@ -22,7 +22,12 @@ export function Skills({ character: c, registry, onChange }: Props) {
   const expAllowed = expertiseAllowed(c, registry);
   const expUsed = rows.filter((r) => r.expertise).length;
   /** What each skill covers, from the packs' skill entries. */
-  const about = new Map(registry.all("rule").filter((r) => r.category === "skill").map((r) => [r.name.toLowerCase(), r.description]));
+  const about = new Map(
+    registry
+      .all("rule")
+      .filter((r) => r.category === "skill")
+      .map((r) => [r.name.toLowerCase(), r.description]),
+  );
   const aboutOf = (skill: string) => about.get(skill.toLowerCase());
 
   return (
@@ -77,8 +82,12 @@ export function Skills({ character: c, registry, onChange }: Props) {
             <tr>
               <th className="px-3 py-1.5 font-medium">{t("Skill")}</th>
               <th className="px-2 py-1.5 font-medium">{t("Bonus")}</th>
-              <th className="px-2 py-1.5 font-medium" title={t("Adds your proficiency bonus")}>{t("Trained")}</th>
-              <th className="px-2 py-1.5 font-medium" title={t("Adds your proficiency bonus twice")}>{t("Expertise")}</th>
+              <th className="px-2 py-1.5 font-medium" title={t("Adds your proficiency bonus")}>
+                {t("Trained")}
+              </th>
+              <th className="px-2 py-1.5 font-medium" title={t("Adds your proficiency bonus twice")}>
+                {t("Expertise")}
+              </th>
               <th className="px-3 py-1.5 font-medium">{t("Trained by")}</th>
             </tr>
           </thead>

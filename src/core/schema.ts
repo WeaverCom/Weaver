@@ -20,9 +20,7 @@ export const Slug = z
   .regex(/^[a-z0-9][a-z0-9-]*$/, "must be a lowercase slug (a-z, 0-9, -)");
 
 /** `entity` or `pack:entity`. */
-export const Ref = z
-  .string()
-  .regex(/^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$/, "must be `id` or `pack:id`");
+export const Ref = z.string().regex(/^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$/, "must be `id` or `pack:id`");
 
 export const Ability = z.enum(["str", "dex", "con", "int", "wis", "cha"]);
 export type Ability = z.infer<typeof Ability>;
@@ -188,9 +186,24 @@ export type OptionalFeatureProgression = z.infer<typeof OptionalFeatureProgressi
 
 /** The 18 skills (2024) and their abilities. */
 export const SKILLS = {
-  Acrobatics: "dex", "Animal Handling": "wis", Arcana: "int", Athletics: "str", Deception: "cha", History: "int",
-  Insight: "wis", Intimidation: "cha", Investigation: "int", Medicine: "wis", Nature: "int", Perception: "wis",
-  Performance: "cha", Persuasion: "cha", Religion: "int", "Sleight of Hand": "dex", Stealth: "dex", Survival: "wis",
+  Acrobatics: "dex",
+  "Animal Handling": "wis",
+  Arcana: "int",
+  Athletics: "str",
+  Deception: "cha",
+  History: "int",
+  Insight: "wis",
+  Intimidation: "cha",
+  Investigation: "int",
+  Medicine: "wis",
+  Nature: "int",
+  Perception: "wis",
+  Performance: "cha",
+  Persuasion: "cha",
+  Religion: "int",
+  "Sleight of Hand": "dex",
+  Stealth: "dex",
+  Survival: "wis",
 } as const satisfies Record<string, Ability>;
 export type Skill = keyof typeof SKILLS;
 export const SKILL_NAMES = Object.keys(SKILLS) as Skill[];
@@ -357,8 +370,14 @@ export const BackgroundDef = EntityBase.extend({
  * rolls (or "skill_<id>"); `dc` is a formula for the difficulty to beat.
  */
 export const SystemUse = z.object({
-  costs: z.array(z.object({ track: z.string().regex(/^[a-z][a-z0-9_]*$/), amount: z.string().min(1).max(200), label: z.string().max(60).optional() })).max(5).default([]),
-  roll: z.string().regex(/^[a-z][a-z0-9_]*$/).optional(),
+  costs: z
+    .array(z.object({ track: z.string().regex(/^[a-z][a-z0-9_]*$/), amount: z.string().min(1).max(200), label: z.string().max(60).optional() }))
+    .max(5)
+    .default([]),
+  roll: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]*$/)
+    .optional(),
   dc: z.string().max(200).optional(),
   note: z.string().max(300).default(""),
 });
@@ -506,12 +525,14 @@ export const CreatureDef = EntityBase.extend({
   languages: z.array(z.string().max(100)).default([]),
   /** Challenge rating as text ("1/4", "5"). */
   cr: z.string().max(10),
-  defenses: z.object({
-    immune: z.array(z.string().max(100)).default([]),
-    resist: z.array(z.string().max(100)).default([]),
-    vulnerable: z.array(z.string().max(100)).default([]),
-    conditionImmune: z.array(z.string().max(100)).default([]),
-  }).default({ immune: [], resist: [], vulnerable: [], conditionImmune: [] }),
+  defenses: z
+    .object({
+      immune: z.array(z.string().max(100)).default([]),
+      resist: z.array(z.string().max(100)).default([]),
+      vulnerable: z.array(z.string().max(100)).default([]),
+      conditionImmune: z.array(z.string().max(100)).default([]),
+    })
+    .default({ immune: [], resist: [], vulnerable: [], conditionImmune: [] }),
   traits: z.array(NamedText).default([]),
   actions: z.array(NamedText).default([]),
   bonusActions: z.array(NamedText).default([]),
@@ -537,7 +558,6 @@ export const RuleDef = EntityBase.extend({
   /** Skills: the ability the skill uses. */
   ability: Ability.optional(),
 });
-
 
 /** An id that can appear in a formula: letters, digits and underscores, starting with a letter ("might", "max_hp"). */
 export const FormulaId = z.string().regex(/^[a-z][a-z0-9_]{0,30}$/, "must be lowercase letters, digits and _ (starting with a letter)");
@@ -573,7 +593,12 @@ export const SystemTrack = z.object({
 });
 export const SystemRest = z.object({ id: FormulaId, name: z.string().min(1).max(60), description: z.string().max(500).default("") });
 /** A result band for a roll: "10 or more: Success", "7 to 9: Success with a cost". */
-export const RollOutcome = z.object({ min: z.number().int().min(-1000).max(1000).optional(), max: z.number().int().min(-1000).max(1000).optional(), label: z.string().min(1).max(80), description: z.string().max(300).default("") });
+export const RollOutcome = z.object({
+  min: z.number().int().min(-1000).max(1000).optional(),
+  max: z.number().int().min(-1000).max(1000).optional(),
+  label: z.string().min(1).max(80),
+  description: z.string().max(300).default(""),
+});
 
 const rollBody = {
   /**
@@ -593,7 +618,9 @@ const rollBody = {
    * Best: roll several dice and keep the highest (or lowest) one, then add the bonus. `count` is a formula; with
    * `zeroRule`, a count of 0 or less rolls two dice and keeps the lowest.
    */
-  best: z.object({ count: z.string().min(1).max(200), die: z.number().int().min(2).max(100).default(20), keep: z.enum(["highest", "lowest"]).default("highest"), zeroRule: z.boolean().default(true) }).optional(),
+  best: z
+    .object({ count: z.string().min(1).max(200), die: z.number().int().min(2).max(100).default(20), keep: z.enum(["highest", "lowest"]).default("highest"), zeroRule: z.boolean().default(true) })
+    .optional(),
   /** Ask for a difficulty number each time; the roll then says whether it met it. */
   askTarget: z.boolean().default(false),
   /** Roll the highest face again and add it (sum and pool dice). */
@@ -693,12 +720,21 @@ export const SystemDef = EntityBase.extend({
   rolls: z.array(SystemRoll).max(40).default([]),
   skills: z.array(SystemSkill).max(80).default([]),
   /** Skill ranks: at most `max` each; `budget` points to spend in total (0 = no limit), or `budgetFormula` when it depends on other things. */
-  skillRanks: z.object({ max: z.number().int().min(1).max(50).default(3), budget: z.number().int().min(0).max(500).default(0), budgetFormula: z.string().max(200).optional() }).default({ max: 3, budget: 0 }),
+  skillRanks: z
+    .object({ max: z.number().int().min(1).max(50).default(3), budget: z.number().int().min(0).max(500).default(0), budgetFormula: z.string().max(200).optional() })
+    .default({ max: 3, budget: 0 }),
   /** A roll every skill gets. In its formulas `@stat` is the skill's stat and `@rank` its ranks. */
   skillRoll: SystemRollTemplate.optional(),
   groups: z.array(SystemGroup).max(20).default([]),
   /** Whether characters have a level, and how high it goes (formulas can use `@level`). `xp`: points needed for level 2, 3, … */
-  levels: z.object({ max: z.number().int().min(1).max(100).default(10), /** Show the level as level × step plus a unit (NEX 5%, 10%…). */ display: z.object({ step: z.number().int().min(1).max(1000).default(1), unit: z.string().max(8).default("") }).optional(), xp: z.array(z.number().int().min(0)).max(100).default([]), gains: z.array(SystemLevelGain).max(100).default([]) }).optional(),
+  levels: z
+    .object({
+      max: z.number().int().min(1).max(100).default(10),
+      /** Show the level as level × step plus a unit (NEX 5%, 10%…). */ display: z.object({ step: z.number().int().min(1).max(1000).default(1), unit: z.string().max(8).default("") }).optional(),
+      xp: z.array(z.number().int().min(0)).max(100).default([]),
+      gains: z.array(SystemLevelGain).max(100).default([]),
+    })
+    .optional(),
   fields: z.array(SystemField).max(80).default([]),
   /** The pages of the sheet. Empty: Weaver lays out everything the system declares. */
   sections: z.array(SystemSection).max(12).default([]),
@@ -707,7 +743,14 @@ export const SystemDef = EntityBase.extend({
   /** The words the screens use. Any key left out keeps Weaver's own word. */
   labels: z.partialRecord(z.enum(["sheet", "build", "stats", "derived", "tracks", "rolls", "rests", "skills", "features", "items", "story", "level"]), z.string().min(1).max(40)).default({}),
   /** What the table needs from a system character: hit-point-like track, defense-like number, initiative. */
-  combat: z.object({ health: FormulaId.optional(), defense: FormulaId.optional(), initiative: z.string().max(200).optional(), /** A roll of the system used for initiative instead of the formula. */ initiativeRoll: FormulaId.optional() }).default({}),
+  combat: z
+    .object({
+      health: FormulaId.optional(),
+      defense: FormulaId.optional(),
+      initiative: z.string().max(200).optional(),
+      /** A roll of the system used for initiative instead of the formula. */ initiativeRoll: FormulaId.optional(),
+    })
+    .default({}),
   /** Numbers (stat, derived or track ids) shown for each character in the GM's party table. */
   tableSummary: z.array(FormulaId).max(6).default([]),
   /** Parts of Weaver the system also uses. */
@@ -743,7 +786,21 @@ export type Entity = z.infer<typeof Entity>;
 /** What converters produce: schema defaults (empty lists, flags) may be omitted and are filled on validation. */
 export type EntityInput = z.input<typeof Entity>;
 export type EntityKind = Entity["kind"];
-export const ENTITY_KINDS = ["class", "subclass", "species", "background", "feat", "optional-feature", "system", "spell", "item", "condition", "creature", "rule", "lore"] as const satisfies readonly EntityKind[];
+export const ENTITY_KINDS = [
+  "class",
+  "subclass",
+  "species",
+  "background",
+  "feat",
+  "optional-feature",
+  "system",
+  "spell",
+  "item",
+  "condition",
+  "creature",
+  "rule",
+  "lore",
+] as const satisfies readonly EntityKind[];
 export type ClassDef = z.infer<typeof ClassDef>;
 export type SubclassDef = z.infer<typeof SubclassDef>;
 
@@ -804,6 +861,8 @@ export const OPTIONAL_FEATURE_TYPES: Record<string, string> = {
 /** Normalizes community-style progressions ({"3": 3, "7": 5} or a 20-item array) to 20 totals. */
 export function knownByLevel(progression: Record<string, number> | number[]): number[] {
   if (Array.isArray(progression)) return Array.from({ length: 20 }, (_, i) => progression[i] ?? progression.at(-1) ?? 0);
-  const steps = Object.entries(progression).map(([l, n]) => [Number(l), n] as const).sort((a, b) => a[0] - b[0]);
+  const steps = Object.entries(progression)
+    .map(([l, n]) => [Number(l), n] as const)
+    .sort((a, b) => a[0] - b[0]);
   return Array.from({ length: 20 }, (_, i) => steps.filter(([l]) => l <= i + 1).at(-1)?.[1] ?? 0);
 }

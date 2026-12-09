@@ -36,16 +36,47 @@ function summary(r: FieldReveal): { icon: ReactNode; text: string; tone: string 
 function ConditionRow({ c, opts, onChange, onRemove }: { c: Condition; opts: RevealOptions; onChange: (c: Condition) => void; onRemove: () => void }) {
   let body: ReactNode = null;
   if (c.kind === "flag")
-    body = <SelectBox className="min-w-0 flex-1" aria-label={t("Story flag")} value={c.flagId} onValueChange={(flagId) => onChange({ ...c, flagId })} options={opts.flags.map((f) => ({ value: f.id, label: f.name || t("Unnamed flag") }))} />;
+    body = (
+      <SelectBox
+        className="min-w-0 flex-1"
+        aria-label={t("Story flag")}
+        value={c.flagId}
+        onValueChange={(flagId) => onChange({ ...c, flagId })}
+        options={opts.flags.map((f) => ({ value: f.id, label: f.name || t("Unnamed flag") }))}
+      />
+    );
   if (c.kind === "entry")
-    body = <SelectBox className="min-w-0 flex-1" aria-label={t("Entry")} value={c.entryId} onValueChange={(entryId) => onChange({ ...c, entryId })} options={opts.entries.map((e) => ({ value: e.id, label: e.name || t("Untitled") }))} />;
+    body = (
+      <SelectBox
+        className="min-w-0 flex-1"
+        aria-label={t("Entry")}
+        value={c.entryId}
+        onValueChange={(entryId) => onChange({ ...c, entryId })}
+        options={opts.entries.map((e) => ({ value: e.id, label: e.name || t("Untitled") }))}
+      />
+    );
   if (c.kind === "level" || c.kind === "session")
-    body = <input type="number" min={1} className={cx(inputClass, "w-24")} aria-label={c.kind === "level" ? t("Level") : t("Session")} value={c.min} onChange={(e) => onChange({ ...c, min: Math.max(1, Number(e.target.value) || 1) })} />;
+    body = (
+      <input
+        type="number"
+        min={1}
+        className={cx(inputClass, "w-24")}
+        aria-label={c.kind === "level" ? t("Level") : t("Session")}
+        value={c.min}
+        onChange={(e) => onChange({ ...c, min: Math.max(1, Number(e.target.value) || 1) })}
+      />
+    );
   if (c.kind === "role") {
     const role = opts.roles.find((r) => r.id === c.roleId);
     body = (
       <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-        <SelectBox className="w-auto" aria-label={t("Role")} value={c.roleId} onValueChange={(roleId) => onChange({ ...c, roleId })} options={opts.roles.map((r) => ({ value: r.id, label: r.name }))} />
+        <SelectBox
+          className="w-auto"
+          aria-label={t("Role")}
+          value={c.roleId}
+          onValueChange={(roleId) => onChange({ ...c, roleId })}
+          options={opts.roles.map((r) => ({ value: r.id, label: r.name }))}
+        />
         {role?.options.length ? (
           <SelectBox className="w-auto" aria-label={t("Value")} value={c.value} onValueChange={(value) => onChange({ ...c, value })} options={role.options.map((o) => ({ value: o, label: o }))} />
         ) : (
@@ -75,7 +106,13 @@ export function RevealControl({ value, onChange, opts, inherit, compact }: { val
   const add = (kind: Condition["kind"]) => {
     if (value.mode !== "when") return;
     const c: Condition =
-      kind === "flag" ? { kind, flagId: opts.flags[0]?.id ?? "" } : kind === "entry" ? { kind, entryId: opts.entries[0]?.id ?? "" } : kind === "role" ? { kind, roleId: opts.roles[0]?.id ?? "", value: opts.roles[0]?.options[0] ?? "" } : { kind, min: 1 };
+      kind === "flag"
+        ? { kind, flagId: opts.flags[0]?.id ?? "" }
+        : kind === "entry"
+          ? { kind, entryId: opts.entries[0]?.id ?? "" }
+          : kind === "role"
+            ? { kind, roleId: opts.roles[0]?.id ?? "", value: opts.roles[0]?.options[0] ?? "" }
+            : { kind, min: 1 };
     onChange({ ...value, all: [...value.all, c] });
   };
   const quickHidden = value.mode === "hidden";
@@ -105,7 +142,9 @@ export function RevealControl({ value, onChange, opts, inherit, compact }: { val
                 key={m}
                 type="button"
                 aria-pressed={value.mode === m}
-                onClick={() => onChange(m === "characters" ? { mode: m, ids: value.mode === "characters" ? value.ids : [] } : m === "when" ? { mode: m, all: value.mode === "when" ? value.all : [] } : { mode: m })}
+                onClick={() =>
+                  onChange(m === "characters" ? { mode: m, ids: value.mode === "characters" ? value.ids : [] } : m === "when" ? { mode: m, all: value.mode === "when" ? value.all : [] } : { mode: m })
+                }
                 className={cx("rounded-md border px-2 py-1 text-xs", value.mode === m ? "border-indigo bg-indigo text-on-indigo" : "border-line hover:bg-sunken")}
               >
                 {modeName(m)}
@@ -118,7 +157,11 @@ export function RevealControl({ value, onChange, opts, inherit, compact }: { val
                 {opts.characters.map((ch) => (
                   <li key={ch.id}>
                     <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" checked={value.ids.includes(ch.id)} onChange={() => onChange({ ...value, ids: value.ids.includes(ch.id) ? value.ids.filter((x) => x !== ch.id) : [...value.ids, ch.id] })} />
+                      <input
+                        type="checkbox"
+                        checked={value.ids.includes(ch.id)}
+                        onChange={() => onChange({ ...value, ids: value.ids.includes(ch.id) ? value.ids.filter((x) => x !== ch.id) : [...value.ids, ch.id] })}
+                      />
                       {ch.name}
                     </label>
                   </li>
@@ -132,7 +175,13 @@ export function RevealControl({ value, onChange, opts, inherit, compact }: { val
               <p className="text-xs text-ink-soft">{t("Revealed once all of these are true. Character conditions must be true for the same character.")}</p>
               <ul className="flex flex-col gap-1.5">
                 {value.all.map((c, i) => (
-                  <ConditionRow key={i} c={c} opts={opts} onChange={(n) => onChange({ ...value, all: value.all.map((x, j) => (j === i ? n : x)) })} onRemove={() => onChange({ ...value, all: value.all.filter((_, j) => j !== i) })} />
+                  <ConditionRow
+                    key={i}
+                    c={c}
+                    opts={opts}
+                    onChange={(n) => onChange({ ...value, all: value.all.map((x, j) => (j === i ? n : x)) })}
+                    onRemove={() => onChange({ ...value, all: value.all.filter((_, j) => j !== i) })}
+                  />
                 ))}
               </ul>
               <SelectBox

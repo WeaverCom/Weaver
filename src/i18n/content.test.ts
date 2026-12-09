@@ -50,7 +50,10 @@ describe("pack content translations", () => {
   it("applies a saved translation while it matches the pack text, and drops it when the pack changes", () => {
     use("pt");
     setContentTranslations([
-      [dwarf.ref, { source: entryHash(dwarf), description: "Os anões nasceram da terra.", parts: { "Dwarven Toughness": { name: "Robustez Anã", description: "O seu máximo de pontos de vida aumenta 1." } } }],
+      [
+        dwarf.ref,
+        { source: entryHash(dwarf), description: "Os anões nasceram da terra.", parts: { "Dwarven Toughness": { name: "Robustez Anã", description: "O seu máximo de pontos de vida aumenta 1." } } },
+      ],
     ]);
     const d = tx(dwarf) as IndexedEntity<"species">;
     expect(d.description).toBe("Os anões nasceram da terra.");

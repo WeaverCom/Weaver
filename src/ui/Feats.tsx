@@ -25,7 +25,10 @@ export function Feats({ character: c, registry, onChange }: Props) {
         <div className="rounded-md border border-line bg-surface p-3">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-sm text-ink-soft">{t("{name} background", { name: bg!.name })}</span>
-            <strong className="font-serif text-lg">{txName(bgFeat)}{bg!.featNote ? ` (${bg!.featNote})` : ""}</strong>
+            <strong className="font-serif text-lg">
+              {txName(bgFeat)}
+              {bg!.featNote ? ` (${bg!.featNote})` : ""}
+            </strong>
           </div>
           {bgFeat.description && (
             <details className="mt-1">
@@ -35,11 +38,7 @@ export function Feats({ character: c, registry, onChange }: Props) {
           )}
         </div>
       )}
-      {slots.length === 0 && (
-        <p className="text-ink-soft">
-          {t("No feat choices yet. Most classes get one at levels 4, 8, 12 and 16 (Ability Score Improvement), and an Epic Boon at 19.")}
-        </p>
-      )}
+      {slots.length === 0 && <p className="text-ink-soft">{t("No feat choices yet. Most classes get one at levels 4, 8, 12 and 16 (Ability Score Improvement), and an Epic Boon at 19.")}</p>}
       {slots.map((slot) => (
         <FeatSlotView key={slot.id} slot={slot} character={c} registry={registry} onChange={onChange} />
       ))}
@@ -62,14 +61,26 @@ function FeatSlotView({ slot, character: c, registry, onChange }: Props & { slot
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="text-sm text-ink-soft">{title}</span>
           <strong className="font-serif text-lg">{feat ? txName(feat) : slot.chosen.ref}</strong>
-          <Button size="sm" variant="quiet" className="ml-auto" onClick={() => onChange(removeFeat(c, slot))}>{t("Choose a different feat")}</Button>
+          <Button size="sm" variant="quiet" className="ml-auto" onClick={() => onChange(removeFeat(c, slot))}>
+            {t("Choose a different feat")}
+          </Button>
         </div>
         {inc && (
           <div className="mt-2">
             <p className="text-sm text-ink-soft">
               {inc.maxPerAbility > 1
-                ? tn(inc.points, "This feat raises your abilities: spend {n} point, up to +{max} on one ability. No score can go above {cap}. Click to cycle.", "This feat raises your abilities: spend {n} points, up to +{max} on one ability. No score can go above {cap}. Click to cycle.", { max: inc.maxPerAbility, cap: inc.cap })
-                : tn(inc.points, "This feat raises your abilities: spend {n} point. No score can go above {cap}. Click to cycle.", "This feat raises your abilities: spend {n} points. No score can go above {cap}. Click to cycle.", { cap: inc.cap })}
+                ? tn(
+                    inc.points,
+                    "This feat raises your abilities: spend {n} point, up to +{max} on one ability. No score can go above {cap}. Click to cycle.",
+                    "This feat raises your abilities: spend {n} points, up to +{max} on one ability. No score can go above {cap}. Click to cycle.",
+                    { max: inc.maxPerAbility, cap: inc.cap },
+                  )
+                : tn(
+                    inc.points,
+                    "This feat raises your abilities: spend {n} point. No score can go above {cap}. Click to cycle.",
+                    "This feat raises your abilities: spend {n} points. No score can go above {cap}. Click to cycle.",
+                    { cap: inc.cap },
+                  )}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {inc.from.map((a) => {
@@ -101,7 +112,9 @@ function FeatSlotView({ slot, character: c, registry, onChange }: Props & { slot
   }
 
   const all = featOptions(c, slot, registry);
-  const options = all.filter((o) => (showBlocked || o.blockers.length === 0) && (!filter || (o.feat.name.toLowerCase().includes(filter.toLowerCase()) || txName(o.feat).toLowerCase().includes(filter.toLowerCase()))));
+  const options = all.filter(
+    (o) => (showBlocked || o.blockers.length === 0) && (!filter || o.feat.name.toLowerCase().includes(filter.toLowerCase()) || txName(o.feat).toLowerCase().includes(filter.toLowerCase())),
+  );
   const blocked = all.filter((o) => o.blockers.length > 0).length;
   return (
     <div className="flex flex-col gap-2">
@@ -113,8 +126,8 @@ function FeatSlotView({ slot, character: c, registry, onChange }: Props & { slot
         {slot.type === "origin"
           ? t("Pick an Origin feat. Skilled is a good choice if you want more skills.")
           : slot.type === "epic-boon"
-          ? t("Pick an Epic Boon: a powerful feat for level 19.")
-          : t("Pick a feat. The Ability Score Improvement feat simply raises your scores; others trade that for a new talent.")}
+            ? t("Pick an Epic Boon: a powerful feat for level 19.")
+            : t("Pick a feat. The Ability Score Improvement feat simply raises your scores; others trade that for a new talent.")}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <input className={cx(inputClass, "max-w-xs")} placeholder={t("Search feats…")} aria-label={t("Search feats")} value={filter} onChange={(e) => setFilter(e.target.value)} />

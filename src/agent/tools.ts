@@ -62,22 +62,24 @@ export const assistantTools = [
         ruleset: c.ruleset,
         totalLevel: level,
         proficiencyBonus: proficiencyBonus(level),
-        species: c.speciesRef ? registry.get(c.speciesRef)?.name ?? c.speciesRef : null,
-        background: c.backgroundRef ? registry.get(c.backgroundRef)?.name ?? c.backgroundRef : null,
+        species: c.speciesRef ? (registry.get(c.speciesRef)?.name ?? c.speciesRef) : null,
+        background: c.backgroundRef ? (registry.get(c.backgroundRef)?.name ?? c.backgroundRef) : null,
         classes: c.classes.map((cl) => ({
           classRef: cl.classRef,
           class: registry.get(cl.classRef)?.name ?? cl.classRef,
           level: cl.level,
-          subclass: cl.subclassRef ? registry.get(cl.subclassRef)?.name ?? cl.subclassRef : null,
+          subclass: cl.subclassRef ? (registry.get(cl.subclassRef)?.name ?? cl.subclassRef) : null,
         })),
-        abilities: Object.fromEntries(
-          Object.entries(c.abilityScores).map(([k, v]) => [k, { score: v, mod: abilityModifier(v) }]),
-        ),
+        abilities: Object.fromEntries(Object.entries(c.abilityScores).map(([k, v]) => [k, { score: v, mod: abilityModifier(v) }])),
         maxHp: hitPoints(c, registry).max,
-        proficientSkills: skillRows(c, registry).filter((r) => r.proficient).map((r) => `${r.skill}${r.expertise ? " (expertise)" : ""} ${r.modifier >= 0 ? "+" : ""}${r.modifier}`),
+        proficientSkills: skillRows(c, registry)
+          .filter((r) => r.proficient)
+          .map((r) => `${r.skill}${r.expertise ? " (expertise)" : ""} ${r.modifier >= 0 ? "+" : ""}${r.modifier}`),
         passivePerception: passivePerception(c, registry),
         chosenOptions: c.optionalFeatures.map((o) => `${o.group}: ${registry.get(o.ref)?.name ?? o.ref}`),
-        feats: featSlots(c, registry).filter((s) => s.chosen).map((s) => `${s.className} ${s.level}: ${registry.get(s.chosen!.ref)?.name}`),
+        feats: featSlots(c, registry)
+          .filter((s) => s.chosen)
+          .map((s) => `${s.className} ${s.level}: ${registry.get(s.chosen!.ref)?.name}`),
         spellcasting: castingSources(c, registry).map((s) => ({
           source: s.name,
           saveDc: s.saveDc,
@@ -113,7 +115,9 @@ export const assistantTools = [
         .map((s) => ({
           type: "feat",
           slot: `${s.className} level ${s.level} (${s.type === "epic-boon" ? "Epic Boon" : "Ability Score Improvement"})`,
-          eligible: featOptions(c, s, registry).filter((o) => !o.blockers.length).map((o) => o.feat.ref),
+          eligible: featOptions(c, s, registry)
+            .filter((o) => !o.blockers.length)
+            .map((o) => o.feat.ref),
         }));
       // Spell picks: counts only (lists are long); the model can look spells up with search_content.
       const spells = castingSources(c, registry).flatMap((s) =>
@@ -135,14 +139,12 @@ export const assistantTools = [
     name: "list_subclasses",
     description: "List every subclass available for a class from the enabled packs, with playstyle hints.",
     inputSchema: z.object({ classRef: z.string().describe("Fully qualified class ref, e.g. srd-5-2:bard") }),
-    run: ({ classRef }, { registry }) =>
-      JSON.stringify(
-        registry.subclassesOf(classRef).map((s) => ({ ...summarize(s), playstyle: s.playstyle, description: s.description })),
-      ),
+    run: ({ classRef }, { registry }) => JSON.stringify(registry.subclassesOf(classRef).map((s) => ({ ...summarize(s), playstyle: s.playstyle, description: s.description }))),
   }),
   tool({
     name: "get_content",
-    description: "Get the full details of one entity (class, subclass, species, background, feat, spell, item, condition, optional feature such as an Eldritch Invocation, or creature stat block) by its ref.",
+    description:
+      "Get the full details of one entity (class, subclass, species, background, feat, spell, item, condition, optional feature such as an Eldritch Invocation, or creature stat block) by its ref.",
     inputSchema: z.object({ ref: z.string().describe("Fully qualified ref, e.g. srd-5-2:college-of-lore") }),
     run: ({ ref }, { registry }) => {
       const e = registry.get(ref);

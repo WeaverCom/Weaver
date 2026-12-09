@@ -58,7 +58,10 @@ export function migrateCharacterShape(raw: unknown): unknown {
   const eq = c.equipment;
   if (eq && (eq.armorRef || eq.shieldRef)) {
     const inv = [...(c.inventory ?? [])];
-    for (const [key, ref] of [["armor", eq.armorRef], ["shield", eq.shieldRef]] as const) {
+    for (const [key, ref] of [
+      ["armor", eq.armorRef],
+      ["shield", eq.shieldRef],
+    ] as const) {
       if (ref && !inv.some((e: any) => e.ref === ref)) inv.push({ id: `migrated-${key}`, ref, equipped: true });
     }
     c.inventory = inv;
@@ -67,7 +70,12 @@ export function migrateCharacterShape(raw: unknown): unknown {
   const b = c.custom?.bonuses;
   if (b) {
     const mods = [...(c.custom.modifiers ?? [])];
-    for (const [k, target] of [["ac", "ac"], ["initiative", "initiative"], ["speed", "speed"], ["saves", "save"]] as const) {
+    for (const [k, target] of [
+      ["ac", "ac"],
+      ["initiative", "initiative"],
+      ["speed", "speed"],
+      ["saves", "save"],
+    ] as const) {
       if (b[k]) mods.push({ target, value: b[k], note: "Custom bonus" });
     }
     const { bonuses: _b, ...rest } = c.custom;
@@ -105,224 +113,235 @@ export const PlayEffect = z.object({
 });
 export type PlayEffect = z.infer<typeof PlayEffect>;
 
-export const Character = z.preprocess(migrateCharacterShape, z.object({
-  id: z.string().min(1),
-  name: z.string().min(1).max(200),
-  ruleset: Ruleset,
-  /** The campaign this character plays in: its rules limit the packs and choices while building. */
-  campaignId: z.string().optional(),
-  /** This character's values for the campaign's player-set roles (hometown, faction…), by role id. */
-  campaignRoles: z.record(z.string(), z.string().max(200)).default({}),
-  speciesRef: Ref.optional(),
-  /** Chosen lineage/ancestry id from the species' `variants`. */
-  speciesVariantId: z.string().optional(),
-  backgroundRef: Ref.optional(),
-  /** Final scores (base + bonuses). Kept in sync with `abilityGen` by setAbilityGen(). */
-  abilityScores: z.record(Ability, z.number().int().min(1).max(30)),
-  abilityGen: AbilityGen.optional(),
-  /** Optional carrying rules: off, standard (just the limit) or variant (encumbered and heavily encumbered slow you down). */
-  encumbrance: z.enum(["off", "standard", "variant"]).default("off"),
-  /** Active, retired from play, or dead. Retired and dead characters are kept but frozen. */
-  status: z.enum(["active", "retired", "dead"]).default("active"),
-  /** Experience points, for tables that level by XP. */
-  xp: z.number().int().min(0).max(10_000_000).default(0),
-  /** Level the player asked their GM to approve (campaigns that approve level-ups). */
-  levelRequest: z.number().int().min(2).max(20).optional(),
-  /** Ids of gifts from the GM already taken into the inventory (Campaign.gifts). */
-  claimedGifts: z.array(z.string()).default([]),
-  /** Data for characters of a homebrew game system (core/system.ts); unused by 5e rulesets. */
-  sys: z
-    .object({
-      /** Stat values by stat id. Unset stats sit at their default. */
-      stats: z.record(z.string(), z.number().int().min(-500).max(1000)).default({}),
-      /** The player's answers to the system's own fields (text, choices, ticks, numbers), by field id. */
-      values: z.record(z.string(), z.union([z.string().max(20_000), z.number(), z.boolean()])).default({}),
-      /** Skill ranks by skill id. */
-      ranks: z.record(z.string(), z.number().int().min(0).max(500)).default({}),
-      /** Features taken from the system's groups. */
-      picks: z.array(z.object({ group: z.string(), ref: Ref })).default([]),
-      /** Current value of each track by id. Unset = at its start. */
-      tracks: z.record(z.string(), z.number().int().min(0).max(100_000)).default({}),
-      level: z.number().int().min(1).max(100).default(1),
-    })
-    .default({ stats: {}, values: {}, ranks: {}, picks: [], tracks: {}, level: 1 }),
-  /** Familiars, mounts, summons and wild-shape forms. */
-  companions: z.array(Companion).default([]),
-  /** Class taken at each level, in order (for comparing earlier levels). Older characters fall back to class order. */
-  levelLog: z.array(Ref).default([]),
-  classes: z.array(ClassLevel).default([]),
-  hp: z
-    .object({
-      /** "max": every level adds the full hit die (a common house rule). */
-      method: HpMethod.default("average"),
-      /** Rolled hit die results per class, in the order levels were gained (level-1 max HP not included). */
-      rolls: z.record(z.string(), z.array(z.number().int().min(1).max(12))).default({}),
-      /** Manual adjustment for anything Weaver doesn't track (magic items, GM rulings). */
-      adjust: z.number().int().min(-500).max(500).default(0),
-    })
-    .default({ method: "average", rolls: {}, adjust: 0 }),
-  skills: z
-    .object({
-      /** Picked skills and which choice they fill. Background/species fixed skills aren't stored. */
-      /** `source`: "class", "species", "other", or "grant:<slot id>" for picks a feature/feat grants. */
-      picks: z.array(z.object({ skill: z.string(), source: z.string() })).default([]),
-      expertise: z.array(z.string()).default([]),
-    })
-    .default({ picks: [], expertise: [] }),
-  /** Feats taken at Ability Score Improvement / Epic Boon levels (`slot` = "classRef@level"). */
-  feats: z
-    .array(z.object({ ref: Ref, slot: z.string(), increases: z.partialRecord(Ability, z.number().int().min(1).max(4)).default({}) }))
-    .default([]),
-  /** Known cantrips and prepared spells, per casting source (class or subclass ref). */
-  spells: z
-    .array(
-      z.object({
-        ref: Ref,
-        source: z.string(),
-        kind: z.enum(["cantrip", "prepared", "choice"]),
-        /** For "choice": which spell choice slot ("<sourceRef>@<level>"). */
-        choiceId: z.string().optional(),
+export const Character = z.preprocess(
+  migrateCharacterShape,
+  z.object({
+    id: z.string().min(1),
+    name: z.string().min(1).max(200),
+    ruleset: Ruleset,
+    /** The campaign this character plays in: its rules limit the packs and choices while building. */
+    campaignId: z.string().optional(),
+    /** This character's values for the campaign's player-set roles (hometown, faction…), by role id. */
+    campaignRoles: z.record(z.string(), z.string().max(200)).default({}),
+    speciesRef: Ref.optional(),
+    /** Chosen lineage/ancestry id from the species' `variants`. */
+    speciesVariantId: z.string().optional(),
+    backgroundRef: Ref.optional(),
+    /** Final scores (base + bonuses). Kept in sync with `abilityGen` by setAbilityGen(). */
+    abilityScores: z.record(Ability, z.number().int().min(1).max(30)),
+    abilityGen: AbilityGen.optional(),
+    /** Optional carrying rules: off, standard (just the limit) or variant (encumbered and heavily encumbered slow you down). */
+    encumbrance: z.enum(["off", "standard", "variant"]).default("off"),
+    /** Active, retired from play, or dead. Retired and dead characters are kept but frozen. */
+    status: z.enum(["active", "retired", "dead"]).default("active"),
+    /** Experience points, for tables that level by XP. */
+    xp: z.number().int().min(0).max(10_000_000).default(0),
+    /** Level the player asked their GM to approve (campaigns that approve level-ups). */
+    levelRequest: z.number().int().min(2).max(20).optional(),
+    /** Ids of gifts from the GM already taken into the inventory (Campaign.gifts). */
+    claimedGifts: z.array(z.string()).default([]),
+    /** Data for characters of a homebrew game system (core/system.ts); unused by 5e rulesets. */
+    sys: z
+      .object({
+        /** Stat values by stat id. Unset stats sit at their default. */
+        stats: z.record(z.string(), z.number().int().min(-500).max(1000)).default({}),
+        /** The player's answers to the system's own fields (text, choices, ticks, numbers), by field id. */
+        values: z.record(z.string(), z.union([z.string().max(20_000), z.number(), z.boolean()])).default({}),
+        /** Skill ranks by skill id. */
+        ranks: z.record(z.string(), z.number().int().min(0).max(500)).default({}),
+        /** Features taken from the system's groups. */
+        picks: z.array(z.object({ group: z.string(), ref: Ref })).default([]),
+        /** Current value of each track by id. Unset = at its start. */
+        tracks: z.record(z.string(), z.number().int().min(0).max(100_000)).default({}),
+        level: z.number().int().min(1).max(100).default(1),
+      })
+      .default({ stats: {}, values: {}, ranks: {}, picks: [], tracks: {}, level: 1 }),
+    /** Familiars, mounts, summons and wild-shape forms. */
+    companions: z.array(Companion).default([]),
+    /** Class taken at each level, in order (for comparing earlier levels). Older characters fall back to class order. */
+    levelLog: z.array(Ref).default([]),
+    classes: z.array(ClassLevel).default([]),
+    hp: z
+      .object({
+        /** "max": every level adds the full hit die (a common house rule). */
+        method: HpMethod.default("average"),
+        /** Rolled hit die results per class, in the order levels were gained (level-1 max HP not included). */
+        rolls: z.record(z.string(), z.array(z.number().int().min(1).max(12))).default({}),
+        /** Manual adjustment for anything Weaver doesn't track (magic items, GM rulings). */
+        adjust: z.number().int().min(-500).max(500).default(0),
+      })
+      .default({ method: "average", rolls: {}, adjust: 0 }),
+    skills: z
+      .object({
+        /** Picked skills and which choice they fill. Background/species fixed skills aren't stored. */
+        /** `source`: "class", "species", "other", or "grant:<slot id>" for picks a feature/feat grants. */
+        picks: z.array(z.object({ skill: z.string(), source: z.string() })).default([]),
+        expertise: z.array(z.string()).default([]),
+      })
+      .default({ picks: [], expertise: [] }),
+    /** Feats taken at Ability Score Improvement / Epic Boon levels (`slot` = "classRef@level"). */
+    feats: z.array(z.object({ ref: Ref, slot: z.string(), increases: z.partialRecord(Ability, z.number().int().min(1).max(4)).default({}) })).default([]),
+    /** Known cantrips and prepared spells, per casting source (class or subclass ref). */
+    spells: z
+      .array(
+        z.object({
+          ref: Ref,
+          source: z.string(),
+          kind: z.enum(["cantrip", "prepared", "choice"]),
+          /** For "choice": which spell choice slot ("<sourceRef>@<level>"). */
+          choiceId: z.string().optional(),
+        }),
+      )
+      .default([]),
+    /** Chosen options (invocations, metamagic, maneuvers...). */
+    optionalFeatures: z.array(z.object({ ref: Ref, grantedBy: Ref, group: z.string() })).default([]),
+    /** What the character wears; AC is derived from it (or from an unarmored formula). */
+    equipment: z
+      .object({
+        /** Chosen unarmored AC formula: "<sourceRef>#<feature name>"; empty = best available. */
+        acFormula: z.string().optional(),
+      })
+      .default({}),
+    /** Everything carried. Equipped armor/shields set AC; equipped weapons become attacks. */
+    inventory: z.array(InventoryEntry).default([]),
+    /**
+     * The player's own additions, for anything no pack covers: homebrew traits, GM grants,
+     * magic item bonuses. Everything here flows into the derived sheet.
+     */
+    custom: z
+      .object({
+        features: z.array(z.object({ name: z.string().min(1).max(200), description: z.string().max(20_000).default(""), source: z.string().max(100).default("Custom") })).default([]),
+        proficiencies: z
+          .object({
+            armor: z.array(z.string().max(100)).default([]),
+            weapons: z.array(z.string().max(100)).default([]),
+            tools: z.array(z.string().max(100)).default([]),
+            languages: z.array(z.string().max(100)).default([]),
+            saves: z.array(Ability).default([]),
+          })
+          .default({ armor: [], weapons: [], tools: [], languages: [], saves: [] }),
+        /** The player's own modifiers (GM blessings, homebrew), same format packs use. */
+        modifiers: z.array(Modifier).default([]),
+        attacks: z.array(CustomAttack).default([]),
+        /** The player's own limited uses (a homebrew feature's charges, a GM boon usable once per day). Same format packs use. */
+        resources: z.array(Resource).max(50).default([]),
+        notes: z.string().max(50_000).default(""),
+      })
+      .default({
+        features: [],
+        proficiencies: { armor: [], weapons: [], tools: [], languages: [], saves: [] },
+        modifiers: [],
+        attacks: [],
+        resources: [],
+        notes: "",
       }),
-    )
-    .default([]),
-  /** Chosen options (invocations, metamagic, maneuvers...). */
-  optionalFeatures: z
-    .array(z.object({ ref: Ref, grantedBy: Ref, group: z.string() }))
-    .default([]),
-  /** What the character wears; AC is derived from it (or from an unarmored formula). */
-  equipment: z
-    .object({
-      /** Chosen unarmored AC formula: "<sourceRef>#<feature name>"; empty = best available. */
-      acFormula: z.string().optional(),
-    })
-    .default({}),
-  /** Everything carried. Equipped armor/shields set AC; equipped weapons become attacks. */
-  inventory: z.array(InventoryEntry).default([]),
-  /**
-   * The player's own additions, for anything no pack covers: homebrew traits, GM grants,
-   * magic item bonuses. Everything here flows into the derived sheet.
-   */
-  custom: z
-    .object({
-      features: z.array(z.object({ name: z.string().min(1).max(200), description: z.string().max(20_000).default(""), source: z.string().max(100).default("Custom") })).default([]),
-      proficiencies: z
-        .object({
-          armor: z.array(z.string().max(100)).default([]),
-          weapons: z.array(z.string().max(100)).default([]),
-          tools: z.array(z.string().max(100)).default([]),
-          languages: z.array(z.string().max(100)).default([]),
-          saves: z.array(Ability).default([]),
-        })
-        .default({ armor: [], weapons: [], tools: [], languages: [], saves: [] }),
-      /** The player's own modifiers (GM blessings, homebrew), same format packs use. */
-      modifiers: z.array(Modifier).default([]),
-      attacks: z.array(CustomAttack).default([]),
-      /** The player's own limited uses (a homebrew feature's charges, a GM boon usable once per day). Same format packs use. */
-      resources: z.array(Resource).max(50).default([]),
-      notes: z.string().max(50_000).default(""),
-    })
-    .default({
-      features: [],
-      proficiencies: { armor: [], weapons: [], tools: [], languages: [], saves: [] },
-      modifiers: [],
-      attacks: [],
-      resources: [],
-      notes: "",
-    }),
-  /** At-the-table state: what's used up right now. Rests restore it. */
-  /** Coins carried, by denomination. */
-  coins: z
-    .object({
-      pp: z.number().int().min(0).max(10_000_000).default(0),
-      gp: z.number().int().min(0).max(10_000_000).default(0),
-      ep: z.number().int().min(0).max(10_000_000).default(0),
-      sp: z.number().int().min(0).max(10_000_000).default(0),
-      cp: z.number().int().min(0).max(10_000_000).default(0),
-    })
-    .default({ pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 }),
-  /** Starting equipment already taken, by class or background ref: the options picked and what was added (for undo). */
-  startingEquipment: z
-    .record(z.string(), z.object({ picks: z.array(z.string()), itemIds: z.array(z.string()), coins: z.number().int().min(0) }))
-    .default({}),
-  play: z
-    .object({
-      /** Unset = at max HP. */
-      hpCurrent: z.number().int().min(0).max(10_000).optional(),
-      hpTemp: z.number().int().min(0).max(10_000).default(0),
-      deathSaves: z.object({ success: z.number().int().min(0).max(3).default(0), fail: z.number().int().min(0).max(3).default(0) }).default({ success: 0, fail: 0 }),
-      /** Spell slots used, by spell level 1-9 (index 0 = level 1). */
-      slotsUsed: z.array(z.number().int().min(0).max(20)).default([]),
-      pactSlotsUsed: z.number().int().min(0).max(10).default(0),
-      /** Uses spent per resource id ("<source ref>#<name>"). */
-      resourcesUsed: z.record(z.string(), z.number().int().min(0).max(100)).default({}),
-      /** Hit dice spent per class ref. */
-      hitDiceUsed: z.record(z.string(), z.number().int().min(0).max(20)).default({}),
-      /** Condition refs (from packs) currently affecting the character. */
-      conditions: z.array(z.string()).default([]),
-      exhaustion: z.number().int().min(0).max(6).default(0),
-      heroicInspiration: z.boolean().default(false),
-      /** Features switched on right now (Rage...), by "<source ref>#<feature name>". */
-      toggles: z.record(z.string(), z.boolean()).default({}),
-      /** Temporary effects the player added. */
-      effects: z.array(PlayEffect).default([]),
-      /** At 0 HP with three death save successes: stable, unconscious, no more saves. */
-      stable: z.boolean().default(false),
-      /** DC of the Constitution save waiting after damage while concentrating. */
-      concentrationCheck: z.number().int().min(10).max(1000).optional(),
-      /** Table round the character is in (0 = not counting). */
-      round: z.number().int().min(0).max(10_000).default(0),
-      /** Track the duration of spells that last a while: casting adds a timed effect. */
-      trackDurations: z.boolean().default(false),
-      /** Ref of the spell the character is concentrating on, if any. */
-      concentration: z.string().max(300).optional(),
-    })
-    .default({ hpTemp: 0, deathSaves: { success: 0, fail: 0 }, slotsUsed: [], pactSlotsUsed: 0, resourcesUsed: {}, hitDiceUsed: {}, conditions: [], exhaustion: 0, heroicInspiration: false, toggles: {}, effects: [], stable: false, round: 0, trackDurations: false }),
-  /** How the character looks: a portrait and the player's own fields (age, eyes, scars…). Shown to the GM too. */
-  appearance: z
-    .object({
-      portrait: z.string().max(1_500_000).refine(isSafeImageUrl, "must be a picture (PNG, JPEG, WebP or GIF) embedded as a data URL").optional(),
-      fields: z.array(z.object({ id: z.string(), label: z.string().max(80), value: z.string().max(500) })).default([]),
-      description: z.string().max(20000).default(""),
-    })
-    .default({ fields: [], description: "" }),
-  /** What happened in Play, newest last (core/activity.ts). Travels with the character to a connected GM. */
-  log: z.array(ActivityEvent).max(500).default([]),
-  /** Accent colour for this character's screens: an ACCENTS id, a "#rrggbb" colour, or "" for the look's own. */
-  accent: z.string().max(20).default(""),
-  /** Things pinned to the top of Play: keys of actions, spells and features (see core/turn.ts). */
-  pins: z.array(z.string().max(300)).max(40).default([]),
-  /** How the player arranged each screen: order, what's hidden, what's compact. Applies whatever pack or system the character uses. */
-  layout: z
-    .record(
-      z.string(),
-      z.object({
-        order: z.array(z.string()).default([]),
-        hidden: z.array(z.string()).default([]),
-        compact: z.array(z.string()).default([]),
-        /** The player's own names for parts, by part id. */
-        labels: z.record(z.string(), z.string().max(60)).default({}),
+    /** At-the-table state: what's used up right now. Rests restore it. */
+    /** Coins carried, by denomination. */
+    coins: z
+      .object({
+        pp: z.number().int().min(0).max(10_000_000).default(0),
+        gp: z.number().int().min(0).max(10_000_000).default(0),
+        ep: z.number().int().min(0).max(10_000_000).default(0),
+        sp: z.number().int().min(0).max(10_000_000).default(0),
+        cp: z.number().int().min(0).max(10_000_000).default(0),
+      })
+      .default({ pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 }),
+    /** Starting equipment already taken, by class or background ref: the options picked and what was added (for undo). */
+    startingEquipment: z.record(z.string(), z.object({ picks: z.array(z.string()), itemIds: z.array(z.string()), coins: z.number().int().min(0) })).default({}),
+    play: z
+      .object({
+        /** Unset = at max HP. */
+        hpCurrent: z.number().int().min(0).max(10_000).optional(),
+        hpTemp: z.number().int().min(0).max(10_000).default(0),
+        deathSaves: z.object({ success: z.number().int().min(0).max(3).default(0), fail: z.number().int().min(0).max(3).default(0) }).default({ success: 0, fail: 0 }),
+        /** Spell slots used, by spell level 1-9 (index 0 = level 1). */
+        slotsUsed: z.array(z.number().int().min(0).max(20)).default([]),
+        pactSlotsUsed: z.number().int().min(0).max(10).default(0),
+        /** Uses spent per resource id ("<source ref>#<name>"). */
+        resourcesUsed: z.record(z.string(), z.number().int().min(0).max(100)).default({}),
+        /** Hit dice spent per class ref. */
+        hitDiceUsed: z.record(z.string(), z.number().int().min(0).max(20)).default({}),
+        /** Condition refs (from packs) currently affecting the character. */
+        conditions: z.array(z.string()).default([]),
+        exhaustion: z.number().int().min(0).max(6).default(0),
+        heroicInspiration: z.boolean().default(false),
+        /** Features switched on right now (Rage...), by "<source ref>#<feature name>". */
+        toggles: z.record(z.string(), z.boolean()).default({}),
+        /** Temporary effects the player added. */
+        effects: z.array(PlayEffect).default([]),
+        /** At 0 HP with three death save successes: stable, unconscious, no more saves. */
+        stable: z.boolean().default(false),
+        /** DC of the Constitution save waiting after damage while concentrating. */
+        concentrationCheck: z.number().int().min(10).max(1000).optional(),
+        /** Table round the character is in (0 = not counting). */
+        round: z.number().int().min(0).max(10_000).default(0),
+        /** Track the duration of spells that last a while: casting adds a timed effect. */
+        trackDurations: z.boolean().default(false),
+        /** Ref of the spell the character is concentrating on, if any. */
+        concentration: z.string().max(300).optional(),
+      })
+      .default({
+        hpTemp: 0,
+        deathSaves: { success: 0, fail: 0 },
+        slotsUsed: [],
+        pactSlotsUsed: 0,
+        resourcesUsed: {},
+        hitDiceUsed: {},
+        conditions: [],
+        exhaustion: 0,
+        heroicInspiration: false,
+        toggles: {},
+        effects: [],
+        stable: false,
+        round: 0,
+        trackDurations: false,
       }),
-    )
-    .default({}),
-  /** How this character's sheet is laid out (section ids in order; hidden ones listed separately). */
-  sheet: z.object({ order: z.array(z.string()).default([]), hidden: z.array(z.string()).default([]) }).default({ order: [], hidden: [] }),
-  /** Free text the assistant uses for story-aware recommendations. */
-  story: z
-    .object({
-      backstory: z.string().default(""),
-      personality: z.string().default(""),
-      goals: z.string().default(""),
-      campaignNotes: z.string().default(""),
-      /** One of ALIGNMENTS, or empty when not chosen. */
-      alignment: z.string().max(40).default(""),
-    })
-    .default({ backstory: "", personality: "", goals: "", campaignNotes: "", alignment: "" }),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-}));
+    /** How the character looks: a portrait and the player's own fields (age, eyes, scars…). Shown to the GM too. */
+    appearance: z
+      .object({
+        portrait: z.string().max(1_500_000).refine(isSafeImageUrl, "must be a picture (PNG, JPEG, WebP or GIF) embedded as a data URL").optional(),
+        fields: z.array(z.object({ id: z.string(), label: z.string().max(80), value: z.string().max(500) })).default([]),
+        description: z.string().max(20000).default(""),
+      })
+      .default({ fields: [], description: "" }),
+    /** What happened in Play, newest last (core/activity.ts). Travels with the character to a connected GM. */
+    log: z.array(ActivityEvent).max(500).default([]),
+    /** Accent colour for this character's screens: an ACCENTS id, a "#rrggbb" colour, or "" for the look's own. */
+    accent: z.string().max(20).default(""),
+    /** Things pinned to the top of Play: keys of actions, spells and features (see core/turn.ts). */
+    pins: z.array(z.string().max(300)).max(40).default([]),
+    /** How the player arranged each screen: order, what's hidden, what's compact. Applies whatever pack or system the character uses. */
+    layout: z
+      .record(
+        z.string(),
+        z.object({
+          order: z.array(z.string()).default([]),
+          hidden: z.array(z.string()).default([]),
+          compact: z.array(z.string()).default([]),
+          /** The player's own names for parts, by part id. */
+          labels: z.record(z.string(), z.string().max(60)).default({}),
+        }),
+      )
+      .default({}),
+    /** How this character's sheet is laid out (section ids in order; hidden ones listed separately). */
+    sheet: z.object({ order: z.array(z.string()).default([]), hidden: z.array(z.string()).default([]) }).default({ order: [], hidden: [] }),
+    /** Free text the assistant uses for story-aware recommendations. */
+    story: z
+      .object({
+        backstory: z.string().default(""),
+        personality: z.string().default(""),
+        goals: z.string().default(""),
+        campaignNotes: z.string().default(""),
+        /** One of ALIGNMENTS, or empty when not chosen. */
+        alignment: z.string().max(40).default(""),
+      })
+      .default({ backstory: "", personality: "", goals: "", campaignNotes: "", alignment: "" }),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  }),
+);
 export type Character = z.infer<typeof Character>;
 export type ClassLevel = z.infer<typeof ClassLevel>;
-
 
 /** A blank character. Every other field comes from the schema defaults, so new fields never need edits here. */
 export function newCharacter(name: string, ruleset: Character["ruleset"] = DEFAULT_RULESET): Character {
@@ -339,12 +358,7 @@ export function newCharacter(name: string, ruleset: Character["ruleset"] = DEFAU
 }
 
 /** The nine alignments and "Unaligned", in the order they're usually listed. */
-export const ALIGNMENTS = [
-  "Lawful Good", "Neutral Good", "Chaotic Good",
-  "Lawful Neutral", "True Neutral", "Chaotic Neutral",
-  "Lawful Evil", "Neutral Evil", "Chaotic Evil",
-  "Unaligned",
-] as const;
+export const ALIGNMENTS = ["Lawful Good", "Neutral Good", "Chaotic Good", "Lawful Neutral", "True Neutral", "Chaotic Neutral", "Lawful Evil", "Neutral Evil", "Chaotic Evil", "Unaligned"] as const;
 
 export const abilityModifier = (score: number) => Math.floor((score - 10) / 2);
 
@@ -390,7 +404,7 @@ export function optionalFeatureSlots(c: Character, reg: ContentRegistry): Option
         const chosen = c.optionalFeatures.filter((o) => o.grantedBy === src.ref && o.group === prog.name).map((o) => o.ref);
         const optionRefs = all
           .filter((o) => o.featureTypes.some((t) => prog.featureTypes.includes(t)))
-          .filter((o) => !o.minLevel || (o.minLevelClass ? classLevelByName.get(o.minLevelClass) ?? 0 : cl.level) >= o.minLevel)
+          .filter((o) => !o.minLevel || (o.minLevelClass ? (classLevelByName.get(o.minLevelClass) ?? 0) : cl.level) >= o.minLevel)
           .filter((o) => o.repeatable || !taken.has(o.ref))
           .map((o) => o.ref);
         // 2024: Fighting Styles are feats. "fighting-style:paladin" style feats only for that class.
@@ -499,7 +513,7 @@ export function multiclassProblems(c: Character, classRef: string, reg: ContentR
     const def = reg.getKind(ref, "class");
     const mins = Object.entries(def?.multiclassMinimum ?? {}) as [Ability, number][];
     if (!def || mins.length === 0) continue;
-    const ok = (([a, m]: [Ability, number]) => c.abilityScores[a] >= m);
+    const ok = ([a, m]: [Ability, number]) => c.abilityScores[a] >= m;
     const met = def.multiclassMinimumAny ? mins.some(ok) : mins.every(ok);
     if (!met) {
       const need = mins.map(([a, m]) => `${ABILITY_NAMES[a]} ${m}`).join(def.multiclassMinimumAny ? " or " : " and ");
@@ -525,17 +539,14 @@ export function levelUp(c: Character, classRef: string, reg?: ContentRegistry): 
     if (problems.length) throw new Error(problems.join(" "));
   }
   const existing = c.classes.find((cl) => cl.classRef === classRef);
-  const classes = existing
-    ? c.classes.map((cl) => (cl === existing ? { ...cl, level: cl.level + 1 } : cl))
-    : [...c.classes, { classRef, level: 1 }];
+  const classes = existing ? c.classes.map((cl) => (cl === existing ? { ...cl, level: cl.level + 1 } : cl)) : [...c.classes, { classRef, level: 1 }];
   return { ...c, classes, levelLog: [...levelOrder(c), classRef], updatedAt: new Date().toISOString() };
 }
 
 export function chooseSubclass(c: Character, classRef: string, subclassRef: string, reg: ContentRegistry): Character {
   const sub = reg.getKind(subclassRef, "subclass");
   if (!sub) throw new Error(`unknown subclass ${subclassRef}`);
-  if (!reg.subclassesOf(classRef).some((s) => s.ref === subclassRef))
-    throw new Error(`${subclassRef} is not a subclass of ${classRef}`);
+  if (!reg.subclassesOf(classRef).some((s) => s.ref === subclassRef)) throw new Error(`${subclassRef} is not a subclass of ${classRef}`);
   return {
     ...c,
     classes: c.classes.map((cl) => (cl.classRef === classRef ? { ...cl, subclassRef } : cl)),

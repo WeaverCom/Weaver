@@ -239,7 +239,17 @@ describe("durations", () => {
 import { carryReport } from "./encumbrance";
 
 describe("carrying weight", () => {
-  const entry = (name: string, extra: object = {}) => ({ id: crypto.randomUUID(), ref: reg.all("item").find((i) => i.name === name)!.ref, name: "", quantity: 1, equipped: false, attuned: false, notes: "", modifiers: [], ...extra });
+  const entry = (name: string, extra: object = {}) => ({
+    id: crypto.randomUUID(),
+    ref: reg.all("item").find((i) => i.name === name)!.ref,
+    name: "",
+    quantity: 1,
+    equipped: false,
+    attuned: false,
+    notes: "",
+    modifiers: [],
+    ...extra,
+  });
   it("is off by default, and variant mode slows a heavy load", () => {
     let c = make("fighter", 1);
     expect(carryReport(c, reg).level).toBe("light");
@@ -289,7 +299,22 @@ import { allPendingChoices } from "./choices";
 const allPending = (c: Character) => allPendingChoices(c, reg).map((p) => p.label);
 
 import { handoutsFor, sharedCampaign } from "./campaign";
-import { addCombatant, addStashItem, characterIssues, claimGift, currentCombatant, giveGold, giveItem, hurtCombatant, nextTurn, removeCombatant, startCombat, turnOrder, unclaimedGifts, setStashGold } from "./campaignTools";
+import {
+  addCombatant,
+  addStashItem,
+  characterIssues,
+  claimGift,
+  currentCombatant,
+  giveGold,
+  giveItem,
+  hurtCombatant,
+  nextTurn,
+  removeCombatant,
+  startCombat,
+  turnOrder,
+  unclaimedGifts,
+  setStashGold,
+} from "./campaignTools";
 
 describe("loot and gifts", () => {
   it("hands an item to a character, who takes it into the inventory", () => {
@@ -351,10 +376,13 @@ describe("initiative", () => {
 
 describe("handouts and the character check", () => {
   it("handouts go to everyone or to chosen characters", () => {
-    const k = { ...newCampaign("K", "5e-2024"), handouts: [
-      { id: "1", kind: "quest" as const, title: "All", body: "", to: [], status: "open" as const, updatedAt: "" },
-      { id: "2", kind: "npc" as const, title: "Only Tess", body: "", to: ["t"], status: "open" as const, updatedAt: "" },
-    ] };
+    const k = {
+      ...newCampaign("K", "5e-2024"),
+      handouts: [
+        { id: "1", kind: "quest" as const, title: "All", body: "", to: [], status: "open" as const, updatedAt: "" },
+        { id: "2", kind: "npc" as const, title: "Only Tess", body: "", to: ["t"], status: "open" as const, updatedAt: "" },
+      ],
+    };
     expect(handoutsFor(k, ["t"]).map((h) => h.title)).toEqual(["All", "Only Tess"]);
     expect(handoutsFor(k, ["x"]).map((h) => h.title)).toEqual(["All"]);
   });
@@ -368,7 +396,20 @@ describe("handouts and the character check", () => {
   });
 });
 
-import { addToPack, creatureStatText, creatureToCombatant, creatureToNpc, entityToHandout, handoutToLoreEntry, itemToStash, loreEntryToHandout, npcStats, npcToCombatant, npcToCreature, stashItemToItem } from "./bridge";
+import {
+  addToPack,
+  creatureStatText,
+  creatureToCombatant,
+  creatureToNpc,
+  entityToHandout,
+  handoutToLoreEntry,
+  itemToStash,
+  loreEntryToHandout,
+  npcStats,
+  npcToCombatant,
+  npcToCreature,
+  stashItemToItem,
+} from "./bridge";
 import { newManifest } from "./authoring";
 
 describe("compendium and campaign, both ways", () => {
@@ -395,7 +436,10 @@ describe("compendium and campaign, both ways", () => {
     const pack = { manifest: newManifest("mine", "Mine", "5e-2024"), content: [] };
     const a = addToPack(pack, npcToCreature(entry, reg));
     expect(a.pack.content[0]).toMatchObject({ kind: "creature", ac: goblin.ac });
-    const b = addToPack(a.pack, npcToCreature({ ...entry, ref: undefined, name: "Captain Mara", fields: [{ id: "x", label: "Notes", value: "AC 17, HP 40, CR 3", reveal: { mode: "inherit" } }] }, reg));
+    const b = addToPack(
+      a.pack,
+      npcToCreature({ ...entry, ref: undefined, name: "Captain Mara", fields: [{ id: "x", label: "Notes", value: "AC 17, HP 40, CR 3", reveal: { mode: "inherit" } }] }, reg),
+    );
     expect(b.pack.content[1]).toMatchObject({ name: "Captain Mara", ac: 17, cr: "3" });
     expect(Pack.safeParse(b.pack).success).toBe(true);
     expect(addToPack(b.pack, npcToCreature(entry, reg)).id).toBe(`${a.id}-2`);
@@ -417,15 +461,19 @@ describe("compendium and campaign, both ways", () => {
 import { accentProps, arranged, isArranged, movePart, renamePart, resetScreen, toggleCompact, toggleHidden, visibleParts } from "./layout";
 
 describe("arranging screens", () => {
-  const parts = [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "c", label: "C" }];
+  const parts = [
+    { id: "a", label: "A" },
+    { id: "b", label: "B" },
+    { id: "c", label: "C" },
+  ];
   it("reorders, hides and compacts per screen, and a new part lands last", () => {
     let c = make("fighter", 1);
-    expect(arranged(parts, {order:[],hidden:[],compact:[],labels:{}}).map((p) => p.id)).toEqual(["a", "b", "c"]);
+    expect(arranged(parts, { order: [], hidden: [], compact: [], labels: {} }).map((p) => p.id)).toEqual(["a", "b", "c"]);
     c = movePart(c, "s", parts, "c", -1);
     c = toggleHidden(c, "s", "a");
     c = toggleCompact(c, "s", "b");
     const shown = visibleParts([...parts, { id: "d", label: "D" }], c.layout.s);
-    expect(shown.map((p) => p.id)).toEqual(["b", "c", "d"].sort((x, y) => ["a","c","b","d"].indexOf(x) - ["a","c","b","d"].indexOf(y)));
+    expect(shown.map((p) => p.id)).toEqual(["b", "c", "d"].sort((x, y) => ["a", "c", "b", "d"].indexOf(x) - ["a", "c", "b", "d"].indexOf(y)));
     expect(arranged(parts, c.layout.s).find((p) => p.id === "b")!.compact).toBe(true);
     expect(isArranged(c, "s")).toBe(true);
     expect(isArranged(c, "other")).toBe(false);
@@ -478,7 +526,16 @@ describe("quiet customization: pins, accent, compact everything", () => {
     expect(ACCENTS.map(([id]) => id)).toContain("");
   });
   it("compact everything works across screens and can be undone", () => {
-    const screens = [{ screen: "a", parts: [{ id: "x", label: "X" }, { id: "y", label: "Y" }] }, { screen: "b", parts: [{ id: "z", label: "Z" }] }];
+    const screens = [
+      {
+        screen: "a",
+        parts: [
+          { id: "x", label: "X" },
+          { id: "y", label: "Y" },
+        ],
+      },
+      { screen: "b", parts: [{ id: "z", label: "Z" }] },
+    ];
     let c = setAllCompact(make("fighter", 1), screens, true);
     expect(c.layout.a.compact).toEqual(["x", "y"]);
     expect(c.layout.b.compact).toEqual(["z"]);
@@ -496,7 +553,9 @@ describe("no repeats: what the character already has isn't offered again", () =>
   it("a granted spell is not offered as a pick, and can't be added", () => {
     // Make a spell always prepared by the class by granting it on the class for this test.
     const speak = reg.all("spell").find((s) => s.name === "Speak with Animals")!;
-    const granted = ContentRegistry.from([Pack.parse({ ...srd, content: srd.content.map((e: any) => (e.kind === "class" && e.name === "Druid" ? { ...e, grantedSpells: [{ level: 1, spells: [speak.ref], kind: "prepared" }] } : e)) })]);
+    const granted = ContentRegistry.from([
+      Pack.parse({ ...srd, content: srd.content.map((e: any) => (e.kind === "class" && e.name === "Druid" ? { ...e, grantedSpells: [{ level: 1, spells: [speak.ref], kind: "prepared" }] } : e)) }),
+    ]);
     const c = make("druid", 3);
     const s = castingSources(c, granted)[0];
     expect(givenSpells(c, granted).has(speak.ref)).toBe(true);
@@ -518,7 +577,9 @@ describe("no repeats: what the character already has isn't offered again", () =>
     const speak = spellOptions(plain, s, "prepared", reg).find((o) => o.level === 1)!;
     const picked = addSpell(plain, s, "prepared", speak.ref, reg);
     expect(effectiveSpells(picked, s, "prepared", reg)).toHaveLength(1);
-    const granted = ContentRegistry.from([Pack.parse({ ...srd, content: srd.content.map((e: any) => (e.kind === "class" && e.name === "Druid" ? { ...e, grantedSpells: [{ level: 1, spells: [speak.ref], kind: "prepared" }] } : e)) })]);
+    const granted = ContentRegistry.from([
+      Pack.parse({ ...srd, content: srd.content.map((e: any) => (e.kind === "class" && e.name === "Druid" ? { ...e, grantedSpells: [{ level: 1, spells: [speak.ref], kind: "prepared" }] } : e)) }),
+    ]);
     const dupes = redundantSpells(picked, granted);
     expect(dupes).toHaveLength(1);
     expect(dupes[0].ref).toBe(speak.ref);

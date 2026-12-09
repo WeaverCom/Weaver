@@ -13,16 +13,50 @@ import { collectModifiers, modifierTotal } from "./modifiers";
 
 /** Slots per spell level (1-9) for caster level 1-20. */
 export const FULL_CASTER_SLOTS: number[][] = [
-  [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
-  [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
-  [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1],
+  [2],
+  [3],
+  [4, 2],
+  [4, 3],
+  [4, 3, 2],
+  [4, 3, 3],
+  [4, 3, 3, 1],
+  [4, 3, 3, 2],
+  [4, 3, 3, 3, 1],
+  [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1],
+  [4, 3, 3, 3, 2, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 1, 1, 1],
   [4, 3, 3, 3, 3, 2, 2, 1, 1],
 ];
 
 /** Pact Magic: [slots, slot level] for Warlock level 1-20. */
 export const PACT_SLOTS: [number, number][] = [
-  [1, 1], [2, 1], [2, 2], [2, 2], [2, 3], [2, 3], [2, 4], [2, 4], [2, 5], [2, 5],
-  [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [4, 5], [4, 5], [4, 5], [4, 5],
+  [1, 1],
+  [2, 1],
+  [2, 2],
+  [2, 2],
+  [2, 3],
+  [2, 3],
+  [2, 4],
+  [2, 4],
+  [2, 5],
+  [2, 5],
+  [3, 5],
+  [3, 5],
+  [3, 5],
+  [3, 5],
+  [3, 5],
+  [3, 5],
+  [4, 5],
+  [4, 5],
+  [4, 5],
+  [4, 5],
 ];
 
 export function casterLevel(progression: Spellcasting["progression"], level: number): number {
@@ -72,18 +106,23 @@ export function castingSources(c: Character, reg: ContentRegistry): CastingSourc
       const mod = abilityModifier(c.abilityScores[casting.ability]);
       // 2014 prepared casters: ability modifier + level (or half level), minimum 1, once they can cast.
       const canCast = casting.progression === "pact" || slotsForCasterLevel(casterLevel(casting.progression, cl.level)).length > 0;
-      const prepared = casting.preparedFormula
-        ? canCast ? Math.max(1, mod + Math.floor(cl.level / casting.preparedFormula.levelDivisor)) : 0
-        : casting.prepared[i] ?? 0;
+      const prepared = casting.preparedFormula ? (canCast ? Math.max(1, mod + Math.floor(cl.level / casting.preparedFormula.levelDivisor)) : 0) : (casting.prepared[i] ?? 0);
       if ((casting.cantrips[i] ?? 0) === 0 && prepared === 0) continue;
-      const maxSpellLevel =
-        casting.progression === "pact" ? PACT_SLOTS[i][1] : slotsForCasterLevel(casterLevel(casting.progression, cl.level)).length;
-      const listRef = casting.spellListRef
-        ? casting.spellListRef.includes(":") ? casting.spellListRef : `${ref.split(":")[0]}:${casting.spellListRef}`
-        : cl.classRef;
+      const maxSpellLevel = casting.progression === "pact" ? PACT_SLOTS[i][1] : slotsForCasterLevel(casterLevel(casting.progression, cl.level)).length;
+      const listRef = casting.spellListRef ? (casting.spellListRef.includes(":") ? casting.spellListRef : `${ref.split(":")[0]}:${casting.spellListRef}`) : cl.classRef;
       out.push({
-        ref, name, classRef: cl.classRef, classLevel: cl.level, casting, spellListRef: listRef, ability: casting.ability,
-        saveDc: 8 + pb + mod + dcBonus, attackBonus: pb + mod + attackBonus, cantrips: casting.cantrips[i] ?? 0, prepared, maxSpellLevel,
+        ref,
+        name,
+        classRef: cl.classRef,
+        classLevel: cl.level,
+        casting,
+        spellListRef: listRef,
+        ability: casting.ability,
+        saveDc: 8 + pb + mod + dcBonus,
+        attackBonus: pb + mod + attackBonus,
+        cantrips: casting.cantrips[i] ?? 0,
+        prepared,
+        maxSpellLevel,
       });
     }
   }
@@ -143,7 +182,11 @@ export function redundantSpells(c: Character, reg: ContentRegistry): { ref: stri
 
 /** Picks that count toward a source's limit: the redundant ones don't fill a slot, they're asked to be replaced. */
 export function effectiveSpells(c: Character, source: CastingSource, kind: "cantrip" | "prepared", reg: ContentRegistry) {
-  const redundant = new Set(redundantSpells(c, reg).filter((r) => r.source === source.ref).map((r) => r.ref));
+  const redundant = new Set(
+    redundantSpells(c, reg)
+      .filter((r) => r.source === source.ref)
+      .map((r) => r.ref),
+  );
   return chosenSpells(c, source, kind).filter((x) => !redundant.has(x.ref));
 }
 

@@ -36,7 +36,11 @@ export function ConnectWizard({ kind, onClose, onChooseFolder, onConnectFirebase
   const s = steps[Math.min(step, steps.length - 1)];
   const last = step >= steps.length - 1;
   /** Steps whose task must be done before moving on. */
-  const gate: ActionKey | undefined = s?.body.some((b) => "action" in b && b.action === "choose-folder") ? "choose-folder" : s?.body.some((b) => "action" in b && b.action === "paste-config") ? "paste-config" : undefined;
+  const gate: ActionKey | undefined = s?.body.some((b) => "action" in b && b.action === "choose-folder")
+    ? "choose-folder"
+    : s?.body.some((b) => "action" in b && b.action === "paste-config")
+      ? "paste-config"
+      : undefined;
 
   const close = () => {
     setStep(0);
@@ -115,7 +119,14 @@ export function ConnectWizard({ kind, onClose, onChooseFolder, onConnectFirebase
     if (k === "paste-config")
       return (
         <div className="flex flex-col gap-2">
-          <textarea rows={7} aria-label={t("Firebase settings")} className={cx(inputClass, "font-mono text-xs")} placeholder={'const firebaseConfig = {\n  apiKey: "…",\n  projectId: "…",\n  …\n};'} value={config} onChange={(e) => setConfig(e.target.value)} />
+          <textarea
+            rows={7}
+            aria-label={t("Firebase settings")}
+            className={cx(inputClass, "font-mono text-xs")}
+            placeholder={'const firebaseConfig = {\n  apiKey: "…",\n  projectId: "…",\n  …\n};'}
+            value={config}
+            onChange={(e) => setConfig(e.target.value)}
+          />
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="primary" size="lg" disabled={!config.trim() || busy} onClick={() => run(k, () => onConnectFirebase(config))}>
               {busy ? <RefreshCw className="animate-spin" /> : <Check />} {t("Connect")}
@@ -161,7 +172,12 @@ export function ConnectWizard({ kind, onClose, onChooseFolder, onConnectFirebase
               <Check /> {t("Finish")}
             </Button>
           ) : (
-            <Button variant={gate && !done[gate] ? "secondary" : "primary"} disabled={!!gate && !done[gate]} title={gate && !done[gate] ? t("Do the step above first") : undefined} onClick={() => setStep(step + 1)}>
+            <Button
+              variant={gate && !done[gate] ? "secondary" : "primary"}
+              disabled={!!gate && !done[gate]}
+              title={gate && !done[gate] ? t("Do the step above first") : undefined}
+              onClick={() => setStep(step + 1)}
+            >
               {t("Next")} <ChevronRight />
             </Button>
           )}

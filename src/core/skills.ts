@@ -40,8 +40,7 @@ export function activeGrants(c: Character, reg: ContentRegistry): GrantInstance[
 }
 
 /** How many skills can have Expertise in total. */
-export const expertiseAllowed = (c: Character, reg: ContentRegistry) =>
-  activeGrants(c, reg).reduce((n, g) => n + (g.grants.expertise ?? 0), 0);
+export const expertiseAllowed = (c: Character, reg: ContentRegistry) => activeGrants(c, reg).reduce((n, g) => n + (g.grants.expertise ?? 0), 0);
 
 export interface SkillSlot {
   source: PickSource;
@@ -99,9 +98,7 @@ function fixedSkills(c: Character, reg: ContentRegistry): Map<Skill, string[]> {
 
 /** Half proficiency on unproficient checks, if any class has Jack of All Trades by now. */
 function hasJackOfAllTrades(c: Character, reg: ContentRegistry): boolean {
-  return c.classes.some((cl) =>
-    reg.getKind(cl.classRef, "class")?.features.some((f) => f.name === "Jack of All Trades" && f.level <= cl.level),
-  );
+  return c.classes.some((cl) => reg.getKind(cl.classRef, "class")?.features.some((f) => f.name === "Jack of All Trades" && f.level <= cl.level));
 }
 
 export function skillRows(c: Character, reg: ContentRegistry): SkillRow[] {
@@ -109,8 +106,7 @@ export function skillRows(c: Character, reg: ContentRegistry): SkillRow[] {
   const fixed = fixedSkills(c, reg);
   const jack = hasJackOfAllTrades(c, reg);
   const grantLabels = new Map(skillSlots(c, reg).map((s) => [s.source, s.label]));
-  const label = (source: string) =>
-    ({ class: "class choice", species: "species choice", other: "other" } as Record<string, string>)[source] ?? grantLabels.get(source) ?? source;
+  const label = (source: string) => (({ class: "class choice", species: "species choice", other: "other" }) as Record<string, string>)[source] ?? grantLabels.get(source) ?? source;
   const mods = collectModifiers(c, reg);
   return SKILL_NAMES.map((skill) => {
     const sources = [...(fixed.get(skill) ?? []), ...c.skills.picks.filter((p) => p.skill === skill).map((p) => label(p.source))];
@@ -173,6 +169,10 @@ export function stalePicks(c: Character, reg: ContentRegistry) {
 export function removeStalePicks(c: Character, reg: ContentRegistry): Character {
   const stale = new Set(stalePicks(c, reg));
   const picks = c.skills.picks.filter((p) => !stale.has(p));
-  const proficient = new Set(skillRows({ ...c, skills: { ...c.skills, picks } }, reg).filter((r) => r.proficient).map((r) => r.skill as string));
+  const proficient = new Set(
+    skillRows({ ...c, skills: { ...c.skills, picks } }, reg)
+      .filter((r) => r.proficient)
+      .map((r) => r.skill as string),
+  );
   return { ...c, skills: { picks, expertise: c.skills.expertise.filter((s) => proficient.has(s)) }, updatedAt: new Date().toISOString() };
 }

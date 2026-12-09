@@ -73,7 +73,11 @@ export function parsePackJson(bytes: Uint8Array, opts: { bundled?: boolean } = {
 /** Unpacks a zip into path -> bytes, enforcing LIMITS. The desktop app passes a Rust implementation that streams. */
 export type Unzip = (bytes: Uint8Array) => Promise<Record<string, Uint8Array>>;
 
-export async function importPack(bytes: Uint8Array, fileName: string, opts: { unzip?: Unzip; /** The pack is verified as official (signed): it may use reserved ids. */ official?: boolean } = {}): Promise<ImportedPack> {
+export async function importPack(
+  bytes: Uint8Array,
+  fileName: string,
+  opts: { unzip?: Unzip /** The pack is verified as official (signed): it may use reserved ids. */; official?: boolean } = {},
+): Promise<ImportedPack> {
   if (bytes.byteLength > LIMITS.maxFileBytes) throw new PackImportError("file is too large");
   const sha256 = await sha256Hex(bytes);
 

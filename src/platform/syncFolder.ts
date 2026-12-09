@@ -128,7 +128,10 @@ export async function chooseFolder(key = KEY, title = "Weaver sync folder"): Pro
   }
   if (!("showDirectoryPicker" in window)) return { status: "unsupported" };
   try {
-    const handle = await (window as unknown as { showDirectoryPicker(o: { mode: "readwrite"; id?: string }): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker({ mode: "readwrite", id: key === KEY ? "weaver-sync" : "weaver-campaign" });
+    const handle = await (window as unknown as { showDirectoryPicker(o: { mode: "readwrite"; id?: string }): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker({
+      mode: "readwrite",
+      id: key === KEY ? "weaver-sync" : "weaver-campaign",
+    });
     await set(key, { kind: "handle", handle, name: handle.name } satisfies Saved, store);
     return { status: "ready", name: handle.name, store: handleStore(handle) };
   } catch (e) {

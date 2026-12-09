@@ -74,11 +74,13 @@ function fakeFirebase(opts: { anonymousOff?: boolean } = {}) {
       const coll = q.from[0].collectionId;
       if (!canRead(`${parent}/${coll}/x`, uid) && !(coll === "members" && isDm(parent, uid))) return denied();
       const f = q.where?.fieldFilter;
-      const rows = [...docs].filter(([k]) => k.startsWith(`${parent}/${coll}/`) && k.split("/").length === 4).filter(([, d]) => {
-        if (!f) return true;
-        const v = d[f.field.fieldPath];
-        return f.op === "EQUAL" ? v?.stringValue === f.value.stringValue : (v?.timestampValue ?? "") > f.value.timestampValue;
-      });
+      const rows = [...docs]
+        .filter(([k]) => k.startsWith(`${parent}/${coll}/`) && k.split("/").length === 4)
+        .filter(([, d]) => {
+          if (!f) return true;
+          const v = d[f.field.fieldPath];
+          return f.op === "EQUAL" ? v?.stringValue === f.value.stringValue : (v?.timestampValue ?? "") > f.value.timestampValue;
+        });
       reads += Math.max(1, rows.length);
       return json(200, rows.length ? rows.map(([name, fields]) => ({ document: { name: `projects/p/databases/(default)/documents/${name}`, fields } })) : [{ readTime: "x" }]);
     }
@@ -186,7 +188,11 @@ describe("Firebase campaign channel", () => {
     // The phone receives the laptop's identity (sync folder or code).
     let copy = laptop.me;
     const phone: IdentityAccess = { load: async () => copy, save: async (i) => void (copy = i) };
-    const r = await syncCampaign(firebaseTransport(link, dm.id, { fetchImpl: fb.fetchImpl, identity: phone }), { ...dm, updatedAt: new Date(Date.now() + 5000).toISOString() }, { signer: copy.signing });
+    const r = await syncCampaign(
+      firebaseTransport(link, dm.id, { fetchImpl: fb.fetchImpl, identity: phone }),
+      { ...dm, updatedAt: new Date(Date.now() + 5000).toISOString() },
+      { signer: copy.signing },
+    );
     expect(r.sent).toBe(1);
   });
 

@@ -19,13 +19,20 @@ const friendly = (e: unknown, ...kinds: (abstract new (...a: never[]) => Error)[
 describe("fuzzing untrusted input", () => {
   it("pack files: random bytes and random JSON are refused cleanly", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.oneof(fc.uint8Array({ maxLength: 4096 }), fc.json().map((s) => strToU8(s))), fc.constantFrom("pack.json", "pack.zip"), async (bytes, name) => {
-        try {
-          await importPack(bytes, name);
-        } catch (e) {
-          expect(friendly(e, PackImportError), String(e)).toBe(true);
-        }
-      }),
+      fc.asyncProperty(
+        fc.oneof(
+          fc.uint8Array({ maxLength: 4096 }),
+          fc.json().map((s) => strToU8(s)),
+        ),
+        fc.constantFrom("pack.json", "pack.zip"),
+        async (bytes, name) => {
+          try {
+            await importPack(bytes, name);
+          } catch (e) {
+            expect(friendly(e, PackImportError), String(e)).toBe(true);
+          }
+        },
+      ),
       RUNS,
     );
   });
@@ -70,7 +77,10 @@ describe("fuzzing untrusted input", () => {
   });
 
   it("the security scan handles any JSON value, however nested", () => {
-    fc.assert(fc.property(fc.jsonValue({ maxDepth: 60 }), (v) => void scanValue(v)), RUNS);
+    fc.assert(
+      fc.property(fc.jsonValue({ maxDepth: 60 }), (v) => void scanValue(v)),
+      RUNS,
+    );
   });
 
   it("formulas and dice: any text gives a result or an error, never an exception", () => {

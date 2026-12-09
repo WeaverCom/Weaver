@@ -59,18 +59,18 @@ export function featBlockers(c: Character, feat: IndexedEntity<"feat">, slot: Fe
   const mins = Object.entries(feat.abilityMinimum ?? {}) as [Ability, number][];
   if (mins.length) {
     const ok = ([a, m]: [Ability, number]) => scores[a] >= m;
-    if (!(feat.abilityMinimumAny ? mins.some(ok) : mins.every(ok)))
-      blockers.push(mins.map(([a, m]) => `${ABILITY_NAMES[a]} ${m}`).join(feat.abilityMinimumAny ? " or " : " and "));
+    if (!(feat.abilityMinimumAny ? mins.some(ok) : mins.every(ok))) blockers.push(mins.map(([a, m]) => `${ABILITY_NAMES[a]} ${m}`).join(feat.abilityMinimumAny ? " or " : " and "));
   }
-  if (feat.requiresSpellcasting && !c.classes.some((cl) => reg.getKind(cl.classRef, "class")?.spellcastingAbility))
-    blockers.push("Spellcasting feature");
+  if (feat.requiresSpellcasting && !c.classes.some((cl) => reg.getKind(cl.classRef, "class")?.spellcastingAbility)) blockers.push("Spellcasting feature");
   if (feat.requiresFeature) {
     const has = c.classes.some((cl) => {
       const def = reg.getKind(cl.classRef, "class");
       const sub = cl.subclassRef ? reg.getKind(cl.subclassRef, "subclass") : undefined;
       const name = feat.requiresFeature!.toLowerCase();
-      return [...(def?.features ?? []), ...(sub?.features ?? [])].some((f) => f.level <= cl.level && f.name.toLowerCase() === name) ||
-        [...(def?.optionalFeatureProgression ?? []), ...(sub?.optionalFeatureProgression ?? [])].some((p) => p.name.toLowerCase() === name && (p.known[cl.level - 1] ?? 0) > 0);
+      return (
+        [...(def?.features ?? []), ...(sub?.features ?? [])].some((f) => f.level <= cl.level && f.name.toLowerCase() === name) ||
+        [...(def?.optionalFeatureProgression ?? []), ...(sub?.optionalFeatureProgression ?? [])].some((p) => p.name.toLowerCase() === name && (p.known[cl.level - 1] ?? 0) > 0)
+      );
     });
     if (!has) blockers.push(`${feat.requiresFeature} feature`);
   }
@@ -105,7 +105,10 @@ export function chooseFeat(c: Character, slot: FeatSlot, ref: string, reg: Conte
 }
 
 export function removeFeat(c: Character, slot: FeatSlot): Character {
-  return withFeats(c, c.feats.filter((f) => f.slot !== slot.id));
+  return withFeats(
+    c,
+    c.feats.filter((f) => f.slot !== slot.id),
+  );
 }
 
 /** Sets this slot's increase for one ability (0 removes it). */

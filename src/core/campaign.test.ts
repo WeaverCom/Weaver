@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { newCharacter } from "./character";
-import { applyCampaignRules, campaignAbilityMethods, campaignHpMethods, campaignAllowsPack, campaignFile, CampaignFileError, joinCampaign, mergeParty, newCampaign, parseCampaignFile } from "./campaign";
+import {
+  applyCampaignRules,
+  campaignAbilityMethods,
+  campaignHpMethods,
+  campaignAllowsPack,
+  campaignFile,
+  CampaignFileError,
+  joinCampaign,
+  mergeParty,
+  newCampaign,
+  parseCampaignFile,
+} from "./campaign";
 
 describe("campaigns", () => {
   it("shares rules only: no party, no session notes", () => {

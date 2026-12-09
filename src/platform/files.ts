@@ -5,7 +5,11 @@
 import { isTauri } from "@tauri-apps/api/core";
 
 /** Returns false if the user cancelled the save dialog. */
-export async function saveTextFile(fileName: string, text: string, kind: { name: string; ext: string; mime: string } = { name: "Weaver characters", ext: "json", mime: "application/json" }): Promise<boolean> {
+export async function saveTextFile(
+  fileName: string,
+  text: string,
+  kind: { name: string; ext: string; mime: string } = { name: "Weaver characters", ext: "json", mime: "application/json" },
+): Promise<boolean> {
   if (isTauri()) {
     const { save } = await import("@tauri-apps/plugin-dialog");
     const { writeTextFile } = await import("@tauri-apps/plugin-fs");

@@ -285,7 +285,10 @@ export function statProblems(c: Character, sys: SystemEntry): string[] {
   }
   if (sys.statMethod === "array" && sys.statArray.length) {
     const want = [...sys.statArray].sort((a, b) => a - b).join();
-    const have = sys.stats.map((s) => statValue(c, sys, s.id)).sort((a, b) => a - b).join();
+    const have = sys.stats
+      .map((s) => statValue(c, sys, s.id))
+      .sort((a, b) => a - b)
+      .join();
     if (want !== have) out.push(`Assign each of ${sys.statArray.join(", ")} to a stat, once.`);
   }
   const ranks = rankBudgetFor(c, sys);
@@ -339,16 +342,28 @@ export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry)
     const best = r.mode === "best" && r.best ? { count: num(r.best.count), die: r.best.die, keep: r.best.keep, zeroRule: r.best.zeroRule } : undefined;
     const sign = (n: number) => (n ? (n > 0 ? `+${n}` : String(n)) : "");
     const text =
-      r.mode === "pool" && pool ? `${pool.count}d${pool.die}, ${pool.successAt}+ counts`
-      : r.mode === "under" ? `${r.dice} ≤ ${target}`
-      : r.mode === "best" && best ? `${best.count <= 0 && best.zeroRule ? 2 : best.count}d${best.die} ${best.count <= 0 && best.zeroRule ? "lowest" : best.keep}${sign(bonus)}`
-      : `${r.dice}${sign(bonus)}`;
+      r.mode === "pool" && pool
+        ? `${pool.count}d${pool.die}, ${pool.successAt}+ counts`
+        : r.mode === "under"
+          ? `${r.dice} ≤ ${target}`
+          : r.mode === "best" && best
+            ? `${best.count <= 0 && best.zeroRule ? 2 : best.count}d${best.die} ${best.count <= 0 && best.zeroRule ? "lowest" : best.keep}${sign(bonus)}`
+            : `${r.dice}${sign(bonus)}`;
     return {
-      id, name, mode: r.mode, dice: r.dice,
+      id,
+      name,
+      mode: r.mode,
+      dice: r.dice,
       bonus: r.mode === "pool" || r.mode === "under" ? 0 : bonus,
-      ...(pool ? { pool } : {}), ...(target !== undefined ? { target } : {}), ...(best ? { best } : {}),
-      askTarget: r.askTarget, explode: r.explode, advantage: r.advantage,
-      outcomes: r.outcomes.map((o) => ({ ...o })), text, description: r.description,
+      ...(pool ? { pool } : {}),
+      ...(target !== undefined ? { target } : {}),
+      ...(best ? { best } : {}),
+      askTarget: r.askTarget,
+      explode: r.explode,
+      advantage: r.advantage,
+      outcomes: r.outcomes.map((o) => ({ ...o })),
+      text,
+      description: r.description,
       ...(errors.length ? { error: errors[0] } : {}),
     };
   };
@@ -378,7 +393,14 @@ export function groupSlots(c: Character, sys: SystemEntry, reg: ContentRegistry)
   return sys.groups.map((g) => {
     const n = evalFormula(g.count, vars);
     const options = feats.filter((f) => g.categories.length === 0 || (f.category !== undefined && g.categories.includes(f.category)));
-    return { id: g.id, name: g.name, description: g.description, count: (n.ok ? Math.max(0, n.value) : 0) + (gains.picks[g.id] ?? 0), picked: c.sys.picks.filter((p) => p.group === g.id).map((p) => p.ref), options };
+    return {
+      id: g.id,
+      name: g.name,
+      description: g.description,
+      count: (n.ok ? Math.max(0, n.value) : 0) + (gains.picks[g.id] ?? 0),
+      picked: c.sys.picks.filter((p) => p.group === g.id).map((p) => p.ref),
+      options,
+    };
   });
 }
 
@@ -539,12 +561,23 @@ export function systemCombat(c: Character, sys: SystemEntry, reg?: ContentRegist
 }
 
 /** Problems with the system's own formulas and references, for authors: unknown names, cycles, syntax. */
-export function checkSystem(sys: Pick<SystemEntry, "stats" | "derived" | "tracks" | "rolls" | "groups" | "skills"> & Partial<Pick<SystemEntry, "fields" | "sections" | "steps" | "combat" | "tableSummary" | "levels" | "statBudgetFormula" | "skillRanks" | "skillRoll">>): string[] {
+export function checkSystem(
+  sys: Pick<SystemEntry, "stats" | "derived" | "tracks" | "rolls" | "groups" | "skills"> &
+    Partial<Pick<SystemEntry, "fields" | "sections" | "steps" | "combat" | "tableSummary" | "levels" | "statBudgetFormula" | "skillRanks" | "skillRoll">>,
+): string[] {
   const out: string[] = [];
   const fields = sys.fields ?? [];
   const numericFields = fields.filter((f) => f.type === "number" || f.type === "counter" || f.type === "checkbox").map((f) => f.id);
   const choiceIndexes = fields.filter((f) => f.type === "choice").map((f) => `${f.id}_index`);
-  const known = new Set<string>(["level", ...sys.stats.map((s) => s.id), ...sys.derived.map((d) => d.id), ...sys.skills.map((k) => `rank_${k.id}`), ...numericFields, ...choiceIndexes, ...sys.tracks.flatMap((t) => [t.id, `${t.id}_max`])]);
+  const known = new Set<string>([
+    "level",
+    ...sys.stats.map((s) => s.id),
+    ...sys.derived.map((d) => d.id),
+    ...sys.skills.map((k) => `rank_${k.id}`),
+    ...numericFields,
+    ...choiceIndexes,
+    ...sys.tracks.flatMap((t) => [t.id, `${t.id}_max`]),
+  ]);
   const ids = [...sys.stats.map((s) => s.id), ...sys.derived.map((d) => d.id), ...sys.tracks.map((t) => t.id), ...fields.map((f) => f.id)];
   for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) out.push(`The id "${id}" is used twice.`);
   const test = (where: string, formula: string | undefined) => {
@@ -579,7 +612,11 @@ export function checkSystem(sys: Pick<SystemEntry, "stats" | "derived" | "tracks
   if (skillRoll) {
     const sk = known;
     const withSkill = new Set([...sk, "stat", "rank"]);
-    for (const [where, f] of [["bonus", skillRoll.bonus], ["dice count", skillRoll.best?.count ?? skillRoll.pool?.count], ["target", skillRoll.target]] as const) {
+    for (const [where, f] of [
+      ["bonus", skillRoll.bonus],
+      ["dice count", skillRoll.best?.count ?? skillRoll.pool?.count],
+      ["target", skillRoll.target],
+    ] as const) {
       if (!f) continue;
       const names = formulaNames(f);
       for (const n of names) if (!withSkill.has(n)) out.push(`Skill roll ${where}: @${n} isn't a known value (@stat and @rank are the skill's).`);
@@ -588,17 +625,28 @@ export function checkSystem(sys: Pick<SystemEntry, "stats" | "derived" | "tracks
     }
   }
   test("Combat initiative", sys.combat?.initiative);
-  if (sys.combat?.initiativeRoll && !sys.rolls.some((r) => r.id === sys.combat!.initiativeRoll) && !(sys.skillRoll && sys.combat.initiativeRoll.startsWith("skill_") && sys.skills.some((k) => `skill_${k.id}` === sys.combat!.initiativeRoll))) out.push(`Combat: "${sys.combat.initiativeRoll}" isn't a roll.`);
+  if (
+    sys.combat?.initiativeRoll &&
+    !sys.rolls.some((r) => r.id === sys.combat!.initiativeRoll) &&
+    !(sys.skillRoll && sys.combat.initiativeRoll.startsWith("skill_") && sys.skills.some((k) => `skill_${k.id}` === sys.combat!.initiativeRoll))
+  )
+    out.push(`Combat: "${sys.combat.initiativeRoll}" isn't a roll.`);
   if (sys.combat?.health && !sys.tracks.some((t) => t.id === sys.combat!.health)) out.push(`Combat: "${sys.combat.health}" isn't a track.`);
   if (sys.combat?.defense && !sys.derived.some((d) => d.id === sys.combat!.defense)) out.push(`Combat: "${sys.combat.defense}" isn't a derived number.`);
   for (const id of sys.tableSummary ?? []) if (!ids.includes(id)) out.push(`Party table: "${id}" isn't a stat, derived number or track.`);
   const groupIds = new Set(sys.groups.map((g) => g.id));
   for (const st of sys.steps ?? []) if (st.kind === "group" && !st.ids.some((i) => groupIds.has(i))) out.push(`Step "${st.name}" needs a feature group id.`);
   const widgetRefs: Record<string, Set<string>> = {
-    stats: new Set(sys.stats.map((s) => s.id)), derived: new Set(sys.derived.map((d) => d.id)), tracks: new Set(sys.tracks.map((t) => t.id)),
-    rolls: new Set(sys.rolls.map((r) => r.id)), skills: new Set(sys.skills.map((k) => k.id)), fields: new Set(fields.map((f) => f.id)), features: groupIds,
+    stats: new Set(sys.stats.map((s) => s.id)),
+    derived: new Set(sys.derived.map((d) => d.id)),
+    tracks: new Set(sys.tracks.map((t) => t.id)),
+    rolls: new Set(sys.rolls.map((r) => r.id)),
+    skills: new Set(sys.skills.map((k) => k.id)),
+    fields: new Set(fields.map((f) => f.id)),
+    features: groupIds,
   };
-  for (const sec of sys.sections ?? []) for (const w of sec.widgets) for (const id of w.ids) if (widgetRefs[w.kind] && !widgetRefs[w.kind].has(id)) out.push(`Sheet page "${sec.name}": "${id}" isn't one of the ${w.kind}.`);
+  for (const sec of sys.sections ?? [])
+    for (const w of sec.widgets) for (const id of w.ids) if (widgetRefs[w.kind] && !widgetRefs[w.kind].has(id)) out.push(`Sheet page "${sec.name}": "${id}" isn't one of the ${w.kind}.`);
   if (sys.levels) {
     const lv = new Set<number>();
     for (const g of sys.levels.gains) {
@@ -628,7 +676,14 @@ export function checkSystem(sys: Pick<SystemEntry, "stats" | "derived" | "tracks
 /** Problems with what using a feature costs: a track or roll that isn't in the system, a bad formula. */
 export function checkUse(where: string, use: SystemUse, sys: Parameters<typeof checkSystem>[0]): string[] {
   const out: string[] = [];
-  const known = new Set<string>(["level", ...sys.stats.map((s) => s.id), ...sys.derived.map((d) => d.id), ...sys.skills.map((k) => `rank_${k.id}`), ...(sys.fields ?? []).flatMap((f) => (f.type === "choice" ? [f.id, `${f.id}_index`] : [f.id])), ...sys.tracks.flatMap((t) => [t.id, `${t.id}_max`])]);
+  const known = new Set<string>([
+    "level",
+    ...sys.stats.map((s) => s.id),
+    ...sys.derived.map((d) => d.id),
+    ...sys.skills.map((k) => `rank_${k.id}`),
+    ...(sys.fields ?? []).flatMap((f) => (f.type === "choice" ? [f.id, `${f.id}_index`] : [f.id])),
+    ...sys.tracks.flatMap((t) => [t.id, `${t.id}_max`]),
+  ]);
   for (const k of use.costs) {
     if (!sys.tracks.some((t) => t.id === k.track)) out.push(`${where}: "${k.track}" isn't a track.`);
     const names = formulaNames(k.amount);
@@ -636,7 +691,8 @@ export function checkUse(where: string, use: SystemUse, sys: Parameters<typeof c
     const r = evalFormula(k.amount, Object.fromEntries(names.map((n) => [n, 1])));
     if (!r.ok && !/unknown value/.test(r.error)) out.push(`${where}: ${r.error}.`);
   }
-  if (use.roll && !sys.rolls.some((r) => r.id === use.roll) && !(sys.skillRoll && use.roll.startsWith("skill_") && sys.skills.some((k) => `skill_${k.id}` === use.roll))) out.push(`${where}: "${use.roll}" isn't a roll.`);
+  if (use.roll && !sys.rolls.some((r) => r.id === use.roll) && !(sys.skillRoll && use.roll.startsWith("skill_") && sys.skills.some((k) => `skill_${k.id}` === use.roll)))
+    out.push(`${where}: "${use.roll}" isn't a roll.`);
   if (use.dc) {
     const names = formulaNames(use.dc);
     for (const n of names) if (!known.has(n)) out.push(`${where}: @${n} isn't a known value.`);
@@ -654,7 +710,14 @@ export function checkEffects(where: string, effects: SystemEffect[], sys: Parame
     roll: new Set([...sys.rolls.map((r) => r.id), ...(sys.skillRoll ? sys.skills.map((k) => `skill_${k.id}`) : [])]),
     rank: new Set(sys.skills.map((k) => k.id)),
   };
-  const known = new Set<string>(["level", ...sys.stats.map((s) => s.id), ...sys.derived.map((d) => d.id), ...sys.skills.map((k) => `rank_${k.id}`), ...(sys.fields ?? []).flatMap((f) => (f.type === "choice" ? [f.id, `${f.id}_index`] : [f.id])), ...sys.tracks.flatMap((t) => [t.id, `${t.id}_max`])]);
+  const known = new Set<string>([
+    "level",
+    ...sys.stats.map((s) => s.id),
+    ...sys.derived.map((d) => d.id),
+    ...sys.skills.map((k) => `rank_${k.id}`),
+    ...(sys.fields ?? []).flatMap((f) => (f.type === "choice" ? [f.id, `${f.id}_index`] : [f.id])),
+    ...sys.tracks.flatMap((t) => [t.id, `${t.id}_max`]),
+  ]);
   for (const e of effects) {
     const [kind, id] = e.target.split(":");
     if (!targets[kind]?.has(id)) out.push(`${where}: ${e.target} isn't in the system.`);

@@ -17,7 +17,23 @@ export function useParts<T extends Part>(c: Character, screen: string, parts: T[
  * pack and system. Parts are plain labelled rows with up/down buttons, so it works with keyboard and
  * screen readers.
  */
-export function Arrange({ character: c, screen, parts, onChange, title, compactable = true, className }: { character: Character; screen: string; parts: Part[]; onChange: (c: Character) => void; title?: string; compactable?: boolean; className?: string }) {
+export function Arrange({
+  character: c,
+  screen,
+  parts,
+  onChange,
+  title,
+  compactable = true,
+  className,
+}: {
+  character: Character;
+  screen: string;
+  parts: Part[];
+  onChange: (c: Character) => void;
+  title?: string;
+  compactable?: boolean;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   const changed = isArranged(c, screen);
   return (
@@ -37,7 +53,9 @@ export function Arrange({ character: c, screen, parts, onChange, title, compacta
             <Button variant="quiet" disabled={!changed} onClick={() => onChange(resetScreen(c, screen))}>
               <RotateCcw /> {t("Back to the default")}
             </Button>
-            <Button variant="primary" onClick={() => setOpen(false)}>{t("Done")}</Button>
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              {t("Done")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -80,11 +98,24 @@ function PartRows({ c, screen, parts, onChange, compactable }: { c: Character; s
             <Pencil />
           </Button>
           {compactable && (
-            <Button size="sm" variant={p.compact ? "primary" : "quiet"} aria-pressed={p.compact} aria-label={t("Compact: {name}", { name: p.label })} title={t("Compact")} onClick={() => onChange(toggleCompact(c, screen, p.id))}>
+            <Button
+              size="sm"
+              variant={p.compact ? "primary" : "quiet"}
+              aria-pressed={p.compact}
+              aria-label={t("Compact: {name}", { name: p.label })}
+              title={t("Compact")}
+              onClick={() => onChange(toggleCompact(c, screen, p.id))}
+            >
               <Minimize2 />
             </Button>
           )}
-          <Button size="sm" variant="quiet" aria-label={p.shown ? t("Hide {name}", { name: p.label }) : t("Show {name}", { name: p.label })} title={p.shown ? t("Hide") : t("Show")} onClick={() => onChange(toggleHidden(c, screen, p.id))}>
+          <Button
+            size="sm"
+            variant="quiet"
+            aria-label={p.shown ? t("Hide {name}", { name: p.label }) : t("Show {name}", { name: p.label })}
+            title={p.shown ? t("Hide") : t("Show")}
+            onClick={() => onChange(toggleHidden(c, screen, p.id))}
+          >
             {p.shown ? <Eye /> : <EyeOff />}
           </Button>
           <Button size="sm" variant="quiet" aria-label={t("Move {name} up", { name: p.label })} disabled={i === 0} onClick={() => onChange(movePart(c, screen, parts, p.id, -1))}>
@@ -136,7 +167,14 @@ export function Customize({ character: c, groups, onChange, look = true }: { cha
           {tabs.length > 1 && (
             <div role="tablist" aria-label={t("What to customize")} className="flex flex-wrap gap-1 rounded-xl bg-sunken p-1">
               {tabs.map((x) => (
-                <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)} className={cx("rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", tab === x.id ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink")}>
+                <button
+                  key={x.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === x.id}
+                  onClick={() => setTab(x.id)}
+                  className={cx("rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", tab === x.id ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink")}
+                >
                   {x.label}
                 </button>
               ))}
@@ -150,7 +188,18 @@ export function Customize({ character: c, groups, onChange, look = true }: { cha
                 <p className="mb-1.5 text-sm font-medium">{t("Accent colour")}</p>
                 <div role="radiogroup" aria-label={t("Accent colour")} className="flex flex-wrap gap-2">
                   {ACCENTS.map(([id, name]) => (
-                    <button key={id || "default"} type="button" role="radio" aria-checked={c.accent === id} aria-label={t(name)} title={t(name)} data-accent={id || undefined} onClick={() => onChange(setAccent(c, id))} className={cx("grid size-9 place-items-center rounded-full border-2", c.accent === id ? "border-ink" : "border-line")} style={{ background: id ? "var(--indigo)" : "var(--indigo-wash)" }}>
+                    <button
+                      key={id || "default"}
+                      type="button"
+                      role="radio"
+                      aria-checked={c.accent === id}
+                      aria-label={t(name)}
+                      title={t(name)}
+                      data-accent={id || undefined}
+                      onClick={() => onChange(setAccent(c, id))}
+                      className={cx("grid size-9 place-items-center rounded-full border-2", c.accent === id ? "border-ink" : "border-line")}
+                      style={{ background: id ? "var(--indigo)" : "var(--indigo-wash)" }}
+                    >
                       {c.accent === id && <Check className="size-4" style={{ color: id ? "var(--on-indigo)" : "var(--ink)" }} />}
                     </button>
                   ))}
@@ -159,26 +208,43 @@ export function Customize({ character: c, groups, onChange, look = true }: { cha
                     className={cx("relative grid size-9 cursor-pointer place-items-center rounded-full border-2 focus-within:ring-2 focus-within:ring-ring", custom ? "border-ink" : "border-line")}
                     style={{ background: custom ? c.accent : "conic-gradient(#d94c4c, #d9b44c, #4cd97a, #4cb4d9, #8a4cd9, #d94c4c)" }}
                   >
-                    <input type="color" className="absolute inset-0 size-full cursor-pointer opacity-0" aria-label={t("Any colour")} value={custom ? c.accent : "#3f4aa8"} onChange={(e) => onChange(setAccent(c, e.target.value))} />
+                    <input
+                      type="color"
+                      className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      aria-label={t("Any colour")}
+                      value={custom ? c.accent : "#3f4aa8"}
+                      onChange={(e) => onChange(setAccent(c, e.target.value))}
+                    />
                     {custom ? <Check className="size-4" style={{ color: inkOn(c.accent) }} /> : <Pipette className="size-4 text-white drop-shadow" aria-hidden />}
                   </label>
                 </div>
               </div>
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" className="size-4" checked={allCompact} onChange={(e) => onChange(setAllCompact(c, groups.map((g) => ({ screen: g.screen, parts: g.parts })), e.target.checked))} />
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  checked={allCompact}
+                  onChange={(e) =>
+                    onChange(
+                      setAllCompact(
+                        c,
+                        groups.map((g) => ({ screen: g.screen, parts: g.parts })),
+                        e.target.checked,
+                      ),
+                    )
+                  }
+                />
                 {t("Make everything compact")}
               </label>
             </div>
           )}
           <DialogFooter>
-            <Button
-              variant="quiet"
-              disabled={group ? !isArranged(c, group.screen) : !c.accent}
-              onClick={() => onChange(group ? resetScreen(c, group.screen) : setAccent(c, ""))}
-            >
+            <Button variant="quiet" disabled={group ? !isArranged(c, group.screen) : !c.accent} onClick={() => onChange(group ? resetScreen(c, group.screen) : setAccent(c, ""))}>
               <RotateCcw /> {t("Back to the default")}
             </Button>
-            <Button variant="primary" onClick={() => setOpen(false)}>{t("Done")}</Button>
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              {t("Done")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

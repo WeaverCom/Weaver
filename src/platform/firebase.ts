@@ -201,11 +201,13 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
       }
     },
     async writeCampaign(text) {
-      if (text.length > 900_000) throw new FirebaseError(msg("The campaign is too big for Firebase (over 1 MB), usually because of large pictures. Remove or replace a few pictures, or connect with a shared folder instead."));
+      if (text.length > 900_000)
+        throw new FirebaseError(msg("The campaign is too big for Firebase (over 1 MB), usually because of large pictures. Remove or replace a few pictures, or connect with a shared folder instead."));
       try {
         await commitData(campaignPath, text);
       } catch (e) {
-        if (e instanceof DeniedError) throw new FirebaseError(msg("This campaign belongs to another device. Use the computer that connected it, or copy that computer's transfer code here (Settings)."));
+        if (e instanceof DeniedError)
+          throw new FirebaseError(msg("This campaign belongs to another device. Use the computer that connected it, or copy that computer's transfer code here (Settings)."));
         throw e;
       }
     },
@@ -240,7 +242,15 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
       await req(`${api}:commit`, {
         method: "POST",
         body: JSON.stringify({
-          writes: [{ update: { name: `${root}/${campaignPath}/members/${uid}`, fields: { name: { stringValue: name.slice(0, 80) }, status: { stringValue: "pending" }, requestedAt: { stringValue: new Date().toISOString() } } }, currentDocument: { exists: false } }],
+          writes: [
+            {
+              update: {
+                name: `${root}/${campaignPath}/members/${uid}`,
+                fields: { name: { stringValue: name.slice(0, 80) }, status: { stringValue: "pending" }, requestedAt: { stringValue: new Date().toISOString() } },
+              },
+              currentDocument: { exists: false },
+            },
+          ],
         }),
       });
     },
@@ -249,7 +259,11 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
     async setMember(uid, status) {
       await req(`${api}:commit`, {
         method: "POST",
-        body: JSON.stringify({ writes: [{ update: { name: `${root}/${campaignPath}/members/${uid}`, fields: { status: { stringValue: status } } }, updateMask: { fieldPaths: ["status"] }, currentDocument: { exists: true } }] }),
+        body: JSON.stringify({
+          writes: [
+            { update: { name: `${root}/${campaignPath}/members/${uid}`, fields: { status: { stringValue: status } } }, updateMask: { fieldPaths: ["status"] }, currentDocument: { exists: true } },
+          ],
+        }),
       });
     },
     async removeMember(uid) {

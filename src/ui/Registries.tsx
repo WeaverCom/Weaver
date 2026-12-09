@@ -53,7 +53,7 @@ export function Registries({ packs, onChange }: Props) {
     try {
       const r = await downloadPack(entry, undefined, undefined, importPackFile);
       const existing = packs.find((p) => p.pack.manifest.id === entry.id);
-      if (existing && existing.source !== "imported") throw new RegistryFetchError(t("You already have a {source} pack with the id \"{id}\".", { source: t(existing.source), id: entry.id }));
+      if (existing && existing.source !== "imported") throw new RegistryFetchError(t('You already have a {source} pack with the id "{id}".', { source: t(existing.source), id: entry.id }));
       const stored: StoredPack = {
         pack: r.pack,
         sha256: r.sha256,
@@ -72,7 +72,10 @@ export function Registries({ packs, onChange }: Props) {
   }
 
   const installed = new Map(packs.map((p) => [p.pack.manifest.id, p]));
-  const updates = availableUpdates(packs.filter((p) => p.registry).map((p) => ({ id: p.pack.manifest.id, version: p.pack.manifest.version })), loaded);
+  const updates = availableUpdates(
+    packs.filter((p) => p.registry).map((p) => ({ id: p.pack.manifest.id, version: p.pack.manifest.version })),
+    loaded,
+  );
   const q = filter.trim().toLowerCase();
 
   return (
@@ -80,7 +83,9 @@ export function Registries({ packs, onChange }: Props) {
       <div>
         <h3 className="font-serif text-xl font-bold">{t("Online pack lists")}</h3>
         <p className="max-w-[72ch] text-sm text-ink-soft">
-          {t("A pack list (registry) is an index of packs someone publishes online. Add its address to browse and install its packs, and to get updates. Every download is checked against the list's SHA-256 and goes through the same safety checks as a file. Only packs signed with a key built into Weaver are marked Official.")}
+          {t(
+            "A pack list (registry) is an index of packs someone publishes online. Add its address to browse and install its packs, and to get updates. Every download is checked against the list's SHA-256 and goes through the same safety checks as a file. Only packs signed with a key built into Weaver are marked Official.",
+          )}
         </p>
       </div>
       {urls.length > 0 && (
@@ -88,18 +93,32 @@ export function Registries({ packs, onChange }: Props) {
           {urls.map((u) => (
             <li key={u} className="flex items-center gap-2 text-sm">
               <code className="min-w-0 flex-1 truncate">{u}</code>
-              <Button size="sm" variant="quiet" aria-label={t("Remove registry {url}", { url: u })} onClick={() => removeUrl(u)}>{t("Remove")}</Button>
+              <Button size="sm" variant="quiet" aria-label={t("Remove registry {url}", { url: u })} onClick={() => removeUrl(u)}>
+                {t("Remove")}
+              </Button>
             </li>
           ))}
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        <input className={cx(inputClass, "min-w-[16rem] flex-1")} aria-label={t("Registry URL")} placeholder="https://example.org/weaver/index.json" value={newUrl} onChange={(e) => setNewUrl(e.target.value)} />
-        <Button onClick={addUrl} disabled={!/^https?:\/\//.test(newUrl.trim())}>{t("Add list")}</Button>
-        <Button onClick={() => refresh()} disabled={urls.length === 0}>{t("Check for packs and updates")}</Button>
+        <input
+          className={cx(inputClass, "min-w-[16rem] flex-1")}
+          aria-label={t("Registry URL")}
+          placeholder="https://example.org/weaver/index.json"
+          value={newUrl}
+          onChange={(e) => setNewUrl(e.target.value)}
+        />
+        <Button onClick={addUrl} disabled={!/^https?:\/\//.test(newUrl.trim())}>
+          {t("Add list")}
+        </Button>
+        <Button onClick={() => refresh()} disabled={urls.length === 0}>
+          {t("Check for packs and updates")}
+        </Button>
       </div>
       {errors.map((e) => (
-        <Note key={e} tone="error">{e}</Note>
+        <Note key={e} tone="error">
+          {e}
+        </Note>
       ))}
       {updates.length > 0 && (
         <Note tone="info" title={`${updates.length} update${updates.length > 1 ? "s" : ""} available`}>
@@ -111,18 +130,25 @@ export function Registries({ packs, onChange }: Props) {
                   <span className="flex-1">
                     {u.entry.name}: {u.installed} to {u.entry.version}
                   </span>
-                  <Button size="sm" variant="primary" disabled={busy === u.entry.id} onClick={() => install(u.entry, reg)}>{t("Update")}</Button>
+                  <Button size="sm" variant="primary" disabled={busy === u.entry.id} onClick={() => install(u.entry, reg)}>
+                    {t("Update")}
+                  </Button>
                 </li>
               );
             })}
           </ul>
         </Note>
       )}
-      {loaded.length > 0 && <input className={inputClass} aria-label={t("Filter registry packs")} placeholder={t("Filter the listed packs…")} value={filter} onChange={(e) => setFilter(e.target.value)} />}
+      {loaded.length > 0 && (
+        <input className={inputClass} aria-label={t("Filter registry packs")} placeholder={t("Filter the listed packs…")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+      )}
       {loaded.map((reg) => (
         <div key={reg.url}>
           <h4 className="font-medium">
-            {reg.name} <span className="text-sm font-normal text-ink-soft">{reg.packs.length} packs{reg.skipped ? `, ${reg.skipped} unreadable` : ""}</span>
+            {reg.name}{" "}
+            <span className="text-sm font-normal text-ink-soft">
+              {reg.packs.length} packs{reg.skipped ? `, ${reg.skipped} unreadable` : ""}
+            </span>
           </h4>
           <ul className="mt-1 divide-y divide-line rounded-md border border-line">
             {reg.packs
@@ -150,7 +176,9 @@ export function Registries({ packs, onChange }: Props) {
                       {t("Version {version}, {rules}, {license}, by {authors}", { version: p.version, rules: t(p.ruleset), license: p.license, authors: p.authors.join(", ") || t("unknown") })}
                     </p>
                     {p.description && <p className="mt-1 max-w-[72ch] text-sm">{p.description}</p>}
-                    <p className="mt-1 truncate text-xs text-ink-soft" title={p.sha256}>SHA-256 {p.sha256}</p>
+                    <p className="mt-1 truncate text-xs text-ink-soft" title={p.sha256}>
+                      SHA-256 {p.sha256}
+                    </p>
                   </li>
                 );
               })}

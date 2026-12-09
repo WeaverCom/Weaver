@@ -31,7 +31,6 @@ interface Props {
   onChange: (c: Character) => void;
 }
 
-
 const fmt = fmtMod;
 
 /** A chosen spell shown as a removable pill. */
@@ -50,9 +49,7 @@ function Taken({ name, title, onRemove }: { name: string; title?: string; onRemo
 function SpellText({ sp }: { sp: { castingTime?: string; range?: string; components: string[]; material?: string; duration?: string; description: string; higherLevel?: string } }) {
   return (
     <>
-      <p className="mb-1 text-sm text-ink-soft">
-        {[sp.castingTime, sp.range, sp.components.join(", ") + (sp.material ? ` (${sp.material})` : ""), sp.duration].filter(Boolean).join(" · ")}
-      </p>
+      <p className="mb-1 text-sm text-ink-soft">{[sp.castingTime, sp.range, sp.components.join(", ") + (sp.material ? ` (${sp.material})` : ""), sp.duration].filter(Boolean).join(" · ")}</p>
       <RulesText>{sp.description}</RulesText>
       {sp.higherLevel && (
         <RulesText className="mt-1">
@@ -133,14 +130,15 @@ export function Spells({ character: c, registry, onChange }: Props) {
 function ChoiceView({ slot, character: c, registry, onChange }: Props & { slot: SpellChoiceSlot }) {
   const [filter, setFilter] = useState("");
   const remaining = slot.count - slot.chosen.length;
-  const options = remaining > 0 ? spellChoiceOptions(c, slot, registry).filter((sp) => !filter || (sp.name.toLowerCase().includes(filter.toLowerCase()) || txName(sp).toLowerCase().includes(filter.toLowerCase()))) : [];
+  const options =
+    remaining > 0
+      ? spellChoiceOptions(c, slot, registry).filter((sp) => !filter || sp.name.toLowerCase().includes(filter.toLowerCase()) || txName(sp).toLowerCase().includes(filter.toLowerCase()))
+      : [];
   return (
     <div className="flex flex-col gap-2 rounded-md border border-line bg-surface/50 p-3">
       <div className="flex flex-wrap items-baseline gap-2">
         <strong className="font-serif text-lg">{slot.source}</strong>
-        <span className="text-sm text-ink-soft">
-          {t("a level {n} {list} spell", { n: slot.spellLevel, list: registry.get(slot.listRef)?.name ?? "" })}
-        </span>
+        <span className="text-sm text-ink-soft">{t("a level {n} {list} spell", { n: slot.spellLevel, list: registry.get(slot.listRef)?.name ?? "" })}</span>
         <Count have={slot.chosen.length} of={slot.count} />
       </div>
       {slot.chosen.length > 0 && (
@@ -160,7 +158,11 @@ function ChoiceView({ slot, character: c, registry, onChange }: Props & { slot: 
                 name={txName(sp)}
                 blurb={blurb(sp)}
                 meta={`${t(sp.school)} · ${sourceLabel(registry, sp.packId, c.ruleset)}`}
-                action={<Button size="sm" variant="primary" onClick={() => onChange(chooseSpell(c, slot, sp.ref, registry))}>{t("Add")}</Button>}
+                action={
+                  <Button size="sm" variant="primary" onClick={() => onChange(chooseSpell(c, slot, sp.ref, registry))}>
+                    {t("Add")}
+                  </Button>
+                }
               >
                 <SpellText sp={sp} />
               </OptionRow>
@@ -179,10 +181,22 @@ function SourceView({ source: s, character: c, registry, onChange }: Props & { s
       <div>
         <strong className="font-serif text-lg">{s.name}</strong>
         <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          <div title={t("The ability your spells use")}><dt className="inline text-ink-soft">{t("Ability")} </dt><dd className="inline font-medium">{s.ability.toUpperCase()}</dd></div>
-          <div title={t("What targets roll against to resist your spells")}><dt className="inline text-ink-soft">{t("Save DC")} </dt><dd className="inline font-medium">{s.saveDc}</dd></div>
-          <div title={t("Added to your d20 when a spell makes an attack roll")}><dt className="inline text-ink-soft">{t("Spell attack")} </dt><dd className="inline font-medium">{fmt(s.attackBonus)}</dd></div>
-          <div><dt className="inline text-ink-soft">{t("Spell list")} </dt><dd className="inline font-medium">{t("{list}, up to level {n}", { list: listName, n: s.maxSpellLevel })}</dd></div>
+          <div title={t("The ability your spells use")}>
+            <dt className="inline text-ink-soft">{t("Ability")} </dt>
+            <dd className="inline font-medium">{s.ability.toUpperCase()}</dd>
+          </div>
+          <div title={t("What targets roll against to resist your spells")}>
+            <dt className="inline text-ink-soft">{t("Save DC")} </dt>
+            <dd className="inline font-medium">{s.saveDc}</dd>
+          </div>
+          <div title={t("Added to your d20 when a spell makes an attack roll")}>
+            <dt className="inline text-ink-soft">{t("Spell attack")} </dt>
+            <dd className="inline font-medium">{fmt(s.attackBonus)}</dd>
+          </div>
+          <div>
+            <dt className="inline text-ink-soft">{t("Spell list")} </dt>
+            <dd className="inline font-medium">{t("{list}, up to level {n}", { list: listName, n: s.maxSpellLevel })}</dd>
+          </div>
         </dl>
       </div>
       {s.cantrips > 0 && <SpellPicker kind="cantrip" source={s} character={c} registry={registry} onChange={onChange} />}
@@ -196,12 +210,16 @@ function SpellPicker({ kind, source: s, character: c, registry, onChange }: Prop
   const [filter, setFilter] = useState("");
   const [level, setLevel] = useState<number | "all">("all");
   const chosen = chosenSpells(c, s, kind);
-  const dupes = new Map(redundantSpells(c, registry).filter((r) => r.source === s.ref).map((r) => [r.ref, r.by]));
+  const dupes = new Map(
+    redundantSpells(c, registry)
+      .filter((r) => r.source === s.ref)
+      .map((r) => [r.ref, r.by]),
+  );
   const limit = kind === "cantrip" ? s.cantrips : s.prepared;
   const remaining = limit - effectiveSpells(c, s, kind, registry).length;
   const options = open
     ? spellOptions(c, s, kind, registry).filter(
-        (sp) => (level === "all" || sp.level === level) && (!filter || (sp.name.toLowerCase().includes(filter.toLowerCase()) || txName(sp).toLowerCase().includes(filter.toLowerCase()))),
+        (sp) => (level === "all" || sp.level === level) && (!filter || sp.name.toLowerCase().includes(filter.toLowerCase()) || txName(sp).toLowerCase().includes(filter.toLowerCase())),
       )
     : [];
 
@@ -226,7 +244,14 @@ function SpellPicker({ kind, source: s, character: c, registry, onChange }: Prop
           {chosen.map((sp) => {
             const def = registry.getKind(sp.ref, "spell");
             const by = dupes.get(sp.ref);
-            return <Taken key={sp.ref} name={by ? `${def?.name ?? sp.ref} (${t("already from {source}: replace it", { source: by })})` : (def?.name ?? sp.ref)} title={def ? `${spellLevelName(def.level)} ${t(def.school)}` : sp.ref} onRemove={() => onChange(removeSpell(c, s, sp.ref))} />;
+            return (
+              <Taken
+                key={sp.ref}
+                name={by ? `${def?.name ?? sp.ref} (${t("already from {source}: replace it", { source: by })})` : (def?.name ?? sp.ref)}
+                title={def ? `${spellLevelName(def.level)} ${t(def.school)}` : sp.ref}
+                onRemove={() => onChange(removeSpell(c, s, sp.ref))}
+              />
+            );
           })}
         </div>
       )}
@@ -250,8 +275,14 @@ function SpellPicker({ kind, source: s, character: c, registry, onChange }: Prop
                 key={sp.ref}
                 name={txName(sp)}
                 blurb={blurb(sp)}
-                meta={[spellLevelName(sp.level), t(sp.school), sp.concentration && t("concentration"), sp.ritual && t("ritual"), sourceLabel(registry, sp.packId, c.ruleset)].filter(Boolean).join(" · ")}
-                action={<Button size="sm" variant="primary" onClick={() => onChange(addSpell(c, s, kind, sp.ref, registry))}>{t("Add")}</Button>}
+                meta={[spellLevelName(sp.level), t(sp.school), sp.concentration && t("concentration"), sp.ritual && t("ritual"), sourceLabel(registry, sp.packId, c.ruleset)]
+                  .filter(Boolean)
+                  .join(" · ")}
+                action={
+                  <Button size="sm" variant="primary" onClick={() => onChange(addSpell(c, s, kind, sp.ref, registry))}>
+                    {t("Add")}
+                  </Button>
+                }
               >
                 <SpellText sp={sp} />
               </OptionRow>

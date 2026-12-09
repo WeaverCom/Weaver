@@ -24,7 +24,10 @@ export function characterAtLevel(c: Character, level: number, reg: ContentRegist
     .filter((cl) => cl.level > 0);
   const earlier: Character = { ...c, classes, levelLog: order };
   const slotIds = new Set(featSlots(earlier, reg).map((s) => s.id));
-  return withFeats(earlier, c.feats.filter((f) => slotIds.has(f.slot)));
+  return withFeats(
+    earlier,
+    c.feats.filter((f) => slotIds.has(f.slot)),
+  );
 }
 
 export interface CompareRow {
@@ -52,8 +55,14 @@ export function compareLevels(c: Character, fromLevel: number, toLevel: number, 
   row(t("Armor Class"), sa.combat.ac, sb.combat.ac);
   row(t("Speed"), sa.combat.speed, sb.combat.speed);
   row(t("Initiative"), sa.combat.initiative, sb.combat.initiative);
-  sa.abilities.forEach((x, i) => row(x.name, `${x.score} (${x.modifier >= 0 ? "+" : ""}${x.modifier})`, `${sb.abilities[i].score} (${sb.abilities[i].modifier >= 0 ? "+" : ""}${sb.abilities[i].modifier})`));
-  const slots = (s: typeof sa) => s.spellcasting.slots.slots.map((n, i) => (n ? `${i + 1}: ${n}` : "")).filter(Boolean).join(", ") || "—";
+  sa.abilities.forEach((x, i) =>
+    row(x.name, `${x.score} (${x.modifier >= 0 ? "+" : ""}${x.modifier})`, `${sb.abilities[i].score} (${sb.abilities[i].modifier >= 0 ? "+" : ""}${sb.abilities[i].modifier})`),
+  );
+  const slots = (s: typeof sa) =>
+    s.spellcasting.slots.slots
+      .map((n, i) => (n ? `${i + 1}: ${n}` : ""))
+      .filter(Boolean)
+      .join(", ") || "—";
   row(t("Spell slots"), slots(sa), slots(sb));
   for (const src of sb.spellcasting.sources) {
     const before = sa.spellcasting.sources.find((s) => s.ref === src.ref);

@@ -1,11 +1,5 @@
 import { useState } from "react";
-import {
-  chooseOptionalFeature,
-  optionalFeatureSlots,
-  removeOptionalFeature,
-  type Character,
-  type OptionalFeatureSlot,
-} from "../core/character";
+import { chooseOptionalFeature, optionalFeatureSlots, removeOptionalFeature, type Character, type OptionalFeatureSlot } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import { Button, Count, cx, inputClass, OptionList, OptionRow, RulesText } from "./kit";
 import { blurb } from "./EntityDetail";
@@ -38,13 +32,11 @@ function Slot({ slot, character: c, registry, onChange }: Props & { slot: Option
   const over = remaining < 0;
   const options = slot.options
     .map((ref) => registry.get(ref))
-    .filter((o) => o && (!filter || (o.name.toLowerCase().includes(filter.toLowerCase()) || txName(o).toLowerCase().includes(filter.toLowerCase()))))
+    .filter((o) => o && (!filter || o.name.toLowerCase().includes(filter.toLowerCase()) || txName(o).toLowerCase().includes(filter.toLowerCase())))
     .sort((a, b) => a!.name.localeCompare(b!.name));
   /** Level and text prerequisites for both option kinds (optional features and fighting-style feats). */
   const prereq = (o: NonNullable<(typeof options)[number]>) =>
-    [o.kind === "optional-feature" && o.minLevel ? t("Level {n}+", { n: o.minLevel }) : "", "prerequisite" in o ? o.prerequisite ?? "" : ""]
-      .filter(Boolean)
-      .join(", ");
+    [o.kind === "optional-feature" && o.minLevel ? t("Level {n}+", { n: o.minLevel }) : "", "prerequisite" in o ? (o.prerequisite ?? "") : ""].filter(Boolean).join(", ");
 
   return (
     <div className="flex flex-col gap-2">
@@ -77,7 +69,13 @@ function Slot({ slot, character: c, registry, onChange }: Props & { slot: Option
       )}
       {remaining > 0 && (
         <>
-          <input className={cx(inputClass, "max-w-xs")} placeholder={t("Search {what}…", { what: slot.group.toLowerCase() })} aria-label={t("Search {what}", { what: slot.group })} value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <input
+            className={cx(inputClass, "max-w-xs")}
+            placeholder={t("Search {what}…", { what: slot.group.toLowerCase() })}
+            aria-label={t("Search {what}", { what: slot.group })}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
           <OptionList empty={options.length === 0}>
             {options.map((o) => (
               <OptionRow

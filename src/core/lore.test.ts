@@ -14,11 +14,33 @@ describe("revealing the world", () => {
   });
 
   it("conditions: flags, sessions, roles and levels (one character must meet all of its own)", () => {
-    const rule = { mode: "when" as const, all: [{ kind: "flag" as const, flagId: "met-baron" }, { kind: "role" as const, roleId: "home", value: "waterdeep" }] };
+    const rule = {
+      mode: "when" as const,
+      all: [
+        { kind: "flag" as const, flagId: "met-baron" },
+        { kind: "role" as const, roleId: "home", value: "waterdeep" },
+      ],
+    };
     expect(revealed(rule, ctx())).toBe(false);
     expect(revealed(rule, ctx({ flags: { "met-baron": true } }))).toBe(true);
-    const two = ctx({ characters: [{ id: "a", level: 1, roles: { home: "Waterdeep" } }, { id: "b", level: 5, roles: {} }] });
-    expect(revealed({ mode: "when", all: [{ kind: "role", roleId: "home", value: "Waterdeep" }, { kind: "level", min: 5 }] }, two)).toBe(false);
+    const two = ctx({
+      characters: [
+        { id: "a", level: 1, roles: { home: "Waterdeep" } },
+        { id: "b", level: 5, roles: {} },
+      ],
+    });
+    expect(
+      revealed(
+        {
+          mode: "when",
+          all: [
+            { kind: "role", roleId: "home", value: "Waterdeep" },
+            { kind: "level", min: 5 },
+          ],
+        },
+        two,
+      ),
+    ).toBe(false);
     expect(revealed({ mode: "when", all: [{ kind: "session", min: 3 }] }, ctx())).toBe(false);
     expect(revealed({ mode: "when", all: [{ kind: "session", min: 2 }] }, ctx())).toBe(true);
     expect(revealed({ mode: "when", all: [] }, ctx())).toBe(false);

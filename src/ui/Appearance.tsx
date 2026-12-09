@@ -71,11 +71,21 @@ export function AppearanceEditor({ character: c, onChange }: { character: Charac
                       value={f.label}
                       onChange={(e) => set({ fields: a.fields.map((x) => (x.id === f.id ? { ...x, label: e.target.value } : x)) })}
                     />
-                    <button type="button" aria-label={t("Remove detail")} onClick={() => set({ fields: a.fields.filter((x) => x.id !== f.id) })} className="grid size-6 shrink-0 place-items-center rounded text-ink-soft hover:bg-sunken">
+                    <button
+                      type="button"
+                      aria-label={t("Remove detail")}
+                      onClick={() => set({ fields: a.fields.filter((x) => x.id !== f.id) })}
+                      className="grid size-6 shrink-0 place-items-center rounded text-ink-soft hover:bg-sunken"
+                    >
                       <Trash2 className="size-3.5" />
                     </button>
                   </div>
-                  <input className={cx(inputClass, "h-9")} aria-label={f.label} value={f.value} onChange={(e) => set({ fields: a.fields.map((x) => (x.id === f.id ? { ...x, value: e.target.value } : x)) })} />
+                  <input
+                    className={cx(inputClass, "h-9")}
+                    aria-label={f.label}
+                    value={f.value}
+                    onChange={(e) => set({ fields: a.fields.map((x) => (x.id === f.id ? { ...x, value: e.target.value } : x)) })}
+                  />
                 </li>
               ))}
             </ul>

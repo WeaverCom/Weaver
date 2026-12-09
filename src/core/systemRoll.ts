@@ -113,10 +113,10 @@ export function performRoll(r: ResolvedRoll, roller: Roller, advantage?: "advant
     r.mode === "best"
       ? `${kept.dice.join(", ")} → ${(kept as { kept?: number }).kept}${r.bonus ? ` ${r.bonus >= 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""} = ${kept.total}`
       : r.mode === "pool"
-      ? `${kept.total} ${kept.total === 1 ? "success" : "successes"} (${kept.dice.join(", ")})`
-      : r.mode === "under"
-        ? `${kept.dice.join(" + ")} = ${kept.total} against ${r.target ?? 0}: ${kept.success ? "success" : "failure"}`
-        : `${kept.dice.join(" + ")}${r.bonus ? ` ${r.bonus >= 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""} = ${kept.total}`;
+        ? `${kept.total} ${kept.total === 1 ? "success" : "successes"} (${kept.dice.join(", ")})`
+        : r.mode === "under"
+          ? `${kept.dice.join(" + ")} = ${kept.total} against ${r.target ?? 0}: ${kept.success ? "success" : "failure"}`
+          : `${kept.dice.join(" + ")}${r.bonus ? ` ${r.bonus >= 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""} = ${kept.total}`;
   const { sum: _sum, ...report } = kept;
   void _sum;
   const dcText = passed === undefined ? "" : ` (${dc}: ${passed ? "met" : "missed"})`;

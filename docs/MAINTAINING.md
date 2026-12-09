@@ -38,6 +38,9 @@ members to "Read".
 - Contributor commits must be signed off (DCO); the **DCO** workflow checks it. Maintainers sign off too:
   `git commit -s`.
 - Squash-merge, with a title that reads well in the changelog.
+- A pull request that only reformats code (for example after a formatter upgrade) goes in on its own. After
+  merging it, add its commit on `main` to `.git-blame-ignore-revs`, so `git blame` and GitHub's blame view skip
+  it. Locally: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ## Security reports
 

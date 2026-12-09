@@ -44,10 +44,7 @@ export function Term({ children, rule, className }: { children: ReactNode; rule?
   return (
     <Popover>
       <PopoverTrigger
-        className={cx(
-          "inline cursor-help text-left underline decoration-ink-soft/60 decoration-dotted underline-offset-[3px] hover:decoration-indigo data-[state=open]:decoration-indigo",
-          className,
-        )}
+        className={cx("inline cursor-help text-left underline decoration-ink-soft/60 decoration-dotted underline-offset-[3px] hover:decoration-indigo data-[state=open]:decoration-indigo", className)}
       >
         {children}
       </PopoverTrigger>
@@ -70,7 +67,14 @@ export function RuleNote({ names, label = t("Read the rules") }: { names: string
   const entries = names.map(lookup).filter((e): e is IndexedEntity => !!e);
   if (entries.length === 0) return null;
   return (
-    <Disclosure className="mb-3 text-sm" summary={<span className="font-medium text-indigo">{label}: {entries.map((e) => e.name).join(", ")}</span>}>
+    <Disclosure
+      className="mb-3 text-sm"
+      summary={
+        <span className="font-medium text-indigo">
+          {label}: {entries.map((e) => e.name).join(", ")}
+        </span>
+      }
+    >
       <div className="flex max-w-[72ch] flex-col gap-3">
         {entries.map((e) => (
           <div key={e.ref}>

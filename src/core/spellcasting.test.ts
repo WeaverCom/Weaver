@@ -24,10 +24,24 @@ describe("spell slots", () => {
   });
   it("multiclass adds caster levels (half rounded up)", () => {
     // Paladin 3 (2) + Cleric 2 (2) = caster level 4
-    expect(spellSlots(make([["paladin", 3], ["cleric", 2]]), reg).slots).toEqual([4, 3]);
+    expect(
+      spellSlots(
+        make([
+          ["paladin", 3],
+          ["cleric", 2],
+        ]),
+        reg,
+      ).slots,
+    ).toEqual([4, 3]);
   });
   it("pact magic stays separate", () => {
-    const s = spellSlots(make([["warlock", 5], ["wizard", 1]]), reg);
+    const s = spellSlots(
+      make([
+        ["warlock", 5],
+        ["wizard", 1],
+      ]),
+      reg,
+    );
     expect(s.pact).toEqual({ count: 2, level: 3 });
     expect(s.slots).toEqual([2]);
   });
@@ -39,7 +53,13 @@ describe("casting sources and picks", () => {
     expect(w).toMatchObject({ saveDc: 8 + 2 + 3, attackBonus: 5, cantrips: 3, prepared: 6, maxSpellLevel: 2 });
   });
   it("multiclass prepares as if single-classed: Paladin 3 only up to 1st level", () => {
-    const srcs = castingSources(make([["paladin", 3], ["cleric", 2]]), reg);
+    const srcs = castingSources(
+      make([
+        ["paladin", 3],
+        ["cleric", 2],
+      ]),
+      reg,
+    );
     expect(srcs.find((s) => s.name === "Paladin")?.maxSpellLevel).toBe(1);
   });
   it("adds from the class list only, enforces limits, removes", () => {
@@ -58,14 +78,36 @@ describe("casting sources and picks", () => {
 
 describe("imported third caster (Eldritch Knight style)", () => {
   // Invented fixture in community-format shape.
-  const files = [{
-    subclass: [{ name: "Spellblade", shortName: "Spellblade", source: "HB", className: "Fighter", classSource: "XPHB",
-      casterProgression: "1/3", spellcastingAbility: "int",
-      cantripProgression: [0, 0, 2, 2, 2, 2, 2, 2, 2, 3], preparedSpellsProgression: [0, 0, 3, 4, 4, 4, 5],
-      subclassFeatures: ["Spellblade|Fighter|XPHB|Spellblade|HB|3"] }],
-    subclassFeature: [{ name: "Spellblade", className: "Fighter", classSource: "XPHB", subclassShortName: "Spellblade", subclassSource: "HB", source: "HB", level: 3,
-      entries: ["You learn spells from the Wizard spell list."] }],
-  }];
+  const files = [
+    {
+      subclass: [
+        {
+          name: "Spellblade",
+          shortName: "Spellblade",
+          source: "HB",
+          className: "Fighter",
+          classSource: "XPHB",
+          casterProgression: "1/3",
+          spellcastingAbility: "int",
+          cantripProgression: [0, 0, 2, 2, 2, 2, 2, 2, 2, 3],
+          preparedSpellsProgression: [0, 0, 3, 4, 4, 4, 5],
+          subclassFeatures: ["Spellblade|Fighter|XPHB|Spellblade|HB|3"],
+        },
+      ],
+      subclassFeature: [
+        {
+          name: "Spellblade",
+          className: "Fighter",
+          classSource: "XPHB",
+          subclassShortName: "Spellblade",
+          subclassSource: "HB",
+          source: "HB",
+          level: 3,
+          entries: ["You learn spells from the Wizard spell list."],
+        },
+      ],
+    },
+  ];
   it("gets third-caster slots and the Wizard list", () => {
     const r = convertDataFiles(files, core);
     const reg2 = ContentRegistry.from([core, r.pack]);

@@ -77,7 +77,10 @@ async function ensureExtraPacks(installed: StoredPack[]): Promise<void> {
   }
   for (const { file, data } of EXTRA_PACKS) {
     try {
-      const p = await importPackFile(Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0)), file);
+      const p = await importPackFile(
+        Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0)),
+        file,
+      );
       const existing = installed.find((x) => x.pack.manifest.id === p.pack.manifest.id);
       if (existing?.source === "bundled" || existing?.sha256 === p.sha256) continue;
       await db.savePack({ pack: p.pack, sha256: p.sha256, enabled: existing?.enabled ?? true, source: "imported", private: isPrivatePack(p.pack), importedAt: new Date().toISOString() });
@@ -230,7 +233,13 @@ export default function App() {
       const ids = new Set(fit.filter((p) => campaignAllowsPack(camp, p.pack.manifest.id, core)).map((p) => p.pack.manifest.id));
       for (let grew = true; grew; ) {
         grew = false;
-        for (const p of fit) if (ids.has(p.pack.manifest.id)) for (const dep of Object.keys(p.pack.manifest.dependencies)) if (!ids.has(dep)) { ids.add(dep); grew = true; }
+        for (const p of fit)
+          if (ids.has(p.pack.manifest.id))
+            for (const dep of Object.keys(p.pack.manifest.dependencies))
+              if (!ids.has(dep)) {
+                ids.add(dep);
+                grew = true;
+              }
       }
       try {
         out.set(camp.id, ContentRegistry.from(fit.filter((p) => ids.has(p.pack.manifest.id)).map((p) => p.pack)));
@@ -353,7 +362,7 @@ export default function App() {
       const [cs, camps] = await Promise.all([db.listCharacters(), db.listCampaigns()]);
       setCharacters(cs);
       setCampaigns(camps);
-      setSelectedId((id) => (id && cs.some((c) => c.id === id) ? id : cs[0]?.id ?? null));
+      setSelectedId((id) => (id && cs.some((c) => c.id === id) ? id : (cs[0]?.id ?? null)));
     }
   }
 
@@ -390,7 +399,15 @@ export default function App() {
 
   async function deleteCharacter(id: string) {
     const name = characters.find((c) => c.id === id)?.name ?? t("this character");
-    if (!(await ask({ title: t("Delete {name}?", { name }), body: t("Their sheet, choices and notes are removed from this device. This can't be undone. Export a file first if you want a copy."), action: t("Delete character"), danger: true }))) return;
+    if (
+      !(await ask({
+        title: t("Delete {name}?", { name }),
+        body: t("Their sheet, choices and notes are removed from this device. This can't be undone. Export a file first if you want a copy."),
+        action: t("Delete character"),
+        danger: true,
+      }))
+    )
+      return;
     await db.deleteCharacter(id);
     setCharacters((cs) => cs.filter((c) => c.id !== id));
     scheduleSync();
@@ -400,7 +417,10 @@ export default function App() {
 
   async function exportFile(list: Character[]) {
     if (list.length === 0) return;
-    const file = exportCharacters(list, packs.map((p) => ({ manifest: p.pack.manifest, private: p.private })));
+    const file = exportCharacters(
+      list,
+      packs.map((p) => ({ manifest: p.pack.manifest, private: p.private })),
+    );
     try {
       if (await saveTextFile(fileNameFor(list), JSON.stringify(file, null, 2))) {
         toast.success(list.length === 1 ? t("Exported {name}.", { name: list[0].name }) : tn(list.length, "Exported {n} character.", "Exported {n} characters."));
@@ -418,7 +438,12 @@ export default function App() {
   async function onImportFile(file: File) {
     try {
       if (file.size > 20 * 1024 * 1024) throw new ImportError(t("This file is too large to be a character file."));
-      setPendingImport(parseCharacterFile(await file.text(), packs.map((p) => p.pack.manifest)));
+      setPendingImport(
+        parseCharacterFile(
+          await file.text(),
+          packs.map((p) => p.pack.manifest),
+        ),
+      );
     } catch (e) {
       toast.error(e instanceof ImportError ? e.message : t("Import failed: {error}", { error: String(e) }));
     }
@@ -459,7 +484,13 @@ export default function App() {
   const characterLabel = (c: Character) => {
     const lvl = c.classes.reduce((n, cl) => n + cl.level, 0);
     const reg = registryFor(c.ruleset);
-    const cls = c.classes.map((cl) => { const e = reg.get(cl.classRef); return e && txName(e); }).filter(Boolean).join(" / ");
+    const cls = c.classes
+      .map((cl) => {
+        const e = reg.get(cl.classRef);
+        return e && txName(e);
+      })
+      .filter(Boolean)
+      .join(" / ");
     return `${lvl ? (cls ? t("Level {n} {classes}", { n: lvl, classes: cls }) : t("Level {n}", { n: lvl })) : t("Not started")}, ${rulesetShort(c.ruleset)}`;
   };
   const goTo = (t: Tab) => {
@@ -518,23 +549,23 @@ export default function App() {
           const label = t(labelKey);
           const hint = t(hintKey);
           return (
-          <button
-            key={id}
-            type="button"
-            aria-current={tab === id ? "page" : undefined}
-            onClick={() => goTo(id)}
-            className={cx(
-              "relative flex items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors",
-              tab === id ? "bg-rail-raised text-rail-ink" : "text-rail-ink/85 hover:bg-rail-raised/60 hover:text-rail-ink",
-            )}
-          >
-            {tab === id && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-gold" />}
-            <Icon aria-hidden className={cx("mt-[0.2rem] size-[1.1rem] shrink-0", tab === id ? "text-gold" : "text-rail-soft")} />
-            <span className="min-w-0">
-              <span className="block font-medium">{label}</span>
-              {tab === id && <span className="block text-xs text-rail-soft">{hint}</span>}
-            </span>
-          </button>
+            <button
+              key={id}
+              type="button"
+              aria-current={tab === id ? "page" : undefined}
+              onClick={() => goTo(id)}
+              className={cx(
+                "relative flex items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors",
+                tab === id ? "bg-rail-raised text-rail-ink" : "text-rail-ink/85 hover:bg-rail-raised/60 hover:text-rail-ink",
+              )}
+            >
+              {tab === id && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-gold" />}
+              <Icon aria-hidden className={cx("mt-[0.2rem] size-[1.1rem] shrink-0", tab === id ? "text-gold" : "text-rail-soft")} />
+              <span className="min-w-0">
+                <span className="block font-medium">{label}</span>
+                {tab === id && <span className="block text-xs text-rail-soft">{hint}</span>}
+              </span>
+            </button>
           );
         })}
       </nav>
@@ -655,18 +686,22 @@ export default function App() {
             <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:px-8">
               {webNotice && (
                 <Note tone="info" title={t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
-                  <p className="text-sm">{t("Weaver has no server: characters and campaigns are saved only here, on this device. Clearing your browsing data deletes them, so save a backup now and then.")}</p>
-                  <Button size="sm" className="mt-2" onClick={() => { dismissWebNotice(); setTab("settings"); }}>{t("Go to Backup in Settings")}</Button>
+                  <p className="text-sm">
+                    {t("Weaver has no server: characters and campaigns are saved only here, on this device. Clearing your browsing data deletes them, so save a backup now and then.")}
+                  </p>
+                  <Button
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => {
+                      dismissWebNotice();
+                      setTab("settings");
+                    }}
+                  >
+                    {t("Go to Backup in Settings")}
+                  </Button>
                 </Note>
               )}
-              {pendingImport && (
-                <ImportReview
-                  parsed={pendingImport}
-                  existingIds={new Set(characters.map((c) => c.id))}
-                  onConfirm={confirmImport}
-                  onCancel={() => setPendingImport(null)}
-                />
-              )}
+              {pendingImport && <ImportReview parsed={pendingImport} existingIds={new Set(characters.map((c) => c.id))} onConfirm={confirmImport} onCancel={() => setPendingImport(null)} />}
               {registryError && (
                 <Note tone="error" title={t("Some packs can't be loaded together")}>
                   <pre className="mt-1 text-sm whitespace-pre-wrap">{registryError}</pre>
@@ -749,21 +784,14 @@ export default function App() {
         </main>
 
         {showAssistant && (
-          <AssistantPanel
-            key={selected.id}
-            character={selected}
-            registry={characterRegistry(selected)}
-            settings={assistant}
-            onChange={saveCharacter}
-            onClose={() => setAssistantOpen(false)}
-          />
+          <AssistantPanel key={selected.id} character={selected} registry={characterRegistry(selected)} settings={assistant} onChange={saveCharacter} onClose={() => setAssistantOpen(false)} />
         )}
       </div>
 
       <CommandPalette
         open={searchOpen}
         onOpenChange={setSearchOpen}
-        registry={registryFor(tab === "compendium" ? compendiumRuleset : selected?.ruleset ?? DEFAULT_RULESET)}
+        registry={registryFor(tab === "compendium" ? compendiumRuleset : (selected?.ruleset ?? DEFAULT_RULESET))}
         characters={characters}
         characterLabel={characterLabel}
         onPage={goTo}
@@ -784,7 +812,13 @@ function WeaveMark({ large }: { large?: boolean }) {
       <rect x="16" y="16" width="480" height="480" rx="112" fill="var(--rail-raised)" stroke="var(--rail-line)" strokeWidth="16" />
       <path d="M70 268 C 140 150, 330 128, 446 236" fill="none" stroke="var(--rail-ink)" strokeWidth="30" strokeLinecap="round" opacity="0.85" />
       <path d="M92 316 C 190 400, 350 386, 432 286" fill="none" stroke="var(--rail-ink)" strokeWidth="30" strokeLinecap="round" opacity="0.85" />
-      <path d="M256 270 C 226 220, 168 220, 168 270 C 168 320, 226 320, 256 270 C 286 220, 344 220, 344 270 C 344 320, 286 320, 256 270 Z" fill="none" stroke="var(--gold)" strokeWidth="28" strokeLinejoin="round" />
+      <path
+        d="M256 270 C 226 220, 168 220, 168 270 C 168 320, 226 320, 256 270 C 286 220, 344 220, 344 270 C 344 320, 286 320, 256 270 Z"
+        fill="none"
+        stroke="var(--gold)"
+        strokeWidth="28"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

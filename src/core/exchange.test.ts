@@ -33,7 +33,10 @@ describe("import", () => {
   it("round-trips a character exactly", () => {
     const c = hero();
     const text = JSON.stringify(exportCharacters([c], installed));
-    const r = parseCharacterFile(text, installed.map((p) => p.manifest));
+    const r = parseCharacterFile(
+      text,
+      installed.map((p) => p.manifest),
+    );
     expect(r.characters[0]).toEqual(c);
     expect(r.missingPacks).toEqual([]);
   });
@@ -44,7 +47,10 @@ describe("import", () => {
   });
   it("migrates a bare (version 0) character and fills new fields from defaults", () => {
     const { feats: _f, spells: _s, custom: _c, sheet: _sh, ...old } = hero();
-    void _f; void _s; void _c; void _sh;
+    void _f;
+    void _s;
+    void _c;
+    void _sh;
     const r = parseCharacterFile(JSON.stringify(old), [core.manifest]);
     expect(r.characters[0]).toMatchObject({ name: "Lyra", feats: [], spells: [], sheet: { order: [], hidden: [] } });
   });

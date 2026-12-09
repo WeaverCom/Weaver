@@ -18,7 +18,7 @@ function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 400 && /api key/i.test(err.message)) return "The API key was rejected. Check it in Settings.";
     if (err.status === 401 || err.status === 403) return "The API key was rejected or cannot use this model. Check it in Settings.";
-    if (err.status === 404) return "Model not found. In Settings, use \"Load models\" and pick one from the list.";
+    if (err.status === 404) return 'Model not found. In Settings, use "Load models" and pick one from the list.';
     if (err.status === 429) return "Rate limited by the provider. Wait a moment and try again.";
     return `Provider error ${err.status ?? ""}: ${err.message}`;
   }
@@ -93,7 +93,11 @@ class GeminiSession implements AssistantSession {
         const calls = parts.filter((p) => p.functionCall).map((p) => p.functionCall!);
         onEvent?.({ type: "turn-end" });
         if (!calls.length) {
-          reply = parts.filter((p) => p.text && !p.thought).map((p) => p.text).join("").trim();
+          reply = parts
+            .filter((p) => p.text && !p.thought)
+            .map((p) => p.text)
+            .join("")
+            .trim();
           if (finish === "SAFETY" || finish === "PROHIBITED_CONTENT") reply = reply || "The model declined to answer this request.";
           if (finish === "MAX_TOKENS") reply = `${reply}\n\n(The answer was cut off. Ask me to continue.)`;
           break;

@@ -13,10 +13,14 @@ describe("backups", () => {
   it("round-trips characters, campaigns and the player's own packs, never the bundled ones", () => {
     const c = newCharacter("Tess", "5e-2024");
     const k = newCampaign("Ashes", "5e-2024");
-    const b = makeBackup([c], [k], [
-      { pack: core, enabled: true, source: "bundled" },
-      { pack: mine, enabled: false, source: "authored" },
-    ]);
+    const b = makeBackup(
+      [c],
+      [k],
+      [
+        { pack: core, enabled: true, source: "bundled" },
+        { pack: mine, enabled: false, source: "authored" },
+      ],
+    );
     expect(b.packs.map((p) => p.pack.manifest.id)).toEqual(["my-pack"]);
     const r = parseBackup(JSON.stringify(b));
     expect(r.characters[0].name).toBe("Tess");

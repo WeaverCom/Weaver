@@ -22,7 +22,9 @@ const block = (title: string, list: { name: string; description: string }[]) => 
 
 /** A readable stat block: the numbers on top, then traits and actions. */
 export function creatureStatText(def: Creature): string {
-  const speed = Object.entries(def.speed).map(([k, v]) => `${k} ${v} ft`).join(", ");
+  const speed = Object.entries(def.speed)
+    .map(([k, v]) => `${k} ${v} ft`)
+    .join(", ");
   const abilities = (["str", "dex", "con", "int", "wis", "cha"] as const).map((a) => `${a.toUpperCase()} ${def.abilities[a]} (${sign(mod(def.abilities[a]))})`).join("  ");
   return [
     `AC ${def.ac}${def.acNote ? ` (${def.acNote})` : ""} · HP ${def.hp.average}${def.hp.formula ? ` (${def.hp.formula})` : ""} · ${speed || "—"} · CR ${def.cr}`,
@@ -32,7 +34,9 @@ export function creatureStatText(def: Creature): string {
     block("Bonus actions", def.bonusActions),
     block("Reactions", def.reactions),
     block("Legendary actions", def.legendaryActions),
-  ].filter(Boolean).join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 // ---------- compendium -> campaign ----------
@@ -98,7 +102,10 @@ export function npcToCombatant(entry: LoreEntry, reg: ContentRegistry): Omit<Com
 /** An NPC saved as a creature for the compendium: a copy of its stat block when it has one, else built from its text. */
 export function npcToCreature(entry: LoreEntry, reg: ContentRegistry): EntityInput {
   const source = entry.ref ? reg.getKind(entry.ref, "creature") : undefined;
-  const text = entry.fields.filter((f) => f.value.trim() && !/stat block/i.test(f.label)).map((f) => `**${f.label}.** ${f.value}`).join("\n");
+  const text = entry.fields
+    .filter((f) => f.value.trim() && !/stat block/i.test(f.label))
+    .map((f) => `**${f.label}.** ${f.value}`)
+    .join("\n");
   if (source) {
     const { ref: _ref, packId: _p, ...rest } = source as Creature & { ref?: string; packId?: string };
     return { ...(rest as unknown as EntityInput), id: `creature-${slug(entry.name)}`, name: entry.name, description: text || source.description } as EntityInput;
@@ -135,7 +142,10 @@ export function stashItemToItem(item: StashItem, reg: ContentRegistry): EntityIn
 
 /** A world entry the GM decides to share: its revealed text as a handout. */
 export function loreEntryToHandout(campaign: Campaign, entry: LoreEntry): Campaign {
-  const body = entry.fields.filter((f) => f.value.trim() && !/secret|stat block/i.test(f.label)).map((f) => `${f.label}: ${f.value}`).join("\n\n");
+  const body = entry.fields
+    .filter((f) => f.value.trim() && !/secret|stat block/i.test(f.label))
+    .map((f) => `${f.label}: ${f.value}`)
+    .join("\n\n");
   const isNpc = /npc|people|person/i.test(campaign.lore.types.find((x) => x.id === entry.typeId)?.name ?? "");
   const h: Handout = { id: newId(), kind: isNpc ? "npc" : "handout", title: entry.name, body, to: [], status: "open", updatedAt: new Date().toISOString() };
   return touch({ ...campaign, handouts: [...campaign.handouts, h] });
@@ -143,7 +153,13 @@ export function loreEntryToHandout(campaign: Campaign, entry: LoreEntry): Campai
 
 /** A handout becomes a world entry (a person, if it was an NPC). */
 export function handoutToLoreEntry(campaign: Campaign, h: Handout): { campaign: Campaign; entryId: string } {
-  const { types, type } = h.kind === "npc" ? npcType(campaign) : { types: campaign.lore.types, type: campaign.lore.types.find((x) => /note|handout/i.test(x.name)) ?? campaign.lore.types[0] ?? starterTypes([{ name: "Notes", icon: "scroll", fields: [] }])[0] };
+  const { types, type } =
+    h.kind === "npc"
+      ? npcType(campaign)
+      : {
+          types: campaign.lore.types,
+          type: campaign.lore.types.find((x) => /note|handout/i.test(x.name)) ?? campaign.lore.types[0] ?? starterTypes([{ name: "Notes", icon: "scroll", fields: [] }])[0],
+        };
   const types2 = types.some((x) => x.id === type.id) ? types : [...types, type];
   const entry: LoreEntry = { ...newEntry(type, h.title), fields: [{ id: newId(), label: t("Text"), value: h.body, reveal: { mode: "inherit" } }] };
   return { campaign: touch({ ...campaign, lore: { ...campaign.lore, types: types2, entries: [...campaign.lore.entries, entry] } }), entryId: entry.id };
@@ -154,7 +170,13 @@ export const npcHasText = (entry: LoreEntry) => entry.fields.some((f) => f.value
 
 // ---------- into a pack ----------
 
-const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "entry";
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "entry";
 
 /** Adds an entity to a pack under a free id (a second save of the same name gets "-2"). */
 export function addToPack(pack: Pack, entity: EntityInput): { pack: Pack; id: string } {

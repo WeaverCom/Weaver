@@ -25,11 +25,13 @@ export function BackupSettings() {
       const day = new Date().toISOString().slice(0, 10);
       if (await saveTextFile(`weaver-backup-${day}.json`, JSON.stringify(backup), { name: "Weaver backup", ext: "json", mime: "application/json" })) {
         localStorage.setItem("weaver.changesSinceBackup", "0");
-        toast.success(t("Backup saved: {characters}, {campaigns}, {packs}.", {
-          characters: tn(characters.length, "{n} character", "{n} characters"),
-          campaigns: tn(campaigns.length, "{n} campaign", "{n} campaigns"),
-          packs: tn(backup.packs.length, "{n} pack", "{n} packs"),
-        }));
+        toast.success(
+          t("Backup saved: {characters}, {campaigns}, {packs}.", {
+            characters: tn(characters.length, "{n} character", "{n} characters"),
+            campaigns: tn(campaigns.length, "{n} campaign", "{n} campaigns"),
+            packs: tn(backup.packs.length, "{n} pack", "{n} packs"),
+          }),
+        );
       }
     } finally {
       setBusy(false);
@@ -63,13 +65,23 @@ export function BackupSettings() {
             packs: tn(newPacks.length, "{n} pack", "{n} packs"),
           }),
           parsed.skipped.length ? t("Some parts can't be read and are left out: {list}", { list: parsed.skipped.join(", ") }) : "",
-        ].filter(Boolean).join(" "),
+        ]
+          .filter(Boolean)
+          .join(" "),
         action: t("Restore"),
       });
       if (!ok) return;
       for (const c of newCharacters) await db.saveCharacter(c);
       for (const c of newCampaigns) await db.saveCampaign(c);
-      for (const p of newPacks) await db.savePack({ pack: p.pack, enabled: p.enabled, source: p.source, ...(p.private ? { private: true } : {}), sha256: p.source === "authored" ? "authored" : "restored", importedAt: new Date().toISOString() });
+      for (const p of newPacks)
+        await db.savePack({
+          pack: p.pack,
+          enabled: p.enabled,
+          source: p.source,
+          ...(p.private ? { private: true } : {}),
+          sha256: p.source === "authored" ? "authored" : "restored",
+          importedAt: new Date().toISOString(),
+        });
       toast.success(t("Backup restored. Reloading…"));
       setTimeout(() => window.location.reload(), 800);
     } catch (e) {
@@ -83,7 +95,9 @@ export function BackupSettings() {
       <p className="max-w-[72ch] text-sm text-ink-soft">
         {isTauri()
           ? t("One file with your characters, campaigns and the packs you made or added. Keep it somewhere safe, or use it to move to another device.")
-          : t("Everything is saved only in this browser, which can clear it (for example when you clear browsing data). Save a backup file now and then: it holds your characters, campaigns and the packs you made or added.")}
+          : t(
+              "Everything is saved only in this browser, which can clear it (for example when you clear browsing data). Save a backup file now and then: it holds your characters, campaigns and the packs you made or added.",
+            )}
       </p>
       <p className="max-w-[72ch] text-xs text-ink-soft">{t("API keys are never put in a backup. A backup can include private packs: don't share it.")}</p>
       <div className="flex flex-wrap gap-2">
@@ -92,10 +106,23 @@ export function BackupSettings() {
         </Button>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line px-3.5 py-1.5 font-medium hover:bg-sunken">
           <Upload className="size-4" /> {t("Restore a backup…")}
-          <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void restore(f); }} />
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void restore(f);
+            }}
+          />
         </label>
       </div>
-      {error && <Note tone="error" title={t("Couldn't restore")} onDismiss={() => setError(null)}>{error}</Note>}
+      {error && (
+        <Note tone="error" title={t("Couldn't restore")} onDismiss={() => setError(null)}>
+          {error}
+        </Note>
+      )}
     </section>
   );
 }

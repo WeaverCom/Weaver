@@ -24,11 +24,7 @@ interface Props {
 
 type Line = StoredChat["transcript"][number];
 
-const SUGGESTIONS = [
-  msg("What should I decide next, and what do you recommend?"),
-  msg("Explain my class features in simple terms."),
-  msg("Which subclass fits my story best?"),
-];
+const SUGGESTIONS = [msg("What should I decide next, and what do you recommend?"), msg("Explain my class features in simple terms."), msg("Which subclass fits my story best?")];
 
 export function AssistantPanel({ character, registry, settings, onChange, onClose }: Props) {
   const characterRef = useRef(character);
@@ -201,16 +197,23 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
               <Companion className="size-32" />
               <SpeechBubble className="max-w-xl text-left">
                 <p>
-                  {tr("The assistant explains rules and recommends choices for {name}, based on the character's mechanics and story. It can also propose changes, like leveling up, editing story notes or adding items, but nothing changes until you review and apply each one.", {
-                    name: <strong>{character.name}</strong>,
-                  })}
+                  {tr(
+                    "The assistant explains rules and recommends choices for {name}, based on the character's mechanics and story. It can also propose changes, like leveling up, editing story notes or adding items, but nothing changes until you review and apply each one.",
+                    {
+                      name: <strong>{character.name}</strong>,
+                    },
+                  )}
                 </p>
                 <p className="mt-2 text-ink-soft">
                   {settings?.provider === "openai" && !settings.model
                     ? t("It's optional and uses your own API key and a model name. Add them in Settings.")
                     : t("It's optional and uses your own API key. Add it in Settings.")}
                 </p>
-                <p className="mt-2 text-sm text-ink-soft">{t("Replies come from the AI model you chose, not from Weaver or a person. They can be wrong or unsuitable, so check the rulebook when it matters. Weaver doesn't filter them; your provider's terms apply.")}</p>
+                <p className="mt-2 text-sm text-ink-soft">
+                  {t(
+                    "Replies come from the AI model you chose, not from Weaver or a person. They can be wrong or unsuitable, so check the rulebook when it matters. Weaver doesn't filter them; your provider's terms apply.",
+                  )}
+                </p>
               </SpeechBubble>
             </div>
           ) : (
@@ -220,7 +223,11 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
                   <Companion className="size-32" />
                   <SpeechBubble className="max-w-xl">
                     <p>{t("Ask anything about this character, or start with one of these:")}</p>
-                    <p className="mt-2 text-sm text-ink-soft">{t("Replies come from the AI model you chose, not from Weaver or a person. They can be wrong or unsuitable, so check the rulebook when it matters. Weaver doesn't filter them; your provider's terms apply.")}</p>
+                    <p className="mt-2 text-sm text-ink-soft">
+                      {t(
+                        "Replies come from the AI model you chose, not from Weaver or a person. They can be wrong or unsuitable, so check the rulebook when it matters. Weaver doesn't filter them; your provider's terms apply.",
+                      )}
+                    </p>
                   </SpeechBubble>
                   <div className="flex max-w-xl flex-wrap justify-center gap-2">
                     {SUGGESTIONS.map((s) => (
@@ -236,64 +243,74 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
                   </div>
                 </div>
               )}
-              {lines.map((l, i) => {
-                if (l.role === "user")
+              {lines
+                .map((l, i) => {
+                  if (l.role === "user")
+                    return (
+                      <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-indigo px-4 py-2.5 whitespace-pre-wrap text-on-indigo">
+                        {l.text}
+                      </div>
+                    );
+                  if (l.role === "status")
+                    return (
+                      <p key={i} className="pl-14 text-sm text-ink-soft italic">
+                        {l.text}
+                      </p>
+                    );
+                  if (l.role === "error")
+                    return (
+                      <Note key={i} tone="error" className="ml-14">
+                        {l.text}
+                      </Note>
+                    );
+                  // The companion shows beside the first of its bubbles in a row.
+                  const prev = lines
+                    .slice(0, i)
+                    .reverse()
+                    .find((x) => x.role !== "status");
+                  const first = prev?.role !== "assistant";
+                  const live = busy && i === lines.length - 1;
                   return (
-                    <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-indigo px-4 py-2.5 whitespace-pre-wrap text-on-indigo">
-                      {l.text}
+                    <div key={i} className="flex items-end gap-3">
+                      {first ? <Companion talking={live} className="size-11" /> : <span className="w-11 shrink-0" />}
+                      {/* Markdown is rendered to elements, never HTML: replies can quote pack content. */}
+                      <SpeechBubble tail={first} className="max-w-[85%] min-w-0">
+                        <Markdown text={l.text} />
+                      </SpeechBubble>
                     </div>
                   );
-                if (l.role === "status")
-                  return (
-                    <p key={i} className="pl-14 text-sm text-ink-soft italic">
-                      {l.text}
-                    </p>
-                  );
-                if (l.role === "error")
-                  return (
-                    <Note key={i} tone="error" className="ml-14">
-                      {l.text}
-                    </Note>
-                  );
-                // The companion shows beside the first of its bubbles in a row.
-                const prev = lines.slice(0, i).reverse().find((x) => x.role !== "status");
-                const first = prev?.role !== "assistant";
-                const live = busy && i === lines.length - 1;
-                return (
-                  <div key={i} className="flex items-end gap-3">
-                    {first ? <Companion talking={live} className="size-11" /> : <span className="w-11 shrink-0" />}
-                    {/* Markdown is rendered to elements, never HTML: replies can quote pack content. */}
-                    <SpeechBubble tail={first} className="max-w-[85%] min-w-0">
-                      <Markdown text={l.text} />
-                    </SpeechBubble>
-                  </div>
-                );
-              }).concat(
-                // Keyed as the next line, so the companion that waits is the one that then speaks.
-                waiting ? [
-                <div key={lines.length} className="flex items-end gap-3">
-                  <Companion talking className="size-11" />
-                  <SpeechBubble tail aria-label={t("Thinking…")}>
-                    <span className="flex h-6 items-center gap-1.5">
-                      {[0, 1, 2].map((d) => (
-                        <span key={d} className="typing-dot size-2 rounded-full bg-ink-soft" style={{ animationDelay: `${d * 0.15}s` }} />
-                      ))}
-                    </span>
-                  </SpeechBubble>
-                </div>,
-              ] : [])}
+                })
+                .concat(
+                  // Keyed as the next line, so the companion that waits is the one that then speaks.
+                  waiting
+                    ? [
+                        <div key={lines.length} className="flex items-end gap-3">
+                          <Companion talking className="size-11" />
+                          <SpeechBubble tail aria-label={t("Thinking…")}>
+                            <span className="flex h-6 items-center gap-1.5">
+                              {[0, 1, 2].map((d) => (
+                                <span key={d} className="typing-dot size-2 rounded-full bg-ink-soft" style={{ animationDelay: `${d * 0.15}s` }} />
+                              ))}
+                            </span>
+                          </SpeechBubble>
+                        </div>,
+                      ]
+                    : [],
+                )}
               {proposals.length > 0 && (
                 <div className="ml-14 flex flex-col gap-2">
                   {proposals.map((p) => (
                     <div key={proposalKey(p)} className="rounded-xl border border-gold/60 bg-gold-wash p-3">
                       <p className="font-bold">{describeProposal(p, registry, character)}</p>
                       {p.reason && <p className="mt-1 text-sm">{p.reason}</p>}
-                      {proposalPreview(p) && (
-                        <p className="mt-2 max-h-40 overflow-y-auto rounded border border-line bg-surface px-2 py-1 text-sm whitespace-pre-wrap">{proposalPreview(p)}</p>
-                      )}
+                      {proposalPreview(p) && <p className="mt-2 max-h-40 overflow-y-auto rounded border border-line bg-surface px-2 py-1 text-sm whitespace-pre-wrap">{proposalPreview(p)}</p>}
                       <div className="mt-2 flex gap-2">
-                        <Button size="sm" variant="primary" onClick={() => apply(p)}>{t("Apply to character")}</Button>
-                        <Button size="sm" variant="quiet" onClick={() => setProposals((ps) => ps.filter((x) => x !== p))}>{t("Dismiss")}</Button>
+                        <Button size="sm" variant="primary" onClick={() => apply(p)}>
+                          {t("Apply to character")}
+                        </Button>
+                        <Button size="sm" variant="quiet" onClick={() => setProposals((ps) => ps.filter((x) => x !== p))}>
+                          {t("Dismiss")}
+                        </Button>
                       </div>
                     </div>
                   ))}

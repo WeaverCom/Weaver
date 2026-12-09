@@ -151,12 +151,7 @@ function Featured({ roll }: { roll: TrayRoll }) {
   return (
     <div className={cx("rounded-xl border p-3", nat20 ? "border-gold bg-gold-wash" : nat1 ? "border-madder/60 bg-madder-wash" : "border-line bg-sunken/50")}>
       <div className="flex items-center gap-3">
-        <motion.span
-          key={roll.id}
-          initial={reduce ? false : { rotate: -280, scale: 0.3, y: -30 }}
-          animate={{ rotate: 0, scale: 1, y: 0 }}
-          transition={{ type: "spring", stiffness: 170, damping: 13 }}
-        >
+        <motion.span key={roll.id} initial={reduce ? false : { rotate: -280, scale: 0.3, y: -30 }} animate={{ rotate: 0, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 170, damping: 13 }}>
           <D20Shape value={shown} tone={nat20 ? "gold" : nat1 ? "madder" : "indigo"} className="size-16 text-2xl" />
         </motion.span>
         <div className="min-w-0 flex-1">
@@ -168,15 +163,17 @@ function Featured({ roll }: { roll: TrayRoll }) {
             {roll.note
               ? roll.note
               : d20
-              ? `${r.natural} ${fmtMod(r.modifier).replace("+", "+ ").replace("−", "− ")} = ${r.total}`
-              : `${kept.map((d) => (d.negative ? `−${d.value}` : d.value)).join(" + ")}${r.modifier ? ` ${fmtMod(r.modifier).replace("+", "+ ").replace("−", "− ")}` : ""} = ${r.total}`}
+                ? `${r.natural} ${fmtMod(r.modifier).replace("+", "+ ").replace("−", "− ")} = ${r.total}`
+                : `${kept.map((d) => (d.negative ? `−${d.value}` : d.value)).join(" + ")}${r.modifier ? ` ${fmtMod(r.modifier).replace("+", "+ ").replace("−", "− ")}` : ""} = ${r.total}`}
             {roll.formula && <span className="ml-1">({roll.formula})</span>}
           </p>
         </div>
       </div>
       {d20 && r.mode !== "normal" && (
         <p className="mt-2 text-xs text-ink-soft">
-          {r.mode === "advantage" ? t("Advantage: rolled {a} and {b}, kept the higher.", { a: r.dice[0].value, b: r.dice[1].value }) : t("Disadvantage: rolled {a} and {b}, kept the lower.", { a: r.dice[0].value, b: r.dice[1].value })}
+          {r.mode === "advantage"
+            ? t("Advantage: rolled {a} and {b}, kept the higher.", { a: r.dice[0].value, b: r.dice[1].value })
+            : t("Disadvantage: rolled {a} and {b}, kept the lower.", { a: r.dice[0].value, b: r.dice[1].value })}
         </p>
       )}
       {roll.outcome && (
@@ -249,7 +246,13 @@ export function FloatingUndo(props: Parameters<typeof UndoButton>[0]) {
 
 // ---------- tray ----------
 
-export function DiceTray({ checks, above }: { checks: { label: string; options: (SelectOption & { bonus: number; name: string })[] }[]; /** Shown above the dice button, and above the tray while it is open (e.g. Undo). */ above?: ReactNode }) {
+export function DiceTray({
+  checks,
+  above,
+}: {
+  checks: { label: string; options: (SelectOption & { bonus: number; name: string })[] }[] /** Shown above the dice button, and above the tray while it is open (e.g. Undo). */;
+  above?: ReactNode;
+}) {
   const { rolls: list, open: isOpen, mode: m } = useTray();
   const [check, setCheck] = useState("");
   const last = list[0];
@@ -268,7 +271,10 @@ export function DiceTray({ checks, above }: { checks: { label: string; options: 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ duration: 0.16 }}
-            className={cx("flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3.5 shadow-2xl", above ? "max-h-[min(40rem,calc(100vh-10rem))]" : "max-h-[min(40rem,calc(100vh-6rem))]")}
+            className={cx(
+              "flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3.5 shadow-2xl",
+              above ? "max-h-[min(40rem,calc(100vh-10rem))]" : "max-h-[min(40rem,calc(100vh-6rem))]",
+            )}
           >
             <header className="flex items-center justify-between">
               <h3 className="font-serif text-xl font-bold">{t("Dice tray")}</h3>
@@ -290,7 +296,10 @@ export function DiceTray({ checks, above }: { checks: { label: string; options: 
                         role="radio"
                         aria-checked={m === v}
                         onClick={() => setMode(v)}
-                        className={cx("truncate rounded-md px-1.5 py-1 text-sm font-medium", m === v ? (v === "advantage" ? "bg-moss text-surface" : v === "disadvantage" ? "bg-madder text-surface" : "bg-card text-ink shadow-xs") : "text-ink-soft hover:text-ink")}
+                        className={cx(
+                          "truncate rounded-md px-1.5 py-1 text-sm font-medium",
+                          m === v ? (v === "advantage" ? "bg-moss text-surface" : v === "disadvantage" ? "bg-madder text-surface" : "bg-card text-ink shadow-xs") : "text-ink-soft hover:text-ink",
+                        )}
                       >
                         {label}
                       </button>

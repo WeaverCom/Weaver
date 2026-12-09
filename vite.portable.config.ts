@@ -46,7 +46,10 @@ const extraPacks = (dir: string | undefined): Plugin => ({
       const zip = zipSync({ "pack.json": [strToU8(JSON.stringify(JSON.parse(strFromU8(json)))), { mtime: new Date(1980, 0, 1) }] }, { level: 9 });
       return { file: `pack-${i + 1}.zip`, data: Buffer.from(zip).toString("base64") };
     });
-    const buildId = createHash("sha256").update(packs.map((p) => p.data).join()).digest("hex").slice(0, 16);
+    const buildId = createHash("sha256")
+      .update(packs.map((p) => p.data).join())
+      .digest("hex")
+      .slice(0, 16);
     console.log(`weaver-extra-packs: baking ${packs.length} packs`);
     return `export const EXTRA_PACKS_ID = ${JSON.stringify(buildId)};\nexport const EXTRA_PACKS = ${JSON.stringify(packs)};`;
   },

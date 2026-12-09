@@ -24,13 +24,19 @@ export const RegistryEntry = z.object({
   id: Slug,
   name: z.string().min(1).max(200),
   version: z.string().regex(/^\d+\.\d+\.\d+$/),
-  url: z.url({ protocol: /^https?$/ }).refine((u) => { const x = new URL(u); return x.protocol === "https:" || x.hostname === "localhost" || x.hostname === "127.0.0.1"; }, "must use https (plain http is only allowed for localhost)"),
+  url: z.url({ protocol: /^https?$/ }).refine((u) => {
+    const x = new URL(u);
+    return x.protocol === "https:" || x.hostname === "localhost" || x.hostname === "127.0.0.1";
+  }, "must use https (plain http is only allowed for localhost)"),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   license: z.string().max(200),
   ruleset: Ruleset.default(DEFAULT_RULESET),
   authors: z.array(z.string().max(200)).default([]),
   description: z.string().max(2000).default(""),
-  signature: z.string().regex(/^[0-9a-f]{128}$/).optional(),
+  signature: z
+    .string()
+    .regex(/^[0-9a-f]{128}$/)
+    .optional(),
   keyId: z.string().max(100).optional(),
 });
 export type RegistryEntry = z.infer<typeof RegistryEntry>;

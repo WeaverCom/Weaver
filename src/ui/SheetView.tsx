@@ -112,10 +112,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
         <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
           {m.skills.map((s) => (
             <li key={s.skill} className="flex items-baseline gap-2 border-b border-line/60 py-1">
-              <span
-                aria-hidden
-                className={cx("inline-block size-2.5 shrink-0 rounded-full border", s.expertise ? "border-gold bg-gold" : s.proficient ? "border-indigo bg-indigo" : "border-line")}
-              />
+              <span aria-hidden className={cx("inline-block size-2.5 shrink-0 rounded-full border", s.expertise ? "border-gold bg-gold" : s.proficient ? "border-indigo bg-indigo" : "border-line")} />
               <span className={cx("w-8 text-right", s.proficient && "font-bold")}>{fmt(s.modifier)}</span>
               <span className={cx("flex-1", s.proficient && "font-bold")}>
                 {t(s.skill)}
@@ -126,8 +123,14 @@ export const SHEET_SECTIONS: SheetSection[] = [
           ))}
         </ul>
         <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-ink-soft">
-          <span><span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border border-indigo bg-indigo" />{t("Trained")}</span>
-          <span><span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border border-gold bg-gold" />{t("Expertise")}</span>
+          <span>
+            <span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border border-indigo bg-indigo" />
+            {t("Trained")}
+          </span>
+          <span>
+            <span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border border-gold bg-gold" />
+            {t("Expertise")}
+          </span>
         </p>
       </>
     ),
@@ -154,8 +157,16 @@ export const SHEET_SECTIONS: SheetSection[] = [
                 {s.ability.toUpperCase()}, save DC {s.saveDc}, spell attack {fmt(s.attackBonus)}
               </span>
             </p>
-            {s.cantripNames.length > 0 && <p className="mt-1"><span className="text-ink-soft">{t("Cantrips:")}</span> {s.cantripNames.join(", ")}</p>}
-            {s.preparedNames.length > 0 && <p className="mt-1"><span className="text-ink-soft">{t("Prepared:")}</span> {s.preparedNames.join(", ")}</p>}
+            {s.cantripNames.length > 0 && (
+              <p className="mt-1">
+                <span className="text-ink-soft">{t("Cantrips:")}</span> {s.cantripNames.join(", ")}
+              </p>
+            )}
+            {s.preparedNames.length > 0 && (
+              <p className="mt-1">
+                <span className="text-ink-soft">{t("Prepared:")}</span> {s.preparedNames.join(", ")}
+              </p>
+            )}
           </div>
         ))}
         {m.spellcasting.granted.length > 0 && (
@@ -165,7 +176,10 @@ export const SHEET_SECTIONS: SheetSection[] = [
         )}
         {m.spellcasting.choices.map((ch) => (
           <p key={`${ch.source}-${ch.spellLevel}`}>
-            <span className="text-ink-soft">{ch.source} ({spellLevelName(ch.spellLevel)}):</span> {ch.names.join(", ") || t("not chosen yet")}
+            <span className="text-ink-soft">
+              {ch.source} ({spellLevelName(ch.spellLevel)}):
+            </span>{" "}
+            {ch.names.join(", ") || t("not chosen yet")}
           </p>
         ))}
       </div>
@@ -181,26 +195,28 @@ export const SHEET_SECTIONS: SheetSection[] = [
           <div key={g.id}>
             <h4 className="mb-1 font-serif text-lg font-bold">{g.title}</h4>
             <ul className="divide-y divide-line">
-              {g.items.map((raw) => ({ ...raw, ...txPart(raw.name, raw.description) })).map((f, i) => (
-                <li key={`${f.name}-${i}`}>
-                  <Disclosure
-                    className="no-print"
-                    summary={
-                      <span className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="font-medium">{f.name}</span>
-                        <span className="text-sm text-ink-soft">{f.source}</span>
-                      </span>
-                    }
-                  >
-                    <RulesText>{f.description}</RulesText>
-                  </Disclosure>
-                  {/* Collapsed <details> don't print reliably, so print gets the full text. */}
-                  <div className="print-only py-1">
-                    <strong>{f.name}</strong> <span className="text-sm">({f.source})</span>
-                    <RulesText>{f.description}</RulesText>
-                  </div>
-                </li>
-              ))}
+              {g.items
+                .map((raw) => ({ ...raw, ...txPart(raw.name, raw.description) }))
+                .map((f, i) => (
+                  <li key={`${f.name}-${i}`}>
+                    <Disclosure
+                      className="no-print"
+                      summary={
+                        <span className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="font-medium">{f.name}</span>
+                          <span className="text-sm text-ink-soft">{f.source}</span>
+                        </span>
+                      }
+                    >
+                      <RulesText>{f.description}</RulesText>
+                    </Disclosure>
+                    {/* Collapsed <details> don't print reliably, so print gets the full text. */}
+                    <div className="print-only py-1">
+                      <strong>{f.name}</strong> <span className="text-sm">({f.source})</span>
+                      <RulesText>{f.description}</RulesText>
+                    </div>
+                  </li>
+                ))}
             </ul>
           </div>
         ))}
@@ -227,25 +243,28 @@ export const SHEET_SECTIONS: SheetSection[] = [
     isEmpty: (m) => m.inventory.length === 0 && !Object.values(m.coins).some(Boolean),
     render: (m) => (
       <>
-      {Object.values(m.coins).some(Boolean) && (
-        <p className="mb-2">
-          <span className="text-ink-soft">{t("Money:")}</span>{" "}
-          {(["pp", "gp", "ep", "sp", "cp"] as const).filter((k) => m.coins[k]).map((k) => `${m.coins[k]} ${t(k.toUpperCase())}`).join(", ")}
-        </p>
-      )}
-      <ul className="divide-y divide-line">
-        {m.inventory.map((i, n) => (
-          <li key={n} className="flex flex-wrap items-baseline gap-x-2 py-1">
-            <span className={cx(i.equipped && "font-medium")}>
-              {i.quantity > 1 ? `${i.quantity} × ` : ""}
-              {i.name}
-            </span>
-            {i.equipped && <span className="text-sm text-indigo">{t("equipped")}</span>}
-            {i.attuned && <span className="text-sm text-gold">{t("attuned")}</span>}
-            {i.notes && <span className="text-sm text-ink-soft">{i.notes}</span>}
-          </li>
-        ))}
-      </ul>
+        {Object.values(m.coins).some(Boolean) && (
+          <p className="mb-2">
+            <span className="text-ink-soft">{t("Money:")}</span>{" "}
+            {(["pp", "gp", "ep", "sp", "cp"] as const)
+              .filter((k) => m.coins[k])
+              .map((k) => `${m.coins[k]} ${t(k.toUpperCase())}`)
+              .join(", ")}
+          </p>
+        )}
+        <ul className="divide-y divide-line">
+          {m.inventory.map((i, n) => (
+            <li key={n} className="flex flex-wrap items-baseline gap-x-2 py-1">
+              <span className={cx(i.equipped && "font-medium")}>
+                {i.quantity > 1 ? `${i.quantity} × ` : ""}
+                {i.name}
+              </span>
+              {i.equipped && <span className="text-sm text-indigo">{t("equipped")}</span>}
+              {i.attuned && <span className="text-sm text-gold">{t("attuned")}</span>}
+              {i.notes && <span className="text-sm text-ink-soft">{i.notes}</span>}
+            </li>
+          ))}
+        </ul>
       </>
     ),
   },
@@ -321,12 +340,18 @@ export function SheetView({ character: c, registry, onChange }: Props) {
                   onChange={(e) => setSheet({ hidden: e.target.checked ? c.sheet.hidden.filter((x) => x !== s.id) : [...c.sheet.hidden, s.id] })}
                 />
                 <span className="flex-1">{t(s.title)}</span>
-                <Button size="sm" variant="quiet" aria-label={t("Move {section} up", { section: t(s.title) })} disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
-                <Button size="sm" variant="quiet" aria-label={t("Move {section} down", { section: t(s.title) })} disabled={i === sections.length - 1} onClick={() => move(i, 1)}>↓</Button>
+                <Button size="sm" variant="quiet" aria-label={t("Move {section} up", { section: t(s.title) })} disabled={i === 0} onClick={() => move(i, -1)}>
+                  ↑
+                </Button>
+                <Button size="sm" variant="quiet" aria-label={t("Move {section} down", { section: t(s.title) })} disabled={i === sections.length - 1} onClick={() => move(i, 1)}>
+                  ↓
+                </Button>
               </li>
             ))}
           </ul>
-          <Button size="sm" className="mt-3" onClick={() => setSheet({ order: [], hidden: [] })}>{t("Reset to the default layout")}</Button>
+          <Button size="sm" className="mt-3" onClick={() => setSheet({ order: [], hidden: [] })}>
+            {t("Reset to the default layout")}
+          </Button>
         </div>
       )}
 

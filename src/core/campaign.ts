@@ -67,7 +67,10 @@ const LinkSecurity = {
   /** Campaign key (base64 AES-256): records in the channel are encrypted with it. */
   key: z.string().max(100).optional(),
   /** The GM's public signing key (hex): players only accept rules signed with it. */
-  dmKey: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  dmKey: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
   /** Other GMs' public keys (hex) whose rules players also accept: a co-GM on another device. */
   coDmKeys: z.array(z.string().regex(/^[0-9a-f]{64}$/)).optional(),
 };
@@ -145,7 +148,18 @@ export const Campaign = z.object({
   ruleset: Ruleset,
   /** "dm" on the device that made it; "player" when joined from a campaign file. */
   role: z.enum(["dm", "player"]).default("dm"),
-  rules: CampaignRules.default({ allowedPacks: [], packNames: {}, startingLevel: 1, abilityMethods: [], houseRules: "", lockCharacters: false, approveLevelUps: false, advancement: "milestone", hpMethods: [], encumbrance: "" }),
+  rules: CampaignRules.default({
+    allowedPacks: [],
+    packNames: {},
+    startingLevel: 1,
+    abilityMethods: [],
+    houseRules: "",
+    lockCharacters: false,
+    approveLevelUps: false,
+    advancement: "milestone",
+    hpMethods: [],
+    encumbrance: "",
+  }),
   /** The GM's copies of the party's characters (from their character files). */
   party: z.array(Character).default([]),
   sessions: z.array(SessionNote).default([]),
@@ -299,7 +313,8 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     combat: incoming.combat,
     sessionsHeld: incoming.sessionsHeld,
     // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
-    updatedAt: incoming.updatedAt > existing.updatedAt ? incoming.updatedAt : existing.updatedAt };
+    updatedAt: incoming.updatedAt > existing.updatedAt ? incoming.updatedAt : existing.updatedAt,
+  };
 }
 
 /** Builder sections a lock covers: choices already made. Equipment, spells, appearance and story stay open. */

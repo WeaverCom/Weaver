@@ -10,15 +10,7 @@ import { Entity, Pack, SCHEMA_VERSION, type EntityInput } from "../schema";
 import { rulesetDef } from "../rulesets";
 import { applyKnownRules } from "./knownRules";
 import { convertConditions, convertCreatures, convertItems, convertSpells, dedupe, renderEntries, srdRenames, type ConvertOptions } from "./communityData";
-import {
-  convertBackgrounds,
-  convertClasses,
-  convertFeats,
-  convertOptionalFeatures,
-  convertRaces,
-  type CharacterFiles,
-  type CoreIndex,
-} from "./communityCharacter";
+import { convertBackgrounds, convertClasses, convertFeats, convertOptionalFeatures, convertRaces, type CharacterFiles, type CoreIndex } from "./communityCharacter";
 
 type Raw = Record<string, any>;
 
@@ -111,8 +103,7 @@ export function convertDataFiles(files: unknown[], core: Pack): DataImport {
   const idx = { ...coreIndex(core), spellRenames: srdRenames([get("spell")], flag), edition } as const;
   // Not in the core, and the right version for the edition (2024: not reprinted; 2014: not a 2024 entry).
   const is2024Entry = (x: Raw) => x.source === "XPHB" || x.source === "XDMG" || x.source === "XMM" || x.edition === "one";
-  const fresh = (kind: string) => (x: Raw) =>
-    !x[flag] && (edition === "2014" ? !is2024Entry(x) : !x.reprintedAs) && !idx.names.has(`${kind}:${String(x.name).toLowerCase()}`);
+  const fresh = (kind: string) => (x: Raw) => !x[flag] && (edition === "2014" ? !is2024Entry(x) : !x.reprintedAs) && !idx.names.has(`${kind}:${String(x.name).toLowerCase()}`);
   const charFiles: CharacterFiles = {
     classes: get("class"),
     subclasses: get("subclass"),
@@ -196,8 +187,7 @@ export function convertDataFiles(files: unknown[], core: Pack): DataImport {
   for (const e of entities) {
     const found = lore.get(`${e.kind}:${e.name.toLowerCase()}`);
     if (!found) continue;
-    const pick =
-      found.find((f) => e.tags.includes(f.source)) ?? found.find((f) => (edition === "2024") === is2024Entry({ source: f.source })) ?? found[0];
+    const pick = found.find((f) => e.tags.includes(f.source)) ?? found.find((f) => (edition === "2024") === is2024Entry({ source: f.source })) ?? found[0];
     if (!e.description.includes(pick.text.slice(0, 60))) e.description = e.description ? `${pick.text}\n\n${e.description}` : pick.text;
   }
 
@@ -232,8 +222,15 @@ export function convertDataFiles(files: unknown[], core: Pack): DataImport {
     }
   }
 
-  const total = Object.values(charFiles).reduce((n, l) => n + l.length, 0) - charFiles.classFeatures.length - charFiles.subclassFeatures.length
-    + spells.length + items.length + conditions.length + get("optionalfeature").length + get("monster").length;
+  const total =
+    Object.values(charFiles).reduce((n, l) => n + l.length, 0) -
+    charFiles.classFeatures.length -
+    charFiles.subclassFeatures.length +
+    spells.length +
+    items.length +
+    conditions.length +
+    get("optionalfeature").length +
+    get("monster").length;
   const sources = [...new Set(entities.flatMap((e) => e.tags).filter((t) => /^[A-Za-z0-9-]{2,12}$/.test(t)))].sort();
   const label = sources.slice(0, 4).join(", ") + (sources.length > 4 ? ", …" : "");
   const pack = Pack.parse({

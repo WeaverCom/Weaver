@@ -17,7 +17,14 @@ describe("mixing editions", () => {
   });
 
   it("finds entries from another edition, wherever the character uses them", () => {
-    const c: Character = { ...newCharacter("Mira", "5e-2024"), classes: [{ classRef: "srd-5-2:bard", level: 3 }, { classRef: "srd-5-1:wizard", level: 1 }], spells: [{ ref: "srd-5-1:magic-missile", source: "srd-5-1:wizard", kind: "prepared" }] };
+    const c: Character = {
+      ...newCharacter("Mira", "5e-2024"),
+      classes: [
+        { classRef: "srd-5-2:bard", level: 3 },
+        { classRef: "srd-5-1:wizard", level: 1 },
+      ],
+      spells: [{ ref: "srd-5-1:magic-missile", source: "srd-5-1:wizard", kind: "prepared" }],
+    };
     const mixed = mixedEntries(c, both);
     expect(mixed.map((m) => [m.ref, m.ruleset])).toEqual([
       ["srd-5-1:magic-missile", "5e-2014"],
@@ -32,7 +39,14 @@ describe("mixing editions", () => {
   });
 
   it("a declined entry reopens the step it was chosen in", () => {
-    const c: Character = { ...newCharacter("Mira", "5e-2024"), classes: [{ classRef: "srd-5-2:bard", level: 3 }, { classRef: "srd-5-1:wizard", level: 1 }], spells: [{ ref: "srd-5-1:magic-missile", source: "srd-5-1:wizard", kind: "prepared" }] };
+    const c: Character = {
+      ...newCharacter("Mira", "5e-2024"),
+      classes: [
+        { classRef: "srd-5-2:bard", level: 3 },
+        { classRef: "srd-5-1:wizard", level: 1 },
+      ],
+      spells: [{ ref: "srd-5-1:magic-missile", source: "srd-5-1:wizard", kind: "prepared" }],
+    };
     expect(declinedChoices(c, both, {})).toEqual([]);
     const open = declinedChoices(c, both, { [c.id]: { "srd-5-1:magic-missile": "declined", "srd-5-1:wizard": "approved" } });
     expect(open.map((o) => [o.id, o.section])).toEqual([["declined:srd-5-1:magic-missile", "spells"]]);

@@ -5,8 +5,16 @@ const pt: GuideText = {
     {
       title: "Do que precisa",
       body: [
-        { p: "Isto liga o seu grupo através de uma pasta na nuvem, como o Google Drive. As personagens dos jogadores passam a aparecer sozinhas na sua campanha, e eles recebem as suas alterações às regras sem precisar de enviar nada." },
-        { ul: ["Cerca de **5 minutos**.", "**Google Drive**, **Dropbox** ou **OneDrive**, com a aplicação instalada neste computador (a aplicação que põe os ficheiros da nuvem numa pasta normal).", "**Chrome** ou **Edge**, ou a aplicação Weaver para computador. O Firefox e o Safari não abrem pastas: se alguém do grupo os usa, volte atrás e escolha a outra opção."] },
+        {
+          p: "Isto liga o seu grupo através de uma pasta na nuvem, como o Google Drive. As personagens dos jogadores passam a aparecer sozinhas na sua campanha, e eles recebem as suas alterações às regras sem precisar de enviar nada.",
+        },
+        {
+          ul: [
+            "Cerca de **5 minutos**.",
+            "**Google Drive**, **Dropbox** ou **OneDrive**, com a aplicação instalada neste computador (a aplicação que põe os ficheiros da nuvem numa pasta normal).",
+            "**Chrome** ou **Edge**, ou a aplicação Weaver para computador. O Firefox e o Safari não abrem pastas: se alguém do grupo os usa, volte atrás e escolha a outra opção.",
+          ],
+        },
         { tip: "Não sabe se a aplicação está instalada? Procure uma pasta Google Drive, Dropbox ou OneDrive no explorador de ficheiros. Se estiver lá, está pronto." },
       ],
     },
@@ -57,7 +65,14 @@ const pt: GuideText = {
         { p: "Os jogadores precisam de um pequeno ficheiro seu. Ele diz ao Weaver deles qual é a campanha e como chegar à pasta." },
         { action: "share-file" },
         { p: "Envie esse ficheiro a cada jogador como quiser: chat, email, uma pen. Depois cada jogador:" },
-        { ol: ["Abre o Weaver no Chrome ou no Edge.", "Vai a **Campanhas**, clica em **Abrir ficheiro de campanha…** e escolhe o seu ficheiro.", "Clica em **Escolher a pasta…** e seleciona a pasta partilhada no computador.", "Clica em **Nova personagem nesta campanha**. Já está."] },
+        {
+          ol: [
+            "Abre o Weaver no Chrome ou no Edge.",
+            "Vai a **Campanhas**, clica em **Abrir ficheiro de campanha…** e escolhe o seu ficheiro.",
+            "Clica em **Escolher a pasta…** e seleciona a pasta partilhada no computador.",
+            "Clica em **Nova personagem nesta campanha**. Já está.",
+          ],
+        },
         { tip: "As suas notas das sessões nunca vão neste ficheiro nem na pasta. Ficam no seu computador." },
       ],
     },
@@ -73,7 +88,9 @@ const pt: GuideText = {
     {
       title: "Do que precisa",
       body: [
-        { p: "O Firebase é um serviço gratuito da Google que guarda pequenas quantidades de dados online. Vai criar lá um espaço seu (chamado **projeto**) para esta campanha. Os jogadores não precisam de fazer nada além de abrir o ficheiro que lhes envia, em qualquer navegador." },
+        {
+          p: "O Firebase é um serviço gratuito da Google que guarda pequenas quantidades de dados online. Vai criar lá um espaço seu (chamado **projeto**) para esta campanha. Os jogadores não precisam de fazer nada além de abrir o ficheiro que lhes envia, em qualquer navegador.",
+        },
         { ul: ["Cerca de **10 a 15 minutos**, uma vez.", "Uma **conta Google** (a do Gmail serve).", "Sem pagamentos: o plano gratuito chega bem para um grupo. Não adicione cartão."] },
         { tip: "Mantenha esta janela aberta. Vai alternar entre o Weaver e o site do Firebase. Cada passo diz exatamente onde clicar." },
       ],
@@ -82,7 +99,15 @@ const pt: GuideText = {
       title: "Crie o seu projeto Firebase",
       body: [
         { action: "open-firebase" },
-        { ol: ["Entre com a sua conta Google se for pedido.", "Clique em **Criar um projeto** (pode dizer **Adicionar projeto** ou **Começar**).", "Escreva um nome, por exemplo **grupo-de-terca**, aceite os termos e clique em **Continuar**.", "Quando perguntar sobre o **Google Analytics**, desligue-o. Clique em **Criar projeto**.", "Espere até dizer que o projeto está pronto e clique em **Continuar**."] },
+        {
+          ol: [
+            "Entre com a sua conta Google se for pedido.",
+            "Clique em **Criar um projeto** (pode dizer **Adicionar projeto** ou **Começar**).",
+            "Escreva um nome, por exemplo **grupo-de-terca**, aceite os termos e clique em **Continuar**.",
+            "Quando perguntar sobre o **Google Analytics**, desligue-o. Clique em **Criar projeto**.",
+            "Espere até dizer que o projeto está pronto e clique em **Continuar**.",
+          ],
+        },
         { tip: "Se o Firebase pedir para escolher um plano, fique com o gratuito (chamado **Spark**). O site pode aparecer em inglês: os nomes dos botões estão entre parênteses quando diferem." },
       ],
     },
@@ -90,15 +115,30 @@ const pt: GuideText = {
       title: "Deixe os jogadores entrar sem contas",
       body: [
         { p: "Isto deixa o Weaver de cada jogador ligar-se sozinho, sem nomes de utilizador nem palavras-passe." },
-        { ol: ["No menu à esquerda do site do Firebase, clique em **Build** (Criar) e depois **Authentication** (Autenticação). Se não vir o menu, clique no ícone **☰**.", "Clique em **Get started** (Começar).", "Abra o separador **Sign-in method** (Método de início de sessão).", "Na lista, clique em **Anonymous** (Anónimo).", "Ative **Enable** (Ativar) e clique em **Save** (Guardar)."] },
+        {
+          ol: [
+            "No menu à esquerda do site do Firebase, clique em **Build** (Criar) e depois **Authentication** (Autenticação). Se não vir o menu, clique no ícone **☰**.",
+            "Clique em **Get started** (Começar).",
+            "Abra o separador **Sign-in method** (Método de início de sessão).",
+            "Na lista, clique em **Anonymous** (Anónimo).",
+            "Ative **Enable** (Ativar) e clique em **Save** (Guardar).",
+          ],
+        },
       ],
     },
     {
       title: "Crie a base de dados",
       body: [
         { p: "É aqui que ficam a campanha e as personagens." },
-        { ol: ["No menu da esquerda, clique em **Build** e depois **Firestore Database**.", "Clique em **Create database** (Criar base de dados).", "Escolha uma localização perto de si e clique em **Next** (Seguinte).", "Escolha **Start in production mode** (Iniciar no modo de produção) e clique em **Create** (Criar). Espere um pouco."] },
-        { tip: "\"Modo de produção\" parece assustador, mas é a escolha segura: ninguém lê nada até o próximo passo deixar o seu grupo entrar." },
+        {
+          ol: [
+            "No menu da esquerda, clique em **Build** e depois **Firestore Database**.",
+            "Clique em **Create database** (Criar base de dados).",
+            "Escolha uma localização perto de si e clique em **Next** (Seguinte).",
+            "Escolha **Start in production mode** (Iniciar no modo de produção) e clique em **Create** (Criar). Espere um pouco.",
+          ],
+        },
+        { tip: '"Modo de produção" parece assustador, mas é a escolha segura: ninguém lê nada até o próximo passo deixar o seu grupo entrar.' },
       ],
     },
     {
@@ -106,14 +146,29 @@ const pt: GuideText = {
       body: [
         { p: "Estas regras decidem quem pode ver e alterar: só os jogadores que aprovar veem a campanha, e cada jogador só altera a sua própria personagem." },
         { action: "copy-rules" },
-        { ol: ["No Firebase, ainda em **Firestore Database**, abra o separador **Rules** (Regras).", "Clique dentro da caixa de texto grande, selecione tudo (**Ctrl+A**, ou **Cmd+A** no Mac) e apague.", "Cole as regras que copiou (**Ctrl+V**, ou **Cmd+V**).", "Clique em **Publish** (Publicar)."] },
+        {
+          ol: [
+            "No Firebase, ainda em **Firestore Database**, abra o separador **Rules** (Regras).",
+            "Clique dentro da caixa de texto grande, selecione tudo (**Ctrl+A**, ou **Cmd+A** no Mac) e apague.",
+            "Cole as regras que copiou (**Ctrl+V**, ou **Cmd+V**).",
+            "Clique em **Publish** (Publicar).",
+          ],
+        },
       ],
     },
     {
       title: "Copie as definições do projeto para o Weaver",
       body: [
         { p: "Último passo: dizer ao Weaver onde está o seu projeto." },
-        { ol: ["No Firebase, clique no **ícone da roda dentada ⚙** no topo do menu da esquerda e depois **Project settings** (Definições do projeto).", "Desça até **Your apps** (As suas apps) e clique no ícone redondo **</>** (Web).", "Escreva uma alcunha qualquer, por exemplo **weaver**. Deixe a outra caixa por marcar. Clique em **Register app** (Registar app).", "O Firebase mostra um código que começa por **const firebaseConfig = {**. Selecione esse código todo e copie.", "Cole-o na caixa abaixo e clique em **Ligar**."] },
+        {
+          ol: [
+            "No Firebase, clique no **ícone da roda dentada ⚙** no topo do menu da esquerda e depois **Project settings** (Definições do projeto).",
+            "Desça até **Your apps** (As suas apps) e clique no ícone redondo **</>** (Web).",
+            "Escreva uma alcunha qualquer, por exemplo **weaver**. Deixe a outra caixa por marcar. Clique em **Register app** (Registar app).",
+            "O Firebase mostra um código que começa por **const firebaseConfig = {**. Selecione esse código todo e copie.",
+            "Cole-o na caixa abaixo e clique em **Ligar**.",
+          ],
+        },
         { action: "paste-config" },
         { tip: "Este código não é uma palavra-passe: só diz onde está o projeto. O que o protege são as regras do passo anterior." },
       ],
@@ -124,7 +179,15 @@ const pt: GuideText = {
         { p: "Os jogadores precisam de um pequeno ficheiro seu. Ele diz ao Weaver deles qual é a campanha e como lá chegar." },
         { action: "share-file" },
         { p: "Envie esse ficheiro a cada jogador como quiser. Depois cada jogador:" },
-        { ol: ["Abre o Weaver em qualquer navegador.", "Vai a **Campanhas**, clica em **Abrir ficheiro de campanha…** e escolhe o seu ficheiro.", "Escreve o nome e clica em **Pedir para entrar**.", "Espera por si. Na página da campanha aparece uma caixa amarela **Dispositivos a pedir para entrar** com o nome dele: clique em **Aprovar**.", "Depois disso, clica em **Nova personagem nesta campanha**."] },
+        {
+          ol: [
+            "Abre o Weaver em qualquer navegador.",
+            "Vai a **Campanhas**, clica em **Abrir ficheiro de campanha…** e escolhe o seu ficheiro.",
+            "Escreve o nome e clica em **Pedir para entrar**.",
+            "Espera por si. Na página da campanha aparece uma caixa amarela **Dispositivos a pedir para entrar** com o nome dele: clique em **Aprovar**.",
+            "Depois disso, clica em **Nova personagem nesta campanha**.",
+          ],
+        },
         { tip: "Aprove só nomes que reconhece. Se outra pessoa recebeu o ficheiro, clique em **Recusar** e ela não vê nada." },
       ],
     },
@@ -142,7 +205,14 @@ const pt: GuideText = {
       title: "Primeiros passos",
       body: [
         { p: "O Weaver ajuda a criar e jogar personagens para jogos de fantasia de 5.ª edição. Tudo fica guardado neste navegador, neste computador." },
-        { ol: ["Clique em **Nova personagem** no menu da esquerda.", "Siga os passos numerados. Cada um explica as escolhas. Clique em **Seguinte** quando acabar um passo.", "Quando todos os passos estiverem feitos, o separador **Jogar** desbloqueia: regista pontos de vida, magias e descansos durante o jogo.", "Para imprimir a ficha, abra o separador **Ficha** e depois **⋯ > Imprimir a ficha**."] },
+        {
+          ol: [
+            "Clique em **Nova personagem** no menu da esquerda.",
+            "Siga os passos numerados. Cada um explica as escolhas. Clique em **Seguinte** quando acabar um passo.",
+            "Quando todos os passos estiverem feitos, o separador **Jogar** desbloqueia: regista pontos de vida, magias e descansos durante o jogo.",
+            "Para imprimir a ficha, abra o separador **Ficha** e depois **⋯ > Imprimir a ficha**.",
+          ],
+        },
         { warn: "Limpar os dados do navegador apaga as personagens. Clique de vez em quando em **Exportar todos** no menu da esquerda para guardar uma cópia. O Weaver vai lembrando." },
       ],
     },
@@ -151,16 +221,38 @@ const pt: GuideText = {
       title: "Campanhas",
       body: [
         { p: "Uma campanha é o jogo do seu grupo. O Mestre cria-a; os jogadores entram nela." },
-        { table: { head: ["Se é…", "Faça isto"], rows: [["O Mestre", "**Campanhas > Nova campanha**. Em **Regras**, escolha os livros permitidos, o nível inicial e as regras da casa. Depois ligue o grupo (abaixo) ou envie ficheiros à mão."], ["Jogador", "**Campanhas > Abrir ficheiro de campanha…** com o ficheiro que o Mestre enviou. Depois **Nova personagem nesta campanha**: só vê o que o Mestre permitiu."]] } },
-        { p: "Sem ligação, os jogadores enviam o ficheiro da personagem ao Mestre (**⋯ > Exportar para ficheiro**) e o Mestre adiciona-o com **Adicionar ficheiros de personagem…** no separador **Grupo**." },
+        {
+          table: {
+            head: ["Se é…", "Faça isto"],
+            rows: [
+              ["O Mestre", "**Campanhas > Nova campanha**. Em **Regras**, escolha os livros permitidos, o nível inicial e as regras da casa. Depois ligue o grupo (abaixo) ou envie ficheiros à mão."],
+              ["Jogador", "**Campanhas > Abrir ficheiro de campanha…** com o ficheiro que o Mestre enviou. Depois **Nova personagem nesta campanha**: só vê o que o Mestre permitiu."],
+            ],
+          },
+        },
+        {
+          p: "Sem ligação, os jogadores enviam o ficheiro da personagem ao Mestre (**⋯ > Exportar para ficheiro**) e o Mestre adiciona-o com **Adicionar ficheiros de personagem…** no separador **Grupo**.",
+        },
       ],
     },
     {
       id: "connect",
       title: "Ligar o grupo",
       body: [
-        { p: "Ligar faz com que personagens e alterações às regras viajem sozinhas, sem trocar ficheiros. Só o Mestre configura: abra a campanha e clique numa das duas opções na caixa amarela **Ligar o grupo**. Abre-se um guia passo a passo." },
-        { table: { head: ["", "Pasta partilhada", "Firebase"], rows: [["Melhor quando", "Todos usam Chrome ou Edge e usa Google Drive, Dropbox ou OneDrive", "Alguém usa Firefox, Safari ou telemóvel, ou quer que os jogadores não façam nada"], ["Tempo", "Cerca de 5 minutos", "Cerca de 10 a 15 minutos"], ["O que os jogadores fazem", "Abrem o seu ficheiro e escolhem a pasta uma vez", "Abrem o seu ficheiro, escrevem o nome e esperam pela sua aprovação"], ["Custo", "Grátis", "Grátis"]] } },
+        {
+          p: "Ligar faz com que personagens e alterações às regras viajem sozinhas, sem trocar ficheiros. Só o Mestre configura: abra a campanha e clique numa das duas opções na caixa amarela **Ligar o grupo**. Abre-se um guia passo a passo.",
+        },
+        {
+          table: {
+            head: ["", "Pasta partilhada", "Firebase"],
+            rows: [
+              ["Melhor quando", "Todos usam Chrome ou Edge e usa Google Drive, Dropbox ou OneDrive", "Alguém usa Firefox, Safari ou telemóvel, ou quer que os jogadores não façam nada"],
+              ["Tempo", "Cerca de 5 minutos", "Cerca de 10 a 15 minutos"],
+              ["O que os jogadores fazem", "Abrem o seu ficheiro e escolhem a pasta uma vez", "Abrem o seu ficheiro, escrevem o nome e esperam pela sua aprovação"],
+              ["Custo", "Grátis", "Grátis"],
+            ],
+          },
+        },
       ],
     },
     {
@@ -168,8 +260,20 @@ const pt: GuideText = {
       title: "O seu mundo (para Mestres)",
       body: [
         { p: "No separador **Mundo** de uma campanha escreve as pessoas, lugares, fações, mapas e notas da história, e decide o que os jogadores veem." },
-        { ol: ["Clique em **Começar com tipos sugeridos** da primeira vez. Pode mudar-lhes o nome ou criar os seus em **Tipos de entrada**.", "Clique em **+ Nova entrada…**, escolha um tipo e preencha os campos. Adicione ou remova campos à vontade.", "Todas as entradas começam **escondidas**. Clique no **olho** ao lado do nome para a revelar a todos.", "Cada campo tem o seu próprio olho: revele o nome e o ofício de um NPC mas mantenha os **Segredos** escondidos.", "Para mais controlo, clique no rótulo ao lado do olho: revele só a **algumas personagens**, ou **Quando…** algo acontecer: um **marco da história** que liga, um número de sessão, o nível ou o papel de uma personagem.", "Adicione uma imagem a qualquer entrada. Nos mapas, ative **Colocar marcadores** e clique na imagem; cada marcador pode abrir outra entrada e ser escondido à parte.", "Use **Ver como** para confirmar exatamente o que o jogador de uma personagem vê."] },
-        { tip: "Os **papéis das personagens** (no separador **Regras**) são coisas como terra natal ou fação. Os jogadores escolhem os seus, ou o Mestre define-os, e pode revelar entradas só, por exemplo, a membros de um culto." },
+        {
+          ol: [
+            "Clique em **Começar com tipos sugeridos** da primeira vez. Pode mudar-lhes o nome ou criar os seus em **Tipos de entrada**.",
+            "Clique em **+ Nova entrada…**, escolha um tipo e preencha os campos. Adicione ou remova campos à vontade.",
+            "Todas as entradas começam **escondidas**. Clique no **olho** ao lado do nome para a revelar a todos.",
+            "Cada campo tem o seu próprio olho: revele o nome e o ofício de um NPC mas mantenha os **Segredos** escondidos.",
+            "Para mais controlo, clique no rótulo ao lado do olho: revele só a **algumas personagens**, ou **Quando…** algo acontecer: um **marco da história** que liga, um número de sessão, o nível ou o papel de uma personagem.",
+            "Adicione uma imagem a qualquer entrada. Nos mapas, ative **Colocar marcadores** e clique na imagem; cada marcador pode abrir outra entrada e ser escondido à parte.",
+            "Use **Ver como** para confirmar exatamente o que o jogador de uma personagem vê.",
+          ],
+        },
+        {
+          tip: "Os **papéis das personagens** (no separador **Regras**) são coisas como terra natal ou fação. Os jogadores escolhem os seus, ou o Mestre define-os, e pode revelar entradas só, por exemplo, a membros de um culto.",
+        },
       ],
     },
     {
@@ -177,7 +281,12 @@ const pt: GuideText = {
       title: "Usar o Weaver noutro computador ou telemóvel",
       body: [
         { p: "As personagens vivem num navegador. Duas formas de as ter noutro lado:" },
-        { ul: ["**Pasta de sincronização** (Definições > Sincronizar entre dispositivos): escolha uma pasta que o Google Drive, Dropbox ou OneDrive mantém atualizada. Personagens, campanhas e o acesso às campanhas seguem-no para todos os dispositivos que usem a mesma pasta. Esta pasta é só sua: nunca a partilhe.", "**À mão**: **Exportar todos** no dispositivo antigo, **Importar ficheiro** no novo. Para campanhas ligadas, copie também o **código de transferência**: Definições > Usar as suas campanhas noutro dispositivo."] },
+        {
+          ul: [
+            "**Pasta de sincronização** (Definições > Sincronizar entre dispositivos): escolha uma pasta que o Google Drive, Dropbox ou OneDrive mantém atualizada. Personagens, campanhas e o acesso às campanhas seguem-no para todos os dispositivos que usem a mesma pasta. Esta pasta é só sua: nunca a partilhe.",
+            "**À mão**: **Exportar todos** no dispositivo antigo, **Importar ficheiro** no novo. Para campanhas ligadas, copie também o **código de transferência**: Definições > Usar as suas campanhas noutro dispositivo.",
+          ],
+        },
         { warn: "O código de transferência deixa um dispositivo agir como si nas campanhas. Cole-o só nos seus dispositivos. Nunca o envie a ninguém, nem ao Mestre." },
       ],
     },
@@ -190,18 +299,24 @@ const pt: GuideText = {
           table: {
             head: ["Mensagem", "O que fazer"],
             rows: [
-              ["\"O início de sessão anónimo está desligado…\"", "No Firebase: **Build > Authentication > Sign-in method > Anonymous > Enable > Save**."],
-              ["\"Não há base de dados Firestore…\"", "No Firebase: **Build > Firestore Database > Create database**."],
-              ["\"O Firebase recusou o acesso…\"", "Faltam as regras de proteção. Abra outra vez o guia e repita o passo das **regras**."],
-              ["\"…pertence a outro dispositivo\"", "Está noutro computador, não o que ligou a campanha. Copie o código de transferência desse computador (Definições)."],
-              ["\"…gastou a quota gratuita de hoje\"", "Raro. Espere até amanhã; continua sozinho."],
-              ["\"Este navegador não pode usar pastas\"", "Use o Chrome ou o Edge, a aplicação de computador, ou ligue com o Firebase."],
+              ['"O início de sessão anónimo está desligado…"', "No Firebase: **Build > Authentication > Sign-in method > Anonymous > Enable > Save**."],
+              ['"Não há base de dados Firestore…"', "No Firebase: **Build > Firestore Database > Create database**."],
+              ['"O Firebase recusou o acesso…"', "Faltam as regras de proteção. Abra outra vez o guia e repita o passo das **regras**."],
+              ['"…pertence a outro dispositivo"', "Está noutro computador, não o que ligou a campanha. Copie o código de transferência desse computador (Definições)."],
+              ['"…gastou a quota gratuita de hoje"', "Raro. Espere até amanhã; continua sozinho."],
+              ['"Este navegador não pode usar pastas"', "Use o Chrome ou o Edge, a aplicação de computador, ou ligue com o Firebase."],
               ["Um botão **Voltar a ligar**", "O navegador esqueceu a autorização depois de reiniciar. Clique e permita."],
-              ["\"Escolher a pasta…\" (jogador)", "Escolha a pasta partilhada. Não a encontra? No Google Drive ou OneDrive, adicione primeiro um atalho (ver o guia)."],
-              ["\"À espera de que o seu Mestre aprove…\" (jogador)", "O Mestre tem de clicar em **Aprovar** na página da campanha."],
-              ["\"…foi alterada a partir de outro dispositivo\" (Mestre)", "Se esse jogador mudou de dispositivo ou limpou o navegador, clique em **Aceitar esta alteração**. Se não, ignore: a sua cópia fica."],
-              ["\"…foi enviada primeiro por outro dispositivo\" (jogador)", "Peça ao Mestre para clicar no ícone de **desbloquear** na linha da sua personagem em **Grupo**, ou copie o código de transferência do dispositivo antigo."],
-              ["\"As regras … não vieram do seu Mestre\" (jogador)", "Outra pessoa alterou a campanha. O Weaver ignorou. Avise o Mestre."],
+              ['"Escolher a pasta…" (jogador)', "Escolha a pasta partilhada. Não a encontra? No Google Drive ou OneDrive, adicione primeiro um atalho (ver o guia)."],
+              ['"À espera de que o seu Mestre aprove…" (jogador)', "O Mestre tem de clicar em **Aprovar** na página da campanha."],
+              [
+                '"…foi alterada a partir de outro dispositivo" (Mestre)',
+                "Se esse jogador mudou de dispositivo ou limpou o navegador, clique em **Aceitar esta alteração**. Se não, ignore: a sua cópia fica.",
+              ],
+              [
+                '"…foi enviada primeiro por outro dispositivo" (jogador)',
+                "Peça ao Mestre para clicar no ícone de **desbloquear** na linha da sua personagem em **Grupo**, ou copie o código de transferência do dispositivo antigo.",
+              ],
+              ['"As regras … não vieram do seu Mestre" (jogador)', "Outra pessoa alterou a campanha. O Weaver ignorou. Avise o Mestre."],
             ],
           },
         },
@@ -211,7 +326,14 @@ const pt: GuideText = {
       id: "privacy",
       title: "Privacidade",
       body: [
-        { ul: ["O Weaver não tem servidor e não recolhe nada. Os dados ficam nos seus dispositivos e na pasta ou projeto Firebase que escolher. Esse armazenamento é seu, segundo os termos da empresa que o gere.", "O que o Weaver põe no armazenamento partilhado vai baralhado com uma chave que só existe no ficheiro de campanha: quem espreitar a pasta ou o Firebase não consegue ler.", "Cada parte leva também a marca de quem a escreveu, por isso ninguém se pode fazer passar pelo Mestre nem substituir a personagem de outro.", "As notas das sessões, os livros e as definições nunca saem do seu dispositivo."] },
+        {
+          ul: [
+            "O Weaver não tem servidor e não recolhe nada. Os dados ficam nos seus dispositivos e na pasta ou projeto Firebase que escolher. Esse armazenamento é seu, segundo os termos da empresa que o gere.",
+            "O que o Weaver põe no armazenamento partilhado vai baralhado com uma chave que só existe no ficheiro de campanha: quem espreitar a pasta ou o Firebase não consegue ler.",
+            "Cada parte leva também a marca de quem a escreveu, por isso ninguém se pode fazer passar pelo Mestre nem substituir a personagem de outro.",
+            "As notas das sessões, os livros e as definições nunca saem do seu dispositivo.",
+          ],
+        },
       ],
     },
   ],

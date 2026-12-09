@@ -90,7 +90,13 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
             <FullRules e={chosen} registry={registry} />
           </div>
         </div>
-        <Button size="sm" onClick={() => { setFocus(chosen.ref); setBrowsing(true); }}>
+        <Button
+          size="sm"
+          onClick={() => {
+            setFocus(chosen.ref);
+            setBrowsing(true);
+          }}
+        >
           {t("Change")}
         </Button>
       </div>
@@ -107,7 +113,13 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
       <div className="flex min-h-0 flex-col lg:border-r">
         {many && (
           <div className="border-b border-line p-2">
-            <input className={inputClass} placeholder={t("Search {n} options…", { n: items.length })} aria-label={t("Search {noun} options", { noun })} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input
+              className={inputClass}
+              placeholder={t("Search {n} options…", { n: items.length })}
+              aria-label={t("Search {noun} options", { noun })}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
           </div>
         )}
         <div className="max-h-[30rem] overflow-y-auto" role="listbox" aria-label={`${noun} options`}>
@@ -127,7 +139,10 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
                       setFocus(e.ref);
                       if (!wide) setSheetOpen(true);
                     }}
-                    onDoubleClick={() => { onChoose(e.ref); setBrowsing(false); }}
+                    onDoubleClick={() => {
+                      onChoose(e.ref);
+                      setBrowsing(false);
+                    }}
                     className={cx("flex w-full flex-col border-l-[3px] px-3 py-2.5 text-left", on ? "border-indigo bg-indigo-wash" : "border-transparent hover:bg-sunken")}
                   >
                     <span className={cx("font-serif text-lg leading-tight font-bold", on && "text-indigo")}>
@@ -154,7 +169,14 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3 border-t border-line bg-sunken/50 px-5 py-3">
-              <Button variant="primary" onClick={() => { onChoose(preview.ref); setSheetOpen(false); setBrowsing(false); }}>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  onChoose(preview.ref);
+                  setSheetOpen(false);
+                  setBrowsing(false);
+                }}
+              >
                 {t("Choose {name}", { name: txName(preview) })}
               </Button>
               <span className="text-sm text-ink-soft">{t("You can change this later.")}</span>
@@ -175,10 +197,20 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
         </div>
         {preview && (
           <div className="flex flex-wrap items-center gap-3 border-t border-line bg-sunken/50 px-6 py-3">
-            <Button variant="primary" onClick={() => { onChoose(preview.ref); setBrowsing(false); }}>
+            <Button
+              variant="primary"
+              onClick={() => {
+                onChoose(preview.ref);
+                setBrowsing(false);
+              }}
+            >
               {t("Choose {name}", { name: txName(preview) })}
             </Button>
-            {chosen && <Button variant="quiet" onClick={() => setBrowsing(false)}>{t("Keep {name}", { name: txName(chosen) })}</Button>}
+            {chosen && (
+              <Button variant="quiet" onClick={() => setBrowsing(false)}>
+                {t("Keep {name}", { name: txName(chosen) })}
+              </Button>
+            )}
             <span className="text-sm text-ink-soft">{t("You can change this later.")}</span>
           </div>
         )}

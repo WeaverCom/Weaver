@@ -54,14 +54,25 @@ describe("eldritch invocations (core)", () => {
 
 describe("imported subclass options (maneuvers)", () => {
   // Invented fixture in community-format shape.
-  const files = [{
-    subclass: [{ name: "Tactician", shortName: "Tactician", source: "HB", className: "Fighter", classSource: "XPHB", subclassFeatures: [],
-      optionalfeatureProgression: [{ name: "Maneuvers", featureType: ["MV:B"], progression: { 3: 3, 7: 5 } }] }],
-    optionalfeature: [
-      { name: "Feint Step", source: "HB", featureType: ["MV:B"], entries: ["Step and feint."] },
-      { name: "Late Trick", source: "HB", featureType: ["MV:B"], prerequisite: [{ level: { level: 7, class: { name: "Fighter" } } }], entries: ["x"] },
-    ],
-  }];
+  const files = [
+    {
+      subclass: [
+        {
+          name: "Tactician",
+          shortName: "Tactician",
+          source: "HB",
+          className: "Fighter",
+          classSource: "XPHB",
+          subclassFeatures: [],
+          optionalfeatureProgression: [{ name: "Maneuvers", featureType: ["MV:B"], progression: { 3: 3, 7: 5 } }],
+        },
+      ],
+      optionalfeature: [
+        { name: "Feint Step", source: "HB", featureType: ["MV:B"], entries: ["Step and feint."] },
+        { name: "Late Trick", source: "HB", featureType: ["MV:B"], prerequisite: [{ level: { level: 7, class: { name: "Fighter" } } }], entries: ["x"] },
+      ],
+    },
+  ];
   it("gives a level-3 fighter with the imported subclass 3 maneuver picks", () => {
     const r = convertDataFiles(files, core);
     const reg2 = ContentRegistry.from([core, r.pack]);

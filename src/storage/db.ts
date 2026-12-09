@@ -116,10 +116,17 @@ export const db = {
     const rows = await entries<string, EntryTranslation>(translations);
     return rows.filter(([k]) => k.startsWith(`${locale}:`)).map(([k, v]) => [k.slice(locale.length + 1), v]);
   },
-  saveTranslations: (locale: string, rows: [string, EntryTranslation][]) => setMany(rows.map(([ref, v]) => [`${locale}:${ref}`, v]), translations),
+  saveTranslations: (locale: string, rows: [string, EntryTranslation][]) =>
+    setMany(
+      rows.map(([ref, v]) => [`${locale}:${ref}`, v]),
+      translations,
+    ),
   async clearTranslations(locale: string) {
     const all = await keys<string>(translations);
-    await delMany(all.filter((k) => k.startsWith(`${locale}:`)), translations);
+    await delMany(
+      all.filter((k) => k.startsWith(`${locale}:`)),
+      translations,
+    );
   },
 
   getRegistries: async () => (await get<string[]>("registries", settings)) ?? [],

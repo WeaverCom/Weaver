@@ -46,7 +46,12 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
   }, [query, registry]);
   const attuned = c.inventory.filter((e) => e.attuned).length;
   const carry = carryReport(c, registry);
-  const LEVEL_TEXT = { light: t("Light load"), encumbered: t("Encumbered: speed −10 ft"), heavy: t("Heavily encumbered: speed −20 ft, disadvantage on checks, attacks and STR, DEX and CON saves"), over: t("Over what you can carry") };
+  const LEVEL_TEXT = {
+    light: t("Light load"),
+    encumbered: t("Encumbered: speed −10 ft"),
+    heavy: t("Heavily encumbered: speed −20 ft, disadvantage on checks, attacks and STR, DEX and CON saves"),
+    over: t("Over what you can carry"),
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -72,9 +77,14 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
               <span className={cx("text-sm font-medium", carry.level === "light" ? "text-moss" : carry.level === "encumbered" ? "text-gold" : "text-madder")}>{LEVEL_TEXT[carry.level]}</span>
             </div>
             <div className="h-2 w-full max-w-md overflow-hidden rounded-full bg-sunken" aria-hidden>
-              <div className={cx("h-full rounded-full", carry.level === "light" ? "bg-moss" : carry.level === "encumbered" ? "bg-gold" : "bg-madder")} style={{ width: `${Math.min(100, (carry.carried / carry.capacity) * 100)}%` }} />
+              <div
+                className={cx("h-full rounded-full", carry.level === "light" ? "bg-moss" : carry.level === "encumbered" ? "bg-gold" : "bg-madder")}
+                style={{ width: `${Math.min(100, (carry.carried / carry.capacity) * 100)}%` }}
+              />
             </div>
-            <p className="text-xs text-ink-soft">{t("Items weigh what their entries say, coins weigh 50 to the pound, and items kept in a Bag of Holding or carried by a companion weigh nothing on you.")}</p>
+            <p className="text-xs text-ink-soft">
+              {t("Items weigh what their entries say, coins weigh 50 to the pound, and items kept in a Bag of Holding or carried by a companion weigh nothing on you.")}
+            </p>
           </>
         )}
       </div>
@@ -100,7 +110,9 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
               c.encumbrance !== "off" && def?.weight ? t("{n} lb", { n: def.weight * e.quantity }) : "",
               e.inside ? t("stored") : "",
               active && (def?.modifiers.length || e.modifiers.length) ? t("its bonuses apply") : "",
-              e.homebrew && campaign ? { pending: t("waiting for your GM"), approved: t("approved by your GM"), declined: t("declined by your GM: replace it") }[customItemStatus(campaign.mixes, c.id, e.id, true)] : "",
+              e.homebrew && campaign
+                ? { pending: t("waiting for your GM"), approved: t("approved by your GM"), declined: t("declined by your GM: replace it") }[customItemStatus(campaign.mixes, c.id, e.id, true)]
+                : "",
             ].filter(Boolean);
             return (
               <li key={e.id} className="px-3 py-2">
@@ -126,7 +138,13 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                   </label>
                   {(needsAttunement || e.attuned) && (
                     <label className="flex items-center gap-1.5 text-sm" title={t("Some magic items only work while you're attuned to them")}>
-                      <input aria-label={`${name} attuned`} type="checkbox" className="size-4 [--check:var(--gold)]" checked={e.attuned} onChange={(ev) => update(e.id, { attuned: ev.target.checked })} />
+                      <input
+                        aria-label={`${name} attuned`}
+                        type="checkbox"
+                        className="size-4 [--check:var(--gold)]"
+                        checked={e.attuned}
+                        onChange={(ev) => update(e.id, { attuned: ev.target.checked })}
+                      />
                       {t("Attuned")}
                     </label>
                   )}
@@ -137,7 +155,11 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                 {open === e.id && (
                   <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3">
                     {def && (
-                      <RulesText className="text-sm">{[def.damage && t("Damage: {value}", { value: def.damage }), def.armorClass && t("Armor Class: {value}", { value: def.armorClass }), def.description].filter(Boolean).join("\n")}</RulesText>
+                      <RulesText className="text-sm">
+                        {[def.damage && t("Damage: {value}", { value: def.damage }), def.armorClass && t("Armor Class: {value}", { value: def.armorClass }), def.description]
+                          .filter(Boolean)
+                          .join("\n")}
+                      </RulesText>
                     )}
                     <div className="grid gap-3 sm:grid-cols-3">
                       <Field label={t("Carried")}>
@@ -146,7 +168,9 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                           onValueChange={(v) => update(e.id, { inside: v === "me" ? undefined : v })}
                           options={[
                             { value: "me", label: t("By me") },
-                            ...c.inventory.filter((x) => x.id !== e.id && x.inside !== e.id).map((x) => ({ value: x.id, label: t("In {name}", { name: x.name || (x.ref ? registry.get(x.ref)?.name : "") || "?" }) })),
+                            ...c.inventory
+                              .filter((x) => x.id !== e.id && x.inside !== e.id)
+                              .map((x) => ({ value: x.id, label: t("In {name}", { name: x.name || (x.ref ? registry.get(x.ref)?.name : "") || "?" }) })),
                             ...c.companions.map((x) => ({ value: x.id, label: t("By {name}", { name: x.name }) })),
                           ]}
                         />
@@ -184,7 +208,10 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
               {matches.map((i) => (
                 <li key={i.ref} className="flex items-center gap-2 px-3 py-1.5">
                   <span className="min-w-0 flex-1">
-                    {i.name} <span className="text-sm text-ink-soft">{i.itemType} · {registry.packName(i.packId)}</span>
+                    {i.name}{" "}
+                    <span className="text-sm text-ink-soft">
+                      {i.itemType} · {registry.packName(i.packId)}
+                    </span>
                   </span>
                   <Button
                     size="sm"

@@ -6,7 +6,20 @@ import type { Block, GuideText } from "./types";
 
 /** The parts of a guide that must match across languages: steps, their buttons, help topics, table sizes. */
 const shape = (g: GuideText) => {
-  const blocks = (b: Block[]) => b.map((x) => ("action" in x ? `action:${x.action}` : "table" in x ? `table:${x.table.head.length}x${x.table.rows.length}` : "services" in x ? "services" : "ol" in x ? `ol:${x.ol.length}` : "ul" in x ? `ul:${x.ul.length}` : Object.keys(x)[0]));
+  const blocks = (b: Block[]) =>
+    b.map((x) =>
+      "action" in x
+        ? `action:${x.action}`
+        : "table" in x
+          ? `table:${x.table.head.length}x${x.table.rows.length}`
+          : "services" in x
+            ? "services"
+            : "ol" in x
+              ? `ol:${x.ol.length}`
+              : "ul" in x
+                ? `ul:${x.ul.length}`
+                : Object.keys(x)[0],
+    );
   return { folder: g.folder.map((s) => blocks(s.body)), firebase: g.firebase.map((s) => blocks(s.body)), help: g.help.map((h) => [h.id, ...blocks(h.body)]) };
 };
 

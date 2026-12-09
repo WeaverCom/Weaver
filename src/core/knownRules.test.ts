@@ -51,7 +51,9 @@ describe("known rules", () => {
 
 describe("item conversion", () => {
   it("fills {#itemEntry} templates from the item", () => {
-    const out = expandItemEntries(["{#itemEntry Potion of Resistance}"], { resist: ["acid"] }, [{ name: "Potion of Resistance", source: "DMG", entriesTemplate: ["You gain resistance to {{item.resist}} damage."] }]);
+    const out = expandItemEntries(["{#itemEntry Potion of Resistance}"], { resist: ["acid"] }, [
+      { name: "Potion of Resistance", source: "DMG", entriesTemplate: ["You gain resistance to {{item.resist}} damage."] },
+    ]);
     expect(out).toEqual(["You gain resistance to acid damage."]);
   });
   it("applies _copy and appends _mod entries", () => {

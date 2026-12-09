@@ -66,7 +66,9 @@ describe("choosing feats", () => {
   it("epic boon slot offers boons (cap 30) plus general feats; ASI repeatable across slots", () => {
     let c = make("srd-5-2:wizard", 19, { str: 8, dex: 12, con: 14, int: 15, wis: 10, cha: 8 });
     const slots = featSlots(c, reg);
-    const boonOpts = featOptions(c, slots.at(-1)!, reg).filter((o) => !o.blockers.length).map((o) => o.feat.id);
+    const boonOpts = featOptions(c, slots.at(-1)!, reg)
+      .filter((o) => !o.blockers.length)
+      .map((o) => o.feat.id);
     expect(boonOpts).toEqual(expect.arrayContaining(["boon-of-fate", "boon-of-spell-recall", "ability-score-improvement"]));
     expect(featOptions(c, slots[0], reg).some((o) => o.feat.id === "boon-of-fate")).toBe(false);
     c = chooseFeat(c, slots[0], "srd-5-2:ability-score-improvement", reg);

@@ -58,10 +58,13 @@ export function ContentTranslation({ packs, assistant }: { packs: StoredPack[]; 
     if (!assistant || locale === "en") return;
     const ok = await ask({
       title: tn(todo.length, "Translate {n} entry?", "Translate {n} entries?"),
-      body: t("This sends about {chars} characters of pack text (roughly {tokens} tokens, plus the reply) to your assistant's provider. Usage is billed to your account. Translations are unofficial and may contain mistakes.", {
-        chars: chars.toLocaleString(locale),
-        tokens: Math.round(chars / 3.5).toLocaleString(locale),
-      }),
+      body: t(
+        "This sends about {chars} characters of pack text (roughly {tokens} tokens, plus the reply) to your assistant's provider. Usage is billed to your account. Translations are unofficial and may contain mistakes.",
+        {
+          chars: chars.toLocaleString(locale),
+          tokens: Math.round(chars / 3.5).toLocaleString(locale),
+        },
+      ),
       action: t("Translate"),
     });
     if (!ok) return;
@@ -88,7 +91,15 @@ export function ContentTranslation({ packs, assistant }: { packs: StoredPack[]; 
   }
 
   async function clear() {
-    if (!(await ask({ title: t("Delete the {language} translations?", { language }), body: t("Translations your assistant made are removed from this device. The built-in names and short descriptions stay."), action: t("Delete translations"), danger: true }))) return;
+    if (
+      !(await ask({
+        title: t("Delete the {language} translations?", { language }),
+        body: t("Translations your assistant made are removed from this device. The built-in names and short descriptions stay."),
+        action: t("Delete translations"),
+        danger: true,
+      }))
+    )
+      return;
     await db.clearTranslations(locale);
     setContentTranslations([]);
   }
@@ -109,7 +120,9 @@ export function ContentTranslation({ packs, assistant }: { packs: StoredPack[]; 
 
       <Note tone="warn" title={t("Unofficial translations")}>
         <p className="text-sm">
-          {t("These translations are not official: they are made by Weaver and by your AI assistant, not by the publishers, and may contain mistakes. When a rule matters, check the original: every translated text has a Show original button.")}
+          {t(
+            "These translations are not official: they are made by Weaver and by your AI assistant, not by the publishers, and may contain mistakes. When a rule matters, check the original: every translated text has a Show original button.",
+          )}
         </p>
       </Note>
 
@@ -153,7 +166,11 @@ export function ContentTranslation({ packs, assistant }: { packs: StoredPack[]; 
           </p>
         </div>
       )}
-      {lastError && <Note tone="error" onDismiss={() => setLastError(null)}>{t("The assistant couldn't translate a batch: {error}", { error: lastError })}</Note>}
+      {lastError && (
+        <Note tone="error" onDismiss={() => setLastError(null)}>
+          {t("The assistant couldn't translate a batch: {error}", { error: lastError })}
+        </Note>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {running ? (

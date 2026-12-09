@@ -5,8 +5,16 @@ const en: GuideText = {
     {
       title: "What you'll need",
       body: [
-        { p: "This connects your group through a folder in the cloud, like Google Drive. Your players' characters then appear in your campaign by themselves, and they get your rule changes without you sending anything." },
-        { ul: ["About **5 minutes**.", "**Google Drive**, **Dropbox** or **OneDrive**, with its app installed on this computer (the app that puts your cloud files in a normal folder).", "**Chrome** or **Edge**, or the Weaver desktop app. Firefox and Safari can't open folders: if anyone in your group uses them, go back and pick the other option."] },
+        {
+          p: "This connects your group through a folder in the cloud, like Google Drive. Your players' characters then appear in your campaign by themselves, and they get your rule changes without you sending anything.",
+        },
+        {
+          ul: [
+            "About **5 minutes**.",
+            "**Google Drive**, **Dropbox** or **OneDrive**, with its app installed on this computer (the app that puts your cloud files in a normal folder).",
+            "**Chrome** or **Edge**, or the Weaver desktop app. Firefox and Safari can't open folders: if anyone in your group uses them, go back and pick the other option.",
+          ],
+        },
         { tip: "Not sure if the app is installed? Look for a Google Drive, Dropbox or OneDrive folder in your computer's file explorer. If it's there, you're ready." },
       ],
     },
@@ -57,7 +65,14 @@ const en: GuideText = {
         { p: "Your players need one small file from you. It tells their Weaver about your campaign and how to reach the folder." },
         { action: "share-file" },
         { p: "Send that file to each player any way you like: chat, email, a USB stick. Then each player:" },
-        { ol: ["Opens Weaver in Chrome or Edge.", "Goes to **Campaigns** and clicks **Open campaign file…**, then picks your file.", "Clicks **Choose the folder…** and selects the shared folder on their computer.", "Clicks **New character in this campaign**. That's it."] },
+        {
+          ol: [
+            "Opens Weaver in Chrome or Edge.",
+            "Goes to **Campaigns** and clicks **Open campaign file…**, then picks your file.",
+            "Clicks **Choose the folder…** and selects the shared folder on their computer.",
+            "Clicks **New character in this campaign**. That's it.",
+          ],
+        },
         { tip: "Your session notes never go in this file or in the folder. They stay on your computer." },
       ],
     },
@@ -73,7 +88,9 @@ const en: GuideText = {
     {
       title: "What you'll need",
       body: [
-        { p: "Firebase is a free service from Google that stores small amounts of data online. You'll make your own space there (called a **project**) for this campaign. Your players don't need to do anything except open the file you send them, in any browser." },
+        {
+          p: "Firebase is a free service from Google that stores small amounts of data online. You'll make your own space there (called a **project**) for this campaign. Your players don't need to do anything except open the file you send them, in any browser.",
+        },
         { ul: ["About **10 to 15 minutes**, once.", "A **Google account** (the one you use for Gmail works).", "No payment: the free plan is far more than one group needs. Don't add a card."] },
         { tip: "Keep this window open. You'll go back and forth between Weaver and the Firebase website. Each step below says exactly what to click." },
       ],
@@ -82,7 +99,15 @@ const en: GuideText = {
       title: "Create your Firebase project",
       body: [
         { action: "open-firebase" },
-        { ol: ["Sign in with your Google account if asked.", "Click **Create a project** (it may say **Add project** or **Get started**).", "Type a name, for example **tuesday-group**, accept the terms and click **Continue**.", "When it asks about **Google Analytics**, switch it **off**. Click **Create project**.", "Wait until it says your project is ready, then click **Continue**."] },
+        {
+          ol: [
+            "Sign in with your Google account if asked.",
+            "Click **Create a project** (it may say **Add project** or **Get started**).",
+            "Type a name, for example **tuesday-group**, accept the terms and click **Continue**.",
+            "When it asks about **Google Analytics**, switch it **off**. Click **Create project**.",
+            "Wait until it says your project is ready, then click **Continue**.",
+          ],
+        },
         { tip: "If Firebase asks you to pick a plan, keep the free one (called **Spark**)." },
       ],
     },
@@ -90,15 +115,30 @@ const en: GuideText = {
       title: "Let players sign in without accounts",
       body: [
         { p: "This lets each player's Weaver connect by itself, with no usernames or passwords." },
-        { ol: ["In the menu on the left of the Firebase website, click **Build**, then **Authentication**. (If you don't see the menu, click the small **☰** icon.)", "Click **Get started**.", "Open the **Sign-in method** tab.", "In the list, click **Anonymous**.", "Switch it to **Enable** and click **Save**."] },
+        {
+          ol: [
+            "In the menu on the left of the Firebase website, click **Build**, then **Authentication**. (If you don't see the menu, click the small **☰** icon.)",
+            "Click **Get started**.",
+            "Open the **Sign-in method** tab.",
+            "In the list, click **Anonymous**.",
+            "Switch it to **Enable** and click **Save**.",
+          ],
+        },
       ],
     },
     {
       title: "Create the database",
       body: [
         { p: "This is where the campaign and the characters will be kept." },
-        { ol: ["In the left menu, click **Build**, then **Firestore Database**.", "Click **Create database**.", "Pick any location near you and click **Next**.", "Choose **Start in production mode** and click **Create** (or **Enable**). Wait a moment."] },
-        { tip: "\"Production mode\" sounds scary but it's the safe choice: nobody can read anything until the next step lets your group in." },
+        {
+          ol: [
+            "In the left menu, click **Build**, then **Firestore Database**.",
+            "Click **Create database**.",
+            "Pick any location near you and click **Next**.",
+            "Choose **Start in production mode** and click **Create** (or **Enable**). Wait a moment.",
+          ],
+        },
+        { tip: '"Production mode" sounds scary but it\'s the safe choice: nobody can read anything until the next step lets your group in.' },
       ],
     },
     {
@@ -106,14 +146,29 @@ const en: GuideText = {
       body: [
         { p: "These rules decide who may see and change things: only players you approve can see the campaign, and each player can only change their own character." },
         { action: "copy-rules" },
-        { ol: ["In Firebase, still in **Firestore Database**, open the **Rules** tab.", "Click inside the big text box, select everything (**Ctrl+A**, or **Cmd+A** on a Mac) and delete it.", "Paste the rules you just copied (**Ctrl+V**, or **Cmd+V**).", "Click **Publish**."] },
+        {
+          ol: [
+            "In Firebase, still in **Firestore Database**, open the **Rules** tab.",
+            "Click inside the big text box, select everything (**Ctrl+A**, or **Cmd+A** on a Mac) and delete it.",
+            "Paste the rules you just copied (**Ctrl+V**, or **Cmd+V**).",
+            "Click **Publish**.",
+          ],
+        },
       ],
     },
     {
       title: "Copy the project settings into Weaver",
       body: [
         { p: "Last step: tell Weaver where your project is." },
-        { ol: ["In Firebase, click the **gear icon ⚙** at the top of the left menu, then **Project settings**.", "Scroll down to **Your apps** and click the round **</>** icon (Web).", "Type any nickname, for example **weaver**. Leave the other box unticked. Click **Register app**.", "Firebase shows some code that starts with **const firebaseConfig = {**. Select all of that code and copy it.", "Paste it in the box below and click **Connect**."] },
+        {
+          ol: [
+            "In Firebase, click the **gear icon ⚙** at the top of the left menu, then **Project settings**.",
+            "Scroll down to **Your apps** and click the round **</>** icon (Web).",
+            "Type any nickname, for example **weaver**. Leave the other box unticked. Click **Register app**.",
+            "Firebase shows some code that starts with **const firebaseConfig = {**. Select all of that code and copy it.",
+            "Paste it in the box below and click **Connect**.",
+          ],
+        },
         { action: "paste-config" },
         { tip: "This code isn't a password: it only says where your project is. The rules from the previous step are what protect it." },
       ],
@@ -124,7 +179,15 @@ const en: GuideText = {
         { p: "Your players need one small file from you. It tells their Weaver about your campaign and how to reach it." },
         { action: "share-file" },
         { p: "Send that file to each player any way you like. Then each player:" },
-        { ol: ["Opens Weaver in any browser.", "Goes to **Campaigns** and clicks **Open campaign file…**, then picks your file.", "Types their name and clicks **Ask to join**.", "Waits for you. On your campaign page, a yellow box **Devices asking to join** shows their name: click **Approve**.", "After that, they click **New character in this campaign**."] },
+        {
+          ol: [
+            "Opens Weaver in any browser.",
+            "Goes to **Campaigns** and clicks **Open campaign file…**, then picks your file.",
+            "Types their name and clicks **Ask to join**.",
+            "Waits for you. On your campaign page, a yellow box **Devices asking to join** shows their name: click **Approve**.",
+            "After that, they click **New character in this campaign**.",
+          ],
+        },
         { tip: "Only approve names you recognise. If someone else got the file, click **Decline** and they can't see anything." },
       ],
     },
@@ -142,7 +205,14 @@ const en: GuideText = {
       title: "Getting started",
       body: [
         { p: "Weaver helps you make characters for 5th Edition fantasy games and play them. Everything is saved in this browser, on this computer." },
-        { ol: ["Click **New character** in the left menu.", "Follow the numbered steps. Each one explains your choices. Click **Next** when you're done with a step.", "When every step is done, the **Play** tab unlocks: it tracks hit points, spells and rests during a game.", "To print your sheet, open the **Sheet** tab, then **⋯ > Print the sheet**."] },
+        {
+          ol: [
+            "Click **New character** in the left menu.",
+            "Follow the numbered steps. Each one explains your choices. Click **Next** when you're done with a step.",
+            "When every step is done, the **Play** tab unlocks: it tracks hit points, spells and rests during a game.",
+            "To print your sheet, open the **Sheet** tab, then **⋯ > Print the sheet**.",
+          ],
+        },
         { warn: "Clearing your browser's data deletes your characters. Click **Export all** in the left menu now and then to save a backup file. Weaver reminds you from time to time." },
       ],
     },
@@ -151,7 +221,15 @@ const en: GuideText = {
       title: "Campaigns",
       body: [
         { p: "A campaign is your group's game. The Game Master (GM) makes it; players join it." },
-        { table: { head: ["If you are…", "Do this"], rows: [["The GM", "**Campaigns > New campaign**. In **Rules**, choose which books are allowed, the starting level and any house rules. Then connect your party (below) or send files by hand."], ["A player", "**Campaigns > Open campaign file…** with the file your GM sent. Then **New character in this campaign**: you'll only see what your GM allowed."]] } },
+        {
+          table: {
+            head: ["If you are…", "Do this"],
+            rows: [
+              ["The GM", "**Campaigns > New campaign**. In **Rules**, choose which books are allowed, the starting level and any house rules. Then connect your party (below) or send files by hand."],
+              ["A player", "**Campaigns > Open campaign file…** with the file your GM sent. Then **New character in this campaign**: you'll only see what your GM allowed."],
+            ],
+          },
+        },
         { p: "Without a connection, players send their character file to the GM (**⋯ > Export to a file**) and the GM adds it with **Add character files…** in the **Party** tab." },
       ],
     },
@@ -159,8 +237,20 @@ const en: GuideText = {
       id: "connect",
       title: "Connecting your party",
       body: [
-        { p: "Connecting means characters and rule changes travel by themselves, with no files to swap. Only the GM sets it up: open your campaign and click one of the two options in the yellow **Connect the party** box. A step-by-step guide opens." },
-        { table: { head: ["", "Shared folder", "Firebase"], rows: [["Best when", "Everyone uses Chrome or Edge and you use Google Drive, Dropbox or OneDrive", "Someone uses Firefox, Safari or a phone, or you want players to do nothing"], ["Setup time", "About 5 minutes", "About 10 to 15 minutes"], ["What players do", "Open your file, pick the shared folder once", "Open your file, type their name, wait for your approval"], ["Cost", "Free", "Free"]] } },
+        {
+          p: "Connecting means characters and rule changes travel by themselves, with no files to swap. Only the GM sets it up: open your campaign and click one of the two options in the yellow **Connect the party** box. A step-by-step guide opens.",
+        },
+        {
+          table: {
+            head: ["", "Shared folder", "Firebase"],
+            rows: [
+              ["Best when", "Everyone uses Chrome or Edge and you use Google Drive, Dropbox or OneDrive", "Someone uses Firefox, Safari or a phone, or you want players to do nothing"],
+              ["Setup time", "About 5 minutes", "About 10 to 15 minutes"],
+              ["What players do", "Open your file, pick the shared folder once", "Open your file, type their name, wait for your approval"],
+              ["Cost", "Free", "Free"],
+            ],
+          },
+        },
       ],
     },
     {
@@ -168,7 +258,17 @@ const en: GuideText = {
       title: "Your world (for GMs)",
       body: [
         { p: "In a campaign's **World** tab you write down the people, places, factions, maps and notes of your story, and decide what your players see." },
-        { ol: ["Click **Start with suggested types** the first time. You can rename them or make your own in **Kinds of entry**.", "Click **+ New entry…**, pick a kind, and fill in its fields. Add or remove fields freely.", "Every entry starts **hidden**. Click the **eye** next to its name to reveal it to everyone.", "Each field has its own eye too: reveal an NPC's name and job but keep their **Secrets** hidden.", "For more control, click the label next to the eye: reveal to **some characters** only, or **When…** something happens: a **story flag** you switch on, a session number, a character's level or role.", "Add a picture to any entry. On maps, switch on **Place pins** and click the picture; each pin can open another entry and be hidden on its own.", "Use **See it as** to check exactly what one character's player sees."] },
+        {
+          ol: [
+            "Click **Start with suggested types** the first time. You can rename them or make your own in **Kinds of entry**.",
+            "Click **+ New entry…**, pick a kind, and fill in its fields. Add or remove fields freely.",
+            "Every entry starts **hidden**. Click the **eye** next to its name to reveal it to everyone.",
+            "Each field has its own eye too: reveal an NPC's name and job but keep their **Secrets** hidden.",
+            "For more control, click the label next to the eye: reveal to **some characters** only, or **When…** something happens: a **story flag** you switch on, a session number, a character's level or role.",
+            "Add a picture to any entry. On maps, switch on **Place pins** and click the picture; each pin can open another entry and be hidden on its own.",
+            "Use **See it as** to check exactly what one character's player sees.",
+          ],
+        },
         { tip: "**Character roles** (in the **Rules** tab) are things like hometown or faction. Players pick theirs, or you set them, and you can reveal entries only to, say, members of a cult." },
       ],
     },
@@ -177,7 +277,12 @@ const en: GuideText = {
       title: "Using Weaver on another computer or phone",
       body: [
         { p: "Your characters live in one browser. Two ways to have them elsewhere:" },
-        { ul: ["**Sync folder** (Settings > Sync between devices): pick a folder that Google Drive, Dropbox or OneDrive keeps up to date. Your characters, campaigns and your campaign access follow you to every device that uses the same folder. This folder is just for you: never share it.", "**By hand**: **Export all** on the old device, **Import file** on the new one. For connected campaigns, also copy your **transfer code**: Settings > Using your campaigns on another device."] },
+        {
+          ul: [
+            "**Sync folder** (Settings > Sync between devices): pick a folder that Google Drive, Dropbox or OneDrive keeps up to date. Your characters, campaigns and your campaign access follow you to every device that uses the same folder. This folder is just for you: never share it.",
+            "**By hand**: **Export all** on the old device, **Import file** on the new one. For connected campaigns, also copy your **transfer code**: Settings > Using your campaigns on another device.",
+          ],
+        },
         { warn: "The transfer code lets a device act as you in your campaigns. Only paste it on your own devices. Never send it to anyone, not even your GM." },
       ],
     },
@@ -190,18 +295,18 @@ const en: GuideText = {
           table: {
             head: ["Message", "What to do"],
             rows: [
-              ["\"Anonymous sign-in is off…\"", "In Firebase: **Build > Authentication > Sign-in method > Anonymous > Enable > Save**."],
-              ["\"No Firestore database…\"", "In Firebase: **Build > Firestore Database > Create database**."],
-              ["\"Firebase refused access…\"", "The protection rules are missing. Open the setup guide again and redo the **rules** step."],
-              ["\"…belongs to another device\"", "You're on a different computer from the one that connected the campaign. Copy your transfer code from that computer (Settings)."],
-              ["\"…used up today's free quota\"", "Rare. Wait until tomorrow; it carries on by itself."],
-              ["\"This browser can't use folders\"", "Use Chrome or Edge, the desktop app, or connect with Firebase instead."],
+              ['"Anonymous sign-in is off…"', "In Firebase: **Build > Authentication > Sign-in method > Anonymous > Enable > Save**."],
+              ['"No Firestore database…"', "In Firebase: **Build > Firestore Database > Create database**."],
+              ['"Firebase refused access…"', "The protection rules are missing. Open the setup guide again and redo the **rules** step."],
+              ['"…belongs to another device"', "You're on a different computer from the one that connected the campaign. Copy your transfer code from that computer (Settings)."],
+              ['"…used up today\'s free quota"', "Rare. Wait until tomorrow; it carries on by itself."],
+              ['"This browser can\'t use folders"', "Use Chrome or Edge, the desktop app, or connect with Firebase instead."],
               ["A **Reconnect** button", "The browser forgot its permission after a restart. Click it and allow."],
-              ["\"Choose the folder…\" (player)", "Pick the shared folder. Can't find it? On Google Drive or OneDrive, add a shortcut to it first (see the setup guide)."],
-              ["\"Waiting for your GM to approve…\" (player)", "Your GM needs to click **Approve** on their campaign page."],
-              ["\"…was changed from another device\" (GM)", "If that player got a new device or cleared their browser, click **Accept this change**. Otherwise ignore it: your copy stays."],
-              ["\"…was first sent from another device\" (player)", "Ask your GM to click the **unlock** icon on your character's row in **Party**, or copy your transfer code from your old device."],
-              ["\"The rules … weren't from your GM\" (player)", "Someone else changed the campaign. Weaver ignored it. Tell your GM."],
+              ['"Choose the folder…" (player)', "Pick the shared folder. Can't find it? On Google Drive or OneDrive, add a shortcut to it first (see the setup guide)."],
+              ['"Waiting for your GM to approve…" (player)', "Your GM needs to click **Approve** on their campaign page."],
+              ['"…was changed from another device" (GM)', "If that player got a new device or cleared their browser, click **Accept this change**. Otherwise ignore it: your copy stays."],
+              ['"…was first sent from another device" (player)', "Ask your GM to click the **unlock** icon on your character's row in **Party**, or copy your transfer code from your old device."],
+              ['"The rules … weren\'t from your GM" (player)', "Someone else changed the campaign. Weaver ignored it. Tell your GM."],
             ],
           },
         },
@@ -211,7 +316,14 @@ const en: GuideText = {
       id: "privacy",
       title: "Privacy",
       body: [
-        { ul: ["Weaver has no server and collects nothing. Your data stays on your devices, plus the folder or Firebase project you choose. That storage is yours, under the terms of the company that runs it.", "What Weaver puts in shared storage is scrambled with a key that's only in your campaign file: someone browsing the folder or Firebase can't read it.", "Each piece is also stamped by the person who wrote it, so nobody can pretend to be the GM or overwrite someone else's character.", "Your session notes, your books and your settings never leave your device."] },
+        {
+          ul: [
+            "Weaver has no server and collects nothing. Your data stays on your devices, plus the folder or Firebase project you choose. That storage is yours, under the terms of the company that runs it.",
+            "What Weaver puts in shared storage is scrambled with a key that's only in your campaign file: someone browsing the folder or Firebase can't read it.",
+            "Each piece is also stamped by the person who wrote it, so nobody can pretend to be the GM or overwrite someone else's character.",
+            "Your session notes, your books and your settings never leave your device.",
+          ],
+        },
       ],
     },
   ],

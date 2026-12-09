@@ -14,7 +14,19 @@ export const useGuide = (): GuideText => GUIDES[useLocale()] ?? en;
 /** **bold** → <strong>. */
 export function Inline({ text }: { text: string }) {
   const parts = text.split(/\*\*(.+?)\*\*/g);
-  return <>{parts.map((p, i) => (i % 2 ? <strong key={i} className="font-semibold text-ink">{p}</strong> : p))}</>;
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 ? (
+          <strong key={i} className="font-semibold text-ink">
+            {p}
+          </strong>
+        ) : (
+          p
+        ),
+      )}
+    </>
+  );
 }
 
 const SERVICES = [
@@ -43,8 +55,18 @@ export function Blocks({ blocks, action }: { blocks: Block[]; action?: (k: Actio
   return (
     <div className="flex flex-col gap-3 text-[1.02rem] leading-relaxed">
       {blocks.map((b, i) => {
-        if ("p" in b) return <p key={i}><Inline text={b.p} /></p>;
-        if ("h" in b) return <h4 key={i} className="mt-2 font-serif text-xl font-bold"><Inline text={b.h} /></h4>;
+        if ("p" in b)
+          return (
+            <p key={i}>
+              <Inline text={b.p} />
+            </p>
+          );
+        if ("h" in b)
+          return (
+            <h4 key={i} className="mt-2 font-serif text-xl font-bold">
+              <Inline text={b.h} />
+            </h4>
+          );
         if ("ol" in b || "ul" in b) {
           const items = "ol" in b ? b.ol : b.ul;
           const List = "ol" in b ? "ol" : "ul";
@@ -63,7 +85,9 @@ export function Blocks({ blocks, action }: { blocks: Block[]; action?: (k: Actio
           return (
             <div key={i} className={cx("flex gap-2.5 rounded-lg border p-3 text-[0.97rem]", warn ? "border-madder/50 bg-madder/5" : "border-gold/60 bg-gold-wash/50")}>
               {warn ? <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-madder" /> : <Lightbulb aria-hidden className="mt-0.5 size-4 shrink-0 text-gold" />}
-              <p><Inline text={warn ? b.warn : b.tip} /></p>
+              <p>
+                <Inline text={warn ? b.warn : b.tip} />
+              </p>
             </div>
           );
         }
@@ -72,7 +96,13 @@ export function Blocks({ blocks, action }: { blocks: Block[]; action?: (k: Actio
             <div key={i} className="overflow-x-auto rounded-lg border border-line">
               <table className="w-full text-[0.95rem]">
                 <thead className="bg-sunken text-left text-sm">
-                  <tr>{b.table.head.map((h, j) => <th key={j} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+                  <tr>
+                    {b.table.head.map((h, j) => (
+                      <th key={j} className="px-3 py-2 font-semibold">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
                 </thead>
                 <tbody>
                   {b.table.rows.map((r, j) => (

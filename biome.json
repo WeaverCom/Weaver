@@ -6,14 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "src/**/*.ts",
-      "src/**/*.tsx",
-      "scripts/**/*.ts",
-      "e2e/**/*.ts",
-      "*.ts",
-      "!src/components/ui"
-    ]
+    "includes": ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts", "e2e/**/*.ts", "*.ts", "!src/components/ui"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -62,9 +55,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "src/core/**"
-      ],
+      "includes": ["src/core/**"],
       "linter": {
         "rules": {
           "correctness": {

@@ -73,16 +73,14 @@ export class ContentRegistry {
       for (const [dep, minVersion] of Object.entries(m.dependencies)) {
         const found = reg.packs.get(dep);
         if (!found) errors.push(`pack "${m.id}" needs "${dep}" which is not enabled`);
-        else if (compareVersions(found.version, minVersion) < 0)
-          errors.push(`pack "${m.id}" needs "${dep}" >= ${minVersion}, found ${found.version}`);
+        else if (compareVersions(found.version, minVersion) < 0) errors.push(`pack "${m.id}" needs "${dep}" >= ${minVersion}, found ${found.version}`);
       }
     }
 
     for (const e of reg.entities.values()) {
       if (e.kind === "subclass") {
         const target = reg.entities.get(qualify(e.classRef, e.packId));
-        if (target?.kind !== "class")
-          errors.push(`subclass "${e.ref}" points to unknown class "${e.classRef}"`);
+        if (target?.kind !== "class") errors.push(`subclass "${e.ref}" points to unknown class "${e.classRef}"`);
       }
     }
 

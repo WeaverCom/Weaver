@@ -11,10 +11,18 @@ import { geminiProvider } from "./gemini";
 const reg = ContentRegistry.from([Pack.parse(srd)]);
 const character = levelUp(levelUp(levelUp(newCharacter("Lyra"), "srd-5-2:bard", reg), "srd-5-2:bard", reg), "srd-5-2:bard", reg);
 const sse = (events: string[]) =>
-  new Response(new ReadableStream({ start(c) { for (const e of events) c.enqueue(new TextEncoder().encode(e)); c.close(); } }), {
-    status: 200,
-    headers: { "content-type": "text/event-stream" },
-  });
+  new Response(
+    new ReadableStream({
+      start(c) {
+        for (const e of events) c.enqueue(new TextEncoder().encode(e));
+        c.close();
+      },
+    }),
+    {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    },
+  );
 
 /** Serves scripted responses in order and records request bodies. */
 function scripted(responses: (() => Response)[]) {
@@ -30,7 +38,10 @@ function scripted(responses: (() => Response)[]) {
 
 const ant = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 const antMessage = (content: { type: string; [k: string]: unknown }[], stop: string) => [
-  ant("message_start", { type: "message_start", message: { id: "m", type: "message", role: "assistant", model: "claude-opus-5-5", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 0 } } }),
+  ant("message_start", {
+    type: "message_start",
+    message: { id: "m", type: "message", role: "assistant", model: "claude-opus-5-5", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 0 } },
+  }),
   ...content.flatMap((b, i) =>
     b.type === "text"
       ? [
@@ -64,7 +75,12 @@ describe("Claude adapter (scripted API)", () => {
     );
     const reply = await s.ask("Which college?", (e) => events.push(e));
     expect(reply).toBe("College of Lore suits you.");
-    expect(events.filter((e) => e.type === "delta").map((e) => (e as { text: string }).text).join("")).toBe("College of Lore suits you.");
+    expect(
+      events
+        .filter((e) => e.type === "delta")
+        .map((e) => (e as { text: string }).text)
+        .join(""),
+    ).toBe("College of Lore suits you.");
     expect(events.some((e) => e.type === "tool" && e.name === "propose_choice")).toBe(true);
     expect(proposals).toEqual(["srd-5-2:college-of-lore"]);
     expect((bodies[0] as { model: string; stream: boolean }).model).toBe("claude-opus-5-5");
@@ -81,11 +97,17 @@ const oai = (delta: unknown, finish: string | null = null) =>
 describe("OpenAI-compatible adapter (scripted API)", () => {
   it("streams text, runs tools with validated arguments, and keeps history without the system prompt", async () => {
     const { fetchImpl, bodies } = scripted([
-      () => sse([oai({ role: "assistant", tool_calls: [{ index: 0, id: "call1", type: "function", function: { name: "get_character", arguments: "{}" } }] }), oai({}, "tool_calls"), "data: [DONE]\n\n"]),
+      () =>
+        sse([oai({ role: "assistant", tool_calls: [{ index: 0, id: "call1", type: "function", function: { name: "get_character", arguments: "{}" } }] }), oai({}, "tool_calls"), "data: [DONE]\n\n"]),
       () => sse([oai({ role: "assistant", content: "You are a " }), oai({ content: "level 3 bard." }), oai({}, "stop"), "data: [DONE]\n\n"]),
     ]);
     const events: AssistantEvent[] = [];
-    const s = openaiProvider.createSession({ provider: "openai", apiKey: "k", model: "local-model", baseURL: "http://localhost:1234/v1" }, { getCharacter: () => character, registry: reg }, undefined, fetchImpl);
+    const s = openaiProvider.createSession(
+      { provider: "openai", apiKey: "k", model: "local-model", baseURL: "http://localhost:1234/v1" },
+      { getCharacter: () => character, registry: reg },
+      undefined,
+      fetchImpl,
+    );
     const reply = await s.ask("Who am I?", (e) => events.push(e));
     expect(reply).toBe("You are a level 3 bard.");
     expect(events.some((e) => e.type === "tool" && e.name === "get_character")).toBe(true);
@@ -96,8 +118,7 @@ describe("OpenAI-compatible adapter (scripted API)", () => {
   });
 });
 
-const gem = (parts: unknown[], finishReason?: string) =>
-  `data: ${JSON.stringify({ candidates: [{ content: { role: "model", parts }, index: 0, ...(finishReason ? { finishReason } : {}) }] })}\n\n`;
+const gem = (parts: unknown[], finishReason?: string) => `data: ${JSON.stringify({ candidates: [{ content: { role: "model", parts }, index: 0, ...(finishReason ? { finishReason } : {}) }] })}\n\n`;
 
 describe("Gemini adapter (scripted API)", () => {
   it("streams text, runs tools, sends function responses back and keeps history", async () => {

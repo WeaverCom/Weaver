@@ -41,28 +41,88 @@ export interface ConvertResult {
 // ---------- text rendering ----------
 
 const ABILITY_FULL: Record<string, string> = {
-  str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma",
+  str: "Strength",
+  dex: "Dexterity",
+  con: "Constitution",
+  int: "Intelligence",
+  wis: "Wisdom",
+  cha: "Charisma",
 };
 
 const SCHOOLS: Record<string, string> = {
-  A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation",
-  I: "Illusion", N: "Necromancy", T: "Transmutation", P: "Psionic",
+  A: "Abjuration",
+  C: "Conjuration",
+  D: "Divination",
+  E: "Enchantment",
+  V: "Evocation",
+  I: "Illusion",
+  N: "Necromancy",
+  T: "Transmutation",
+  P: "Psionic",
 };
 const DAMAGE: Record<string, string> = {
-  A: "acid", B: "bludgeoning", C: "cold", F: "fire", O: "force", L: "lightning", N: "necrotic",
-  P: "piercing", I: "poison", Y: "psychic", R: "radiant", S: "slashing", T: "thunder",
+  A: "acid",
+  B: "bludgeoning",
+  C: "cold",
+  F: "fire",
+  O: "force",
+  L: "lightning",
+  N: "necrotic",
+  P: "piercing",
+  I: "poison",
+  Y: "psychic",
+  R: "radiant",
+  S: "slashing",
+  T: "thunder",
 };
 const ITEM_TYPES: Record<string, string> = {
-  M: "Melee weapon", R: "Ranged weapon", A: "Ammunition", AF: "Ammunition", LA: "Light armor",
-  MA: "Medium armor", HA: "Heavy armor", S: "Shield", G: "Adventuring gear", AT: "Artisan's tools",
-  T: "Tool", INS: "Musical instrument", GS: "Gaming set", SCF: "Spellcasting focus", P: "Potion",
-  RD: "Rod", RG: "Ring", WD: "Wand", SC: "Scroll", FD: "Food and drink", TAH: "Tack and harness",
-  MNT: "Mount", VEH: "Vehicle (land)", SHP: "Vehicle (water)", AIR: "Vehicle (air)", $: "Treasure",
-  $A: "Art object", $G: "Gemstone", $C: "Coins", TG: "Trade good", OTH: "Other", EXP: "Explosive",
+  M: "Melee weapon",
+  R: "Ranged weapon",
+  A: "Ammunition",
+  AF: "Ammunition",
+  LA: "Light armor",
+  MA: "Medium armor",
+  HA: "Heavy armor",
+  S: "Shield",
+  G: "Adventuring gear",
+  AT: "Artisan's tools",
+  T: "Tool",
+  INS: "Musical instrument",
+  GS: "Gaming set",
+  SCF: "Spellcasting focus",
+  P: "Potion",
+  RD: "Rod",
+  RG: "Ring",
+  WD: "Wand",
+  SC: "Scroll",
+  FD: "Food and drink",
+  TAH: "Tack and harness",
+  MNT: "Mount",
+  VEH: "Vehicle (land)",
+  SHP: "Vehicle (water)",
+  AIR: "Vehicle (air)",
+  $: "Treasure",
+  $A: "Art object",
+  $G: "Gemstone",
+  $C: "Coins",
+  TG: "Trade good",
+  OTH: "Other",
+  EXP: "Explosive",
 };
 const PROPERTIES: Record<string, string> = {
-  "2H": "Two-Handed", A: "Ammunition", AF: "Ammunition", BF: "Burst Fire", F: "Finesse", H: "Heavy",
-  L: "Light", LD: "Loading", R: "Reach", RLD: "Reload", S: "Special", T: "Thrown", V: "Versatile",
+  "2H": "Two-Handed",
+  A: "Ammunition",
+  AF: "Ammunition",
+  BF: "Burst Fire",
+  F: "Finesse",
+  H: "Heavy",
+  L: "Light",
+  LD: "Loading",
+  R: "Reach",
+  RLD: "Reload",
+  S: "Special",
+  T: "Thrown",
+  V: "Versatile",
 };
 const num = (v: unknown) => {
   const n = parseInt(String(v ?? ""), 10);
@@ -100,33 +160,58 @@ export function renderTags(text: unknown, rename: Map<string, string> = new Map(
     const next = out.replace(/\{@(\w+)\s?([^{}]*)\}/g, (_m, tag: string, body: string) => {
       const parts = body.split("|");
       switch (tag) {
-        case "dc": return `DC ${parts[0]}`;
+        case "dc":
+          return `DC ${parts[0]}`;
         // Stat block markup (2024 creatures).
         case "atkr":
         case "atk": {
           const kinds = parts[0].split(",").map((k) => (k.trim().startsWith("m") ? "Melee" : "Ranged"));
           return `${[...new Set(kinds)].join(" or ")} Attack Roll:`;
         }
-        case "h": return "Hit: ";
-        case "m": return "Miss: ";
-        case "hom": return "Hit or Miss: ";
-        case "actSave": return `${ABILITY_FULL[parts[0]] ?? parts[0]} Saving Throw:`;
-        case "actSaveFail": return parts[0] ? `${parts[0]} Failure:` : "Failure:";
-        case "actSaveSuccess": return "Success:";
-        case "actSaveSuccessOrFail": return "Failure or Success:";
-        case "actTrigger": return "Trigger:";
-        case "actResponse": return "Response:";
-        case "recharge": return parts[0] ? `(Recharge ${parts[0]}${parts[0] === "6" ? "" : "–6"})` : "(Recharge 6)";
-        case "chance": return `${parts[0]} percent`;
-        case "hit": return /^[+-]/.test(parts[0]) ? parts[0] : `+${parts[0]}`;
+        case "h":
+          return "Hit: ";
+        case "m":
+          return "Miss: ";
+        case "hom":
+          return "Hit or Miss: ";
+        case "actSave":
+          return `${ABILITY_FULL[parts[0]] ?? parts[0]} Saving Throw:`;
+        case "actSaveFail":
+          return parts[0] ? `${parts[0]} Failure:` : "Failure:";
+        case "actSaveSuccess":
+          return "Success:";
+        case "actSaveSuccessOrFail":
+          return "Failure or Success:";
+        case "actTrigger":
+          return "Trigger:";
+        case "actResponse":
+          return "Response:";
+        case "recharge":
+          return parts[0] ? `(Recharge ${parts[0]}${parts[0] === "6" ? "" : "–6"})` : "(Recharge 6)";
+        case "chance":
+          return `${parts[0]} percent`;
+        case "hit":
+          return /^[+-]/.test(parts[0]) ? parts[0] : `+${parts[0]}`;
         case "scaledamage":
-        case "scaledice": return parts[2] ?? parts[0];
+        case "scaledice":
+          return parts[2] ?? parts[0];
         // {@quickref name|source|chapter|entry|display}: the third field is a chapter number, not display text.
-        case "quickref": return parts[4] || parts[0];
+        case "quickref":
+          return parts[4] || parts[0];
         case "filter":
         case "book":
-        case "adventure": return parts[0];
-        case "b": case "bold": case "i": case "italic": case "u": case "s": case "note": case "dice": case "damage": case "d20":
+        case "adventure":
+          return parts[0];
+        case "b":
+        case "bold":
+        case "i":
+        case "italic":
+        case "u":
+        case "s":
+        case "note":
+        case "dice":
+        case "damage":
+        case "d20":
           return parts[0];
         default: {
           const name = parts[2] || parts[0].replace(/\s*\[[^\]]*\]$/, "");
@@ -179,7 +264,7 @@ export function renderEntries(entries: unknown, rename?: Map<string, string>): s
           lines.push(`|${o.colLabels.map(() => " --- ").join("|")}|`);
         }
         for (const row of o.rows ?? []) {
-          const cells = Array.isArray(row) ? row : row?.row ?? [];
+          const cells = Array.isArray(row) ? row : (row?.row ?? []);
           lines.push(`| ${cells.map(cell).join(" | ")} |`);
         }
         return;
@@ -201,7 +286,13 @@ export function renderEntries(entries: unknown, rename?: Map<string, string>): s
 // ---------- helpers ----------
 
 export const slugify = (s: string) =>
-  s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
@@ -219,7 +310,9 @@ function range(r: Raw | undefined): string {
   const d = r.distance ?? {};
   const dist = ["self", "touch", "sight", "unlimited"].includes(d.type)
     ? d.type[0].toUpperCase() + d.type.slice(1)
-    : d.amount !== undefined ? `${d.amount} ${d.type === "feet" ? "feet" : d.type}` : "";
+    : d.amount !== undefined
+      ? `${d.amount} ${d.type === "feet" ? "feet" : d.type}`
+      : "";
   if (r.type === "point") return dist;
   if (r.type === "special") return "Special";
   return `Self (${d.amount}-${d.type === "feet" ? "foot" : d.type} ${r.type})`;
@@ -257,15 +350,20 @@ export function convertSpells(spells: Raw[], opts: ConvertOptions, rename: Map<s
   const entities: Entity[] = [];
   let skipped = 0;
   for (const s of spells) {
-    if (!keep(s, opts)) { skipped++; continue; }
+    if (!keep(s, opts)) {
+      skipped++;
+      continue;
+    }
     const name = nameOf(s, opts);
     const classes: Raw[] = opts.spellSources?.[s.source]?.[s.name]?.class ?? [];
-    const classRefs = [...new Set(
-      classes
-        .filter((c) => !opts.srdOnly || c.source === (opts.classSource ?? "XPHB"))
-        .map((c) => slugify(c.name))
-        .flatMap((c) => (opts.coreClasses.has(c) ? [`${opts.corePackId}:${c}`] : opts.localClasses?.has(c) ? [c] : [])),
-    )];
+    const classRefs = [
+      ...new Set(
+        classes
+          .filter((c) => !opts.srdOnly || c.source === (opts.classSource ?? "XPHB"))
+          .map((c) => slugify(c.name))
+          .flatMap((c) => (opts.coreClasses.has(c) ? [`${opts.corePackId}:${c}`] : opts.localClasses?.has(c) ? [c] : [])),
+      ),
+    ];
     const comp = s.components ?? {};
     const m = comp.m;
     const dur = duration(s.duration);
@@ -281,7 +379,7 @@ export function convertSpells(spells: Raw[], opts: ConvertOptions, rename: Map<s
       castingTime: castingTime(s.time),
       range: range(s.range),
       components: (["v", "s", "m"] as const).filter((k) => comp[k]).map((k) => k.toUpperCase() as "V" | "S" | "M"),
-      ...(m ? { material: renderTags(typeof m === "string" ? m : m.text ?? "", rename) } : {}),
+      ...(m ? { material: renderTags(typeof m === "string" ? m : (m.text ?? ""), rename) } : {}),
       duration: dur.text,
       concentration: dur.concentration,
       ritual: !!s.meta?.ritual,
@@ -301,9 +399,7 @@ export function expandItemEntries(entries: unknown, it: Raw, templates: Raw[] | 
   if (!templates?.length) return entries;
   const fill = (x: unknown): unknown => {
     if (typeof x === "string") {
-      return x
-        .replace(/\{\{getFullImmRes item\.(\w+)\}\}/g, (_, k) => listText(it[k]))
-        .replace(/\{\{item\.(\w+)\}\}/g, (_, k) => listText(it[k]));
+      return x.replace(/\{\{getFullImmRes item\.(\w+)\}\}/g, (_, k) => listText(it[k])).replace(/\{\{item\.(\w+)\}\}/g, (_, k) => listText(it[k]));
     }
     if (Array.isArray(x)) return x.map(fill);
     if (x && typeof x === "object") return Object.fromEntries(Object.entries(x as Raw).map(([k, v]) => [k, fill(v)]));
@@ -363,7 +459,10 @@ export function convertItems(items: Raw[], opts: ConvertOptions, rename: Map<str
   const entities: Entity[] = [];
   let skipped = 0;
   for (const it of items) {
-    if (!keep(it, opts)) { skipped++; continue; }
+    if (!keep(it, opts)) {
+      skipped++;
+      continue;
+    }
     const name = nameOf(it, opts);
     const t = code(it.type);
     const rarity = RARITIES.has(it.rarity) ? it.rarity : "unknown";
@@ -373,12 +472,8 @@ export function convertItems(items: Raw[], opts: ConvertOptions, rename: Map<str
       itemType = `${it.weaponCategory[0].toUpperCase()}${it.weaponCategory.slice(1)} ${itemType.toLowerCase()}`;
     }
     if (it.wondrous && t && ITEM_TYPES[t]) itemType = `Wondrous item (${ITEM_TYPES[t].toLowerCase()})`;
-    const dmg = it.dmg1
-      ? `${it.dmg1} ${DAMAGE[it.dmgType] ?? ""}`.trim() + (it.dmg2 ? ` (${it.dmg2} versatile)` : "")
-      : undefined;
-    const ac = it.ac !== undefined
-      ? t === "S" ? `+${it.ac}` : t === "LA" ? `${it.ac} + Dex modifier` : t === "MA" ? `${it.ac} + Dex modifier (max 2)` : String(it.ac)
-      : undefined;
+    const dmg = it.dmg1 ? `${it.dmg1} ${DAMAGE[it.dmgType] ?? ""}`.trim() + (it.dmg2 ? ` (${it.dmg2} versatile)` : "") : undefined;
+    const ac = it.ac !== undefined ? (t === "S" ? `+${it.ac}` : t === "LA" ? `${it.ac} + Dex modifier` : t === "MA" ? `${it.ac} + Dex modifier (max 2)` : String(it.ac)) : undefined;
     entities.push({
       kind: "item",
       id: `item-${slugify(name)}`,
@@ -393,7 +488,7 @@ export function convertItems(items: Raw[], opts: ConvertOptions, rename: Map<str
       ...(typeof it.value === "number" ? { costCp: Math.round(it.value) } : {}),
       ...(dmg ? { damage: dmg } : {}),
       ...(ac ? { armorClass: ac } : {}),
-      ...({ arcane: { focus: "arcane" }, druid: { focus: "druidic" }, holy: { focus: "holy" } } as Record<string, object>)[it.scfType] ?? {},
+      ...(({ arcane: { focus: "arcane" }, druid: { focus: "druidic" }, holy: { focus: "holy" } } as Record<string, object>)[it.scfType] ?? {}),
       ...(it.weapon || it.dmg1 || t === "M" || t === "R"
         ? it.dmg1
           ? {
@@ -409,12 +504,8 @@ export function convertItems(items: Raw[], opts: ConvertOptions, rename: Map<str
           : {}
         : {}),
       modifiers: itemModifiers(it),
-      ...(it.ac !== undefined && ARMOR_TYPE[t]
-        ? { armor: { type: ARMOR_TYPE[t], base: Number(it.ac), bonus: Math.max(0, Math.min(5, parseInt(String(it.bonusAc ?? "0"), 10) || 0)) } }
-        : {}),
-      properties: (it.property ?? [])
-        .map((p: unknown) => PROPERTIES[code(typeof p === "string" ? p : (p as Raw)?.uid)])
-        .filter(Boolean),
+      ...(it.ac !== undefined && ARMOR_TYPE[t] ? { armor: { type: ARMOR_TYPE[t], base: Number(it.ac), bonus: Math.max(0, Math.min(5, parseInt(String(it.bonusAc ?? "0"), 10) || 0)) } } : {}),
+      properties: (it.property ?? []).map((p: unknown) => PROPERTIES[code(typeof p === "string" ? p : (p as Raw)?.uid)]).filter(Boolean),
       ...(it.mastery?.[0] ? { mastery: code(typeof it.mastery[0] === "string" ? it.mastery[0] : it.mastery[0].uid) } : {}),
     });
   }
@@ -425,7 +516,10 @@ export function convertConditions(conditions: Raw[], opts: ConvertOptions, renam
   const entities: Entity[] = [];
   let skipped = 0;
   for (const c of conditions) {
-    if (!keep(c, opts)) { skipped++; continue; }
+    if (!keep(c, opts)) {
+      skipped++;
+      continue;
+    }
     const name = nameOf(c, opts);
     entities.push({ kind: "condition", id: `condition-${slugify(name)}`, name, description: renderEntries(c.entries, rename), tags: [] });
   }
@@ -450,11 +544,7 @@ export function timeText(time: unknown): string | undefined {
  * Rules entries: actions (actions.json), skills (skills.json), senses (senses.json) and the rules
  * glossary (variantrules.json). Pass whichever arrays you have.
  */
-export function convertRules(
-  files: { action?: Raw[]; skill?: Raw[]; sense?: Raw[]; variantrule?: Raw[] },
-  opts: ConvertOptions,
-  rename: Map<string, string>,
-): ConvertResult {
+export function convertRules(files: { action?: Raw[]; skill?: Raw[]; sense?: Raw[]; variantrule?: Raw[] }, opts: ConvertOptions, rename: Map<string, string>): ConvertResult {
   const entities: Entity[] = [];
   let skipped = 0;
   const groups: [Raw[] | undefined, "action" | "skill" | "sense" | "glossary"][] = [
@@ -465,7 +555,10 @@ export function convertRules(
   ];
   for (const [list, category] of groups) {
     for (const r of list ?? []) {
-      if (!keep(r, opts)) { skipped++; continue; }
+      if (!keep(r, opts)) {
+        skipped++;
+        continue;
+      }
       const name = nameOf(r, opts);
       const ability = typeof r.ability === "string" && ["str", "dex", "con", "int", "wis", "cha"].includes(r.ability) ? r.ability : undefined;
       entities.push({
@@ -485,7 +578,18 @@ export function convertRules(
 
 /** Lower number keeps the plain id when two kinds share one (e.g. background and feat "Athlete"). */
 const ID_PRIORITY: Record<string, number> = {
-  class: 0, subclass: 1, spell: 2, feat: 3, "optional-feature": 4, species: 5, background: 6, item: 7, condition: 8, creature: 9, rule: 10, lore: 11,
+  class: 0,
+  subclass: 1,
+  spell: 2,
+  feat: 3,
+  "optional-feature": 4,
+  species: 5,
+  background: 6,
+  item: 7,
+  condition: 8,
+  creature: 9,
+  rule: 10,
+  lore: 11,
 };
 
 /**
@@ -549,7 +653,11 @@ const named = (list: Raw[] | undefined, rename: Map<string, string>) =>
 function spellcastingText(list: Raw[] | undefined, rename: Map<string, string>) {
   return (list ?? []).map((sc) => {
     const lines = [renderEntries(sc.headerEntries ?? [], rename)];
-    const list = (v: unknown) => [v].flat().map((x) => renderTags(x, rename)).join(", ");
+    const list = (v: unknown) =>
+      [v]
+        .flat()
+        .map((x) => renderTags(x, rename))
+        .join(", ");
     if (sc.will) lines.push(`At will: ${list(sc.will)}`);
     for (const [k, v] of Object.entries((sc.daily ?? {}) as Record<string, unknown>)) {
       lines.push(`${k.replace("e", "")}/day${k.endsWith("e") ? " each" : ""}: ${list(v)}`);
@@ -567,12 +675,15 @@ export function convertCreatures(list: Raw[], opts: ConvertOptions, rename: Map<
   const entities: Entity[] = [];
   let skipped = 0;
   for (const m of list) {
-    if (!keep(m, opts) || m._copy) { skipped++; continue; }
+    if (!keep(m, opts) || m._copy) {
+      skipped++;
+      continue;
+    }
     const name = nameOf(m, opts);
     const ac = Array.isArray(m.ac) ? m.ac[0] : m.ac;
     const acValue = typeof ac === "number" ? ac : Number(ac?.ac ?? 10);
-    const type = typeof m.type === "string" ? m.type : m.type?.type ?? "creature";
-    const cr = typeof m.cr === "string" ? m.cr : m.cr?.cr ?? "0";
+    const type = typeof m.type === "string" ? m.type : (m.type?.type ?? "creature");
+    const cr = typeof m.cr === "string" ? m.cr : (m.cr?.cr ?? "0");
     const speed: Record<string, number> = {};
     for (const [k, v] of Object.entries((m.speed ?? {}) as Raw)) {
       const n = typeof v === "number" ? v : (v as Raw)?.number;
@@ -585,17 +696,28 @@ export function convertCreatures(list: Raw[], opts: ConvertOptions, rename: Map<
       id: `creature-${slugify(name)}`,
       name,
       description: "",
-      tags: [String(m.source), ...(m.familiar ? ["familiar"] : []), ...(typeof m.type === "object" ? (m.type.tags ?? []).map((t: unknown) => (t && typeof t === "object" ? String((t as Raw).tag ?? "") : String(t))).filter(Boolean) : [])],
+      tags: [
+        String(m.source),
+        ...(m.familiar ? ["familiar"] : []),
+        ...(typeof m.type === "object" ? (m.type.tags ?? []).map((t: unknown) => (t && typeof t === "object" ? String((t as Raw).tag ?? "") : String(t))).filter(Boolean) : []),
+      ],
       size: sizes.length ? sizes : ["medium"],
       creatureType: String(type).charAt(0).toUpperCase() + String(type).slice(1),
-      alignment: (m.alignment ?? []).map((a: unknown) => (typeof a === "string" ? ALIGN[a] ?? a : "")).filter(Boolean).join(" "),
+      alignment: (m.alignment ?? [])
+        .map((a: unknown) => (typeof a === "string" ? (ALIGN[a] ?? a) : ""))
+        .filter(Boolean)
+        .join(" "),
       ac: Math.max(0, Math.min(40, acValue || 10)),
       ...(typeof ac === "object" && ac?.from ? { acNote: ac.from.map((x: string) => renderTags(x, rename)).join(", ") } : {}),
       hp: { average: Number(m.hp?.average ?? m.hp?.special ?? 1) || 1, formula: String(m.hp?.formula ?? "") },
       speed,
       abilities: { str: m.str ?? 10, dex: m.dex ?? 10, con: m.con ?? 10, int: m.int ?? 10, wis: m.wis ?? 10, cha: m.cha ?? 10 },
       saves: Object.fromEntries(Object.entries((m.save ?? {}) as Raw).map(([k, v]) => [k, String(v)])),
-      skills: Object.fromEntries(Object.entries((m.skill ?? {}) as Raw).filter(([, v]) => typeof v === "string").map(([k, v]) => [k, String(v)])),
+      skills: Object.fromEntries(
+        Object.entries((m.skill ?? {}) as Raw)
+          .filter(([, v]) => typeof v === "string")
+          .map(([k, v]) => [k, String(v)]),
+      ),
       senses: (m.senses ?? []).map((x: string) => renderTags(x, rename)),
       ...(typeof m.passive === "number" ? { passivePerception: m.passive } : {}),
       languages: (m.languages ?? []).map((x: string) => renderTags(x, rename)),

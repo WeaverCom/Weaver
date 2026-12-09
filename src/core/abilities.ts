@@ -61,8 +61,7 @@ export function validateBase(gen: AbilityGen): string[] {
   const values = ABILITIES.map((a) => gen.base[a]);
   if (gen.method === "point-buy") {
     if (values.some((v) => POINT_BUY_COST[v] === undefined)) errors.push(t("Point buy scores must be between 8 and 15."));
-    else if (pointBuySpent(gen.base) > POINT_BUY_BUDGET)
-      errors.push(t("Point buy spends {spent} of {budget} points.", { spent: pointBuySpent(gen.base), budget: POINT_BUY_BUDGET }));
+    else if (pointBuySpent(gen.base) > POINT_BUY_BUDGET) errors.push(t("Point buy spends {spent} of {budget} points.", { spent: pointBuySpent(gen.base), budget: POINT_BUY_BUDGET }));
   } else if (gen.method === "standard-array") {
     const sorted = [...values].sort((x, y) => y - x);
     if (sorted.some((v, i) => v !== STANDARD_ARRAY[i])) errors.push(t("Use each standard array value (15, 14, 13, 12, 10, 8) exactly once."));
@@ -78,10 +77,12 @@ export function validateBackgroundBonus(gen: AbilityGen, allowed: Ability[]): st
   if (entries.length === 0) return allowed.length ? ["Assign your background's ability bonuses."] : [];
   const errors: string[] = [];
   if (entries.some(([a]) => !allowed.includes(a))) errors.push(t("Background bonuses must go to the background's abilities."));
-  const pattern = entries.map(([, v]) => v).sort().join(",");
+  const pattern = entries
+    .map(([, v]) => v)
+    .sort()
+    .join(",");
   if (pattern !== "1,2" && pattern !== "1,1,1") errors.push(t("Background bonus must be +2/+1 or +1/+1/+1."));
-  for (const [a, v] of entries)
-    if (gen.base[a] + v > MAX_SCORE_AFTER_BONUS) errors.push(t("{ability} can't go above {max}.", { ability: t(ABILITY_NAMES[a]), max: MAX_SCORE_AFTER_BONUS }));
+  for (const [a, v] of entries) if (gen.base[a] + v > MAX_SCORE_AFTER_BONUS) errors.push(t("{ability} can't go above {max}.", { ability: t(ABILITY_NAMES[a]), max: MAX_SCORE_AFTER_BONUS }));
   return errors;
 }
 

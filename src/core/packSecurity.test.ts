@@ -18,7 +18,15 @@ const warns = (v: unknown) => scanValue(v).filter((f) => f.severity === "warn");
 
 describe("what is blocked", () => {
   it("markup that could run in a browser", () => {
-    for (const bad of ['<script>alert(1)</script>', '<iframe src="x">', '<img src="https://t.example/p.gif">', '<a onclick="x()">', '[go](javascript:alert(1))', "data:text/html;base64,AAAA", "<svg onload=x>"]) {
+    for (const bad of [
+      "<script>alert(1)</script>",
+      '<iframe src="x">',
+      '<img src="https://t.example/p.gif">',
+      '<a onclick="x()">',
+      "[go](javascript:alert(1))",
+      "data:text/html;base64,AAAA",
+      "<svg onload=x>",
+    ]) {
       expect(blocks({ d: bad }), bad).not.toHaveLength(0);
     }
   });

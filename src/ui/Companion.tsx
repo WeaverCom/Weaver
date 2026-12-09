@@ -31,8 +31,11 @@ export function Companion({ talking, className }: { talking?: boolean; className
     let phase = Math.random() * Math.PI * 2; // breathing
     let sway = Math.random() * Math.PI * 2; // talking sway
     let mood = talkingRef.current ? 1 : 0; // 0 resting, 1 talking
-    const lookX = [0, 0], lookY = [0, 0], lean = [0, 0];
-    const squash = [0, 0], hop = [0, 0];
+    const lookX = [0, 0],
+      lookY = [0, 0],
+      lean = [0, 0];
+    const squash = [0, 0],
+      hop = [0, 0];
     let squint = 0;
     let nextBlink = last + 1500 + Math.random() * 3000;
     let blinkStart = -1;
@@ -50,7 +53,9 @@ export function Companion({ talking, className }: { talking?: boolean; className
 
       // Where the pointer is, relative to the face (in viewBox units: the face sits at 60,57 of 120).
       const r = svg.getBoundingClientRect();
-      let tx = 0, ty = 0, tl = 0;
+      let tx = 0,
+        ty = 0,
+        tl = 0;
       if (pointer.active && r.width > 0) {
         const scale = 120 / r.width;
         const dx = (pointer.x - (r.left + r.width / 2)) * scale;
@@ -95,7 +100,8 @@ export function Companion({ talking, className }: { talking?: boolean; className
 
       const breathe = Math.sin(phase) * (1.2 + 1.6 * mood);
       const rock = Math.sin(sway) * 2.5 * mood;
-      const sx = 1 - squash[0] * 0.5 + Math.sin(phase) * 0.012, sy = 1 + squash[0] - Math.sin(phase) * 0.012;
+      const sx = 1 - squash[0] * 0.5 + Math.sin(phase) * 0.012,
+        sy = 1 + squash[0] - Math.sin(phase) * 0.012;
       bodyRef.current?.setAttribute(
         "transform",
         `translate(60 113) rotate(${(lean[0] + rock).toFixed(2)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-60 -113) translate(0 ${(hop[0] - breathe).toFixed(2)})`,

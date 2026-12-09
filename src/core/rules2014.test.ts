@@ -30,13 +30,23 @@ describe("2014 rules from the SRD 5.1 pack", () => {
   it("half casters round down for multiclass slots; known casters use their table", () => {
     expect(spellSlots(make([["paladin", 2]]), reg).slots).toEqual([2]);
     // Paladin 3 (1) + Wizard 1 (1) = caster level 2. Needs STR 13 + CHA 13 / INT 13.
-    expect(spellSlots(make([["paladin", 3], ["wizard", 1]]), reg).slots).toEqual([3]);
+    expect(
+      spellSlots(
+        make([
+          ["paladin", 3],
+          ["wizard", 1],
+        ]),
+        reg,
+      ).slots,
+    ).toEqual([3]);
     expect(castingSources(make([["bard", 3]]), reg)[0]).toMatchObject({ prepared: 6, cantrips: 2 });
   });
   it("subclasses come at 2014 levels; ASI or a feat at 4", () => {
     expect(reg.getKind("srd-5-1:cleric", "class")?.subclassLevel).toBe(1);
     const c = make([["fighter", 4]]);
-    const ids = featOptions(c, featSlots(c, reg)[0], reg).filter((o) => !o.blockers.length).map((o) => o.feat.id);
+    const ids = featOptions(c, featSlots(c, reg)[0], reg)
+      .filter((o) => !o.blockers.length)
+      .map((o) => o.feat.id);
     expect(ids).toEqual(expect.arrayContaining(["ability-score-improvement", "grappler"]));
     expect(optionalFeatureSlots(c, reg).find((s) => s.group === "Fighting Style")?.options.length).toBeGreaterThan(3);
   });
@@ -76,15 +86,28 @@ describe("rulesets are data", () => {
 
 describe("2014 imports", () => {
   it("convert 2014-format races with subraces and 2014 casters against the SRD 5.1 core", () => {
-    const files = [{
-      race: [{ name: "Stoneborn", source: "HB", size: ["M"], speed: 25, ability: [{ con: 2 }], entries: [{ type: "entries", name: "Stone Skin", entries: ["Tough."] }] }],
-      subrace: [
-        { raceName: "Stoneborn", raceSource: "HB", ability: [{ str: 1 }], entries: [{ type: "entries", name: "Base", entries: ["x"] }] },
-        { name: "Deep", raceName: "Stoneborn", raceSource: "HB", ability: [{ wis: 1 }], entries: [{ type: "entries", name: "Darkvision", entries: ["120 ft."] }] },
-      ],
-      class: [{ name: "Warden", source: "HB", hd: { faces: 10 }, proficiency: ["str", "wis"], casterProgression: "1/2", spellcastingAbility: "wis",
-        preparedSpells: "<$level$> / 2 + <$wis_mod$>", multiclassing: { requirements: { str: 13, wis: 13 } }, classFeatures: [] }],
-    }];
+    const files = [
+      {
+        race: [{ name: "Stoneborn", source: "HB", size: ["M"], speed: 25, ability: [{ con: 2 }], entries: [{ type: "entries", name: "Stone Skin", entries: ["Tough."] }] }],
+        subrace: [
+          { raceName: "Stoneborn", raceSource: "HB", ability: [{ str: 1 }], entries: [{ type: "entries", name: "Base", entries: ["x"] }] },
+          { name: "Deep", raceName: "Stoneborn", raceSource: "HB", ability: [{ wis: 1 }], entries: [{ type: "entries", name: "Darkvision", entries: ["120 ft."] }] },
+        ],
+        class: [
+          {
+            name: "Warden",
+            source: "HB",
+            hd: { faces: 10 },
+            proficiency: ["str", "wis"],
+            casterProgression: "1/2",
+            spellcastingAbility: "wis",
+            preparedSpells: "<$level$> / 2 + <$wis_mod$>",
+            multiclassing: { requirements: { str: 13, wis: 13 } },
+            classFeatures: [],
+          },
+        ],
+      },
+    ];
     const r = convertDataFiles(files, core14);
     expect(r.pack.manifest.ruleset).toBe("5e-2014");
     const sp = r.pack.content.find((e) => e.name === "Stoneborn");

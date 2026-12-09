@@ -52,9 +52,12 @@ export function hitPoints(c: Character, reg: ContentRegistry): HpResult {
       const gained = c.hp.method === "max" ? die : c.hp.method === "rolled" && rolls[k] ? Math.min(rolls[k], die) : averageRoll(die);
       classHp += Math.max(1, gained + con);
     }
-    lines.push({ label: startingClass
+    lines.push({
+      label: startingClass
         ? t("{class} {n} (d{die}, max at level 1, Con {con}/level)", { class: name, n: cl.level, die, con: `${con >= 0 ? "+" : ""}${con}` })
-        : t("{class} {n} (d{die}, Con {con}/level)", { class: name, n: cl.level, die, con: `${con >= 0 ? "+" : ""}${con}` }), value: classHp });
+        : t("{class} {n} (d{die}, Con {con}/level)", { class: name, n: cl.level, die, con: `${con >= 0 ? "+" : ""}${con}` }),
+      value: classHp,
+    });
     max += classHp;
   });
 

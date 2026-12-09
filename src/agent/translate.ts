@@ -19,12 +19,55 @@ const LANGUAGE_NAMES: Record<Exclude<Locale, "en">, string> = {
 
 /** Game terms the interface already uses, so the translation says the same thing. */
 const GLOSSARY = [
-  "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma",
-  "Armor Class", "Hit points", "Hit dice", "Initiative", "Speed", "Saving throws", "Proficiency bonus",
-  "Advantage", "Disadvantage", "Action", "Bonus action", "Reaction", "Spell slots", "Cantrip", "Concentration",
-  "short rest", "long rest", "Heroic Inspiration", "Expertise", "Skill", "Feat", "Species", "Background", "Class", "Subclass",
-  "Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation",
-  "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival",
+  "Strength",
+  "Dexterity",
+  "Constitution",
+  "Intelligence",
+  "Wisdom",
+  "Charisma",
+  "Armor Class",
+  "Hit points",
+  "Hit dice",
+  "Initiative",
+  "Speed",
+  "Saving throws",
+  "Proficiency bonus",
+  "Advantage",
+  "Disadvantage",
+  "Action",
+  "Bonus action",
+  "Reaction",
+  "Spell slots",
+  "Cantrip",
+  "Concentration",
+  "short rest",
+  "long rest",
+  "Heroic Inspiration",
+  "Expertise",
+  "Skill",
+  "Feat",
+  "Species",
+  "Background",
+  "Class",
+  "Subclass",
+  "Acrobatics",
+  "Animal Handling",
+  "Arcana",
+  "Athletics",
+  "Deception",
+  "History",
+  "Insight",
+  "Intimidation",
+  "Investigation",
+  "Medicine",
+  "Nature",
+  "Perception",
+  "Performance",
+  "Persuasion",
+  "Religion",
+  "Sleight of Hand",
+  "Stealth",
+  "Survival",
 ];
 
 function systemPrompt(locale: Exclude<Locale, "en">): string {
@@ -38,7 +81,7 @@ function systemPrompt(locale: Exclude<Locale, "en">): string {
     "Use the terms of the official books in that language where they exist, and these terms everywhere:",
     `${glossary}.`,
     "Keep every number, die expression (1d8, 2d6 + 3), distance and unit exactly as written.",
-    "Keep the markup exactly: line breaks, **bold** spans, lines starting with \"- \", and | table | rows.",
+    'Keep the markup exactly: line breaks, **bold** spans, lines starting with "- ", and | table | rows.',
     "Translate names of species, classes, features and spells when the official books translate them; otherwise keep the English name.",
     "Reply with JSON only: the same array, with the same ids and keys, and every text value translated. No comments, no code fences.",
   ].join("\n");
@@ -72,7 +115,13 @@ async function complete(settings: ProviderSettings, system: string, user: string
   const { default: OpenAI } = await import("openai");
   const client = new OpenAI({ apiKey: settings.apiKey, dangerouslyAllowBrowser: true, ...(settings.baseURL ? { baseURL: settings.baseURL } : {}) });
   const res = await client.chat.completions.create(
-    { model: settings.model, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
+    {
+      model: settings.model,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+    },
     { signal },
   );
   return res.choices[0]?.message?.content ?? "";

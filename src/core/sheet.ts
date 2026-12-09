@@ -306,7 +306,12 @@ export function deriveSheet(c: Character, reg: ContentRegistry): SheetModel {
         preparedSpells: chosenSpells(c, s, "prepared").map((x) => named(reg, x.ref)),
       })),
       granted: grantedSpells(c, reg).map((g) => ({ name: reg.get(g.ref)?.name ?? g.ref, ref: g.ref, kind: g.kind, source: g.source })),
-      choices: spellChoiceSlots(c, reg).map((sl) => ({ source: sl.source, spellLevel: sl.spellLevel, names: sl.chosen.map((r) => reg.get(r)?.name ?? r), spells: sl.chosen.map((r) => named(reg, r)) })),
+      choices: spellChoiceSlots(c, reg).map((sl) => ({
+        source: sl.source,
+        spellLevel: sl.spellLevel,
+        names: sl.chosen.map((r) => reg.get(r)?.name ?? r),
+        spells: sl.chosen.map((r) => named(reg, r)),
+      })),
     },
     features: featureGroups(c, reg),
     proficiencies,

@@ -36,7 +36,10 @@ export function weaponProficient(profs: string[], weapon: IndexedEntity<"item">)
       if (cat[1] !== w.category) return false;
       const rest = cat[2].match(/(?:that )?(?:have|with) the (.+?) propert/);
       if (!rest) return cat[2].trim() === "";
-      const needed = rest[1].split(/,| or | and /).map((x) => x.trim()).filter(Boolean);
+      const needed = rest[1]
+        .split(/,| or | and /)
+        .map((x) => x.trim())
+        .filter(Boolean);
       return needed.some((n) => props.includes(n));
     }
     return singular(p) === singular(weapon.name);
@@ -84,8 +87,6 @@ export function attacks(c: Character, reg: ContentRegistry, weaponProfs: string[
     ability: "str",
   });
 
-  c.custom.attacks.forEach((a, i) =>
-    out.push({ id: `custom:${i}`, name: a.name, attackBonus: a.attackBonus, damage: a.damage, notes: a.notes ? [a.notes] : [], proficient: true }),
-  );
+  c.custom.attacks.forEach((a, i) => out.push({ id: `custom:${i}`, name: a.name, attackBonus: a.attackBonus, damage: a.damage, notes: a.notes ? [a.notes] : [], proficient: true }));
   return out;
 }

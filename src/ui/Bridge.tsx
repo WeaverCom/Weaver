@@ -18,11 +18,31 @@ export const authoredPacks = (packs: StoredPack[], ruleset: string) => packs.fil
  * "Save to my pack": puts an entry into one of your own packs (or a new one) so it's in the compendium for
  * every campaign and character. `make` builds the entry when the button is used.
  */
-export function SaveToPack({ packs, ruleset, make, onSavePack, label, size = "sm" }: { packs: StoredPack[]; ruleset: string; make: () => EntityInput; onSavePack: (pack: Pack) => Promise<void>; label?: string; size?: "sm" | "md" }) {
+export function SaveToPack({
+  packs,
+  ruleset,
+  make,
+  onSavePack,
+  label,
+  size = "sm",
+}: {
+  packs: StoredPack[];
+  ruleset: string;
+  make: () => EntityInput;
+  onSavePack: (pack: Pack) => Promise<void>;
+  label?: string;
+  size?: "sm" | "md";
+}) {
   const mine = authoredPacks(packs, ruleset);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
-  const id = name.trim().toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const id = name
+    .trim()
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
   const idOk = Slug.safeParse(id).success && !packs.some((p) => p.pack.manifest.id === id);
 
   async function save(pack: Pack) {
@@ -46,7 +66,9 @@ export function SaveToPack({ packs, ruleset, make, onSavePack, label, size = "sm
         <DropdownMenuContent align="start">
           {mine.length > 0 && <DropdownMenuLabel>{t("Your packs")}</DropdownMenuLabel>}
           {mine.map((p) => (
-            <DropdownMenuItem key={p.pack.manifest.id} onSelect={() => void save(p.pack)}>{p.pack.manifest.name}</DropdownMenuItem>
+            <DropdownMenuItem key={p.pack.manifest.id} onSelect={() => void save(p.pack)}>
+              {p.pack.manifest.name}
+            </DropdownMenuItem>
           ))}
           {mine.length > 0 && <DropdownMenuSeparator />}
           <DropdownMenuItem onSelect={() => setCreating(true)}>{t("A new pack…")}</DropdownMenuItem>
@@ -102,7 +124,9 @@ export function UseInCampaign({ campaigns, actionsFor, label }: { campaigns: { i
             {i > 0 && <DropdownMenuSeparator />}
             <DropdownMenuLabel>{k.name}</DropdownMenuLabel>
             {actionsFor(k.id).map((a) => (
-              <DropdownMenuItem key={a.label} onSelect={a.run}>{a.label}</DropdownMenuItem>
+              <DropdownMenuItem key={a.label} onSelect={a.run}>
+                {a.label}
+              </DropdownMenuItem>
             ))}
           </div>
         ))}

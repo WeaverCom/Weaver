@@ -21,7 +21,7 @@ class LazySession implements AssistantSession {
   private loading?: Promise<AssistantSession>;
   constructor(
     private id: ProviderSettings["provider"],
-    private args: [ProviderSettings, AssistantContext, unknown, (typeof fetch)?],
+    private args: [ProviderSettings, AssistantContext, unknown, typeof fetch?],
   ) {}
   private load() {
     this.loading ??= loaders[this.id]().then((p) => (this.real = p.createSession(...this.args)));

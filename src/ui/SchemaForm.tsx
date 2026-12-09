@@ -91,7 +91,13 @@ const choiceLabel = (v: unknown) => (typeof v === "string" && ABILITY_NAMES[v] ?
 /** A picker listing the entries a reference can point to. */
 function RefSelect({ kind, value, onChange, ctx, label }: { kind: EntityKind; value: string; onChange: (v: string) => void; ctx: Ctx; label: string }) {
   const options = useMemo(
-    () => (ctx.registry ? ctx.registry.all(kind).map((e) => ({ value: e.ref, label: `${e.name} · ${ctx.registry!.packName(e.packId)}` })).sort((a, b) => a.label.localeCompare(b.label)) : []),
+    () =>
+      ctx.registry
+        ? ctx.registry
+            .all(kind)
+            .map((e) => ({ value: e.ref, label: `${e.name} · ${ctx.registry!.packName(e.packId)}` }))
+            .sort((a, b) => a.label.localeCompare(b.label))
+        : [],
     [ctx.registry, kind],
   );
   const known = options.some((o) => o.value === value);
@@ -220,7 +226,15 @@ function ArrayInput({ node, value, onChange, name, ctx, depth }: { node: Node; v
         {cells.map((n, i) => (
           <label key={i} className="flex flex-col text-center text-xs text-ink-soft">
             {i + 1}
-            <input type="number" aria-label={`${label}, ${t("level {n}", { n: i + 1 })}`} className={cx(inputClass, "w-full px-1 text-center")} min={item.minimum} max={item.maximum} value={n} onChange={(e) => onChange(cells.map((c, j) => (j === i ? Math.min(item.maximum ?? Infinity, Math.max(item.minimum ?? -Infinity, Math.round(Number(e.target.value) || 0))) : c)))} />
+            <input
+              type="number"
+              aria-label={`${label}, ${t("level {n}", { n: i + 1 })}`}
+              className={cx(inputClass, "w-full px-1 text-center")}
+              min={item.minimum}
+              max={item.maximum}
+              value={n}
+              onChange={(e) => onChange(cells.map((c, j) => (j === i ? Math.min(item.maximum ?? Infinity, Math.max(item.minimum ?? -Infinity, Math.round(Number(e.target.value) || 0))) : c)))}
+            />
           </label>
         ))}
       </div>
@@ -243,9 +257,15 @@ function ArrayInput({ node, value, onChange, name, ctx, depth }: { node: Node; v
         const controls = (
           // biome-ignore lint/correctness/useJsxKeyInIterable: rendered once inside the keyed row below
           <span className="flex shrink-0 items-center">
-            <Button size="sm" variant="quiet" aria-label={t("Move up")} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
-            <Button size="sm" variant="quiet" aria-label={t("Move down")} disabled={i === value.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
-            <Button size="sm" variant="quiet" aria-label={t("Remove")} disabled={!canRemove} onClick={() => onChange(value.filter((_, j) => j !== i))}><Trash2 /></Button>
+            <Button size="sm" variant="quiet" aria-label={t("Move up")} disabled={i === 0} onClick={() => move(i, -1)}>
+              <ArrowUp />
+            </Button>
+            <Button size="sm" variant="quiet" aria-label={t("Move down")} disabled={i === value.length - 1} onClick={() => move(i, 1)}>
+              <ArrowDown />
+            </Button>
+            <Button size="sm" variant="quiet" aria-label={t("Remove")} disabled={!canRemove} onClick={() => onChange(value.filter((_, j) => j !== i))}>
+              <Trash2 />
+            </Button>
           </span>
         );
         return simple ? (
@@ -297,16 +317,44 @@ function RecordInput({ node, value, onChange, name, ctx, depth }: { node: Node; 
           <div className="min-w-0 flex-1">
             <FieldInput node={valueNode} value={v} name={k} ctx={ctx} depth={depth + 1} onChange={(nv) => onChange({ ...value, [k]: nv })} />
           </div>
-          <Button size="sm" variant="quiet" aria-label={t("Remove")} onClick={() => { const { [k]: _gone, ...rest } = value; void _gone; onChange(rest); }}><Trash2 /></Button>
+          <Button
+            size="sm"
+            variant="quiet"
+            aria-label={t("Remove")}
+            onClick={() => {
+              const { [k]: _gone, ...rest } = value;
+              void _gone;
+              onChange(rest);
+            }}
+          >
+            <Trash2 />
+          </Button>
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-2">
         {free ? (
-          free.length > 0 && <SelectBox size="sm" className="w-auto" aria-label={t("Add {thing}", { thing: label.toLowerCase() })} placeholder={t("Add…")} value="" onValueChange={(k) => k && onChange({ ...value, [k]: defaultFor(valueNode) })} options={free.map((k) => ({ value: k, label: choiceLabel(k) }))} />
+          free.length > 0 && (
+            <SelectBox
+              size="sm"
+              className="w-auto"
+              aria-label={t("Add {thing}", { thing: label.toLowerCase() })}
+              placeholder={t("Add…")}
+              value=""
+              onValueChange={(k) => k && onChange({ ...value, [k]: defaultFor(valueNode) })}
+              options={free.map((k) => ({ value: k, label: choiceLabel(k) }))}
+            />
+          )
         ) : (
           <>
             <input className={cx(inputClass, "w-36")} aria-label={t("Name")} placeholder={t("Name")} value={newKey} onChange={(e) => setNewKey(e.target.value)} />
-            <Button size="sm" disabled={!newKey.trim() || newKey.trim() in value} onClick={() => { onChange({ ...value, [newKey.trim()]: defaultFor(valueNode) }); setNewKey(""); }}>
+            <Button
+              size="sm"
+              disabled={!newKey.trim() || newKey.trim() in value}
+              onClick={() => {
+                onChange({ ...value, [newKey.trim()]: defaultFor(valueNode) });
+                setNewKey("");
+              }}
+            >
               <Plus /> {t("Add")}
             </Button>
           </>
@@ -347,7 +395,9 @@ function ObjectInput({ node, value, onChange, ctx, depth, topLevel }: { node: No
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-medium">{labelOf(k)}</span>
           {!required.has(k) && present(k) && (
-            <button type="button" className="text-xs text-ink-soft hover:text-madder" onClick={() => set(k, undefined)}>{t("Remove this")}</button>
+            <button type="button" className="text-xs text-ink-soft hover:text-madder" onClick={() => set(k, undefined)}>
+              {t("Remove this")}
+            </button>
           )}
         </div>
         {hint && <span className="text-sm text-ink-soft">{hint}</span>}
