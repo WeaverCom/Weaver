@@ -38,7 +38,7 @@ export function HitPoints({ character: c, registry, onChange, campaign }: Props)
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-6">
-        <p aria-label={t("Maximum hit points")} className="font-serif leading-none">
+        <p className="font-serif leading-none">
           <span className="text-5xl font-bold">{hp.max}</span>
           <span className="ml-2 text-ink-soft">{t("maximum hit points")}</span>
         </p>

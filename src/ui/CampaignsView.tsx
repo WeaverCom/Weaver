@@ -318,7 +318,7 @@ function CampaignPage({ campaign: c, characters, packs, registryFor, onSave, onS
               className={cx("flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium whitespace-nowrap", section === id ? "bg-indigo-wash text-indigo" : "text-ink-soft hover:bg-sunken hover:text-ink")}
             >
               <Icon className="size-4" aria-hidden /> {label}
-              {id === "connection" && c.link && <span className="ml-auto size-2 rounded-full bg-indigo" aria-label={t("Connected")} />}
+              {id === "connection" && c.link && <span role="img" className="ml-auto size-2 rounded-full bg-indigo" aria-label={t("Connected")} />}
             </button>
           ))}
         </nav>

@@ -52,6 +52,7 @@ const SUSPICIOUS: [RegExp, string][] = [
   [/!\[[^\]]*\]\([^)]*\)/, "contains a markdown image (it could load a picture from elsewhere)"],
   [/[‪-‮⁦-⁩]/, "contains characters that change the reading direction (text can read differently from what it means)"],
   [/[​-‏⁠﻿]/, "contains invisible characters"],
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: finding control characters is the point
   [/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/, "contains control characters"],
 ];
 

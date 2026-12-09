@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Copy } from "lucide-react";
-import { type Campaign } from "../core/campaign";
+import type { Campaign } from "../core/campaign";
 import { isPublicKey, makeTransfer, stepDown, type TransferMode } from "../core/handover";
 import { getIdentity } from "../platform/identityStore";
 import { saveTextFile } from "../platform/files";

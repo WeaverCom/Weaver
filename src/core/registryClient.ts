@@ -55,7 +55,7 @@ export interface LoadedRegistry {
 type Fetch = (url: string) => Promise<{ ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer>; text(): Promise<string> }>;
 
 export async function loadRegistry(url: string, fetchFn: Fetch = fetch): Promise<LoadedRegistry> {
-  let res;
+  let res: Awaited<ReturnType<Fetch>>;
   try {
     res = await fetchFn(url);
   } catch {
@@ -111,7 +111,7 @@ export async function downloadPack(
   keys = TRUSTED_KEYS,
   importer: (bytes: Uint8Array, fileName: string, opts?: { official?: boolean }) => Promise<ImportedPack> = importPack,
 ): Promise<InstallResult> {
-  let res;
+  let res: Awaited<ReturnType<Fetch>>;
   try {
     res = await fetchFn(entry.url);
   } catch {

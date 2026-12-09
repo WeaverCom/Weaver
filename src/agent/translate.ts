@@ -36,7 +36,7 @@ function systemPrompt(locale: Exclude<Locale, "en">): string {
   return [
     `You translate 5th edition fantasy game content from English into ${LANGUAGE_NAMES[locale]}.`,
     "Use the terms of the official books in that language where they exist, and these terms everywhere:",
-    glossary + ".",
+    `${glossary}.`,
     "Keep every number, die expression (1d8, 2d6 + 3), distance and unit exactly as written.",
     "Keep the markup exactly: line breaks, **bold** spans, lines starting with \"- \", and | table | rows.",
     "Translate names of species, classes, features and spells when the official books translate them; otherwise keep the English name.",

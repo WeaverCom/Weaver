@@ -2,7 +2,7 @@ import { EntryForm } from "./SchemaForm";
 import { useMemo, useRef, useState } from "react";
 import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
-import { Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
+import { type Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
 import { saveTextFile } from "../platform/files";
 import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetName } from "../core/rulesets";
 import { db, type StoredPack } from "../storage/db";

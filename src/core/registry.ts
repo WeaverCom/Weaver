@@ -81,7 +81,7 @@ export class ContentRegistry {
     for (const e of reg.entities.values()) {
       if (e.kind === "subclass") {
         const target = reg.entities.get(qualify(e.classRef, e.packId));
-        if (!target || target.kind !== "class")
+        if (target?.kind !== "class")
           errors.push(`subclass "${e.ref}" points to unknown class "${e.classRef}"`);
       }
     }

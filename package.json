@@ -27,6 +27,9 @@
     "tauri": "tauri",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint",
+    "format": "biome format --write",
+    "check": "biome ci",
     "schema": "tsx scripts/gen-schema.ts",
     "sign": "tsx scripts/sign-pack.ts",
     "build:portable": "WEAVER_EXTRA_PACKS= vite build --config vite.portable.config.ts && mv dist-portable/index.html dist-portable/Weaver.html",
@@ -63,6 +66,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2",

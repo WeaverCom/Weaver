@@ -298,6 +298,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     handouts: incoming.handouts,
     combat: incoming.combat,
     sessionsHeld: incoming.sessionsHeld,
+    // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
     updatedAt: incoming.updatedAt > existing.updatedAt ? incoming.updatedAt : existing.updatedAt };
 }
 

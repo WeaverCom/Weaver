@@ -85,9 +85,10 @@ function SourceCard({ s, c, registry, onChange }: { s: EquipmentSource; c: Chara
         )}
       </div>
       {s.groups.map((g, gi) => (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is always set (radiogroup or group)
         <div
           key={gi}
-          role={g.options.length > 1 ? "radiogroup" : undefined}
+          role={g.options.length > 1 ? "radiogroup" : "group"}
           aria-label={s.groups.length > 1 ? t("Part {n} of {total}", { n: gi + 1, total: s.groups.length }) : undefined}
           className={cx("flex flex-col gap-2", s.groups.length > 1 && gi > 0 && "border-t border-line pt-3")}
         >

@@ -112,7 +112,7 @@ export async function loadFolder(key = KEY): Promise<FolderState> {
 /** After a browser restart: ask for permission again (must run from a click). */
 export async function reconnectFolder(key = KEY): Promise<FolderState> {
   const saved = await get<Saved>(key, store);
-  if (!saved || saved.kind !== "handle") return loadFolder(key);
+  if (saved?.kind !== "handle") return loadFolder(key);
   const h = saved.handle as DirHandle;
   return (await h.requestPermission({ mode: "readwrite" })) === "granted" ? { status: "ready", name: saved.name, store: handleStore(h) } : { status: "needs-permission", name: saved.name };
 }

@@ -45,6 +45,7 @@ export function ConnectWizard({ kind, onClose, onChooseFolder, onConnectFirebase
     onClose();
   };
 
+  // biome-ignore lint/suspicious/noConfusingVoidType: actions may return nothing
   async function run(k: ActionKey, fn: () => Promise<boolean | void>) {
     setBusy(true);
     try {
