@@ -46,6 +46,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Typecheck
         run: npm run typecheck
+      - name: Lint and formatting
+        run: npm run check
       - name: Unit tests
         run: npm test
       - name: Bundled and example packs are valid and safe
