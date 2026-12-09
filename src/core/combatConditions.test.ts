@@ -35,7 +35,7 @@ describe("combat conditions", () => {
     expect(sharedCampaign(c).combat!.combatants.every((x) => x.notes === "")).toBe(true);
   });
   it("pins toggle and stay private", () => {
-    let c = togglePinned(newCampaign("T", "5e-2024"), "srd-5-2:prone");
+    const c = togglePinned(newCampaign("T", "5e-2024"), "srd-5-2:prone");
     expect(c.pinned).toEqual(["srd-5-2:prone"]);
     expect(sharedCampaign(c).pinned).toEqual([]);
     expect(togglePinned(c, "srd-5-2:prone").pinned).toEqual([]);

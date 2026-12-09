@@ -419,10 +419,10 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
           <CoinPurse character={c} onChange={onChange} />
           <div>
             <h4 className="mb-2 font-serif text-xl font-bold">{t("What you carry")}</h4>
-            <>
+            
               <Gifts character={c} campaign={campaign} registry={registry} onChange={onChange} />
               <Inventory character={c} registry={registry} onChange={onChange} campaign={campaign} />
-            </>
+            
           </div>
         </div>
       ),
@@ -621,6 +621,7 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
               [
                 "play",
                 todo.length > 0 ? (
+                  // biome-ignore lint/correctness/useJsxKeyInIterable: a [value, label] tuple, not a rendered list
                   <span className="inline-flex items-center gap-1.5" title={t("Finish your choices in Build to play")}>
                     <Lock aria-hidden className="text-gold" /> {t("Play")} <span className="sr-only">{t("(locked until your choices are made)")}</span>
                   </span>

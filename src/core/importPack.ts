@@ -119,7 +119,7 @@ export async function importPack(bytes: Uint8Array, fileName: string, opts: { un
 
   const json = files["pack.json"];
   if (!json) throw new PackImportError("zip must contain pack.json at its root");
-  const { ["pack.json"]: _omit, ...assets } = files;
+  const { "pack.json": _omit, ...assets } = files;
   void _omit;
   const assetFindings = Object.entries(assets).flatMap(([name, data]) => scanAsset(name, data));
   const blockedAssets = blockMessage(assetFindings, "This pack");

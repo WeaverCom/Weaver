@@ -25,7 +25,7 @@ import {
   spendHitDie,
   togglePactSlot,
   toggleSlot,
-  useResource,
+  useResource as spendResource,
   type ResourceState,
 } from "../core/play";
 import type { ContentRegistry } from "../core/registry";
@@ -91,12 +91,12 @@ function Uses({ r, c, registry, onChange }: { r: ResourceState; c: Character; re
   return (
     <span className="inline-flex flex-wrap items-center gap-2 text-sm">
       {r.max <= 12 ? (
-        <Pips tone="gold" max={r.max} used={r.used} label={r.name} onSpend={() => onChange(useResource(c, r.id, 1, registry))} onRestore={() => onChange(useResource(c, r.id, -1, registry))} />
+        <Pips tone="gold" max={r.max} used={r.used} label={r.name} onSpend={() => onChange(spendResource(c, r.id, 1, registry))} onRestore={() => onChange(spendResource(c, r.id, -1, registry))} />
       ) : (
         <span className="inline-flex items-center gap-1.5">
-          <Button size="sm" aria-label={t("Use {name}", { name: r.name })} onClick={() => onChange(useResource(c, r.id, 1, registry))}>−</Button>
+          <Button size="sm" aria-label={t("Use {name}", { name: r.name })} onClick={() => onChange(spendResource(c, r.id, 1, registry))}>−</Button>
           <strong>{r.max - r.used}</strong>/{r.max}
-          <Button size="sm" aria-label={t("Restore {name}", { name: r.name })} onClick={() => onChange(useResource(c, r.id, -1, registry))}>+</Button>
+          <Button size="sm" aria-label={t("Restore {name}", { name: r.name })} onClick={() => onChange(spendResource(c, r.id, -1, registry))}>+</Button>
         </span>
       )}
       <span className="text-xs text-ink-soft">

@@ -2,32 +2,14 @@
  * Every text the interface translates has an entry in each language, with the same {placeholders}.
  * Keys are read from the source: t("..."), tr("..."), msg("..."), and the plural of tn()/msgn().
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CATALOGS, LOCALES, type Catalog } from "./index";
+import { decodeLiteral, englishSource, interfaceKeys } from "../../scripts/i18n-keys";
+import { CATALOGS, fromI18next, LOCALES, type Catalog } from "./index";
 
 const SRC = join(__dirname, "..");
-const STR = String.raw`"((?:[^"\\]|\\.)*)"`;
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "components" || name === "i18n" ? [] : sourceFiles(path);
-    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
-  });
-}
-
-function usedKeys(): Set<string> {
-  const keys = new Set<string>();
-  for (const file of sourceFiles(SRC)) {
-    const s = readFileSync(file, "utf8");
-    for (const m of s.matchAll(new RegExp(String.raw`(?<![\w.])(?:t|tr|msg)\(\s*` + STR, "g"))) keys.add(JSON.parse(`"${m[1]}"`));
-    for (const m of s.matchAll(new RegExp(String.raw`(?<![\w.])tn\([^,]+,\s*` + STR + String.raw`,\s*` + STR, "g"))) keys.add(JSON.parse(`"${m[2]}"`));
-    for (const m of s.matchAll(new RegExp(String.raw`(?<![\w.])msgn\(\s*` + STR + String.raw`,\s*` + STR, "g"))) keys.add(JSON.parse(`"${m[2]}"`));
-  }
-  return keys;
-}
+const usedKeys = () => new Set(interfaceKeys(SRC).keys());
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 const forms = (v: Catalog[string]) => (typeof v === "string" ? [v] : Object.values(v).filter((x): x is string => typeof x === "string"));
@@ -51,4 +33,15 @@ describe("translations", () => {
       expect(wrong.map(([k]) => k)).toEqual([]);
     });
   }
+  it("the English source file translators use is up to date (run `npm run i18n`)", () => {
+    const saved = JSON.parse(readFileSync(join(SRC, "i18n/locales/en.json"), "utf8"));
+    expect(saved).toEqual(englishSource(SRC));
+  });
+  it("reads i18next plural forms and skips untranslated entries", () => {
+    expect(fromI18next({ a: "A", "{n} cats_one": "{n} gato", "{n} cats_other": "{n} gatos", empty: "" })).toEqual({ a: "A", "{n} cats": { one: "{n} gato", other: "{n} gatos" } });
+  });
+  it("decodes string literals in either quote style", () => {
+    expect(decodeLiteral(String.raw`That doesn\'t say \"hi\"`)).toBe(`That doesn't say "hi"`);
+    expect(decodeLiteral(String.raw`a\\b \u00e9\u{1F600} \x41\nz`)).toBe("a\\b \u00e9\u{1F600} A\nz");
+  });
 });

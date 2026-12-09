@@ -152,8 +152,14 @@ export function renderEntries(entries: unknown, rename?: Map<string, string>): s
   };
   const walk = (e: unknown, prefix = ""): void => {
     if (e == null) return;
-    if (typeof e === "string") return void lines.push(prefix + renderTags(e, rename));
-    if (Array.isArray(e)) return e.forEach((x) => walk(x, prefix));
+    if (typeof e === "string") {
+      lines.push(prefix + renderTags(e, rename));
+      return;
+    }
+    if (Array.isArray(e)) {
+      for (const x of e) walk(x, prefix);
+      return;
+    }
     const o = e as Raw;
     switch (o.type) {
       case "list":

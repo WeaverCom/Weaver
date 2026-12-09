@@ -56,6 +56,7 @@ export function revealContext(c: Campaign, chars: Character[]): RevealContext {
 function MapCanvas({ src, pins, entries, editing, selected, onAdd, onSelect, onOpen }: { src: string; pins: Pin[]; entries: LoreEntry[]; editing?: boolean; selected?: string; onAdd?: (x: number, y: number) => void; onSelect?: (id: string) => void; onOpen?: (entryId: string) => void }) {
   return (
     <div className="relative overflow-hidden rounded-lg border border-line bg-sunken">
+      {/* biome-ignore lint/a11y: placing a pin where the map is clicked is a pointer gesture by nature */}
       <img
         src={src}
         alt=""

@@ -3,7 +3,7 @@
  * rule, spell, item or option in the enabled packs and read it without leaving the current screen.
  */
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Hammer, LifeBuoy, Map, Package, Settings, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Hammer, LifeBuoy, Map as MapIcon, Package, Settings, Users, type LucideIcon } from "lucide-react";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Character } from "../core/character";
@@ -17,7 +17,7 @@ import { txName } from "@/i18n/content";
 export type Page = "character" | "campaigns" | "compendium" | "packs" | "workshop" | "settings" | "help";
 export const PAGES: [Page, string, string, LucideIcon][] = [
   ["character", msg("Characters"), msg("Build, view and play your characters"), Users],
-  ["campaigns", msg("Campaigns"), msg("Run or join a game: rules, party and sessions"), Map],
+  ["campaigns", msg("Campaigns"), msg("Run or join a game: rules, party and sessions"), MapIcon],
   ["compendium", msg("Compendium"), msg("Browse everything in your packs"), BookOpen],
   ["packs", msg("Packs"), msg("Add, update and turn content on or off"), Package],
   ["workshop", msg("Workshop"), msg("Make your own content pack"), Hammer],

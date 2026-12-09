@@ -392,7 +392,7 @@ const EQUIPMENT_TYPES: Record<string, string> = {
 const SMALL_WORDS = new Set(["of", "the", "and", "a", "an", "in", "on", "with", "for", "to"]);
 /** "dungeoneer's pack" -> "Dungeoneer's Pack", "sprig of mistletoe" -> "Sprig of Mistletoe". */
 const titleWords = (s: string) =>
-  s.replace(/(^|[\s(\/-])([a-z][a-z']*)/g, (m, pre: string, word: string, at: number) =>
+  s.replace(/(^|[\s(/-])([a-z][a-z']*)/g, (m, pre: string, word: string, at: number) =>
     at > 0 && SMALL_WORDS.has(word) ? m : pre + word.charAt(0).toUpperCase() + word.slice(1),
   );
 
@@ -575,7 +575,7 @@ export function abilityBonusesOf(ability: Raw[] | undefined) {
   const ch = first.choose;
   const choose = ch?.from ? { count: ch.count ?? 1, amount: ch.amount ?? 1, from: (ch.from as string[]).filter((a) => ABILITIES.includes(a as Ability)) as Ability[] } : undefined;
   if (!Object.keys(fixed).length && !choose) return undefined;
-  return { fixed, ...(choose && choose.from.length ? { choose } : {}) };
+  return { fixed, ...(choose?.from.length ? { choose } : {}) };
 }
 
 /** Race + unnamed subrace increases both apply: add fixed values, keep the first choice. */

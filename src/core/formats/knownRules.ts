@@ -84,7 +84,7 @@ export function applyKnownRules<T extends object>(entities: T[]): T[] {
   for (const e of entities as Raw[]) {
     if (e.kind === "feat" || e.kind === "optional-feature") {
       const n = NAMED_MODS[e.name as string];
-      if (n && n.kinds.includes(e.kind) && !has(e, "modifiers")) e.modifiers = n.mods.map((m) => ({ ...m }));
+      if (n?.kinds.includes(e.kind) && !has(e, "modifiers")) e.modifiers = n.mods.map((m) => ({ ...m }));
       if (e.kind === "feat") {
         if (e.name === "Alert" && e.description?.includes("+5") && !has(e, "modifiers")) e.modifiers = [{ target: "initiative", value: 5, note: "Alert" }];
         if (e.name === "Skill Expert" && e.grants?.skills && !e.grants.expertise) e.grants = { ...e.grants, expertise: 1 };
@@ -145,9 +145,9 @@ export function applyCoreFixes<T extends object>(entities: T[], edition: "2014" 
     const bard = byName("class", "Bard");
     if (bard?.proficiencies) bard.proficiencies.tools = ["Three Musical Instruments of your choice"];
     const wizardSkills = byName("class", "Wizard")?.skillChoices;
-    if (wizardSkills && wizardSkills.from.length && !wizardSkills.from.includes("Nature")) wizardSkills.from = [...wizardSkills.from, "Nature"].sort();
+    if (wizardSkills?.from.length && !wizardSkills.from.includes("Nature")) wizardSkills.from = [...wizardSkills.from, "Nature"].sort();
     const fighterSkills = byName("class", "Fighter")?.skillChoices;
-    if (fighterSkills && fighterSkills.from.length && !fighterSkills.from.includes("Persuasion")) fighterSkills.from = [...fighterSkills.from, "Persuasion"].sort();
+    if (fighterSkills?.from.length && !fighterSkills.from.includes("Persuasion")) fighterSkills.from = [...fighterSkills.from, "Persuasion"].sort();
     const human = byName("species", "Human");
     if (human) human.size = ["small", "medium"];
     const sage = byName("background", "Sage");

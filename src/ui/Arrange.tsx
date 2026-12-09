@@ -24,7 +24,7 @@ export function Arrange({ character: c, screen, parts, onChange, title, compacta
     <>
       <Button variant="quiet" size="sm" className={cx("no-print", className)} onClick={() => setOpen(true)} title={t("Choose what shows here and in what order")}>
         <LayoutPanelLeft aria-hidden /> {t("Arrange")}
-        {changed && <span className="ml-1 size-1.5 rounded-full bg-gold" aria-label={t("Changed from the default")} />}
+        {changed && <span role="img" className="ml-1 size-1.5 rounded-full bg-gold" aria-label={t("Changed from the default")} />}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
@@ -125,7 +125,7 @@ export function Customize({ character: c, groups, onChange, look = true }: { cha
     <>
       <Button variant="quiet" size="sm" className="no-print" onClick={() => setOpen(true)} title={t("Choose what shows here, in what order, and the colour")}>
         <SlidersHorizontal aria-hidden /> {t("Customize")}
-        {any && <span className="ml-1 size-1.5 rounded-full bg-gold" aria-label={t("Changed from the default")} />}
+        {any && <span role="img" className="ml-1 size-1.5 rounded-full bg-gold" aria-label={t("Changed from the default")} />}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

@@ -75,7 +75,7 @@ export async function unseal(text: string, opts: { key?: string }): Promise<Open
   } catch {
     return undefined;
   }
-  if (!env || env.weaver !== "sealed") return opts.key ? undefined : { value: env };
+  if (env?.weaver !== "sealed") return opts.key ? undefined : { value: env };
   if (typeof env.payload !== "string") return undefined;
   let signer: string | undefined;
   if (env.sig !== undefined || env.pub !== undefined) {

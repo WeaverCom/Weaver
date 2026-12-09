@@ -8,7 +8,8 @@ player's device, and all game content in data packs. Contributions that keep it 
 - **Report bugs** and suggest features with the issue forms.
 - **Make packs.** Most content belongs in packs, not in the app: see the Workshop in the app,
   [docs/PUBLISHING.md](docs/PUBLISHING.md) and [docs/SYSTEMS.md](docs/SYSTEMS.md). Share them in Discussions.
-- **Translate.** Interface text lives in `src/i18n/` (Portuguese and Spanish today). New languages are welcome.
+- **Translate.** Interface text lives in `src/i18n/locales/` (Portuguese and Spanish today). New languages are
+  welcome: see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - **Code**: fixes, tests, accessibility and performance work. For bigger changes, open an issue or discussion
   first so we agree on the approach.
 
@@ -27,9 +28,11 @@ Before opening a pull request:
 
 ```sh
 npm run typecheck
+npm run lint           # Biome
 npm test
 npm run validate:packs # if you touched packs, the schema or the importer
 npm run schema         # if you changed src/core/schema.ts; commit the result
+npm run i18n           # if you added or changed interface text; commit src/i18n/locales/en.json
 ```
 
 CI runs all of this, plus the Rust tests, CodeQL and a dependency review, on every pull request.
@@ -38,6 +41,8 @@ CI runs all of this, plus the Rust tests, CodeQL and a dependency review, on eve
 
 - **Rules are data.** Anything specific to one game or edition goes in a pack or in `src/core/rulesets.ts`,
   not in a code branch.
+- **Tests.** New behaviour comes with tests, and a bug fix with a test that failed before it. Pull requests
+  without them are asked for them.
 - **Interface text** goes through `t("…")`, and every new string gets Portuguese and Spanish entries (a test
   fails otherwise). Keep the tone plain and short.
 - **Content and licensing.** Only System Reference Document material (CC-BY-4.0) and your own writing. Never

@@ -28,7 +28,7 @@ export const KIND_LABELS: Record<EntityKind, string> = {
 
 /** A minimal valid entry of each kind to start from. */
 export function template(kind: EntityKind, id: string, opts: { classRef?: string; ruleset?: string; system?: Extract<Entity, { kind: "system" }> } = {}): EntityInput {
-  const base = { id, name: "New " + KIND_LABELS[kind].toLowerCase(), description: "", tags: [] };
+  const base = { id, name: `New ${KIND_LABELS[kind].toLowerCase()}`, description: "", tags: [] };
   switch (kind) {
     case "class":
       return { ...base, kind, hitDie: 8, primaryAbilities: ["str"], savingThrows: ["str", "con"], subclassLevel: 3, features: [{ level: 1, name: "Feature", description: "" }] };

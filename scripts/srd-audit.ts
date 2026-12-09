@@ -72,7 +72,7 @@ async function main() {
   const own = JSON.stringify(JSON.parse(readFileSync(join(root, "scripts/srd-overlay.json"), "utf8"))).toLowerCase();
   let failed = false;
   for (const p of PACKS) {
-    const srd = " " + norm((await Promise.all(p.pdfs.map((f) => pdfText(pdfs.get(f)!)))).join("\n")) + " ";
+    const srd = ` ${norm((await Promise.all(p.pdfs.map((f) => pdfText(pdfs.get(f)!)))).join("\n"))} `;
     const pack = JSON.parse(readFileSync(join(root, p.file), "utf8")) as { manifest: { id: string }; content: { name: string }[] };
     const problems: string[] = [];
     let sentences = 0, matched = 0;
@@ -83,7 +83,7 @@ async function main() {
           const w = norm(sent).split(" ").filter(Boolean);
           if (w.length < 8 || own.includes(sent.toLowerCase().slice(0, 40))) continue;
           let n = 0, hit = 0;
-          for (let i = 0; i + 5 <= w.length; i++) { n++; if (srd.includes(" " + w.slice(i, i + 5).join(" ") + " ")) hit++; }
+          for (let i = 0; i + 5 <= w.length; i++) { n++; if (srd.includes(` ${w.slice(i, i + 5).join(" ")} `)) hit++; }
           sentences++;
           if (hit / n >= 0.5) matched++;
         }

@@ -6,6 +6,8 @@
 [![CodeQL](https://github.com/WeaverCom/Weaver/actions/workflows/codeql.yml/badge.svg)](https://github.com/WeaverCom/Weaver/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/WeaverCom/Weaver/badge)](https://securityscorecards.dev/viewer/?uri=github.com/WeaverCom/Weaver)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![SRD content: CC-BY-4.0](https://img.shields.io/badge/SRD%20content-CC--BY--4.0-lightgrey.svg)](#legal)
+[![Latest release](https://img.shields.io/github/v/release/WeaverCom/Weaver?sort=semver&include_prereleases)](https://github.com/WeaverCom/Weaver/releases)
 
 **A free, local-first character builder for 5th Edition fantasy games**, with community content packs,
 campaign tools for the game master and an optional assistant that uses your own AI key.
@@ -133,7 +135,7 @@ Design and internals: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Maintainers:
 
 Bug reports, packs, translations and code are all welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [code of conduct](CODE_OF_CONDUCT.md). Questions go to [Discussions](https://github.com/WeaverCom/Weaver/discussions);
-help is in [SUPPORT.md](SUPPORT.md).
+help is in [SUPPORT.md](SUPPORT.md). Translators: [docs/TRANSLATING.md](docs/TRANSLATING.md).
 
 ## Legal
 

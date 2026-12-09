@@ -147,8 +147,11 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
           return (
             <div key={a} className="flex flex-col rounded-md border border-line bg-surface px-3 pt-2 pb-3">
               <span className="text-sm font-medium text-ink-soft">{t(ABILITY_NAMES[a])}</span>
-              <span className="font-serif text-5xl leading-none font-bold text-ink" aria-label={t("modifier {mod}", { mod: fmtMod(abilityModifier(final[a])) })}>
-                <Modifier value={abilityModifier(final[a])} />
+              <span className="font-serif text-5xl leading-none font-bold text-ink">
+                <span aria-hidden>
+                  <Modifier value={abilityModifier(final[a])} />
+                </span>
+                <span className="sr-only">{t("modifier {mod}", { mod: fmtMod(abilityModifier(final[a])) })}</span>
               </span>
               <span className="mt-1 text-sm">
                 Score <strong>{final[a]}</strong>

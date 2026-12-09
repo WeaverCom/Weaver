@@ -1,6 +1,6 @@
 /**
  * Interface languages. Text is written in English in the code, wrapped in t() ("gettext" style); the
- * English text is the key into each language's catalog (pt.ts, es.ts...). Anything a catalog lacks
+ * English text is the key into each language's catalog (locales/pt.json, locales/es.json...). Anything a catalog lacks
  * shows in English, so a missing line is never blank. Rules text from content packs stays in the
  * language the pack was written in.
  *
@@ -11,8 +11,8 @@
  * For text with links or other elements inside, see tr() in ./rich.tsx.
  */
 import { useSyncExternalStore } from "react";
-import es from "./es";
-import pt from "./pt";
+import es from "./locales/es.json";
+import pt from "./locales/pt.json";
 
 export type Locale = "en" | "pt" | "es";
 /** Plural forms by Intl.PluralRules category; "other" is required. */
@@ -26,7 +26,31 @@ export const LOCALES: { id: Locale; name: string }[] = [
   { id: "pt", name: "Português" },
   { id: "es", name: "Español" },
 ];
-export const CATALOGS: Record<Locale, Catalog> = { en: {}, pt, es };
+
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
+
+/**
+ * A catalog from an i18next v4 JSON file (the format translation tools like Weblate edit): plain text is
+ * "key": "text", plural forms are "key_one", "key_other" and so on. Empty entries (not translated yet) are left out.
+ */
+export function fromI18next(json: Record<string, string>): Catalog {
+  const out: Catalog = {};
+  for (const [k, v] of Object.entries(json)) {
+    if (!v) continue;
+    const m = PLURAL_SUFFIX.exec(k);
+    if (!m) {
+      out[k] = v;
+      continue;
+    }
+    const key = k.slice(0, m.index);
+    const prev = out[key];
+    const forms: Plural = typeof prev === "object" ? prev : { other: "" };
+    out[key] = { ...forms, [m[1]]: v };
+  }
+  return out;
+}
+
+export const CATALOGS: Record<Locale, Catalog> = { en: {}, pt: fromI18next(pt), es: fromI18next(es) };
 
 const KEY = "weaver.locale";
 const isLocale = (v: unknown): v is Locale => LOCALES.some((l) => l.id === v);

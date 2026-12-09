@@ -188,7 +188,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
   async function linkFolder(): Promise<boolean> {
     try {
       const f = await chooseFolder(folderKey(c.id), t("Shared campaign folder"));
-      if (!f || f.status !== "ready") return false;
+      if (f?.status !== "ready") return false;
       if (dm) await onSave(touch({ ...c, link: { kind: "folder", name: f.name, ...(await security()) } }));
       await syncCampaignsNow(c.id);
       toast.success(dm ? t("Folder connected.") : t("Connected. Your characters in this campaign now reach your GM by themselves."));

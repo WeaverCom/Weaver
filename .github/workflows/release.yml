@@ -85,12 +85,43 @@ jobs:
           for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
           gh release upload "$GITHUB_REF_NAME" dist-portable/Weaver.html dist-portable/Weaver.html.sha256 -R "$GITHUB_REPOSITORY" --clobber
 
+  sbom:
+    name: Software bill of materials
+    # Lists every dependency shipped (npm and Rust) in CycloneDX JSON and attaches it to the release, so
+    # users and scanners can check what is inside without building it.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: npm dependencies
+        run: npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > "Weaver-$GITHUB_REF_NAME-npm.cdx.json"
+      - name: Rust dependencies (desktop app)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: src-tauri
+          format: cyclonedx-json
+          output-file: Weaver-${{ github.ref_name }}-rust.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Attach to the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
+          gh release upload "$GITHUB_REF_NAME" Weaver-*.cdx.json -R "$GITHUB_REPOSITORY" --clobber
+
   provenance:
     name: Build provenance
     # Signs where every release file came from (this workflow, this commit) with Sigstore, and attaches
     # the signed bundle to the release so anyone can verify it:
     #   gh attestation verify <file> -R WeaverCom/Weaver
-    needs: [desktop, portable]
+    needs: [desktop, portable, sbom]
     runs-on: ubuntu-latest
     permissions:
       contents: write
