@@ -51,7 +51,16 @@ advisory together with the release. See SECURITY.md for the promises made to rep
    `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
 2. Merge to `main`, then tag: `git tag v0.2.0 && git push origin v0.2.0`.
 3. The **Release** workflow builds Windows, macOS and Linux installers and the portable HTML file into a
-   **draft** release. Check it, then publish.
+   **draft** release, then signs build provenance for every file (Sigstore, via GitHub attestations) and
+   attaches the bundle as `Weaver-<tag>.sigstore.json`. Check it, then publish. Anyone can verify a
+   download with `gh attestation verify <file> -R WeaverCom/Weaver`.
+
+### Accepted advisories
+
+`src-tauri/osv-scanner.toml` lists Rust advisories that were reviewed and accepted (so far only
+"unmaintained" notices for crates Tauri pulls in). Scorecard and osv-scanner skip them. Each entry has an
+`ignoreUntil` date: when it passes, check whether the crate is still in `Cargo.lock` after updating Tauri,
+and renew or remove the entry.
 
 ### Code signing (later)
 
