@@ -1,6 +1,6 @@
 [package]
 name = "weaver"
-version = "0.1.0"
+version = "0.2.0"
 description = "5th Edition character builder with content packs and an optional AI assistant"
 authors = ["Weaver contributors"]
 repository = "https://github.com/WeaverCom/Weaver"
