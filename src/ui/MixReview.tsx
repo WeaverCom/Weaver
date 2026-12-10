@@ -24,7 +24,9 @@ export function MixReview({ campaign: c, registry, onSave }: { campaign: Campaig
     <section className="flex flex-col gap-2">
       <h4 className="font-serif text-lg font-bold">{t("From other editions")}</h4>
       <p className="max-w-[68ch] text-sm text-ink-soft">
-        {pending ? tn(pending, "{n} choice from another rules edition waits for your decision.", "{n} choices from other rules editions wait for your decision.") : t("Things your players took from other rules editions, and what you decided.")}
+        {pending
+          ? tn(pending, "{n} choice from another rules edition waits for your decision.", "{n} choices from other rules editions wait for your decision.")
+          : t("Things your players took from other rules editions, and what you decided.")}
       </p>
       <ul className="flex flex-col gap-1.5">
         {rows.map(({ m, x, st }) => (
@@ -60,14 +62,15 @@ export function pendingCustomItems(c: Campaign): number {
 export function CustomItemReview({ campaign: c, onSave }: { campaign: Campaign; onSave: (c: Campaign) => void }) {
   const rows = c.party.flatMap((m) => customItems(m).map((e) => ({ m, e, st: mixStatus(c.mixes, m.id, customItemKey(e.id)) })));
   if (!rows.length) return null;
-  const decide = (characterId: string, entryId: string, d: "approved" | "declined") =>
-    onSave({ ...c, mixes: { ...c.mixes, [characterId]: { ...c.mixes[characterId], [customItemKey(entryId)]: d } } });
+  const decide = (characterId: string, entryId: string, d: "approved" | "declined") => onSave({ ...c, mixes: { ...c.mixes, [characterId]: { ...c.mixes[characterId], [customItemKey(entryId)]: d } } });
   const pending = rows.filter((r) => r.st === "pending").length;
   return (
     <section className="flex flex-col gap-2">
       <h4 className="font-serif text-lg font-bold">{t("Items players wrote")}</h4>
       <p className="max-w-[68ch] text-sm text-ink-soft">
-        {pending ? tn(pending, "{n} item a player wrote in waits for your decision.", "{n} items players wrote in wait for your decision.") : t("Items players wrote in for a starting-equipment choice, and what you decided.")}
+        {pending
+          ? tn(pending, "{n} item a player wrote in waits for your decision.", "{n} items players wrote in wait for your decision.")
+          : t("Items players wrote in for a starting-equipment choice, and what you decided.")}
       </p>
       <ul className="flex flex-col gap-1.5">
         {rows.map(({ m, e, st }) => (
@@ -98,8 +101,7 @@ export const pendingLevelRequests = (c: Campaign): number => levelRequests(c).le
 export function LevelReview({ campaign: c, onSave }: { campaign: Campaign; onSave: (c: Campaign) => void }) {
   if (!c.rules.approveLevelUps) return null;
   const rows = levelRequests(c);
-  const decide = (characterId: string, level: number, d: "approved" | "declined") =>
-    onSave({ ...c, mixes: { ...c.mixes, [characterId]: { ...c.mixes[characterId], [levelKey(level)]: d } } });
+  const decide = (characterId: string, level: number, d: "approved" | "declined") => onSave({ ...c, mixes: { ...c.mixes, [characterId]: { ...c.mixes[characterId], [levelKey(level)]: d } } });
   return (
     <section className="flex flex-col gap-2">
       <h4 className="font-serif text-lg font-bold">{t("Level-ups")}</h4>

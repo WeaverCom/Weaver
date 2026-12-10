@@ -5,7 +5,38 @@ import { newCharacter, type Character } from "./character";
 import { evalFormula, formulaNames } from "./formula";
 import { ContentRegistry } from "./registry";
 import { Pack } from "./schema";
-import { adjustTrack, checkUse, initiativeFor, payUse, useInfo, levelText, rankBudgetFor, setRank, checkEffects, checkSystem, dropFeature, findSystem, groupSlots, levelForXp, pickFeature, restSystem, rollSpecs, sectionsOf, setField, setLevel, setStat, statBudgetFor, statProblems, stepsOf, systemCombat, systemModel, systemProblems, systemValues, tableSummary, trackStates } from "./system";
+import {
+  adjustTrack,
+  checkUse,
+  initiativeFor,
+  payUse,
+  useInfo,
+  levelText,
+  rankBudgetFor,
+  setRank,
+  checkEffects,
+  checkSystem,
+  dropFeature,
+  findSystem,
+  groupSlots,
+  levelForXp,
+  pickFeature,
+  restSystem,
+  rollSpecs,
+  sectionsOf,
+  setField,
+  setLevel,
+  setStat,
+  statBudgetFor,
+  statProblems,
+  stepsOf,
+  systemCombat,
+  systemModel,
+  systemProblems,
+  systemValues,
+  tableSummary,
+  trackStates,
+} from "./system";
 import { performRoll } from "./systemRoll";
 
 describe("formulas", () => {
@@ -90,14 +121,21 @@ describe("a homebrew system that isn't 5e", () => {
     expect(groupSlots(dropFeature(c, "perks", "tiny-heroes:sneaky"), sys, reg)[0].picked).toEqual(["tiny-heroes:tough"]);
   });
   it("catches authoring mistakes in formulas", () => {
-    const bad = { ...sys, derived: [{ id: "a", name: "A", formula: "@b + 1", description: "" }, { id: "b", name: "B", formula: "@a + 1", description: "" }, { id: "c", name: "C", formula: "@nothing", description: "" }, { id: "d", name: "D", formula: "alert(1)", description: "" }] };
+    const bad = {
+      ...sys,
+      derived: [
+        { id: "a", name: "A", formula: "@b + 1", description: "" },
+        { id: "b", name: "B", formula: "@a + 1", description: "" },
+        { id: "c", name: "C", formula: "@nothing", description: "" },
+        { id: "d", name: "D", formula: "alert(1)", description: "" },
+      ],
+    };
     const problems = checkSystem(bad).join("\n");
     expect(problems).toMatch(/loop/);
     expect(problems).toMatch(/@nothing/);
     expect(problems).toMatch(/Derived "D"/);
   });
 });
-
 
 describe("effects, fields, rolls, levels and layout of a system", () => {
   const pack = Pack.parse(tiny);
@@ -194,8 +232,24 @@ describe("effects, fields, rolls, levels and layout of a system", () => {
     expect(sectionsOf({ ...sys, sections: [] }).length).toBeGreaterThan(0);
   });
   it("catches mistakes in effects and layout references", () => {
-    expect(checkEffects("Feat", [{ target: "stat:nothing", value: "1" }, { target: "roll:wits_roll", value: "@missing" }, { target: "track:health", value: "1 +", when: "@health <= " }], sys).join("\n")).toMatch(/stat:nothing[\s\S]*@missing[\s\S]*ends too soon/);
-    const bad = { ...sys, sections: [{ id: "x", name: "X", widgets: [{ id: "w", kind: "stats" as const, ids: ["nope"], text: "" }] }], steps: [{ id: "s", name: "S", description: "", kind: "group" as const, ids: ["nogroup"] }], tableSummary: ["ghost"], combat: { health: "nohealth" } };
+    expect(
+      checkEffects(
+        "Feat",
+        [
+          { target: "stat:nothing", value: "1" },
+          { target: "roll:wits_roll", value: "@missing" },
+          { target: "track:health", value: "1 +", when: "@health <= " },
+        ],
+        sys,
+      ).join("\n"),
+    ).toMatch(/stat:nothing[\s\S]*@missing[\s\S]*ends too soon/);
+    const bad = {
+      ...sys,
+      sections: [{ id: "x", name: "X", widgets: [{ id: "w", kind: "stats" as const, ids: ["nope"], text: "" }] }],
+      steps: [{ id: "s", name: "S", description: "", kind: "group" as const, ids: ["nogroup"] }],
+      tableSummary: ["ghost"],
+      combat: { health: "nohealth" },
+    };
     const problems = checkSystem(bad).join("\n");
     expect(problems).toMatch(/"nope" isn't one of the stats/);
     expect(problems).toMatch(/needs a feature group id/);
@@ -209,20 +263,61 @@ describe("a different game shaped like a d20 skill system (generic, not any one 
   const mk = () => {
     const stats = ["agi", "str", "int", "pre", "vig"].map((id) => ({ id, name: id.toUpperCase(), description: "", min: 0, max: 5, default: 1 }));
     const base = {
-      kind: "system", id: "skill-d20", name: "Skill d20", description: "", tags: [], statMethod: "pool", statArray: [], statBudget: 9, statBudgetFormula: undefined,
-      stats, derived: [{ id: "defense", name: "Defense", formula: "10 + @agi", description: "" }], rests: [], groups: [], fields: [
-        { id: "klass", name: "Class", type: "choice", options: ["Fighter", "Specialist", "Occultist"], min: 0, max: 10, description: "" },
-      ],
+      kind: "system",
+      id: "skill-d20",
+      name: "Skill d20",
+      description: "",
+      tags: [],
+      statMethod: "pool",
+      statArray: [],
+      statBudget: 9,
+      statBudgetFormula: undefined,
+      stats,
+      derived: [{ id: "defense", name: "Defense", formula: "10 + @agi", description: "" }],
+      rests: [],
+      groups: [],
+      fields: [{ id: "klass", name: "Class", type: "choice", options: ["Fighter", "Specialist", "Occultist"], min: 0, max: 10, description: "" }],
       tracks: [
         { id: "hp", name: "HP", max: "choose(@klass_index, 20, 16, 12) + @vig + (@level - 1) * (choose(@klass_index, 4, 3, 2) + @vig)", start: "full", style: "number", description: "" },
         { id: "effort", name: "Effort", max: "choose(@klass_index, 2, 3, 4) + @pre", start: "full", style: "number", description: "" },
       ],
-      rolls: [], skills: ["acrobatics", "athletics", "occultism"].map((id, i) => ({ id, name: id, stat: ["agi", "str", "int"][i], description: "" })),
+      rolls: [],
+      skills: ["acrobatics", "athletics", "occultism"].map((id, i) => ({ id, name: id, stat: ["agi", "str", "int"][i], description: "" })),
       skillRanks: { max: 3, budget: 0, budgetFormula: "choose(@klass_index, 3, 5, 4) + @int" },
-      skillRoll: { mode: "best", dice: "1d20", bonus: "@rank * 5", best: { count: "@stat", die: 20, keep: "highest", zeroRule: true }, askTarget: true, explode: false, advantage: "none", outcomes: [], description: "" },
-      levels: { max: 20, xp: [], gains: [], display: { step: 5, unit: "%" } }, sections: [], steps: [], labels: {}, combat: {}, tableSummary: [], uses: ["story"],
+      skillRoll: {
+        mode: "best",
+        dice: "1d20",
+        bonus: "@rank * 5",
+        best: { count: "@stat", die: 20, keep: "highest", zeroRule: true },
+        askTarget: true,
+        explode: false,
+        advantage: "none",
+        outcomes: [],
+        description: "",
+      },
+      levels: { max: 20, xp: [], gains: [], display: { step: 5, unit: "%" } },
+      sections: [],
+      steps: [],
+      labels: {},
+      combat: {},
+      tableSummary: [],
+      uses: ["story"],
     };
-    return Pack.parse({ manifest: { schemaVersion: 1, id: "skill-d20", name: "Skill d20", version: "1.0.0", description: "", authors: [], license: "CC0-1.0", ruleset: "skill-d20", compatibleWith: [], dependencies: {} }, content: [base] });
+    return Pack.parse({
+      manifest: {
+        schemaVersion: 1,
+        id: "skill-d20",
+        name: "Skill d20",
+        version: "1.0.0",
+        description: "",
+        authors: [],
+        license: "CC0-1.0",
+        ruleset: "skill-d20",
+        compatibleWith: [],
+        dependencies: {},
+      },
+      content: [base],
+    });
   };
   const reg = ContentRegistry.from([mk()]);
   const sys = findSystem(reg)!;
@@ -268,11 +363,19 @@ describe("a different game shaped like a d20 skill system (generic, not any one 
     expect(performRoll(spec, () => 11).passed).toBeUndefined();
   });
   it("effects can target a skill's roll", () => {
-    expect(checkEffects("Feat", [{ target: "roll:skill_athletics", value: "5" }, { target: "rank:athletics", value: "1" }], sys)).toEqual([]);
+    expect(
+      checkEffects(
+        "Feat",
+        [
+          { target: "roll:skill_athletics", value: "5" },
+          { target: "rank:athletics", value: "1" },
+        ],
+        sys,
+      ),
+    ).toEqual([]);
     expect(checkEffects("Feat", [{ target: "roll:skill_nothing", value: "5" }], sys).join()).toMatch(/isn't in the system/);
   });
 });
-
 
 describe("using features that cost something, and rolling initiative", () => {
   const sys0 = Pack.parse(tiny);
@@ -280,7 +383,24 @@ describe("using features that cost something, and rolling initiative", () => {
     ...sys0,
     content: [
       ...sys0.content.map((e) => (e.kind === "system" ? { ...e, combat: { ...e.combat, initiativeRoll: "wits_roll" } } : e)),
-      { kind: "feat", id: "bonk", name: "Bonk", category: "perk", description: "", tags: [], systemEffects: [], systemUse: { costs: [{ track: "luck", amount: "1", label: "Luck" }, { track: "health", amount: "@brawn + 1" }], roll: "brawn_roll", dc: "8 + @wits", note: "Smash." } },
+      {
+        kind: "feat",
+        id: "bonk",
+        name: "Bonk",
+        category: "perk",
+        description: "",
+        tags: [],
+        systemEffects: [],
+        systemUse: {
+          costs: [
+            { track: "luck", amount: "1", label: "Luck" },
+            { track: "health", amount: "@brawn + 1" },
+          ],
+          roll: "brawn_roll",
+          dc: "8 + @wits",
+          note: "Smash.",
+        },
+      },
     ],
   };
   const reg = ContentRegistry.from([Pack.parse(withUse)]);
@@ -331,7 +451,14 @@ describe("only the system of the ruleset being played is used", () => {
     const sys = findSystem(reg, "tiny-heroes")!;
     expect(() => trackStates({ ...newCharacter("P", "tiny-heroes") }, sys, reg)).not.toThrow();
     // Even an entry that never went through the schema doesn't break the maths.
-    const raw = { ...reg, getKind: (r: string, k: string) => { const e = reg.getKind(r as never, k as never) as { systemEffects?: unknown } | undefined; if (e) delete e.systemEffects; return e; } } as unknown as ContentRegistry;
+    const raw = {
+      ...reg,
+      getKind: (r: string, k: string) => {
+        const e = reg.getKind(r as never, k as never) as { systemEffects?: unknown } | undefined;
+        if (e) delete e.systemEffects;
+        return e;
+      },
+    } as unknown as ContentRegistry;
     const c = pickFeature(newCharacter("P", "tiny-heroes"), sys, reg, "perks", "tiny-heroes:sneaky");
     expect(() => systemValues(c, sys, raw)).not.toThrow();
   });

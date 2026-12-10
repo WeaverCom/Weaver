@@ -17,9 +17,7 @@ export function removeLevel(c: Character, reg: ContentRegistry): Character {
   const def = reg.getKind(classRef, "class");
   const newLevel = cl.level - 1;
   const lostSubclass = cl.subclassRef && (newLevel === 0 || newLevel < (def?.subclassLevel ?? 1)) ? cl.subclassRef : undefined;
-  const classes = newLevel === 0
-    ? c.classes.filter((x) => x !== cl)
-    : c.classes.map((x) => (x === cl ? { ...x, level: newLevel, ...(lostSubclass ? { subclassRef: undefined } : {}) } : x));
+  const classes = newLevel === 0 ? c.classes.filter((x) => x !== cl) : c.classes.map((x) => (x === cl ? { ...x, level: newLevel, ...(lostSubclass ? { subclassRef: undefined } : {}) } : x));
   // Hit point rolls are per class, in the order the levels were gained: the last one belongs to this level.
   const rolls = { ...c.hp.rolls };
   if (rolls[classRef]?.length) rolls[classRef] = rolls[classRef].slice(0, -1);

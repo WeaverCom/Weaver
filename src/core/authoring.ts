@@ -36,10 +36,24 @@ export function template(kind: EntityKind, id: string, opts: { classRef?: string
       return { ...base, kind, classRef: opts.classRef ?? "srd-5-2:fighter", features: [{ level: 3, name: "Feature", description: "" }], playstyle: { roles: [], themes: [] } };
     case "species":
       // 2014 rules: the species gives the ability score increases.
-      return { ...base, kind, size: ["medium"], speed: 30, traits: [{ name: "Trait", description: "" }], ...(opts.ruleset && rulesetDef(opts.ruleset).abilityIncreases === "species" ? { abilityBonuses: { fixed: { str: 2 }, choose: { count: 1, amount: 1, from: ["dex", "con", "wis"] } } } : {}) };
+      return {
+        ...base,
+        kind,
+        size: ["medium"],
+        speed: 30,
+        traits: [{ name: "Trait", description: "" }],
+        ...(opts.ruleset && rulesetDef(opts.ruleset).abilityIncreases === "species" ? { abilityBonuses: { fixed: { str: 2 }, choose: { count: 1, amount: 1, from: ["dex", "con", "wis"] } } } : {}),
+      };
     case "background":
       // 2024 rules: the background gives the ability score increases; 2014: a special feature instead.
-      return { ...base, kind, skillProficiencies: [], ...(opts.ruleset && rulesetDef(opts.ruleset).abilityIncreases === "species" ? { abilityOptions: [], features: [{ name: "Feature", description: "" }] } : { abilityOptions: ["str", "dex", "con"] }) };
+      return {
+        ...base,
+        kind,
+        skillProficiencies: [],
+        ...(opts.ruleset && rulesetDef(opts.ruleset).abilityIncreases === "species"
+          ? { abilityOptions: [], features: [{ name: "Feature", description: "" }] }
+          : { abilityOptions: ["str", "dex", "con"] }),
+      };
     case "feat":
       // In a game system, features belong to one of its groups: start in the first group's category.
       return { ...base, kind, category: opts.system?.groups[0]?.categories?.[0] ?? "general" };
@@ -57,15 +71,31 @@ export function template(kind: EntityKind, id: string, opts: { classRef?: string
       return { ...base, kind, target: opts.classRef ?? "srd-5-2:fighter" };
     case "system":
       return {
-        ...base, kind,
-        statMethod: "pool", statBudget: 6,
-        stats: [{ id: "might", name: "Might", description: "", min: 0, max: 5, default: 0 }, { id: "wits", name: "Wits", description: "", min: 0, max: 5, default: 0 }],
+        ...base,
+        kind,
+        statMethod: "pool",
+        statBudget: 6,
+        stats: [
+          { id: "might", name: "Might", description: "", min: 0, max: 5, default: 0 },
+          { id: "wits", name: "Wits", description: "", min: 0, max: 5, default: 0 },
+        ],
         tracks: [{ id: "health", name: "Health", max: "6 + @might", start: "full", style: "number", description: "" }],
         rolls: [{ id: "might_check", name: "Might check", dice: "2d6", bonus: "@might", description: "" }],
         uses: ["inventory", "story"],
       };
     case "creature":
-      return { ...base, id: id.startsWith("creature-") ? id : `creature-${id}`, kind, size: ["medium"], creatureType: "Beast", ac: 12, hp: { average: 11, formula: "2d8 + 2" }, speed: { walk: 30 }, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, cr: "1/4" };
+      return {
+        ...base,
+        id: id.startsWith("creature-") ? id : `creature-${id}`,
+        kind,
+        size: ["medium"],
+        creatureType: "Beast",
+        ac: 12,
+        hp: { average: 11, formula: "2d8 + 2" },
+        speed: { walk: 30 },
+        abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+        cr: "1/4",
+      };
   }
 }
 
@@ -82,15 +112,30 @@ export function systemOf(ruleset: string, packs: Pack[]): Extract<Entity, { kind
 /** What may go into an expansion of this ruleset, given the packs that exist for it (include the one being edited). */
 export function authoringOf(ruleset: string, packs: Pack[]): Authoring & { source: AuthoringSource; system?: Extract<Entity, { kind: "system" }> } {
   const system = systemOf(ruleset, packs);
-  return { ...authoringFor(ruleset, !!system, packs.map((p) => p.manifest)), system };
+  return {
+    ...authoringFor(
+      ruleset,
+      !!system,
+      packs.map((p) => p.manifest),
+    ),
+    system,
+  };
 }
 
 /** A new pack for a ruleset; it builds on that ruleset's bundled core pack when there is one. */
 export function newManifest(id: string, name: string, ruleset: string = DEFAULT_RULESET): PackManifest {
   const core = rulesetDef(ruleset).corePackId;
   return {
-    schemaVersion: SCHEMA_VERSION, id, name, version: "0.1.0", description: "", authors: [], license: "CC-BY-4.0",
-    ruleset, compatibleWith: [], dependencies: core ? { [core]: "1.0.0" } : {},
+    schemaVersion: SCHEMA_VERSION,
+    id,
+    name,
+    version: "0.1.0",
+    description: "",
+    authors: [],
+    license: "CC-BY-4.0",
+    ruleset,
+    compatibleWith: [],
+    dependencies: core ? { [core]: "1.0.0" } : {},
   };
 }
 
@@ -99,7 +144,11 @@ export interface ValidationReport {
   warnings: string[];
 }
 
-const path = (p: PropertyKey[]) => p.map((x) => (typeof x === "number" ? `[${x}]` : `.${String(x)}`)).join("").replace(/^\./, "");
+const path = (p: PropertyKey[]) =>
+  p
+    .map((x) => (typeof x === "number" ? `[${x}]` : `.${String(x)}`))
+    .join("")
+    .replace(/^\./, "");
 
 /** Validates one entry; returns readable errors ("features[0].level: Too small..."). */
 export function validateEntity(raw: unknown): { entity?: Entity; errors: string[] } {
@@ -121,7 +170,7 @@ export function validatePack(raw: unknown, others: Pack[]): ValidationReport {
   const pack = parsed.data;
   const ids = new Map<string, number>();
   for (const e of pack.content) ids.set(e.id, (ids.get(e.id) ?? 0) + 1);
-  for (const [id, n] of ids) if (n > 1) errors.push(t("Id \"{id}\" is used by {n} entries; ids must be unique in a pack.", { id, n }));
+  for (const [id, n] of ids) if (n > 1) errors.push(t('Id "{id}" is used by {n} entries; ids must be unique in a pack.', { id, n }));
 
   try {
     ContentRegistry.from([...others.filter((p) => p.manifest.id !== pack.manifest.id), pack]);
@@ -134,7 +183,7 @@ export function validatePack(raw: unknown, others: Pack[]): ValidationReport {
   for (const dep of Object.keys(m.dependencies)) {
     const other = others.find((p) => p.manifest.id === dep);
     if (other && !packFitsRuleset(other.manifest, m.ruleset)) {
-      errors.push(t("\"{dep}\" is for {other}, but this pack is for {mine}.", { dep, other: t(rulesetDef(other.manifest.ruleset).name), mine: t(rulesetDef(m.ruleset).name) }));
+      errors.push(t('"{dep}" is for {other}, but this pack is for {mine}.', { dep, other: t(rulesetDef(other.manifest.ruleset).name), mine: t(rulesetDef(m.ruleset).name) }));
     }
   }
   // References into another pack ("srd-5-2:fighter") need that pack listed under "Builds on", and it must fit the ruleset.
@@ -145,8 +194,8 @@ export function validatePack(raw: unknown, others: Pack[]): ValidationReport {
       const other = known.get(packId);
       if (!other || packId === m.id || reported.has(packId)) continue;
       reported.add(packId);
-      if (!(packId in m.dependencies)) errors.push(t("\"{entry}\" points into \"{dep}\", which isn't listed under \"Builds on\".", { entry: e.name, dep: packId }));
-      else if (!packFitsRuleset(other, m.ruleset)) warnings.push(t("\"{entry}\" points into \"{dep}\", which is for another ruleset.", { entry: e.name, dep: packId }));
+      if (!(packId in m.dependencies)) errors.push(t('"{entry}" points into "{dep}", which isn\'t listed under "Builds on".', { entry: e.name, dep: packId }));
+      else if (!packFitsRuleset(other, m.ruleset)) warnings.push(t('"{entry}" points into "{dep}", which is for another ruleset.', { entry: e.name, dep: packId }));
     }
   }
   if (!m.description) warnings.push(t("The pack has no description."));

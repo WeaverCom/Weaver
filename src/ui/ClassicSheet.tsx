@@ -69,13 +69,17 @@ export function ClassicSheet({ model: m, onDone }: { model: SheetModel; onDone: 
           <div className={box}>
             <p className={label}>{t("Saving throws")}</p>
             {m.abilities.map((a) => (
-              <p key={a.ability}>{a.saveProficient ? "●" : "○"} {sign(a.save)} {t(a.name)}</p>
+              <p key={a.ability}>
+                {a.saveProficient ? "●" : "○"} {sign(a.save)} {t(a.name)}
+              </p>
             ))}
           </div>
           <div className={box}>
             <p className={label}>{t("Skills")}</p>
             {m.skills.map((s) => (
-              <p key={s.skill}>{s.expertise ? "◉" : s.proficient ? "●" : "○"} {sign(s.modifier)} {t(s.skill)}</p>
+              <p key={s.skill}>
+                {s.expertise ? "◉" : s.proficient ? "●" : "○"} {sign(s.modifier)} {t(s.skill)}
+              </p>
             ))}
           </div>
           <div className={box}>
@@ -102,8 +106,12 @@ export function ClassicSheet({ model: m, onDone }: { model: SheetModel; onDone: 
           <div className={box}>
             <p className={label}>{t("Hit point maximum")}</p>
             <p className="text-xl font-bold">{m.combat.maxHp}</p>
-            <div className="mt-6 border-t border-black pt-0.5"><p className={label}>{t("Current hit points")}</p></div>
-            <div className="mt-6 border-t border-black pt-0.5"><p className={label}>{t("Temporary hit points")}</p></div>
+            <div className="mt-6 border-t border-black pt-0.5">
+              <p className={label}>{t("Current hit points")}</p>
+            </div>
+            <div className="mt-6 border-t border-black pt-0.5">
+              <p className={label}>{t("Temporary hit points")}</p>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             <div className={box}>
@@ -118,31 +126,59 @@ export function ClassicSheet({ model: m, onDone }: { model: SheetModel; onDone: 
           <div className={box}>
             <p className={label}>{t("Attacks")}</p>
             {m.attacks.map((a) => (
-              <p key={a.id} className="flex justify-between gap-2"><span>{a.name}</span><span>{sign(a.attackBonus)} · {a.damage}</span></p>
+              <p key={a.id} className="flex justify-between gap-2">
+                <span>{a.name}</span>
+                <span>
+                  {sign(a.attackBonus)} · {a.damage}
+                </span>
+              </p>
             ))}
             {m.attacks.length === 0 && <p>—</p>}
           </div>
           <div className={box}>
             <p className={label}>{t("Equipment")}</p>
             {m.inventory.map((i, k) => (
-              <p key={k}>{i.equipped ? "▪ " : ""}{i.name}{i.quantity > 1 ? ` × ${i.quantity}` : ""}</p>
+              <p key={k}>
+                {i.equipped ? "▪ " : ""}
+                {i.name}
+                {i.quantity > 1 ? ` × ${i.quantity}` : ""}
+              </p>
             ))}
-            <p className="mt-1">{(["pp", "gp", "ep", "sp", "cp"] as const).filter((k) => m.coins[k]).map((k) => `${m.coins[k]} ${k}`).join(" · ")}</p>
+            <p className="mt-1">
+              {(["pp", "gp", "ep", "sp", "cp"] as const)
+                .filter((k) => m.coins[k])
+                .map((k) => `${m.coins[k]} ${k}`)
+                .join(" · ")}
+            </p>
           </div>
         </section>
 
         <section className="flex flex-col gap-2">
           <div className={box}>
             <p className={label}>{t("Proficiencies & languages")}</p>
-            {([[t("Armor"), m.proficiencies.armor], [t("Weapons"), m.proficiencies.weapons], [t("Tools"), m.proficiencies.tools], [t("Languages"), m.proficiencies.languages]] as [string, string[]][]).map(([k, v]) => (
-              <p key={k}><strong>{k}:</strong> {v.join(", ") || "—"}</p>
+            {(
+              [
+                [t("Armor"), m.proficiencies.armor],
+                [t("Weapons"), m.proficiencies.weapons],
+                [t("Tools"), m.proficiencies.tools],
+                [t("Languages"), m.proficiencies.languages],
+              ] as [string, string[]][]
+            ).map(([k, v]) => (
+              <p key={k}>
+                <strong>{k}:</strong> {v.join(", ") || "—"}
+              </p>
             ))}
           </div>
           <div className={box}>
             <p className={label}>{t("Features & traits")}</p>
-            {m.features.flatMap((g) => g.items).slice(0, 40).map((f, k) => (
-              <p key={k}>{f.name} <span className="text-[7.5pt]">({f.source})</span></p>
-            ))}
+            {m.features
+              .flatMap((g) => g.items)
+              .slice(0, 40)
+              .map((f, k) => (
+                <p key={k}>
+                  {f.name} <span className="text-[7.5pt]">({f.source})</span>
+                </p>
+              ))}
           </div>
           {(m.story.personality || m.story.backstory) && (
             <div className={box}>
@@ -158,12 +194,24 @@ export function ClassicSheet({ model: m, onDone }: { model: SheetModel; onDone: 
           <h2 className="mb-1 border-b-2 border-black text-lg font-bold">{t("Spellcasting")}</h2>
           {m.spellcasting.sources.map((s) => (
             <div key={s.ref} className="mb-2">
-              <p className="font-bold">{s.name} · {t("Save DC")} {s.saveDc} · {t("Spell attack")} {sign(s.attackBonus)}</p>
-              <p><strong>{t("Cantrips")}:</strong> {s.cantripNames.join(", ") || "—"}</p>
-              <p><strong>{t("Prepared")}:</strong> {s.preparedNames.join(", ") || "—"}</p>
+              <p className="font-bold">
+                {s.name} · {t("Save DC")} {s.saveDc} · {t("Spell attack")} {sign(s.attackBonus)}
+              </p>
+              <p>
+                <strong>{t("Cantrips")}:</strong> {s.cantripNames.join(", ") || "—"}
+              </p>
+              <p>
+                <strong>{t("Prepared")}:</strong> {s.preparedNames.join(", ") || "—"}
+              </p>
             </div>
           ))}
-          <p><strong>{t("Spell slots")}:</strong> {m.spellcasting.slots.slots.map((n, i) => (n ? `${i + 1}: ${n}` : "")).filter(Boolean).join(" · ") || "—"}</p>
+          <p>
+            <strong>{t("Spell slots")}:</strong>{" "}
+            {m.spellcasting.slots.slots
+              .map((n, i) => (n ? `${i + 1}: ${n}` : ""))
+              .filter(Boolean)
+              .join(" · ") || "—"}
+          </p>
         </section>
       )}
 
@@ -173,7 +221,9 @@ export function ClassicSheet({ model: m, onDone }: { model: SheetModel; onDone: 
           <div key={g.id} className="mb-2">
             <p className="font-bold">{g.title}</p>
             {g.items.map((f, k) => (
-              <p key={k} className="mb-1 whitespace-pre-line"><strong>{f.name}.</strong> {f.description}</p>
+              <p key={k} className="mb-1 whitespace-pre-line">
+                <strong>{f.name}.</strong> {f.description}
+              </p>
             ))}
           </div>
         ))}

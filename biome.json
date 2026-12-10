@@ -6,14 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "src/**/*.ts",
-      "src/**/*.tsx",
-      "scripts/**/*.ts",
-      "e2e/**/*.ts",
-      "*.ts",
-      "!src/components/ui"
-    ]
+    "includes": ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts", "e2e/**/*.ts", "*.ts", "!src/components/ui"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -37,7 +30,6 @@
   },
   "linter": {
     "rules": {
-      "recommended": true,
       "style": {
         "noNonNullAssertion": "off"
       },
@@ -58,17 +50,26 @@
       "correctness": {
         "useExhaustiveDependencies": "warn"
       }
-    }
+    },
+    "enabled": true
   },
   "overrides": [
     {
-      "includes": [
-        "src/core/**"
-      ],
+      "includes": ["src/core/**"],
       "linter": {
         "rules": {
           "correctness": {
             "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.test.ts", "**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "off"
           }
         }
       }

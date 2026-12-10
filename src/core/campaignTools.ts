@@ -51,7 +51,19 @@ export function claimGift(ch: Character, gift: Gift, reg: ContentRegistry): Char
   const def = gift.ref ? reg.getKind(gift.ref, "item") : gift.gp ? undefined : itemByName(gift.name, reg);
   const inventory = gift.gp
     ? ch.inventory
-    : [...ch.inventory, { id: crypto.randomUUID(), ...(def ? { ref: def.ref } : {}), name: def && def.name.toLowerCase() === gift.name.toLowerCase() ? "" : gift.name, quantity: gift.quantity, equipped: false, attuned: false, notes: gift.notes, modifiers: [] }];
+    : [
+        ...ch.inventory,
+        {
+          id: crypto.randomUUID(),
+          ...(def ? { ref: def.ref } : {}),
+          name: def && def.name.toLowerCase() === gift.name.toLowerCase() ? "" : gift.name,
+          quantity: gift.quantity,
+          equipped: false,
+          attuned: false,
+          notes: gift.notes,
+          modifiers: [],
+        },
+      ];
   return { ...ch, inventory, coins: { ...ch.coins, gp: ch.coins.gp + gift.gp }, claimedGifts: [...ch.claimedGifts, gift.id], updatedAt: new Date().toISOString() };
 }
 
@@ -96,7 +108,9 @@ export function nextTurn(c: Campaign): Campaign {
 }
 
 function dropExpired(x: Combatant, round: number): Combatant {
-  const expired = Object.entries(x.conditionEnds).filter(([, end]) => end <= round).map(([name]) => name);
+  const expired = Object.entries(x.conditionEnds)
+    .filter(([, end]) => end <= round)
+    .map(([name]) => name);
   if (!expired.length) return x;
   return { ...x, conditions: x.conditions.filter((n) => !expired.includes(n)), conditionEnds: Object.fromEntries(Object.entries(x.conditionEnds).filter(([n]) => !expired.includes(n))) };
 }
@@ -153,11 +167,16 @@ export function characterIssues(ch: Character, reg: ContentRegistry, campaign: C
   if (level < campaign.rules.startingLevel) out.push({ severity: "warn", text: t("Level {n} is below the campaign's starting level {start}.", { n: level, start: campaign.rules.startingLevel }) });
   for (const m of mixedEntries(ch, reg)) {
     const st = mixStatus(campaign.mixes, ch.id, m.ref);
-    if (st !== "approved") out.push({ severity: st === "declined" ? "todo" : "warn", text: t("{name} is from another rules edition ({status})", { name: m.name, status: st === "declined" ? t("declined") : t("waiting for you") }) });
+    if (st !== "approved")
+      out.push({
+        severity: st === "declined" ? "todo" : "warn",
+        text: t("{name} is from another rules edition ({status})", { name: m.name, status: st === "declined" ? t("declined") : t("waiting for you") }),
+      });
   }
   for (const e of customItems(ch)) {
     const st = mixStatus(campaign.mixes, ch.id, customItemKey(e.id));
-    if (st !== "approved") out.push({ severity: st === "declined" ? "todo" : "warn", text: t("Own item “{name}” ({status})", { name: e.name, status: st === "declined" ? t("declined") : t("waiting for you") }) });
+    if (st !== "approved")
+      out.push({ severity: st === "declined" ? "todo" : "warn", text: t("Own item “{name}” ({status})", { name: e.name, status: st === "declined" ? t("declined") : t("waiting for you") }) });
   }
   const attuned = ch.inventory.filter((e) => e.attuned).length;
   if (attuned > 3) out.push({ severity: "warn", text: t("Attuned to {n} items; the usual limit is 3.", { n: attuned }) });

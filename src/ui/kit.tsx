@@ -17,11 +17,7 @@ export const cx = (...parts: (string | false | null | undefined)[]) => twMerge(p
 type Variant = "primary" | "secondary" | "quiet" | "danger" | "gold";
 const VARIANTS = { primary: "default", secondary: "outline", quiet: "ghost", danger: "danger", gold: "gold" } as const;
 
-export function Button({
-  variant = "secondary",
-  size = "md",
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg" }) {
+export function Button({ variant = "secondary", size = "md", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg" }) {
   return <UIButton type="button" variant={VARIANTS[variant]} size={size === "md" ? "default" : size} {...rest} />;
 }
 
@@ -81,11 +77,7 @@ export function SelectBox({
   );
   return (
     <Select value={value === "" && !placeholder ? NONE : value} onValueChange={(v) => onValueChange(v === NONE ? "" : v)} disabled={disabled}>
-      <SelectTrigger
-        size={size}
-        {...aria}
-        className={cx("w-full bg-card text-[0.95rem] text-ink shadow-xs data-[size=default]:h-9", className)}
-      >
+      <SelectTrigger size={size} {...aria} className={cx("w-full bg-card text-[0.95rem] text-ink shadow-xs data-[size=default]:h-9", className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent position="popper" className="max-h-80">
@@ -178,9 +170,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 
 /** **bold** spans inside a line of pack text. */
 function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-    part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
-  );
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part));
 }
 
 /**
@@ -192,13 +182,19 @@ export function RulesText({ children, className }: { children: ReactNode; classN
   if (typeof children !== "string") {
     return <div className={cx("max-w-[72ch] font-serif text-[1.02rem] leading-relaxed whitespace-pre-line text-ink", className)}>{children}</div>;
   }
-  const lines = children.split("\n").map((l) => l.trim()).filter(Boolean);
+  const lines = children
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
   const blocks: ReactNode[] = [];
   for (let i = 0; i < lines.length; ) {
     if (lines[i].startsWith("|")) {
       const rows: string[][] = [];
       while (i < lines.length && lines[i].startsWith("|")) {
-        const cells = lines[i].replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+        const cells = lines[i]
+          .replace(/^\||\|$/g, "")
+          .split("|")
+          .map((c) => c.trim());
         if (!cells.every((c) => /^-+$/.test(c))) rows.push(cells);
         i++;
       }
@@ -207,11 +203,23 @@ export function RulesText({ children, className }: { children: ReactNode; classN
         <div key={blocks.length} className="overflow-x-auto">
           <table className="my-1 min-w-[50%] border-collapse font-sans text-sm">
             <thead>
-              <tr>{head.map((h, k) => <th key={k} className="border-b border-ink/30 px-2 py-1 text-left font-bold">{inline(h)}</th>)}</tr>
+              <tr>
+                {head.map((h, k) => (
+                  <th key={k} className="border-b border-ink/30 px-2 py-1 text-left font-bold">
+                    {inline(h)}
+                  </th>
+                ))}
+              </tr>
             </thead>
             <tbody>
               {body.map((r, k) => (
-                <tr key={k} className="odd:bg-sunken/60">{r.map((c, m) => <td key={m} className="px-2 py-0.5 align-top">{inline(c)}</td>)}</tr>
+                <tr key={k} className="odd:bg-sunken/60">
+                  {r.map((c, m) => (
+                    <td key={m} className="px-2 py-0.5 align-top">
+                      {inline(c)}
+                    </td>
+                  ))}
+                </tr>
               ))}
             </tbody>
           </table>
@@ -222,7 +230,9 @@ export function RulesText({ children, className }: { children: ReactNode; classN
       while (i < lines.length && lines[i].startsWith("- ")) items.push(lines[i++].slice(2));
       blocks.push(
         <ul key={blocks.length} className="list-disc space-y-1 pl-5 marker:text-ink-soft">
-          {items.map((it, k) => <li key={k}>{inline(it)}</li>)}
+          {items.map((it, k) => (
+            <li key={k}>{inline(it)}</li>
+          ))}
         </ul>,
       );
     } else {

@@ -84,7 +84,20 @@ interface Props {
   campaigns?: Campaign[];
 }
 
-export function CharacterView({ character: c, registry, onChange: save, onDelete, onExport, assistantOpen, onToggleAssistant, campaign, campaigns = [], showOtherEditions = false, onShowOtherEditions, otherEditions = [] }: Props) {
+export function CharacterView({
+  character: c,
+  registry,
+  onChange: save,
+  onDelete,
+  onExport,
+  assistantOpen,
+  onToggleAssistant,
+  campaign,
+  campaigns = [],
+  showOtherEditions = false,
+  onShowOtherEditions,
+  otherEditions = [],
+}: Props) {
   const mixed = mixedEntries(c, registry);
   const classes = registry.all("class");
   const [quickClass, setQuickClass] = useState("");
@@ -152,7 +165,10 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
     (["str", "dex", "con", "int", "wis", "cha"] as const).map((a) => [
       a,
       {
-        skills: registry.all("rule").filter((r) => r.category === "skill" && r.ability === a).map((r) => r.name),
+        skills: registry
+          .all("rule")
+          .filter((r) => r.category === "skill" && r.ability === a)
+          .map((r) => r.name),
         classes: classes.filter((k) => k.primaryAbilities.includes(a)).map((k) => k.name),
       },
     ]),
@@ -174,7 +190,9 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
             <div className="flex flex-wrap items-end gap-3 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
               <div className="min-w-[14rem] flex-1">
                 <p className="font-serif text-lg font-bold">{t("In a hurry?")}</p>
-                <p className="text-sm text-ink-soft">{t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}</p>
+                <p className="text-sm text-ink-soft">
+                  {t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}
+                </p>
               </div>
               <SelectBox
                 className="w-auto min-w-[12rem]"
@@ -197,7 +215,11 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
                 aria-label={t("Campaign")}
                 value={c.campaignId ?? "none"}
                 onValueChange={(v) => update({ campaignId: v === "none" ? undefined : v })}
-                options={[{ value: "none", label: t("None") }, ...campaigns.map((x) => ({ value: x.id, label: x.name })), ...(c.campaignId && !campaigns.some((x) => x.id === c.campaignId) ? [{ value: c.campaignId, label: t("A campaign not on this device") }] : [])]}
+                options={[
+                  { value: "none", label: t("None") },
+                  ...campaigns.map((x) => ({ value: x.id, label: x.name })),
+                  ...(c.campaignId && !campaigns.some((x) => x.id === c.campaignId) ? [{ value: c.campaignId, label: t("A campaign not on this device") }] : []),
+                ]}
               />
             </label>
           )}
@@ -218,10 +240,7 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
                     aria-checked={c.speciesVariantId === v.id}
                     onClick={() => onChange(setSpecies(c, c.speciesRef, v.id, registry))}
                     title={v.traits.map((t) => t.name).join(", ")}
-                    className={cx(
-                      "rounded-md border px-3 py-1.5 text-left",
-                      c.speciesVariantId === v.id ? "border-indigo bg-indigo-wash text-indigo" : "border-line bg-surface hover:border-indigo",
-                    )}
+                    className={cx("rounded-md border px-3 py-1.5 text-left", c.speciesVariantId === v.id ? "border-indigo bg-indigo-wash text-indigo" : "border-line bg-surface hover:border-indigo")}
                   >
                     <span className="block font-medium">{v.name}</span>
                     {v.traits.length > 0 && <span className="block text-xs text-ink-soft">{v.traits.map((t) => t.name).join(", ")}</span>}
@@ -245,13 +264,7 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
           )}
           <div>
             <h4 className="mb-2 font-medium">{t("Background")}</h4>
-            <Picker
-              noun={t("background")}
-              items={registry.all("background")}
-              value={c.backgroundRef}
-              registry={registry}
-              onChoose={(ref) => onChange(setBackground(c, ref))}
-            />
+            <Picker noun={t("background")} items={registry.all("background")} value={c.backgroundRef} registry={registry} onChoose={(ref) => onChange(setBackground(c, ref))} />
           </div>
         </div>
       ),
@@ -265,7 +278,7 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
         <AbilityBuilder
           gen={abilityGenOf(c)}
           methods={campaign ? campaignAbilityMethods(campaign) : undefined}
-          backgroundAbilities={rules.abilityIncreases === "background" ? background?.abilityOptions ?? [] : []}
+          backgroundAbilities={rules.abilityIncreases === "background" ? (background?.abilityOptions ?? []) : []}
           speciesBonuses={speciesBonusSources(c, registry)}
           uses={abilityUses}
           featIncreases={c.feats.reduce<Record<string, number>>((acc, f) => {
@@ -306,7 +319,11 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
                       <span className="font-serif text-xl font-bold">{def?.name ?? cl.classRef}</span>
                       <span className="text-ink-soft">level {cl.level}</span>
                       {cl.subclassRef && <Badge tone="official">{registry.get(cl.subclassRef)?.name ?? cl.subclassRef}</Badge>}
-                      {def && <span className="ml-auto text-sm text-ink-soft">d{def.hitDie} hit die · {registry.packName(def.packId)}</span>}
+                      {def && (
+                        <span className="ml-auto text-sm text-ink-soft">
+                          d{def.hitDie} hit die · {registry.packName(def.packId)}
+                        </span>
+                      )}
                     </li>
                   );
                 })}
@@ -318,7 +335,10 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
                     value={levelUpClass}
                     onValueChange={setLevelUpClass}
                     groups={groupByBook(classes, registry).map(([packId, list]) => ({
-                      label: registry.rulesetOf(packId) && registry.rulesetOf(packId) !== c.ruleset ? `${registry.packName(packId)} · ${t(rulesetDef(registry.rulesetOf(packId)!).name)}` : registry.packName(packId),
+                      label:
+                        registry.rulesetOf(packId) && registry.rulesetOf(packId) !== c.ruleset
+                          ? `${registry.packName(packId)} · ${t(rulesetDef(registry.rulesetOf(packId)!).name)}`
+                          : registry.packName(packId),
                       options: list.map((k) => ({ value: k.ref, label: c.classes.some((cl) => cl.classRef === k.ref) ? t("{name} (current)", { name: k.name }) : k.name })),
                     }))}
                   />
@@ -340,7 +360,17 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
                   <Button
                     onClick={async () => {
                       const last = registry.getKind(levelOrder(c).at(-1) ?? "", "class")?.name ?? "";
-                      if (await ask({ title: t("Remove level {n}?", { n: level }), body: t("Your character goes back to level {m}. The {cls} level and the choices made for it (a feat, spells, options, its hit point roll) are removed. You can undo this.", { m: level - 1, cls: last }), action: t("Remove level {n}", { n: level }), danger: true }))
+                      if (
+                        await ask({
+                          title: t("Remove level {n}?", { n: level }),
+                          body: t("Your character goes back to level {m}. The {cls} level and the choices made for it (a feat, spells, options, its hit point roll) are removed. You can undo this.", {
+                            m: level - 1,
+                            cls: last,
+                          }),
+                          action: t("Remove level {n}", { n: level }),
+                          danger: true,
+                        })
+                      )
                         run(() => removeLevel(c, registry));
                     }}
                   >
@@ -419,10 +449,9 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
           <CoinPurse character={c} onChange={onChange} />
           <div>
             <h4 className="mb-2 font-serif text-xl font-bold">{t("What you carry")}</h4>
-            
-              <Gifts character={c} campaign={campaign} registry={registry} onChange={onChange} />
-              <Inventory character={c} registry={registry} onChange={onChange} campaign={campaign} />
-            
+
+            <Gifts character={c} campaign={campaign} registry={registry} onChange={onChange} />
+            <Inventory character={c} registry={registry} onChange={onChange} campaign={campaign} />
           </div>
         </div>
       ),
@@ -454,15 +483,15 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
               options={[{ value: NO_ALIGNMENT, label: t("Not chosen") }, ...ALIGNMENTS.map((a) => ({ value: a, label: t(a) }))]}
             />
           </label>
-        <div className="grid gap-4 md:grid-cols-2">
-          {STORY_FIELDS.map(([key, label, hint]) => (
-            <label key={key} className="flex flex-col gap-1">
-              <span className="text-sm font-medium">{t(label)}</span>
-              <span className="text-sm text-ink-soft">{t(hint)}</span>
-              <textarea className={cx(inputClass, "font-serif")} rows={4} value={c.story[key]} onChange={(e) => update({ story: { ...c.story, [key]: e.target.value } })} />
-            </label>
-          ))}
-        </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {STORY_FIELDS.map(([key, label, hint]) => (
+              <label key={key} className="flex flex-col gap-1">
+                <span className="text-sm font-medium">{t(label)}</span>
+                <span className="text-sm text-ink-soft">{t(hint)}</span>
+                <textarea className={cx(inputClass, "font-serif")} rows={4} value={c.story[key]} onChange={(e) => update({ story: { ...c.story, [key]: e.target.value } })} />
+              </label>
+            ))}
+          </div>
         </div>
       ),
     },
@@ -472,21 +501,24 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
   const lockedNode = (s: (typeof sections)[number]) => (
     <div className="flex flex-col gap-4">
       <div role="note" className="flex items-center gap-2 rounded-md border border-gold/60 bg-gold-wash/40 px-3 py-2 text-sm">
-        <Lock aria-hidden className="size-4" /> {isFrozen(c) ? t("This character is retired or dead. Bring them back to change anything.") : t("Your GM locked finished characters. This can't be changed here.")}
+        <Lock aria-hidden className="size-4" />{" "}
+        {isFrozen(c) ? t("This character is retired or dead. Bring them back to change anything.") : t("Your GM locked finished characters. This can't be changed here.")}
       </div>
       {s.id === "classes" && level < 20 && !isFrozen(c) && (
         <div className="flex flex-col gap-3">
-        <Advancement character={c} campaign={campaign} onChange={onChange} />
-        <div className="flex flex-wrap items-center gap-2">
-          {c.classes.map((cl) => (
-            <Button key={cl.classRef} variant="primary" disabled={!levelUpAllowed(campaign, c)} onClick={() => run(() => levelUp(c, cl.classRef, registry))}>
-              {t("Level up {class} to {n}", { class: registry.get(cl.classRef)?.name ?? cl.classRef, n: cl.level + 1 })}
-            </Button>
-          ))}
-        </div>
+          <Advancement character={c} campaign={campaign} onChange={onChange} />
+          <div className="flex flex-wrap items-center gap-2">
+            {c.classes.map((cl) => (
+              <Button key={cl.classRef} variant="primary" disabled={!levelUpAllowed(campaign, c)} onClick={() => run(() => levelUp(c, cl.classRef, registry))}>
+                {t("Level up {class} to {n}", { class: registry.get(cl.classRef)?.name ?? cl.classRef, n: cl.level + 1 })}
+              </Button>
+            ))}
+          </div>
         </div>
       )}
-      <div inert aria-disabled className="pointer-events-none opacity-70 select-text">{s.node}</div>
+      <div inert aria-disabled className="pointer-events-none opacity-70 select-text">
+        {s.node}
+      </div>
     </div>
   );
   const visible = sections.filter((s) => !s.hidden).map((s) => (locked && (LOCKED_SECTIONS as readonly string[]).includes(s.id) ? { ...s, node: lockedNode(s) } : s));
@@ -506,6 +538,7 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
     const from = order.indexOf("classes");
     const next = todo.find((t) => order.indexOf(t.section as SectionId) >= from) ?? todo[0];
     if (next) setStep(next.section);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: todo and visible are rebuilt every render; the effect returns at once unless a level up is pending
   }, [jumpAt, level, todo, visible]);
   const nameOf = (ref: string) => {
     const e = registry.get(ref);
@@ -572,7 +605,11 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
                       kind: "character",
                       ref: c.id,
                       name: c.name,
-                      detail: [level > 0 ? t("Level {n}", { n: level }) : t("Not started"), ...subtitle, mode === "build" ? t("step: {step}", { step: visible.find((s) => s.id === current)?.title ?? "" }) : mode].join(" · "),
+                      detail: [
+                        level > 0 ? t("Level {n}", { n: level }) : t("Not started"),
+                        ...subtitle,
+                        mode === "build" ? t("step: {step}", { step: visible.find((s) => s.id === current)?.title ?? "" }) : mode,
+                      ].join(" · "),
                       ruleset: c.ruleset,
                       snapshot: c,
                     })
@@ -603,7 +640,11 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
               <div key={rule} className="flex min-w-0 flex-col border-line px-4 py-2 not-last:border-r max-xl:nth-[3n]:border-r-0 max-xl:nth-[-n+3]:border-b">
                 <dt className="order-2 text-xs text-ink-soft">
                   <Term rule={rule}>{label}</Term>
-                  {hint && <span className="block truncate" title={hint}>{hint}</span>}
+                  {hint && (
+                    <span className="block truncate" title={hint}>
+                      {hint}
+                    </span>
+                  )}
                 </dt>
                 <dd className="order-1 font-serif text-2xl leading-tight font-bold">{value}</dd>
               </div>
@@ -616,17 +657,28 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
             value={mode}
             onChange={(m) => setMode(m)}
             options={[
-              ["build", <><PencilRuler aria-hidden /> {t("Build")}</>],
-              ["sheet", <><ScrollText aria-hidden /> {t("Sheet")}</>],
+              [
+                "build",
+                <>
+                  <PencilRuler aria-hidden /> {t("Build")}
+                </>,
+              ],
+              [
+                "sheet",
+                <>
+                  <ScrollText aria-hidden /> {t("Sheet")}
+                </>,
+              ],
               [
                 "play",
                 todo.length > 0 ? (
-                  // biome-ignore lint/correctness/useJsxKeyInIterable: a [value, label] tuple, not a rendered list
                   <span className="inline-flex items-center gap-1.5" title={t("Finish your choices in Build to play")}>
                     <Lock aria-hidden className="text-gold" /> {t("Play")} <span className="sr-only">{t("(locked until your choices are made)")}</span>
                   </span>
                 ) : (
-                  <><Swords aria-hidden /> {t("Play")}</>
+                  <>
+                    <Swords aria-hidden /> {t("Play")}
+                  </>
                 ),
               ],
             ]}
@@ -637,7 +689,10 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
           {todo.length > 0 && (
             <button
               type="button"
-              onClick={() => { setMode("build"); setStep(todo[0].section); }}
+              onClick={() => {
+                setMode("build");
+                setStep(todo[0].section);
+              }}
               className="ml-auto inline-flex h-9 items-center gap-2 rounded-full border border-gold/70 bg-gold-wash px-3.5 font-medium text-ink transition-[filter] hover:brightness-95"
             >
               <span aria-hidden className="relative flex size-2">
@@ -672,7 +727,9 @@ export function CharacterView({ character: c, registry, onChange: save, onDelete
             <Note tone="warn">
               <span className="flex flex-wrap items-center gap-3">
                 {c.status === "dead" ? t("{name} died. Their sheet is kept as it was.", { name: c.name }) : t("{name} has retired. Their sheet is kept as it was.", { name: c.name })}
-                <Button size="sm" onClick={() => onChange(setStatus(c, "active"))}>{t("Bring them back")}</Button>
+                <Button size="sm" onClick={() => onChange(setStatus(c, "active"))}>
+                  {t("Bring them back")}
+                </Button>
               </span>
             </Note>
           )}
@@ -748,9 +805,7 @@ function BuildSteps({
     return (
       <li key={s.id} className="relative">
         {/* The thread joining one step to the next: indigo once this step is done. */}
-        {n !== undefined && !last && (
-          <span aria-hidden className={cx("absolute top-9 bottom-[-0.6rem] left-[1.47rem] w-0.5 rounded-full", st === "done" ? "bg-indigo/60" : "bg-line")} />
-        )}
+        {n !== undefined && !last && <span aria-hidden className={cx("absolute top-9 bottom-[-0.6rem] left-[1.47rem] w-0.5 rounded-full", st === "done" ? "bg-indigo/60" : "bg-line")} />}
         <button
           type="button"
           onClick={() => onStep(s.id)}
@@ -764,7 +819,7 @@ function BuildSteps({
               st === "todo" ? "border-gold bg-gold-wash text-ink" : st === "done" ? "border-indigo bg-indigo text-on-indigo" : "border-line-strong text-ink-soft",
             )}
           >
-            {st === "done" ? <Check className="size-3.5" strokeWidth={3} /> : n ?? <span className="size-1 rounded-full bg-ink-soft" />}
+            {st === "done" ? <Check className="size-3.5" strokeWidth={3} /> : (n ?? <span className="size-1 rounded-full bg-ink-soft" />)}
           </span>
           <span className="min-w-0">
             <span className={cx("block font-medium", on && "text-indigo")}>{s.title}</span>
@@ -778,34 +833,36 @@ function BuildSteps({
     <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
       <nav aria-label={t("Build steps")} className="no-print">
         <div className="lg:sticky lg:top-4">
-        <div className="mb-3 px-1 lg:px-3">
-          <p className="flex items-baseline justify-between text-sm">
-            <span className="font-medium">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</span>
-          </p>
-          <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken [&>div]:bg-indigo" />
-        </div>
-        {/* Small screens: the current step in a dropdown instead of the full list. */}
-        <SelectBox
-          className="lg:hidden"
-          aria-label={t("Build step")}
-          value={current}
-          onValueChange={(v) => onStep(v as SectionId)}
-          options={order.map((s) => {
-            const st = statusOf(s.id);
-            const n = steps.indexOf(s);
-            return { value: s.id, label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? " (to do)" : st === "done" ? " (done)" : ""}` };
-          })}
-        />
-        <ol className="hidden flex-col gap-1.5 lg:flex">
-          {steps.map((s, i) => item(s, i + 1, i === steps.length - 1))}
-          {extras.length > 0 && <li className="mt-3 px-3 text-xs font-bold text-ink-soft">{t("Extras")}</li>}
-          {extras.map((s) => item(s))}
-        </ol>
+          <div className="mb-3 px-1 lg:px-3">
+            <p className="flex items-baseline justify-between text-sm">
+              <span className="font-medium">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</span>
+            </p>
+            <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken [&>div]:bg-indigo" />
+          </div>
+          {/* Small screens: the current step in a dropdown instead of the full list. */}
+          <SelectBox
+            className="lg:hidden"
+            aria-label={t("Build step")}
+            value={current}
+            onValueChange={(v) => onStep(v as SectionId)}
+            options={order.map((s) => {
+              const st = statusOf(s.id);
+              const n = steps.indexOf(s);
+              return { value: s.id, label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? " (to do)" : st === "done" ? " (done)" : ""}` };
+            })}
+          />
+          <ol className="hidden flex-col gap-1.5 lg:flex">
+            {steps.map((s, i) => item(s, i + 1, i === steps.length - 1))}
+            {extras.length > 0 && <li className="mt-3 px-3 text-xs font-bold text-ink-soft">{t("Extras")}</li>}
+            {extras.map((s) => item(s))}
+          </ol>
         </div>
       </nav>
       {sec && (
         <section className="min-w-0" aria-labelledby={`step-${sec.id}`}>
-          <h3 id={`step-${sec.id}`} className="font-serif text-3xl font-bold">{sec.title}</h3>
+          <h3 id={`step-${sec.id}`} className="font-serif text-3xl font-bold">
+            {sec.title}
+          </h3>
           {sec.intro && <p className="mt-1 mb-3 max-w-[60ch] text-lg text-ink-soft">{sec.intro}</p>}
           {sec.rules && <RuleNote names={sec.rules} label={t("How this works")} />}
           <div className="mt-4">{sec.node}</div>
@@ -850,12 +907,14 @@ function PlayGate({ todo, sections, onGo }: { todo: { id: string; section: strin
             <div className="min-w-0 flex-1">
               <p className="font-medium">{s.title}</p>
               <ul className="text-sm text-ink-soft">
-                {todo.filter((x) => x.section === s.id).map((x) => (
-                  <li key={x.id}>
-                    {x.label}
-                    {x.remaining ? ` ${t("({n} left)", { n: x.remaining })}` : ""}
-                  </li>
-                ))}
+                {todo
+                  .filter((x) => x.section === s.id)
+                  .map((x) => (
+                    <li key={x.id}>
+                      {x.label}
+                      {x.remaining ? ` ${t("({n} left)", { n: x.remaining })}` : ""}
+                    </li>
+                  ))}
               </ul>
             </div>
             <Button variant="primary" onClick={() => onGo(s.id)}>

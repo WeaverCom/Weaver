@@ -85,7 +85,10 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return groupTiers(registry.search(q, kind === "all" ? undefined : kind, 20000).filter((e) => e.kind !== "lore" && (pack === "all" || e.packId === pack)), q);
+    return groupTiers(
+      registry.search(q, kind === "all" ? undefined : kind, 20000).filter((e) => e.kind !== "lore" && (pack === "all" || e.packId === pack)),
+      q,
+    );
   }, [registry, query, kind, pack]);
   const results = matches.slice(0, LIMIT);
   const entity = selected ? registry.get(selected) : undefined;
@@ -117,7 +120,10 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
                 const done = (next: Campaign, message: string) => void onSaveCampaign(next).then(() => toast.success(message));
                 const out = [] as { label: string; run: () => void }[];
                 if (entity.kind === "creature") {
-                  out.push({ label: t("Add as an NPC in the world"), run: () => done(creatureToNpc(k, entity as never).campaign, t("Added {name} to the world of {campaign}.", { name: entity.name, campaign: k.name })) });
+                  out.push({
+                    label: t("Add as an NPC in the world"),
+                    run: () => done(creatureToNpc(k, entity as never).campaign, t("Added {name} to the world of {campaign}.", { name: entity.name, campaign: k.name })),
+                  });
                   out.push({ label: t("Add to the fight"), run: () => done(addCombatant(k, creatureToCombatant(entity as never)), t("Added {name} to the fight.", { name: entity.name })) });
                 }
                 if (entity.kind === "item") out.push({ label: t("Add to the loot"), run: () => done(itemToStash(k, entity as never), t("Added {name} to the loot.", { name: entity.name })) });
@@ -143,7 +149,13 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
       </header>
       <div className="flex flex-wrap gap-2">
         <input className={cx(inputClass, "min-w-[14rem] flex-1")} aria-label={t("Search the compendium")} placeholder={t("Search by name…")} value={query} onChange={(e) => setQuery(e.target.value)} />
-        <SelectBox className="w-auto" aria-label={t("Kind")} value={kind} onValueChange={(v) => setKind(v as EntityKind | "all")} options={KINDS.map(([k, label]) => ({ value: k, label: t(label) }))} />
+        <SelectBox
+          className="w-auto"
+          aria-label={t("Kind")}
+          value={kind}
+          onValueChange={(v) => setKind(v as EntityKind | "all")}
+          options={KINDS.map(([k, label]) => ({ value: k, label: t(label) }))}
+        />
         <SelectBox
           className="w-auto max-w-[18rem]"
           aria-label={t("Book")}
@@ -156,7 +168,11 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
       <div className="grid gap-4 lg:grid-cols-[minmax(16rem,22rem)_1fr]">
         <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
           <p className="border-b border-line px-3 py-1.5 text-sm text-ink-soft">
-            {matches.length === 0 ? t("Nothing matches.") : matches.length > LIMIT ? t("Showing {shown} of {n}. Narrow the search to see more.", { shown: LIMIT, n: matches.length }) : tn(matches.length, "{n} entry", "{n} entries")}
+            {matches.length === 0
+              ? t("Nothing matches.")
+              : matches.length > LIMIT
+                ? t("Showing {shown} of {n}. Narrow the search to see more.", { shown: LIMIT, n: matches.length })
+                : tn(matches.length, "{n} entry", "{n} entries")}
           </p>
           <ul aria-label={t("Results")} className="max-h-[70vh] overflow-y-auto py-1">
             {results.map(({ tiers: [e, ...more], base }) => {
@@ -182,9 +198,7 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
           </ul>
         </div>
         {wide ? (
-          <div className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-xs">
-            {detail || <p className="text-ink-soft">{t("Choose an entry on the left to read it here.")}</p>}
-          </div>
+          <div className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-xs">{detail || <p className="text-ink-soft">{t("Choose an entry on the left to read it here.")}</p>}</div>
         ) : (
           <Sheet open={!!entity} onOpenChange={(o) => !o && setSelected(null)}>
             <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-xl p-5 pt-8">

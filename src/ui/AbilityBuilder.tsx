@@ -157,7 +157,7 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
                 Score <strong>{final[a]}</strong>
               </span>
               {parts.length > 1 && <span className="text-xs text-ink-soft">{parts.join(" ")}</span>}
-              {(uses[a]?.skills.length || uses[a]?.classes.length) ? (
+              {uses[a]?.skills.length || uses[a]?.classes.length ? (
                 <span className="mt-1.5 text-xs leading-snug text-ink-soft">
                   {uses[a]!.skills.length > 0 && <span className="block">{t("Skills: {list}", { list: uses[a]!.skills.join(", ") })}</span>}
                   {uses[a]!.classes.length > 0 && <span className="block">{t("Key for {list}", { list: uses[a]!.classes.join(", ") })}</span>}
@@ -206,10 +206,7 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
                     type="button"
                     onClick={() => cycleBonus(a)}
                     aria-label={t("{ability} background increase, now +{n}", { ability: t(ABILITY_NAMES[a]), n: bg })}
-                    className={cx(
-                      "mt-2 w-full rounded-md border px-2 py-0.5 text-sm",
-                      bg ? "border-indigo bg-indigo-wash text-indigo" : "border-dashed border-gold text-ink-soft hover:border-indigo",
-                    )}
+                    className={cx("mt-2 w-full rounded-md border px-2 py-0.5 text-sm", bg ? "border-indigo bg-indigo-wash text-indigo" : "border-dashed border-gold text-ink-soft hover:border-indigo")}
                   >
                     Background +{bg}
                   </button>
@@ -227,9 +224,7 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
                     Species +{sp}
                   </button>
                 )}
-                {!speciesChoice?.from.includes(a) && (speciesRules.fixed[a] ?? 0) > 0 && (
-                  <p className="mt-2 text-center text-sm text-ink-soft">Species +{speciesRules.fixed[a]}</p>
-                )}
+                {!speciesChoice?.from.includes(a) && (speciesRules.fixed[a] ?? 0) > 0 && <p className="mt-2 text-center text-sm text-ink-soft">Species +{speciesRules.fixed[a]}</p>}
               </div>
             </div>
           );
@@ -238,12 +233,18 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
 
       {backgroundAbilities.length > 0 ? (
         <p className="max-w-[68ch] text-sm text-ink-soft">
-          {t("Your background raises {abilities}: give +2 to one and +1 to another, or +1 to all three. Click a background button to cycle it through +0, +1 and +2. No score can go above 20 this way.", { abilities: list(backgroundAbilities.map((a) => t(ABILITY_NAMES[a]))) })}
+          {t(
+            "Your background raises {abilities}: give +2 to one and +1 to another, or +1 to all three. Click a background button to cycle it through +0, +1 and +2. No score can go above 20 this way.",
+            { abilities: list(backgroundAbilities.map((a) => t(ABILITY_NAMES[a]))) },
+          )}
         </p>
       ) : hasSpecies ? (
         <p className="max-w-[68ch] text-sm text-ink-soft">
           {speciesChoice
-            ? t("Your species raises some scores automatically, and lets you add +{amount} to {count} more of your choice (click the species buttons).", { amount: speciesChoice.amount, count: speciesChoice.count })
+            ? t("Your species raises some scores automatically, and lets you add +{amount} to {count} more of your choice (click the species buttons).", {
+                amount: speciesChoice.amount,
+                count: speciesChoice.count,
+              })
             : t("Your species raises some scores automatically.")}
         </p>
       ) : (

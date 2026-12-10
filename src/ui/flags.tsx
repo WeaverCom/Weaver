@@ -66,7 +66,11 @@ export function FlagButton({ target, className }: { target: FlagTarget; classNam
       type="button"
       onClick={() => openFlag(target)}
       title={t("Flag a problem with this")}
-      className={cx("inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs text-ink-soft hover:border-gold hover:text-ink", n > 0 && "border-gold/70 bg-gold-wash text-ink", className)}
+      className={cx(
+        "inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs text-ink-soft hover:border-gold hover:text-ink",
+        n > 0 && "border-gold/70 bg-gold-wash text-ink",
+        className,
+      )}
     >
       <FlagIcon className="size-3.5" aria-hidden /> {n > 0 ? tn(n, "Flagged ({n})", "Flagged ({n})") : t("Flag")}
     </button>

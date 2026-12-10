@@ -102,30 +102,16 @@ function SourceCard({ s, c, registry, onChange }: { s: EquipmentSource; c: Chara
             return (
               <label
                 key={o.label || "only"}
-                className={cx(
-                  "flex cursor-pointer gap-3 rounded-md border p-3",
-                  on ? "border-indigo bg-indigo-wash" : "border-line hover:border-indigo",
-                  g.options.length === 1 && "cursor-default",
-                )}
+                className={cx("flex cursor-pointer gap-3 rounded-md border p-3", on ? "border-indigo bg-indigo-wash" : "border-line hover:border-indigo", g.options.length === 1 && "cursor-default")}
               >
-                {g.options.length > 1 && (
-                  <input
-                    type="radio"
-                    className="mt-1 size-4"
-                    name={`${s.ref}-${gi}`}
-                    checked={on}
-                    onChange={() => setPicks(picks.map((p, i) => (i === gi ? o.label : p)))}
-                  />
-                )}
+                {g.options.length > 1 && <input type="radio" className="mt-1 size-4" name={`${s.ref}-${gi}`} checked={on} onChange={() => setPicks(picks.map((p, i) => (i === gi ? o.label : p)))} />}
                 <span className="min-w-0">
                   {o.label && <span className="block text-sm font-bold">{t("Option {label}", { label: o.label })}</span>}
                   {o.items.length === 0 && o.coins > 0 ? (
                     <span className="block">{t("Only gold: {coins} to buy your own gear", { coins: coinsText(o.coins) })}</span>
                   ) : (
                     <span className="block">
-                      {o.items
-                        .map((it) => `${it.quantity > 1 && !it.choice ? `${it.quantity} × ` : ""}${it.name}`)
-                        .join(", ")}
+                      {o.items.map((it) => `${it.quantity > 1 && !it.choice ? `${it.quantity} × ` : ""}${it.name}`).join(", ")}
                       {o.coins > 0 && `, ${t("and {coins}", { coins: coinsText(o.coins) })}`}
                     </span>
                   )}
@@ -152,7 +138,7 @@ function SourceCard({ s, c, registry, onChange }: { s: EquipmentSource; c: Chara
                               size="sm"
                               className="w-auto"
                               aria-label={`${it.name}${it.quantity > 1 ? ` ${k + 1}` : ""}`}
-                              value={(chosen[key] ?? "").startsWith(CUSTOM_PICK) ? OWN : chosen[key] ?? fits[0].ref}
+                              value={(chosen[key] ?? "").startsWith(CUSTOM_PICK) ? OWN : (chosen[key] ?? fits[0].ref)}
                               onValueChange={(v) => setChosen({ ...chosen, [key]: v === OWN ? CUSTOM_PICK : v })}
                               options={[
                                 ...fits.map((f) => ({ value: f.ref, label: `${f.name}${f.weapon ? ` (${f.weapon.damage} ${f.weapon.damageType})` : ""}` })),
@@ -201,7 +187,9 @@ function SourceCard({ s, c, registry, onChange }: { s: EquipmentSource; c: Chara
         >
           {t("Add to my equipment")}
         </Button>
-        <Button variant="quiet" onClick={() => onChange(skipStartingEquipment(c, s))}>{t("Skip")}</Button>
+        <Button variant="quiet" onClick={() => onChange(skipStartingEquipment(c, s))}>
+          {t("Skip")}
+        </Button>
       </div>
     </div>
   );
@@ -218,7 +206,9 @@ export function CoinPurse({ character: c, onChange }: { character: Character; on
       <div className="mt-2 grid grid-cols-5 gap-2">
         {COIN_NAMES.map(([k, label]) => (
           <label key={k} className="flex flex-col gap-1">
-            <span className="text-xs text-ink-soft">{t(label)} ({t(k.toUpperCase())})</span>
+            <span className="text-xs text-ink-soft">
+              {t(label)} ({t(k.toUpperCase())})
+            </span>
             <input
               type="number"
               min={0}
@@ -243,22 +233,40 @@ function GoldRoll({ sources, c, onChange }: { sources: EquipmentSource[]; c: Cha
   return (
     <div className="rounded-lg border border-dashed border-line bg-surface p-4 xl:col-span-2">
       <p className="font-serif text-lg font-bold">{t("Or roll for gold instead")}</p>
-      <p className="text-sm text-ink-soft">
-        {t("Skip both the class and background equipment and buy your own gear with {formula} gold pieces.", { formula })}
-      </p>
+      <p className="text-sm text-ink-soft">{t("Skip both the class and background equipment and buy your own gear with {formula} gold pieces.", { formula })}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <Button onClick={() => setResult(rollStartingGold(gold, rollDie))}>{result ? t("Roll again") : t("Roll {formula}", { formula })}</Button>
         <span className="flex items-center gap-1.5 text-sm">
           {t("or type the dice total")}
-          <input type="number" min={gold.count} max={gold.count * gold.die} aria-label={t("Total of your {count}d{die}", { count: gold.count, die: gold.die })} className={cx(inputClass, "w-20")} value={typed} onChange={(e) => setTyped(e.target.value)} />
-          <Button size="sm" disabled={!(Number(typed) >= gold.count && Number(typed) <= gold.count * gold.die)} onClick={() => { const n = Math.round(Number(typed)); setResult({ dice: [n], gp: n * gold.multiplier }); setTyped(""); }}>{t("Use my roll")}</Button>
+          <input
+            type="number"
+            min={gold.count}
+            max={gold.count * gold.die}
+            aria-label={t("Total of your {count}d{die}", { count: gold.count, die: gold.die })}
+            className={cx(inputClass, "w-20")}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+          <Button
+            size="sm"
+            disabled={!(Number(typed) >= gold.count && Number(typed) <= gold.count * gold.die)}
+            onClick={() => {
+              const n = Math.round(Number(typed));
+              setResult({ dice: [n], gp: n * gold.multiplier });
+              setTyped("");
+            }}
+          >
+            {t("Use my roll")}
+          </Button>
         </span>
         {result && (
           <>
             <span>
               {t("Rolled {dice}", { dice: `${result.dice.join(" + ")}${gold.multiplier > 1 ? ` × ${gold.multiplier}` : ""}` })} = <strong>{coinsText(result.gp * 100)}</strong>
             </span>
-            <Button variant="primary" onClick={() => onChange(takeStartingGold(c, sources, result.gp))}>{t("Take {coins}", { coins: coinsText(result.gp * 100) })}</Button>
+            <Button variant="primary" onClick={() => onChange(takeStartingGold(c, sources, result.gp))}>
+              {t("Take {coins}", { coins: coinsText(result.gp * 100) })}
+            </Button>
           </>
         )}
       </div>

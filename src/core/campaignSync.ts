@@ -48,10 +48,7 @@ export interface CampaignCursor {
   sent: Record<string, string>;
 }
 
-export type Notice =
-  | { kind: "rejected-rules" }
-  | { kind: "rejected-character"; character: Character; signer?: string }
-  | { kind: "blocked"; characterId: string; name: string };
+export type Notice = { kind: "rejected-rules" } | { kind: "rejected-character"; character: Character; signer?: string } | { kind: "blocked"; characterId: string; name: string };
 
 export interface CampaignSyncResult {
   /** The campaign to save on this device when something changed. */
@@ -62,11 +59,7 @@ export interface CampaignSyncResult {
   notices: Notice[];
 }
 
-export async function syncCampaign(
-  t: CampaignTransport,
-  c: Campaign,
-  opts: { signer: Signer; cursor?: CampaignCursor; mine?: Character[]; gone?: string[] },
-): Promise<CampaignSyncResult> {
+export async function syncCampaign(t: CampaignTransport, c: Campaign, opts: { signer: Signer; cursor?: CampaignCursor; mine?: Character[]; gone?: string[] }): Promise<CampaignSyncResult> {
   const cursor: CampaignCursor = { sent: {}, ...opts.cursor };
   cursor.sent = { ...cursor.sent };
   const out: CampaignSyncResult = { cursor, sent: 0, received: 0, notices: [] };
@@ -120,7 +113,8 @@ export async function syncCampaign(
     else if (remote.data.updatedAt > c.updatedAt) {
       out.campaign = joinCampaign(c, remote.data);
       // A hand-over we just verified: from now on the new GM's key is the one we trust.
-      if (opened!.signer && out.campaign.link && opened!.signer !== c.link?.dmKey && !c.link?.coDmKeys?.includes(opened!.signer)) out.campaign = { ...out.campaign, link: { ...out.campaign.link, dmKey: remote.data.link?.dmKey ?? opened!.signer } };
+      if (opened!.signer && out.campaign.link && opened!.signer !== c.link?.dmKey && !c.link?.coDmKeys?.includes(opened!.signer))
+        out.campaign = { ...out.campaign, link: { ...out.campaign.link, dmKey: remote.data.link?.dmKey ?? opened!.signer } };
       out.received++;
     }
   }

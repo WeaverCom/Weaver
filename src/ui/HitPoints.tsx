@@ -22,7 +22,6 @@ const HP_METHOD_HINTS: Record<HpMethod, string> = {
   max: msg("House rule: each level after the first adds the full hit die. Tougher characters; ask your GM first."),
 };
 
-
 export function HitPoints({ character: c, registry, onChange, campaign }: Props) {
   const methods = campaignHpMethods(campaign);
   const hp = hitPoints(c, registry);
@@ -42,12 +41,7 @@ export function HitPoints({ character: c, registry, onChange, campaign }: Props)
           <span className="text-5xl font-bold">{hp.max}</span>
           <span className="ml-2 text-ink-soft">{t("maximum hit points")}</span>
         </p>
-        <Tabs
-          label={t("How later levels add hit points")}
-          value={c.hp.method}
-          onChange={(m) => set({ method: m })}
-          options={methods.map((m) => [m, t(HP_METHOD_NAMES[m])] as [HpMethod, string])}
-        />
+        <Tabs label={t("How later levels add hit points")} value={c.hp.method} onChange={(m) => set({ method: m })} options={methods.map((m) => [m, t(HP_METHOD_NAMES[m])] as [HpMethod, string])} />
       </div>
       <p className="max-w-[68ch] text-sm text-ink-soft">
         {t(HP_METHOD_HINTS[c.hp.method])}
@@ -63,9 +57,7 @@ export function HitPoints({ character: c, registry, onChange, campaign }: Props)
             const con = abilityModifier(c.abilityScores.con);
             return (
               <div key={s.classRef} className="flex flex-col gap-2">
-                <p className="text-sm font-medium">
-                  {tn(s.count, "{class}: {n} roll of a d{die}", "{class}: {n} rolls of a d{die}", { class: s.className, die: s.die })}
-                </p>
+                <p className="text-sm font-medium">{tn(s.count, "{class}: {n} roll of a d{die}", "{class}: {n} rolls of a d{die}", { class: s.className, die: s.die })}</p>
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
                   {Array.from({ length: s.count }, (_, k) => {
                     const v = c.hp.rolls[s.classRef]?.[k];
@@ -84,13 +76,18 @@ export function HitPoints({ character: c, registry, onChange, campaign }: Props)
                             value={v ?? ""}
                             onChange={(e) => setRoll(s.classRef, k, e.target.value ? Math.min(s.die, Math.max(1, Number(e.target.value))) : undefined)}
                           />
-                          <Button size="sm" variant="quiet" className="px-2" title={t("Roll a d{n}", { n: s.die })} aria-label={t("Roll a d{n}", { n: s.die })} onClick={() => setRoll(s.classRef, k, rollDie(s.die))}>
+                          <Button
+                            size="sm"
+                            variant="quiet"
+                            className="px-2"
+                            title={t("Roll a d{n}", { n: s.die })}
+                            aria-label={t("Roll a d{n}", { n: s.die })}
+                            onClick={() => setRoll(s.classRef, k, rollDie(s.die))}
+                          >
                             <Dices />
                           </Button>
                         </span>
-                        <span className="text-xs text-ink-soft">
-                          {v === undefined ? t("average: +{n} HP", { n: Math.max(1, roll + con) }) : t("+{n} HP", { n: Math.max(1, roll + con) })}
-                        </span>
+                        <span className="text-xs text-ink-soft">{v === undefined ? t("average: +{n} HP", { n: Math.max(1, roll + con) }) : t("+{n} HP", { n: Math.max(1, roll + con) })}</span>
                       </li>
                     );
                   })}
@@ -116,12 +113,7 @@ export function HitPoints({ character: c, registry, onChange, campaign }: Props)
       </div>
       <label className="flex flex-wrap items-center gap-2">
         <span>{t("Adjustment")}</span>
-        <input
-          type="number"
-          className={cx(inputClass, "w-24")}
-          value={c.hp.adjust}
-          onChange={(e) => set({ adjust: Math.max(-500, Math.min(500, Number(e.target.value) || 0)) })}
-        />
+        <input type="number" className={cx(inputClass, "w-24")} value={c.hp.adjust} onChange={(e) => set({ adjust: Math.max(-500, Math.min(500, Number(e.target.value) || 0)) })} />
         <span className="text-sm text-ink-soft">{t("For magic items or GM rulings the packs don't cover.")}</span>
       </label>
     </div>

@@ -55,8 +55,14 @@ function Stat({ label, value, hint, strong }: { label: string; value: ReactNode;
   return (
     <div className={cx("flex min-w-0 flex-col rounded-lg border px-3 py-2", strong ? "border-indigo/50 bg-indigo-wash/50" : "border-line bg-surface")}>
       <span className="font-serif text-2xl leading-tight font-bold">{value}</span>
-      <span className="truncate text-xs font-medium text-ink-soft" title={label}>{label}</span>
-      {hint && <span className="truncate text-xs text-ink-soft" title={hint}>{hint}</span>}
+      <span className="truncate text-xs font-medium text-ink-soft" title={label}>
+        {label}
+      </span>
+      {hint && (
+        <span className="truncate text-xs text-ink-soft" title={hint}>
+          {hint}
+        </span>
+      )}
     </div>
   );
 }
@@ -173,18 +179,32 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                 <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-5">
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <Stat strong label={t("Armor Class")} value={sheet.combat.ac} hint={sheet.combat.acSource} />
-                    <Stat strong label={t("Hit points")} value={sheet.combat.maxHp} hint={sheet.combat.hitDice.length ? t("Hit dice: {dice}", { dice: sheet.combat.hitDice.join(" + ") }) : undefined} />
+                    <Stat
+                      strong
+                      label={t("Hit points")}
+                      value={sheet.combat.maxHp}
+                      hint={sheet.combat.hitDice.length ? t("Hit dice: {dice}", { dice: sheet.combat.hitDice.join(" + ") }) : undefined}
+                    />
                     <Stat strong label={t("Passive Perception")} value={sheet.combat.passivePerception} />
                     <Stat
                       strong
                       label={t("Spell save DC")}
                       value={sheet.spellcasting.sources.length ? [...new Set(sheet.spellcasting.sources.map((s) => s.saveDc))].join(" / ") : "–"}
-                      hint={sheet.spellcasting.sources.length ? t("Spell attack {bonus}", { bonus: [...new Set(sheet.spellcasting.sources.map((s) => fmtMod(s.attackBonus)))].join(" / ") }) : undefined}
+                      hint={
+                        sheet.spellcasting.sources.length ? t("Spell attack {bonus}", { bonus: [...new Set(sheet.spellcasting.sources.map((s) => fmtMod(s.attackBonus)))].join(" / ") }) : undefined
+                      }
                     />
                     <Stat label={t("Initiative")} value={fmtMod(sheet.combat.initiative)} />
                     <Stat label={t("Speed")} value={t("{n} ft", { n: sheet.combat.speed })} />
                     <Stat label={t("Proficiency bonus")} value={fmtMod(sheet.header.proficiencyBonus)} />
-                    <Stat label={t("Languages")} value={<span className="block truncate text-base font-semibold" title={sheet.proficiencies.languages.join(", ")}>{sheet.proficiencies.languages.join(", ") || "–"}</span>} />
+                    <Stat
+                      label={t("Languages")}
+                      value={
+                        <span className="block truncate text-base font-semibold" title={sheet.proficiencies.languages.join(", ")}>
+                          {sheet.proficiencies.languages.join(", ") || "–"}
+                        </span>
+                      }
+                    />
                   </div>
 
                   <Section title={t("Abilities and saving throws")}>
@@ -194,7 +214,10 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                           <span className="text-xs font-bold tracking-wide text-ink-soft">{t(a.ability.toUpperCase())}</span>
                           <span className="font-serif text-3xl leading-tight font-bold">{fmtMod(a.modifier)}</span>
                           <span className="text-xs text-ink-soft">{a.score}</span>
-                          <span className={cx("mt-1 rounded-full px-2 py-0.5 text-xs", a.saveProficient ? "bg-indigo text-on-indigo" : "bg-sunken text-ink-soft")} title={a.saveProficient ? t("Proficient in this saving throw") : undefined}>
+                          <span
+                            className={cx("mt-1 rounded-full px-2 py-0.5 text-xs", a.saveProficient ? "bg-indigo text-on-indigo" : "bg-sunken text-ink-soft")}
+                            title={a.saveProficient ? t("Proficient in this saving throw") : undefined}
+                          >
                             {t("Save {bonus}", { bonus: fmtMod(a.save) })}
                           </span>
                         </div>
@@ -209,13 +232,52 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                       onChange={setView}
                       className="w-max"
                       options={[
-                        ["combat", <><Swords aria-hidden /> {t("Combat")}</>],
-                        ["skills", <><Feather aria-hidden /> {t("Skills")}</>],
-                        ...(casting ? ([["spells", <><Sparkles aria-hidden /> {t("Spells")}</>]] as [View, ReactNode][]) : []),
-                        ["features", <><BookOpen aria-hidden /> {t("Features")}</>],
-                        ["gear", <><Backpack aria-hidden /> {t("Gear")}</>],
-                        ["story", <><ScrollText aria-hidden /> {t("Appearance & story")}</>],
-                        ["activity", <><Activity aria-hidden /> {t("Activity")}</>],
+                        [
+                          "combat",
+                          <>
+                            <Swords aria-hidden /> {t("Combat")}
+                          </>,
+                        ],
+                        [
+                          "skills",
+                          <>
+                            <Feather aria-hidden /> {t("Skills")}
+                          </>,
+                        ],
+                        ...(casting
+                          ? ([
+                              [
+                                "spells",
+                                <>
+                                  <Sparkles aria-hidden /> {t("Spells")}
+                                </>,
+                              ],
+                            ] as [View, ReactNode][])
+                          : []),
+                        [
+                          "features",
+                          <>
+                            <BookOpen aria-hidden /> {t("Features")}
+                          </>,
+                        ],
+                        [
+                          "gear",
+                          <>
+                            <Backpack aria-hidden /> {t("Gear")}
+                          </>,
+                        ],
+                        [
+                          "story",
+                          <>
+                            <ScrollText aria-hidden /> {t("Appearance & story")}
+                          </>,
+                        ],
+                        [
+                          "activity",
+                          <>
+                            <Activity aria-hidden /> {t("Activity")}
+                          </>,
+                        ],
                       ]}
                     />
                   </div>
@@ -231,8 +293,14 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                             {sheet.attacks.map((a) => (
                               <li key={a.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg border border-line bg-surface px-3 py-2">
                                 <Entry item={{ name: a.name, ref: a.ref }} className="min-w-[8rem] flex-1 font-semibold" />
-                                <span><span className="text-xs text-ink-soft">{t("To hit")} </span><strong>{fmtMod(a.attackBonus)}</strong></span>
-                                <span><span className="text-xs text-ink-soft">{t("Damage")} </span><strong>{a.damage}</strong></span>
+                                <span>
+                                  <span className="text-xs text-ink-soft">{t("To hit")} </span>
+                                  <strong>{fmtMod(a.attackBonus)}</strong>
+                                </span>
+                                <span>
+                                  <span className="text-xs text-ink-soft">{t("Damage")} </span>
+                                  <strong>{a.damage}</strong>
+                                </span>
                                 {a.notes.length > 0 && <span className="w-full text-sm text-ink-soft">{a.notes.join(" · ")}</span>}
                               </li>
                             ))}
@@ -263,16 +331,24 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
 
                   {shownView === "skills" && (
                     <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-                      {[...sheet.skills].sort((x, y) => t(x.skill).localeCompare(t(y.skill))).map((s) => (
-                        <li key={s.skill} className={cx("flex items-center gap-3 rounded-md px-2 py-1", (s.proficient || s.expertise) && "bg-indigo-wash/50")}>
-                          <span className="w-9 text-right font-mono font-bold">{fmtMod(s.modifier)}</span>
-                          <Entry item={{ name: s.skill, ref: s.ref }} className={cx("min-w-0 flex-1 truncate", (s.proficient || s.expertise) && "font-semibold")}>
-                            {t(s.skill)}
-                          </Entry>
-                          <span className="text-xs text-ink-soft">{t(String(s.ability).toUpperCase())}</span>
-                          {s.expertise ? <span className="text-xs font-medium text-gold">{t("Expertise")}</span> : s.proficient ? <span className="text-xs font-medium text-indigo">{t("Trained")}</span> : <span className="w-12" />}
-                        </li>
-                      ))}
+                      {[...sheet.skills]
+                        .sort((x, y) => t(x.skill).localeCompare(t(y.skill)))
+                        .map((s) => (
+                          <li key={s.skill} className={cx("flex items-center gap-3 rounded-md px-2 py-1", (s.proficient || s.expertise) && "bg-indigo-wash/50")}>
+                            <span className="w-9 text-right font-mono font-bold">{fmtMod(s.modifier)}</span>
+                            <Entry item={{ name: s.skill, ref: s.ref }} className={cx("min-w-0 flex-1 truncate", (s.proficient || s.expertise) && "font-semibold")}>
+                              {t(s.skill)}
+                            </Entry>
+                            <span className="text-xs text-ink-soft">{t(String(s.ability).toUpperCase())}</span>
+                            {s.expertise ? (
+                              <span className="text-xs font-medium text-gold">{t("Expertise")}</span>
+                            ) : s.proficient ? (
+                              <span className="text-xs font-medium text-indigo">{t("Trained")}</span>
+                            ) : (
+                              <span className="w-12" />
+                            )}
+                          </li>
+                        ))}
                     </ul>
                   )}
 
@@ -300,7 +376,9 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                         <section key={s.ref} className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
                           <p className="flex flex-wrap items-baseline gap-x-4">
                             <Entry item={{ name: s.name, ref: s.ref }} className="font-serif text-lg font-bold" />
-                            <span className="text-sm text-ink-soft">{t("Save DC {dc} · attack {bonus} · {ability}", { dc: s.saveDc, bonus: fmtMod(s.attackBonus), ability: t(String(s.ability).toUpperCase()) })}</span>
+                            <span className="text-sm text-ink-soft">
+                              {t("Save DC {dc} · attack {bonus} · {ability}", { dc: s.saveDc, bonus: fmtMod(s.attackBonus), ability: t(String(s.ability).toUpperCase()) })}
+                            </span>
                           </p>
                           <div className="grid gap-2 sm:grid-cols-[7rem_1fr]">
                             <span className="text-sm text-ink-soft">{t("Cantrips")}</span>
@@ -395,7 +473,9 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                           <p className="font-serif text-[1.05rem] whitespace-pre-line">{character.story[k]}</p>
                         </Section>
                       ))}
-                      {story.length === 0 && !character.appearance.portrait && !character.appearance.description.trim() && <p className="text-ink-soft">{t("The player hasn't written a story yet.")}</p>}
+                      {story.length === 0 && !character.appearance.portrait && !character.appearance.description.trim() && (
+                        <p className="text-ink-soft">{t("The player hasn't written a story yet.")}</p>
+                      )}
                     </div>
                   )}
                 </div>

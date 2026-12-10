@@ -16,8 +16,13 @@ async function setup(sign = false) {
   const keys = await keygenAsync();
   const signature = sign ? etc.bytesToHex(await signAsync(new TextEncoder().encode(sha256), keys.secretKey)) : undefined;
   const entry = {
-    id: "college-of-embers", name: "College of Embers", version: example.manifest.version, url: "https://hub.test/embers.json",
-    sha256, license: "CC-BY-4.0", ...(signature ? { signature, keyId: "test" } : {}),
+    id: "college-of-embers",
+    name: "College of Embers",
+    version: example.manifest.version,
+    url: "https://hub.test/embers.json",
+    sha256,
+    license: "CC-BY-4.0",
+    ...(signature ? { signature, keyId: "test" } : {}),
   };
   const index = JSON.stringify({ format: "weaver.registry", version: 1, name: "Test Hub", packs: [entry, { id: "Bad Id" }] });
   const trusted = [{ id: "test", name: "Test maintainers", publicKey: etc.bytesToHex(keys.publicKey) }];
@@ -51,6 +56,14 @@ describe("registry client", () => {
   });
   it("finds updates", () => {
     const reg = { url: "u", name: "Hub", skipped: 0, packs: [{ id: "a", version: "1.2.0" } as never, { id: "b", version: "1.0.0" } as never] };
-    expect(availableUpdates([{ id: "a", version: "1.1.9" }, { id: "b", version: "1.0.0" }], [reg]).map((u) => u.entry.id)).toEqual(["a"]);
+    expect(
+      availableUpdates(
+        [
+          { id: "a", version: "1.1.9" },
+          { id: "b", version: "1.0.0" },
+        ],
+        [reg],
+      ).map((u) => u.entry.id),
+    ).toEqual(["a"]);
   });
 });

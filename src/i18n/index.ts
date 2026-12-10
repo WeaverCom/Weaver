@@ -98,7 +98,7 @@ export const msgn = (one: string, other: string): [string, string] => [one, othe
 /** Translated text. */
 export function t(key: string, vars?: Vars): string {
   const v = CATALOGS[locale][key];
-  return fill(typeof v === "string" ? v : v?.other ?? key, vars);
+  return fill(typeof v === "string" ? v : (v?.other ?? key), vars);
 }
 
 /** Translated text that depends on a count: `one` and `other` are the English forms; `other` is the key. {n} is the count. */

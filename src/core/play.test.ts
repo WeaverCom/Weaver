@@ -66,7 +66,17 @@ describe("hit points in play", () => {
 describe("the player's own limited uses", () => {
   it("show with the others, follow the ability or proficiency bonus, and come back on the right rest", () => {
     let c = make("fighter", 5);
-    c = { ...c, custom: { ...c.custom, resources: [{ name: "Lucky Coin", max: 2, recharge: "long" }, { name: "Boon", max: "proficiency", recharge: "short" }, { name: "Charm", max: { ability: "cha", min: 1 }, recharge: "none" }] } };
+    c = {
+      ...c,
+      custom: {
+        ...c.custom,
+        resources: [
+          { name: "Lucky Coin", max: 2, recharge: "long" },
+          { name: "Boon", max: "proficiency", recharge: "short" },
+          { name: "Charm", max: { ability: "cha", min: 1 }, recharge: "none" },
+        ],
+      },
+    };
     expect(find(c, "Lucky Coin")).toMatchObject({ id: "custom#Lucky Coin", max: 2, source: "Custom" });
     expect(find(c, "Boon").max).toBe(3);
     expect(find(c, "Charm").max).toBe(3);

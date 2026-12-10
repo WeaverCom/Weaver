@@ -9,7 +9,24 @@ import { z } from "zod";
 export const ActivityEvent = z.object({
   id: z.string().max(64),
   at: z.string(),
-  kind: z.enum(["damage", "heal", "temp-hp", "slot", "pact-slot", "resource", "hit-die", "short-rest", "long-rest", "cast", "roll", "death-save", "condition", "exhaustion", "inspiration", "concentration"]),
+  kind: z.enum([
+    "damage",
+    "heal",
+    "temp-hp",
+    "slot",
+    "pact-slot",
+    "resource",
+    "hit-die",
+    "short-rest",
+    "long-rest",
+    "cast",
+    "roll",
+    "death-save",
+    "condition",
+    "exhaustion",
+    "inspiration",
+    "concentration",
+  ]),
   /** Hit points, a roll total, or +1 / -1 for something used / given back. */
   amount: z.number().optional(),
   /** Spell slot level. */

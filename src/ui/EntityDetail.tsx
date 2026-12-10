@@ -14,7 +14,6 @@ import { isFullyTranslated, isTranslated, tx } from "@/i18n/content";
 import { Badge, Clamp, fmtMod, RulesText, spellLevelName } from "./kit";
 import { list, msg, t } from "@/i18n";
 
-
 export const KIND_NAMES: Record<EntityKind, string> = {
   class: msg("Class"),
   subclass: msg("Subclass"),
@@ -32,8 +31,16 @@ export const KIND_NAMES: Record<EntityKind, string> = {
 };
 
 /** Abilities by name, joined the way the language does it ("Strength, Dexterity and Wisdom"; "Strength or Dexterity"). */
-const abilityList = (abilities: Ability[], type: "conjunction" | "disjunction" = "conjunction") => list(abilities.map((a) => t(ABILITY_NAMES[a])), type);
-const sizes = (s: string[]) => list(s.map((x) => t(x[0].toUpperCase() + x.slice(1))), "disjunction");
+const abilityList = (abilities: Ability[], type: "conjunction" | "disjunction" = "conjunction") =>
+  list(
+    abilities.map((a) => t(ABILITY_NAMES[a])),
+    type,
+  );
+const sizes = (s: string[]) =>
+  list(
+    s.map((x) => t(x[0].toUpperCase() + x.slice(1))),
+    "disjunction",
+  );
 
 /** One-line summary for lists: what kind of thing it is, at a glance. */
 export function summary(e: IndexedEntity): string {
@@ -96,10 +103,24 @@ export function blurb(entry: IndexedEntity, registry?: ContentRegistry, translat
     case "species":
       return e.traits.length ? t("Traits: {list}.", { list: e.traits.map((x) => x.name).join(", ") }) : summary(e);
     case "background":
-      return [e.skillProficiencies.length && t("Skills: {list}", { list: list(e.skillProficiencies.map((s) => t(s))) }), e.toolProficiencies.length && t("Tools: {list}", { list: e.toolProficiencies.join(", ") })].filter(Boolean).join(". ") || summary(e);
+      return (
+        [
+          e.skillProficiencies.length && t("Skills: {list}", { list: list(e.skillProficiencies.map((s) => t(s))) }),
+          e.toolProficiencies.length && t("Tools: {list}", { list: e.toolProficiencies.join(", ") }),
+        ]
+          .filter(Boolean)
+          .join(". ") || summary(e)
+      );
     case "class":
     case "subclass":
-      return e.features.length ? t("Features: {list}", { list: `${e.features.slice(0, 5).map((f) => f.name).join(", ")}${e.features.length > 5 ? "…" : ""}` }) : summary(e);
+      return e.features.length
+        ? t("Features: {list}", {
+            list: `${e.features
+              .slice(0, 5)
+              .map((f) => f.name)
+              .join(", ")}${e.features.length > 5 ? "…" : ""}`,
+          })
+        : summary(e);
     default:
       return summary(e);
   }
@@ -274,14 +295,27 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
             [t("Saving throws"), abilityList(e.savingThrows)],
             [t("Spellcasting"), e.spellcastingAbility ? t("Uses {ability}", { ability: t(ABILITY_NAMES[e.spellcastingAbility]) }) : t("None")],
             [t("Subclass at"), t("Level {n}", { n: e.subclassLevel })],
-            [t("Skills"), e.skillChoices ? (e.skillChoices.from.length ? t("Choose {n} from {list}", { n: e.skillChoices.count, list: list(e.skillChoices.from.map((s) => t(s)), "disjunction") }) : t("Choose any {n}", { n: e.skillChoices.count })) : undefined],
+            [
+              t("Skills"),
+              e.skillChoices
+                ? e.skillChoices.from.length
+                  ? t("Choose {n} from {list}", {
+                      n: e.skillChoices.count,
+                      list: list(
+                        e.skillChoices.from.map((s) => t(s)),
+                        "disjunction",
+                      ),
+                    })
+                  : t("Choose any {n}", { n: e.skillChoices.count })
+                : undefined,
+            ],
             [t("Armor"), e.proficiencies.armor.join(", ")],
             [t("Weapons"), e.proficiencies.weapons.join(", ")],
             [t("Tools"), e.proficiencies.tools.join(", ")],
           ]}
         />
       )}
-      {e.kind === "subclass" && <Facts rows={[[t("Subclass of"), (registry.get(e.classRef) ? name(registry.get(e.classRef)!) : e.classRef)]]} />}
+      {e.kind === "subclass" && <Facts rows={[[t("Subclass of"), registry.get(e.classRef) ? name(registry.get(e.classRef)!) : e.classRef]]} />}
       {e.kind === "species" && (
         <Facts
           rows={[
@@ -331,10 +365,15 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
           ]}
         />
       )}
-      {e.kind === "feat" && <Facts rows={[[t("Category"), e.category], [t("Prerequisite"), e.prerequisite]]} />}
-      {e.kind === "optional-feature" && (
-        <Facts rows={[[t("Prerequisite"), [e.minLevel && t("Level {n}+", { n: e.minLevel }), e.prerequisite].filter(Boolean).join(", ")]]} />
+      {e.kind === "feat" && (
+        <Facts
+          rows={[
+            [t("Category"), e.category],
+            [t("Prerequisite"), e.prerequisite],
+          ]}
+        />
       )}
+      {e.kind === "optional-feature" && <Facts rows={[[t("Prerequisite"), [e.minLevel && t("Level {n}+", { n: e.minLevel }), e.prerequisite].filter(Boolean).join(", ")]]} />}
       {e.kind === "rule" && (
         <Facts
           rows={[
@@ -362,7 +401,13 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
       {(e.kind === "class" || e.kind === "subclass") && <FeatureList title={t("Features by level")} items={[...e.features].sort((a, b) => a.level - b.level)} />}
       {e.kind === "class" && (
         <p className="mt-3 text-sm text-ink-soft">
-          {t("Subclasses in your packs: {list}", { list: registry.subclassesOf(e.ref).map((s) => s.name).join(", ") || t("none") })}
+          {t("Subclasses in your packs: {list}", {
+            list:
+              registry
+                .subclassesOf(e.ref)
+                .map((s) => s.name)
+                .join(", ") || t("none"),
+          })}
         </p>
       )}
       {e.kind === "species" && (
@@ -406,7 +451,12 @@ function StatBlock({ c }: { c: IndexedEntity<"creature"> }) {
         rows={[
           [t("Armor Class"), `${c.ac}${c.acNote ? ` (${c.acNote})` : ""}`],
           [t("Hit points"), `${c.hp.average}${c.hp.formula ? ` (${c.hp.formula})` : ""}`],
-          [t("Speed"), Object.entries(c.speed).map(([k, v]) => (k === "walk" ? t("{n} ft", { n: v }) : `${t(k)} ${t("{n} ft", { n: v })}`)).join(", ")],
+          [
+            t("Speed"),
+            Object.entries(c.speed)
+              .map(([k, v]) => (k === "walk" ? t("{n} ft", { n: v }) : `${t(k)} ${t("{n} ft", { n: v })}`))
+              .join(", "),
+          ],
         ]}
       />
       <div className="grid grid-cols-3 gap-1 text-center sm:grid-cols-6">
@@ -421,8 +471,18 @@ function StatBlock({ c }: { c: IndexedEntity<"creature"> }) {
       </div>
       <Facts
         rows={[
-          [t("Saving throws"), Object.entries(c.saves).map(([k, v]) => `${k.toUpperCase()} ${v}`).join(", ")],
-          [t("Skills"), Object.entries(c.skills).map(([k, v]) => `${k} ${v}`).join(", ")],
+          [
+            t("Saving throws"),
+            Object.entries(c.saves)
+              .map(([k, v]) => `${k.toUpperCase()} ${v}`)
+              .join(", "),
+          ],
+          [
+            t("Skills"),
+            Object.entries(c.skills)
+              .map(([k, v]) => `${k} ${v}`)
+              .join(", "),
+          ],
           [t("Vulnerable"), d.vulnerable.join(", ")],
           [t("Resistant"), d.resist.join(", ")],
           [t("Immune"), d.immune.join(", ")],

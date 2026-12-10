@@ -77,7 +77,14 @@ export const isArranged = (c: Pick<Character, "layout">, screen: string) => {
 };
 
 /** The accent colours a character can have: [id, name]. "" is the look's own. */
-export const ACCENTS: [string, string][] = [["", "Default"], ["sea", "Sea"], ["moss", "Moss"], ["plum", "Plum"], ["ember", "Ember"], ["gold", "Gold"]];
+export const ACCENTS: [string, string][] = [
+  ["", "Default"],
+  ["sea", "Sea"],
+  ["moss", "Moss"],
+  ["plum", "Plum"],
+  ["ember", "Ember"],
+  ["gold", "Gold"],
+];
 
 /** A colour the player picked themselves: "#rrggbb". */
 export const isCustomAccent = (accent: string) => /^#[0-9a-f]{6}$/i.test(accent);

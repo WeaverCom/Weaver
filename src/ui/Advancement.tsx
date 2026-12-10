@@ -29,7 +29,15 @@ export function Advancement({ character: c, campaign, onChange }: { character: C
           </span>
           {readyToLevel(c) && <Badge tone="official">{t("Enough XP to level up")}</Badge>}
           <input aria-label={t("XP to add")} type="number" placeholder="0" className={`${inputClass} w-28`} value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <Button disabled={!n} onClick={() => { onChange(addXp(c, n)); setAmount(""); }}>{t("Add XP")}</Button>
+          <Button
+            disabled={!n}
+            onClick={() => {
+              onChange(addXp(c, n));
+              setAmount("");
+            }}
+          >
+            {t("Add XP")}
+          </Button>
         </div>
       )}
       {approves && level < 20 && (
@@ -41,7 +49,9 @@ export function Advancement({ character: c, campaign, onChange }: { character: C
           ) : c.levelRequest === next ? (
             <Note>{t("Waiting for your GM to approve level {n}.", { n: next })}</Note>
           ) : (
-            <Button variant="primary" onClick={() => onChange(requestLevelUp(c))}>{t("Ask my GM to level up to {n}", { n: next })}</Button>
+            <Button variant="primary" onClick={() => onChange(requestLevelUp(c))}>
+              {t("Ask my GM to level up to {n}", { n: next })}
+            </Button>
           )}
         </div>
       )}

@@ -110,9 +110,12 @@ export function scanPack(pack: Pack, opts: { bundled?: boolean } = {}): Finding[
   const out: Finding[] = [];
   const m = pack.manifest;
   if (!opts.bundled && RESERVED_ID.test(m.id)) out.push({ severity: "block", where: "manifest.id", message: `"${m.id}" is reserved for the official rules packs` });
-  if (/^local-/.test(m.id) && !/private/i.test(m.license)) out.push({ severity: "block", where: "manifest.id", message: `ids starting with "local-" are for packs made on this device from your own files` });
-  if (pack.content.length > SECURITY_LIMITS.maxEntries) out.push({ severity: "block", where: "content", message: `holds ${pack.content.length} entries, more than the ${SECURITY_LIMITS.maxEntries} allowed` });
-  if (!opts.bundled && (POSING.test(m.name) || POSING.test(m.description) || m.authors.some((a) => POSING.test(a)))) out.push({ severity: "warn", where: "manifest", message: "describes itself as official or verified; only the Official badge, from a signature, can say that" });
+  if (/^local-/.test(m.id) && !/private/i.test(m.license))
+    out.push({ severity: "block", where: "manifest.id", message: `ids starting with "local-" are for packs made on this device from your own files` });
+  if (pack.content.length > SECURITY_LIMITS.maxEntries)
+    out.push({ severity: "block", where: "content", message: `holds ${pack.content.length} entries, more than the ${SECURITY_LIMITS.maxEntries} allowed` });
+  if (!opts.bundled && (POSING.test(m.name) || POSING.test(m.description) || m.authors.some((a) => POSING.test(a))))
+    out.push({ severity: "warn", where: "manifest", message: "describes itself as official or verified; only the Official badge, from a signature, can say that" });
   if (Object.keys(m.dependencies).length > 50) out.push({ severity: "warn", where: "manifest.dependencies", message: "depends on an unusually long list of other packs" });
   const seen = new Set<string>();
   let dup = 0;
@@ -152,7 +155,8 @@ export function scanAsset(name: string, bytes: Uint8Array): Finding[] {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const w = dv.getUint32(16);
     const h = dv.getUint32(20);
-    if (w > SECURITY_LIMITS.maxImageSide || h > SECURITY_LIMITS.maxImageSide || w * h > 64_000_000) out.push({ severity: "block", where: name, message: `is ${w}×${h} pixels, far larger than any card or portrait needs` });
+    if (w > SECURITY_LIMITS.maxImageSide || h > SECURITY_LIMITS.maxImageSide || w * h > 64_000_000)
+      out.push({ severity: "block", where: name, message: `is ${w}×${h} pixels, far larger than any card or portrait needs` });
   }
   return out;
 }
@@ -166,5 +170,8 @@ export const isSafeImageUrl = (s: string) => SAFE_IMAGE_URL.test(s);
 export function blockMessage(findings: Finding[], what = "This file"): string | undefined {
   const blocks = findings.filter((f) => f.severity === "block");
   if (!blocks.length) return undefined;
-  return `${what} was not imported because it looks unsafe:\n${blocks.slice(0, 8).map((f) => `• ${f.where}: ${f.message}`).join("\n")}${blocks.length > 8 ? `\n…and ${blocks.length - 8} more` : ""}`;
+  return `${what} was not imported because it looks unsafe:\n${blocks
+    .slice(0, 8)
+    .map((f) => `• ${f.where}: ${f.message}`)
+    .join("\n")}${blocks.length > 8 ? `\n…and ${blocks.length - 8} more` : ""}`;
 }

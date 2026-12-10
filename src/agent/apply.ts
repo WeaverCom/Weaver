@@ -19,10 +19,7 @@ const COINS = ["pp", "gp", "ep", "sp", "cp"] as const;
  * Which fields matter depends on `kind`; applyProposal checks them.
  */
 export const Proposal = z.object({
-  kind: z.enum([
-    "subclass", "option", "feat", "spell", "species", "lineage", "background",
-    "level-up", "rename", "story", "add-item", "remove-item", "custom-feature", "coins",
-  ]),
+  kind: z.enum(["subclass", "option", "feat", "spell", "species", "lineage", "background", "level-up", "rename", "story", "add-item", "remove-item", "custom-feature", "coins"]),
   /**
    * Fully qualified ref, e.g. "srd-5-2:college-of-lore". lineage: the variant id. level-up: the class ref.
    * add-item: the item ref (or empty for a custom item named in `text`). remove-item: the item ref or inventory entry id.
@@ -174,4 +171,4 @@ export function proposalPreview(p: Proposal): string | undefined {
 }
 
 /** Same change proposed twice replaces the earlier card. */
-export const proposalKey = (p: Proposal) => `${p.kind}|${p.ref}|${p.field ?? ""}|${p.kind === "story" || p.kind === "rename" ? "" : p.text ?? ""}`;
+export const proposalKey = (p: Proposal) => `${p.kind}|${p.ref}|${p.field ?? ""}|${p.kind === "story" || p.kind === "rename" ? "" : (p.text ?? "")}`;

@@ -38,7 +38,14 @@ export function HandoverPanel({ campaign: c, onSave }: { campaign: Campaign; onS
       const text = await makeTransfer(c, mode, key, me.signing);
       await saveTextFile(`${c.name.replace(/[^\p{L}\p{N}]+/gu, "-")}-transfer.json`, text);
       if (mode === "handover") {
-        if (await ask({ title: t("Step down as GM?"), body: t("Once the new GM has the file, this device keeps the campaign as a player. Do it after the file reached them: your party copy and notes are removed from this device."), action: t("Step down") })) await onSave(stepDown({ ...c, link: c.link ? { ...c.link, dmKey: key.trim().toLowerCase() } : c.link }));
+        if (
+          await ask({
+            title: t("Step down as GM?"),
+            body: t("Once the new GM has the file, this device keeps the campaign as a player. Do it after the file reached them: your party copy and notes are removed from this device."),
+            action: t("Step down"),
+          })
+        )
+          await onSave(stepDown({ ...c, link: c.link ? { ...c.link, dmKey: key.trim().toLowerCase() } : c.link }));
       } else {
         // Remember the co-GM here too, so the rules this device publishes keep including them.
         await onSave({ ...c, link: c.link ? { ...c.link, coDmKeys: [...new Set([...(c.link.coDmKeys ?? []), key.trim().toLowerCase()])] } : c.link, updatedAt: new Date().toISOString() });
@@ -54,7 +61,9 @@ export function HandoverPanel({ campaign: c, onSave }: { campaign: Campaign; onS
     <section className="flex flex-col gap-3 rounded-lg border border-line p-4">
       <h3 className="font-serif text-xl font-bold">{t("Change GM")}</h3>
       <p className="max-w-[68ch] text-sm text-ink-soft">
-        {t("Pass the campaign to another GM, or add a co-GM who can run it from their own device. They send you their public key (Settings, or from their campaigns page); you send them the file this makes. It holds the whole campaign, including the party's encryption key, so keep it between the two of you.")}
+        {t(
+          "Pass the campaign to another GM, or add a co-GM who can run it from their own device. They send you their public key (Settings, or from their campaigns page); you send them the file this makes. It holds the whole campaign, including the party's encryption key, so keep it between the two of you.",
+        )}
       </p>
       <div className="flex flex-wrap items-end gap-3">
         <Field label={t("What should happen")} className="min-w-[14rem]">
@@ -77,9 +86,10 @@ export function HandoverPanel({ campaign: c, onSave }: { campaign: Campaign; onS
       {mode === "co-dm" && <Note>{t("Both devices publish to the same place, and the newest save wins: agree on who edits what.")}</Note>}
       <details>
         <summary className="cursor-pointer text-sm font-medium text-indigo">{t("My public key")}</summary>
-        <div className="mt-2"><MyPublicKey /></div>
+        <div className="mt-2">
+          <MyPublicKey />
+        </div>
       </details>
     </section>
   );
 }
-

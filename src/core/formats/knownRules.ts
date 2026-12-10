@@ -4,6 +4,7 @@
  * resources that change how they recharge. Each grant is only added when the feature's own text
  * names it, so a differently-worded printing of the same feature is left alone.
  */
+// biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
 interface ProfRule {

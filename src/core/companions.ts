@@ -16,17 +16,33 @@ export function addCompanion(c: Character, input: { name: string; creatureRef?: 
     hpMax: hp,
     hpCurrent: hp,
     ...(typeof ac === "number" ? { ac } : {}),
-    ...(def?.speed ? { speed: Object.entries(def.speed).map(([k, v]) => `${k} ${v}`).join(", ") } : {}),
+    ...(def?.speed
+      ? {
+          speed: Object.entries(def.speed)
+            .map(([k, v]) => `${k} ${v}`)
+            .join(", "),
+        }
+      : {}),
     notes: "",
   };
   return stamp(c, [...c.companions, companion]);
 }
 
 export const updateCompanion = (c: Character, id: string, patch: Partial<Companion>): Character =>
-  stamp(c, c.companions.map((x) => (x.id === id ? { ...x, ...patch, hpCurrent: Math.max(0, Math.min(patch.hpMax ?? x.hpMax, patch.hpCurrent ?? x.hpCurrent)) } : x)));
+  stamp(
+    c,
+    c.companions.map((x) => (x.id === id ? { ...x, ...patch, hpCurrent: Math.max(0, Math.min(patch.hpMax ?? x.hpMax, patch.hpCurrent ?? x.hpCurrent)) } : x)),
+  );
 
 /** Damage (negative heals) a companion, never below 0 or above its maximum. */
 export const hurtCompanion = (c: Character, id: string, amount: number): Character =>
-  stamp(c, c.companions.map((x) => (x.id === id ? { ...x, hpCurrent: Math.max(0, Math.min(x.hpMax, x.hpCurrent - amount)) } : x)));
+  stamp(
+    c,
+    c.companions.map((x) => (x.id === id ? { ...x, hpCurrent: Math.max(0, Math.min(x.hpMax, x.hpCurrent - amount)) } : x)),
+  );
 
-export const removeCompanion = (c: Character, id: string): Character => stamp(c, c.companions.filter((x) => x.id !== id));
+export const removeCompanion = (c: Character, id: string): Character =>
+  stamp(
+    c,
+    c.companions.filter((x) => x.id !== id),
+  );

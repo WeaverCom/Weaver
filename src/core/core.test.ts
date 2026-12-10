@@ -23,10 +23,12 @@ describe("packs", () => {
 
   it("merges subclasses across packs", () => {
     const reg = ContentRegistry.from([embersPack, srdPack]);
-    expect(reg.subclassesOf("srd-5-2:bard").map((s) => s.ref).sort()).toEqual([
-      "college-of-embers:college-of-embers",
-      "srd-5-2:college-of-lore",
-    ]);
+    expect(
+      reg
+        .subclassesOf("srd-5-2:bard")
+        .map((s) => s.ref)
+        .sort(),
+    ).toEqual(["college-of-embers:college-of-embers", "srd-5-2:college-of-lore"]);
   });
 });
 
@@ -95,7 +97,13 @@ describe("pluggable unzip", () => {
     const json = strToU8(JSON.stringify(community));
     const r = await importPack(new Uint8Array([1, 2, 3]), "x.zip", { unzip: async () => ({ "pack.json": json }) });
     expect(r.pack.manifest.id).toBe("test-pack");
-    await expect(importPack(new Uint8Array([1]), "x.zip", { unzip: async () => { throw new Error("zip is too large when unpacked"); } })).rejects.toThrow(/too large/);
+    await expect(
+      importPack(new Uint8Array([1]), "x.zip", {
+        unzip: async () => {
+          throw new Error("zip is too large when unpacked");
+        },
+      }),
+    ).rejects.toThrow(/too large/);
     await expect(importPack(new Uint8Array([1]), "x.zip", { unzip: async () => ({ "pack.json": strToU8("{}") }) })).rejects.toThrow(/schema/);
   });
 });

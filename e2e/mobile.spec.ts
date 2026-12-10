@@ -9,7 +9,10 @@ const shots = "e2e-screenshots";
 
 async function go(page: Page, name: string) {
   await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("button", { name: new RegExp(`^${name}`) })
+    .click();
 }
 
 /** Nothing wider than the screen: the page itself never scrolls sideways. */
@@ -51,7 +54,10 @@ test("main screens fit a phone", async ({ page }) => {
   await page.getByRole("combobox", { name: "Campaign section" }).click();
   await page.getByRole("option", { name: "Combat" }).click();
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
-  await page.getByRole("button", { name: /to the fight/ }).first().click();
+  await page
+    .getByRole("button", { name: /to the fight/ })
+    .first()
+    .click();
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("");
   await fits(page, "Combat");
   await page.screenshot({ path: `${shots}/phone-combat.png`, fullPage: true });

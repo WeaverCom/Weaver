@@ -20,7 +20,7 @@ function hash(s: string): number {
 }
 
 export function Sigil({ character: c, registry, size = "md", className }: { character: Character; registry: ContentRegistry; size?: "sm" | "md" | "lg"; className?: string }) {
-  const cls = c.classes[0] ? registry.get(c.classes[0].classRef)?.name ?? "" : "";
+  const cls = c.classes[0] ? (registry.get(c.classes[0].classRef)?.name ?? "") : "";
   const own = hash(c.id);
   const field = COLORS[hash(cls || c.id) % COLORS.length];
   const metal = METALS[own % 2];
@@ -30,7 +30,14 @@ export function Sigil({ character: c, registry, size = "md", className }: { char
   const dims = { sm: "h-7 w-6", md: "h-11 w-10", lg: "h-[4.5rem] w-16" }[size];
   // The player's own portrait, when they've added one, replaces the generated shield.
   if (c.appearance?.portrait)
-    return <img src={c.appearance.portrait} alt="" aria-hidden className={cx("shrink-0 rounded-lg border border-line object-cover shadow-sm", { sm: "size-7", md: "size-11", lg: "size-[4.5rem]" }[size], className)} />;
+    return (
+      <img
+        src={c.appearance.portrait}
+        alt=""
+        aria-hidden
+        className={cx("shrink-0 rounded-lg border border-line object-cover shadow-sm", { sm: "size-7", md: "size-11", lg: "size-[4.5rem]" }[size], className)}
+      />
+    );
   return (
     <svg viewBox="0 0 44 52" aria-hidden className={cx("shrink-0 drop-shadow-sm", dims, className)}>
       <defs>

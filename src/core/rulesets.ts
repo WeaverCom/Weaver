@@ -48,8 +48,22 @@ const SYSTEM_STEPS = [
 ];
 
 export const RULESETS: RulesetDef[] = [
-  { id: "5e-2024", name: "5th Edition (2024 rules)", abilityIncreases: "background", corePackId: "srd-5-2", dataFiles: { edition: "2024" }, authoring: { kinds: CLASS_KINDS, firstKind: "subclass", steps: [...DND_STEPS, msg("2024 rules: backgrounds give the ability score increases and an origin feat.")] } },
-  { id: "5e-2014", name: "5th Edition (2014 rules)", abilityIncreases: "species", corePackId: "srd-5-1", dataFiles: { edition: "2014" }, authoring: { kinds: CLASS_KINDS, firstKind: "subclass", steps: [...DND_STEPS, msg("2014 rules: species give the ability score increases; backgrounds give skills and equipment.")] } },
+  {
+    id: "5e-2024",
+    name: "5th Edition (2024 rules)",
+    abilityIncreases: "background",
+    corePackId: "srd-5-2",
+    dataFiles: { edition: "2024" },
+    authoring: { kinds: CLASS_KINDS, firstKind: "subclass", steps: [...DND_STEPS, msg("2024 rules: backgrounds give the ability score increases and an origin feat.")] },
+  },
+  {
+    id: "5e-2014",
+    name: "5th Edition (2014 rules)",
+    abilityIncreases: "species",
+    corePackId: "srd-5-1",
+    dataFiles: { edition: "2014" },
+    authoring: { kinds: CLASS_KINDS, firstKind: "subclass", steps: [...DND_STEPS, msg("2014 rules: species give the ability score increases; backgrounds give skills and equipment.")] },
+  },
 ];
 
 /** The ruleset new characters start with. */
@@ -65,12 +79,17 @@ export function availableRulesets(manifests: { id?: string; ruleset: string; com
   const ids = new Set(manifests.flatMap((m) => [m.ruleset, ...(m.compatibleWith ?? [])]));
   // A homebrew system has no entry above: name it after the pack that defines it.
   const named = (id: string): RulesetDef => ({ ...rulesetDef(id), name: (manifests.find((m) => m.ruleset === id && m.id === id) ?? manifests.find((m) => m.ruleset === id && m.name))?.name ?? id });
-  return [...RULESETS.filter((r) => ids.has(r.id)), ...[...ids].filter((id) => !RULESETS.some((r) => r.id === id)).sort().map(named)];
+  return [
+    ...RULESETS.filter((r) => ids.has(r.id)),
+    ...[...ids]
+      .filter((id) => !RULESETS.some((r) => r.id === id))
+      .sort()
+      .map(named),
+  ];
 }
 
 /** Does a pack apply to characters of this ruleset? */
-export const packFitsRuleset = (m: { ruleset: string; compatibleWith?: string[] }, ruleset: string) =>
-  m.ruleset === ruleset || (m.compatibleWith ?? []).includes(ruleset);
+export const packFitsRuleset = (m: { ruleset: string; compatibleWith?: string[] }, ruleset: string) => m.ruleset === ruleset || (m.compatibleWith ?? []).includes(ruleset);
 
 /** The ruleset's name in the interface language ("5th Edition (2024 rules)"). */
 export const rulesetName = (id: string) => t(rulesetDef(id).name);
@@ -88,9 +107,15 @@ export type AuthoringSource = "pack" | "builtin";
  * the pack whose id is the ruleset id first); otherwise a game system (`hasSystem`) means system kinds, a known
  * ruleset uses its own list, and anything else gets the class-based kinds.
  */
-export function authoringFor(id: string, hasSystem: boolean, manifests: { id: string; ruleset: string; authoring?: { kinds?: EntityKind[]; steps: string[] } }[] = []): Authoring & { source: AuthoringSource } {
+export function authoringFor(
+  id: string,
+  hasSystem: boolean,
+  manifests: { id: string; ruleset: string; authoring?: { kinds?: EntityKind[]; steps: string[] } }[] = [],
+): Authoring & { source: AuthoringSource } {
   const declared = [...manifests.filter((m) => m.ruleset === id && m.authoring)].sort((a, b) => Number(b.id === id) - Number(a.id === id))[0]?.authoring;
-  const base = hasSystem ? { kinds: SYSTEM_KINDS, firstKind: "feat" as EntityKind, steps: SYSTEM_STEPS } : (rulesetDef(id).authoring ?? { kinds: CLASS_KINDS, firstKind: "subclass" as EntityKind, steps: DND_STEPS });
+  const base = hasSystem
+    ? { kinds: SYSTEM_KINDS, firstKind: "feat" as EntityKind, steps: SYSTEM_STEPS }
+    : (rulesetDef(id).authoring ?? { kinds: CLASS_KINDS, firstKind: "subclass" as EntityKind, steps: DND_STEPS });
   if (!declared) return { ...base, source: "builtin" };
   const kinds = declared.kinds ?? base.kinds;
   return { kinds, firstKind: kinds.includes(base.firstKind) ? base.firstKind : kinds[0], steps: declared.steps.length ? declared.steps : base.steps, source: "pack" };

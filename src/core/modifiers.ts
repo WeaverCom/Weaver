@@ -47,7 +47,12 @@ export function collectModifiers(c: Character, reg: ContentRegistry): AppliedMod
 
   for (const cl of c.classes) {
     for (const src of [reg.getKind(cl.classRef, "class"), cl.subclassRef ? reg.getKind(cl.subclassRef, "subclass") : undefined]) {
-      for (const f of src?.features ?? []) if (f.level <= cl.level && (!f.toggle || c.play.toggles[`${src!.ref}#${f.name}`])) add(f.modifiers.filter((m) => (m.minLevel ?? 1) <= cl.level && cl.level <= (m.maxLevel ?? 20)), f.name);
+      for (const f of src?.features ?? [])
+        if (f.level <= cl.level && (!f.toggle || c.play.toggles[`${src!.ref}#${f.name}`]))
+          add(
+            f.modifiers.filter((m) => (m.minLevel ?? 1) <= cl.level && cl.level <= (m.maxLevel ?? 20)),
+            f.name,
+          );
     }
   }
   const species = c.speciesRef ? reg.getKind(c.speciesRef, "species") : undefined;
@@ -94,16 +99,9 @@ export function applies(m: AppliedModifier, target: ModifierTarget, ctx: Modifie
   return true;
 }
 
-export function modifierTotal(
-  all: AppliedModifier[],
-  target: ModifierTarget,
-  ctx: ModifierContext,
-  c: Character,
-): { total: number; parts: { source: string; value: number }[] } {
+export function modifierTotal(all: AppliedModifier[], target: ModifierTarget, ctx: ModifierContext, c: Character): { total: number; parts: { source: string; value: number }[] } {
   const pb = proficiencyBonus(totalLevel(c));
-  const parts = all
-    .filter((m) => applies(m, target, ctx))
-    .map((m) => ({ source: m.source, value: m.modifier.value === "proficiency" ? pb : m.modifier.value }));
+  const parts = all.filter((m) => applies(m, target, ctx)).map((m) => ({ source: m.source, value: m.modifier.value === "proficiency" ? pb : m.modifier.value }));
   return { total: parts.reduce((n, p) => n + p.value, 0), parts };
 }
 

@@ -51,7 +51,8 @@ export async function makeTransfer(campaign: Campaign, mode: TransferMode, newKe
   const to = newKey.trim().toLowerCase();
   if (!isPublicKey(to)) throw new CampaignFileError(msg("That isn't a public key (64 letters and digits, 0-9 and a-f)."));
   if (campaign.role !== "dm") throw new CampaignFileError(msg("Only the GM can pass the campaign on."));
-  if (campaign.link?.dmKey && campaign.link.dmKey !== signer.publicKey) throw new CampaignFileError(msg("This device isn't the GM who started the campaign, so it can't hand it over. A co-GM can still be added."));
+  if (campaign.link?.dmKey && campaign.link.dmKey !== signer.publicKey)
+    throw new CampaignFileError(msg("This device isn't the GM who started the campaign, so it can't hand it over. A co-GM can still be added."));
   let next: Campaign;
   if (mode === "co-dm") {
     next = touch({ ...campaign, link: campaign.link ? { ...campaign.link, coDmKeys: [...new Set([...(campaign.link.coDmKeys ?? []), to])] } : campaign.link });

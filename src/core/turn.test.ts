@@ -51,7 +51,10 @@ describe("turn options", () => {
     c = addSpell(c, src, "cantrip", "srd-5-2:fire-bolt", reg);
     c = addSpell(c, src, "prepared", "srd-5-2:shield", reg);
     const spells = characterSpells(c, reg);
-    expect(spells.map((s) => [s.def.name, s.how])).toEqual([["Fire Bolt", "cantrip"], ["Shield", "prepared"]]);
+    expect(spells.map((s) => [s.def.name, s.how])).toEqual([
+      ["Fire Bolt", "cantrip"],
+      ["Shield", "prepared"],
+    ]);
     const opts = turnOptions(c, reg);
     expect(opts.find((o) => o.name === "Shield")?.timing).toBe("reaction");
     expect(opts.find((o) => o.name === "Fire Bolt")?.timing).toBe("action");

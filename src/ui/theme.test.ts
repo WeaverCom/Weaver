@@ -10,7 +10,11 @@ describe("parseAppearance", () => {
     expect(parseAppearance(JSON.stringify(a))).toEqual(a);
   });
   it("ignores unknown values and broken JSON", () => {
-    expect(parseAppearance(JSON.stringify({ mode: "sepia", day: "dracula", night: "latte", font: "comic", size: "huge", spacing: "tight", contrast: "max", accent: "#ff0000", radius: "blob", motion: "wild" }))).toEqual(DEFAULT_APPEARANCE);
+    expect(
+      parseAppearance(
+        JSON.stringify({ mode: "sepia", day: "dracula", night: "latte", font: "comic", size: "huge", spacing: "tight", contrast: "max", accent: "#ff0000", radius: "blob", motion: "wild" }),
+      ),
+    ).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance("{not json")).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance("null")).toEqual(DEFAULT_APPEARANCE);
   });

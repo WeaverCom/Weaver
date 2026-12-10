@@ -22,7 +22,9 @@ export function characterRecap(c: Character, reg: ContentRegistry, describe: (e:
     const slots = spellSlots(c, reg);
     const left = slots.slots.map((max, i) => (max ? `${i + 1}: ${max - Math.min(max, c.play.slotsUsed[i] ?? 0)}/${max}` : "")).filter(Boolean);
     if (left.length) lines.push(`- ${t("Spell slots left")}: ${left.join(", ")}`);
-    const spent = resources(c, reg).filter((r) => r.used > 0).map((r) => `${r.name} ${r.max - r.used}/${r.max}`);
+    const spent = resources(c, reg)
+      .filter((r) => r.used > 0)
+      .map((r) => `${r.name} ${r.max - r.used}/${r.max}`);
     if (spent.length) lines.push(`- ${t("Used up")}: ${spent.join(", ")}`);
     if (c.play.conditions.length) lines.push(`- ${t("Conditions")}: ${c.play.conditions.map((x) => reg.get(x)?.name ?? x).join(", ")}`);
     if (c.play.exhaustion) lines.push(`- ${t("Exhaustion")}: ${c.play.exhaustion}`);

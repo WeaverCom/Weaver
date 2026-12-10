@@ -8,7 +8,27 @@ import type { ReactNode } from "react";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { msg, t } from "@/i18n";
 import { cx } from "./kit";
-import { APP_ACCENTS, CONTRASTS, DAY_LOOKS, FONTS, MOTIONS, NIGHT_LOOKS, RADII, SIZES, SPACINGS, useTheme, type Contrast, type DayLook, type Font, type Motion, type NightLook, type Radius, type Spacing, type TextSize, type ThemeChoice } from "./theme";
+import {
+  APP_ACCENTS,
+  CONTRASTS,
+  DAY_LOOKS,
+  FONTS,
+  MOTIONS,
+  NIGHT_LOOKS,
+  RADII,
+  SIZES,
+  SPACINGS,
+  useTheme,
+  type Contrast,
+  type DayLook,
+  type Font,
+  type Motion,
+  type NightLook,
+  type Radius,
+  type Spacing,
+  type TextSize,
+  type ThemeChoice,
+} from "./theme";
 import { ACCENTS } from "../core/layout";
 
 interface Swatch {
@@ -27,12 +47,84 @@ interface Swatch {
 
 /** Preview colors: the same values as index.css, kept here so every look can be drawn at once. */
 const LOOKS: Record<"weaver-day" | "latte" | "weaver-night" | "frappe" | "macchiato" | "mocha", Swatch> = {
-  "weaver-day": { rail: "#1e2246", railInk: "#eceef8", ground: "#f1f2f7", surface: "#ffffff", line: "#d8dbe8", ink: "#1e2246", soft: "#8a8fb0", accent: "#3f4aa8", gold: "#a87818", red: "#a93a46", green: "#3b7550" },
-  latte: { rail: "#dce0e8", railInk: "#4c4f69", ground: "#e6e9ef", surface: "#eff1f5", line: "#ccd0da", ink: "#4c4f69", soft: "#9ca0b0", accent: "#8839ef", gold: "#df8e1d", red: "#d20f39", green: "#40a02b" },
-  "weaver-night": { rail: "#0e1020", railInk: "#e6e7f2", ground: "#14162b", surface: "#1c1f39", line: "#30345a", ink: "#e6e7f2", soft: "#6a6f96", accent: "#9099f0", gold: "#e2b85c", red: "#ef8c95", green: "#8bcb9c" },
-  frappe: { rail: "#232634", railInk: "#c6d0f5", ground: "#292c3c", surface: "#303446", line: "#414559", ink: "#c6d0f5", soft: "#737994", accent: "#ca9ee6", gold: "#e5c890", red: "#e78284", green: "#a6d189" },
-  macchiato: { rail: "#181926", railInk: "#cad3f5", ground: "#1e2030", surface: "#24273a", line: "#363a4f", ink: "#cad3f5", soft: "#6e738d", accent: "#c6a0f6", gold: "#eed49f", red: "#ed8796", green: "#a6da95" },
-  mocha: { rail: "#11111b", railInk: "#cdd6f4", ground: "#181825", surface: "#1e1e2e", line: "#313244", ink: "#cdd6f4", soft: "#6c7086", accent: "#cba6f7", gold: "#f9e2af", red: "#f38ba8", green: "#a6e3a1" },
+  "weaver-day": {
+    rail: "#1e2246",
+    railInk: "#eceef8",
+    ground: "#f1f2f7",
+    surface: "#ffffff",
+    line: "#d8dbe8",
+    ink: "#1e2246",
+    soft: "#8a8fb0",
+    accent: "#3f4aa8",
+    gold: "#a87818",
+    red: "#a93a46",
+    green: "#3b7550",
+  },
+  latte: {
+    rail: "#dce0e8",
+    railInk: "#4c4f69",
+    ground: "#e6e9ef",
+    surface: "#eff1f5",
+    line: "#ccd0da",
+    ink: "#4c4f69",
+    soft: "#9ca0b0",
+    accent: "#8839ef",
+    gold: "#df8e1d",
+    red: "#d20f39",
+    green: "#40a02b",
+  },
+  "weaver-night": {
+    rail: "#0e1020",
+    railInk: "#e6e7f2",
+    ground: "#14162b",
+    surface: "#1c1f39",
+    line: "#30345a",
+    ink: "#e6e7f2",
+    soft: "#6a6f96",
+    accent: "#9099f0",
+    gold: "#e2b85c",
+    red: "#ef8c95",
+    green: "#8bcb9c",
+  },
+  frappe: {
+    rail: "#232634",
+    railInk: "#c6d0f5",
+    ground: "#292c3c",
+    surface: "#303446",
+    line: "#414559",
+    ink: "#c6d0f5",
+    soft: "#737994",
+    accent: "#ca9ee6",
+    gold: "#e5c890",
+    red: "#e78284",
+    green: "#a6d189",
+  },
+  macchiato: {
+    rail: "#181926",
+    railInk: "#cad3f5",
+    ground: "#1e2030",
+    surface: "#24273a",
+    line: "#363a4f",
+    ink: "#cad3f5",
+    soft: "#6e738d",
+    accent: "#c6a0f6",
+    gold: "#eed49f",
+    red: "#ed8796",
+    green: "#a6da95",
+  },
+  mocha: {
+    rail: "#11111b",
+    railInk: "#cdd6f4",
+    ground: "#181825",
+    surface: "#1e1e2e",
+    line: "#313244",
+    ink: "#cdd6f4",
+    soft: "#6c7086",
+    accent: "#cba6f7",
+    gold: "#f9e2af",
+    red: "#f38ba8",
+    green: "#a6e3a1",
+  },
 };
 
 const dayInfo = (l: DayLook): [Swatch, string, string, string?] =>
@@ -163,7 +255,14 @@ function Segmented<T extends string>({ label, hint, value, options, names, onPic
       {hint && <p className="text-sm text-ink-soft">{hint}</p>}
       <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1 rounded-xl bg-sunken p-1">
         {options.map((o) => (
-          <button key={o} type="button" role="radio" aria-checked={value === o} onClick={() => onPick(o)} className={cx("min-w-[5.5rem] flex-1 rounded-lg px-3 py-2 font-medium transition-colors", value === o ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink")}>
+          <button
+            key={o}
+            type="button"
+            role="radio"
+            aria-checked={value === o}
+            onClick={() => onPick(o)}
+            className={cx("min-w-[5.5rem] flex-1 rounded-lg px-3 py-2 font-medium transition-colors", value === o ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink")}
+          >
             {t(names[o])}
           </button>
         ))}
@@ -270,7 +369,18 @@ export function AppearanceSettings() {
               const name = ACCENTS.find(([x]) => x === id)?.[1] ?? id;
               const on = a.accent === id;
               return (
-                <button key={id || "default"} type="button" role="radio" aria-checked={on} aria-label={id ? t(name) : t("The look's own")} title={id ? t(name) : t("The look's own")} data-accent={id || undefined} onClick={() => set({ accent: id })} className={cx("grid size-9 place-items-center rounded-full border-2", on ? "border-ink" : "border-line")} style={{ background: id ? "var(--indigo)" : "var(--surface)" }}>
+                <button
+                  key={id || "default"}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={id ? t(name) : t("The look's own")}
+                  title={id ? t(name) : t("The look's own")}
+                  data-accent={id || undefined}
+                  onClick={() => set({ accent: id })}
+                  className={cx("grid size-9 place-items-center rounded-full border-2", on ? "border-ink" : "border-line")}
+                  style={{ background: id ? "var(--indigo)" : "var(--surface)" }}
+                >
                   {on && <Check className="size-4" style={{ color: id ? "var(--on-indigo)" : "var(--ink)" }} />}
                 </button>
               );
@@ -278,7 +388,14 @@ export function AppearanceSettings() {
           </div>
         </div>
         <Segmented label={t("Corners")} value={a.radius} options={RADII} names={RADIUS_NAMES} onPick={(radius) => set({ radius })} />
-        <Segmented label={t("Animations")} hint={t("Reduced turns off movement and fades, whatever your system says.")} value={a.motion} options={MOTIONS} names={MOTION_NAMES} onPick={(motion) => set({ motion })} />
+        <Segmented
+          label={t("Animations")}
+          hint={t("Reduced turns off movement and fades, whatever your system says.")}
+          value={a.motion}
+          options={MOTIONS}
+          names={MOTION_NAMES}
+          onPick={(motion) => set({ motion })}
+        />
       </div>
 
       <div className="flex flex-col gap-5 border-t border-line pt-5">
@@ -288,7 +405,14 @@ export function AppearanceSettings() {
         </div>
         <Segmented label={t("Text size")} value={a.size} options={SIZES} names={SIZE_NAMES} onPick={(size) => set({ size })} />
         <Segmented label={t("Spacing")} hint={t("Looser lines and letters.")} value={a.spacing} options={SPACINGS} names={SPACING_NAMES} onPick={(spacing) => set({ spacing })} />
-        <Segmented label={t("Contrast")} hint={t("Darker secondary text and stronger borders.")} value={a.contrast} options={CONTRASTS} names={CONTRAST_NAMES} onPick={(contrast) => set({ contrast })} />
+        <Segmented
+          label={t("Contrast")}
+          hint={t("Darker secondary text and stronger borders.")}
+          value={a.contrast}
+          options={CONTRASTS}
+          names={CONTRAST_NAMES}
+          onPick={(contrast) => set({ contrast })}
+        />
         <p className="rounded-lg border border-line bg-sunken/60 p-3 font-serif">
           <strong>{t("Thalia Brightwater")}</strong> · {t("Level 3 Bard, AC 14")}. <span className="text-ink-soft">{t("Hit points, spell slots and limited uses come back after a long rest.")}</span>
         </p>

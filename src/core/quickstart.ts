@@ -42,11 +42,19 @@ export function quickStart(c: Character, classRef: string, reg: ContentRegistry,
 
   // Species and background from the packs this character may use (core first).
   if (!next.speciesRef) {
-    const s = pick(reg.all("species").filter((x) => x.packId.startsWith("srd-")), rand) ?? pick(reg.all("species"), rand);
+    const s =
+      pick(
+        reg.all("species").filter((x) => x.packId.startsWith("srd-")),
+        rand,
+      ) ?? pick(reg.all("species"), rand);
     if (s) next = { ...next, speciesRef: s.ref, ...(s.variants.length ? { speciesVariantId: s.variants[0].id } : {}) };
   }
   if (!next.backgroundRef) {
-    const b = pick(reg.all("background").filter((x) => x.packId.startsWith("srd-")), rand) ?? pick(reg.all("background"), rand);
+    const b =
+      pick(
+        reg.all("background").filter((x) => x.packId.startsWith("srd-")),
+        rand,
+      ) ?? pick(reg.all("background"), rand);
     if (b) next = setBackground(next, b.ref);
   }
 
@@ -114,4 +122,3 @@ export function quickStart(c: Character, classRef: string, reg: ContentRegistry,
 
 /** How many choices remain after a quick start (usually none). */
 export const openChoices = (c: Character, reg: ContentRegistry) => allPendingChoices(c, reg).length;
-

@@ -71,7 +71,6 @@ export function declinedChoices(c: Character, reg: ContentRegistry, mixes: Recor
     .map((m) => ({ id: `declined:${m.ref}`, section: SECTION_OF_KIND[m.kind] ?? "basics", label: t("Your GM declined {name}: choose something else", { name: m.name }) }));
 }
 
-
 /** Items the player wrote in themselves (starting-equipment choices). */
 export const customItems = (c: Character) => c.inventory.filter((e) => e.homebrew);
 

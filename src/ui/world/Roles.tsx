@@ -17,7 +17,9 @@ export function RolesEditor({ campaign: c, onSave }: { campaign: Campaign; onSav
   return (
     <div className="flex flex-col gap-2">
       <h4 className="font-medium">{t("Character roles")}</h4>
-      <p className="max-w-[68ch] text-sm text-ink-soft">{t("Things a character is in this campaign only: where they're from, a guild, a secret cult. You can reveal world entries to characters with a given role.")}</p>
+      <p className="max-w-[68ch] text-sm text-ink-soft">
+        {t("Things a character is in this campaign only: where they're from, a guild, a secret cult. You can reveal world entries to characters with a given role.")}
+      </p>
       <ul className="flex flex-col gap-2">
         {c.roles.map((r) => (
           <li key={r.id} className="flex flex-col gap-1.5 rounded-md border border-line p-2.5">
@@ -33,7 +35,12 @@ export function RolesEditor({ campaign: c, onSave }: { campaign: Campaign; onSav
                   { value: "dm", label: t("You set it (players can't change it)") },
                 ]}
               />
-              <button type="button" aria-label={t("Delete role")} onClick={() => set(c.roles.filter((x) => x.id !== r.id))} className="grid size-8 place-items-center rounded text-ink-soft hover:bg-sunken">
+              <button
+                type="button"
+                aria-label={t("Delete role")}
+                onClick={() => set(c.roles.filter((x) => x.id !== r.id))}
+                className="grid size-8 place-items-center rounded text-ink-soft hover:bg-sunken"
+              >
                 <Trash2 className="size-4" />
               </button>
             </div>
@@ -59,7 +66,14 @@ function RoleInput({ role, value, onChange, disabled }: { role: RoleDef; value: 
   const options = role.options.map((o) => o.trim()).filter(Boolean);
   if (disabled) return <span className={cx("text-sm", !value && "text-ink-soft")}>{value || "–"}</span>;
   return options.length ? (
-    <SelectBox className="w-auto min-w-[9rem]" aria-label={role.name} placeholder={t("Choose…")} value={value} onValueChange={onChange} options={[{ value: "", label: t("None") }, ...options.map((o) => ({ value: o, label: o }))]} />
+    <SelectBox
+      className="w-auto min-w-[9rem]"
+      aria-label={role.name}
+      placeholder={t("Choose…")}
+      value={value}
+      onValueChange={onChange}
+      options={[{ value: "", label: t("None") }, ...options.map((o) => ({ value: o, label: o }))]}
+    />
   ) : (
     <input className={cx(inputClass, "w-44")} aria-label={role.name} value={value} onChange={(e) => onChange(e.target.value)} />
   );
@@ -93,7 +107,7 @@ export function PartyRoles({ campaign: c, onSave }: { campaign: Campaign; onSave
                     <RoleInput
                       role={r}
                       disabled={r.setBy === "player"}
-                      value={r.setBy === "player" ? ch.campaignRoles[r.id] ?? "" : c.roleValues[ch.id]?.[r.id] ?? ""}
+                      value={r.setBy === "player" ? (ch.campaignRoles[r.id] ?? "") : (c.roleValues[ch.id]?.[r.id] ?? "")}
                       onChange={(v) => onSave({ ...c, roleValues: { ...c.roleValues, [ch.id]: { ...c.roleValues[ch.id], [r.id]: v } } })}
                     />
                   </td>
@@ -118,7 +132,7 @@ export function CharacterRoles({ campaign: c, character: ch, onChange }: { campa
           <RoleInput
             role={r}
             disabled={r.setBy === "dm"}
-            value={r.setBy === "dm" ? c.roleValues[ch.id]?.[r.id] ?? "" : ch.campaignRoles[r.id] ?? ""}
+            value={r.setBy === "dm" ? (c.roleValues[ch.id]?.[r.id] ?? "") : (ch.campaignRoles[r.id] ?? "")}
             onChange={(v) => onChange({ ...ch, campaignRoles: { ...ch.campaignRoles, [r.id]: v }, updatedAt: new Date().toISOString() })}
           />
         </label>

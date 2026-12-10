@@ -3,7 +3,18 @@ import srd from "../../packs/srd-5-2/pack.json";
 import srd51 from "../../packs/srd-5-1/pack.json";
 import { levelUp, newCharacter, setBackground } from "./character";
 import { allPendingChoices } from "./choices";
-import { choiceKey, choiceOptions, coinsText, equipmentSources, itemByName, rollStartingGold, skipStartingEquipment, takeStartingEquipment, takeStartingGold, undoStartingEquipment } from "./equipment";
+import {
+  choiceKey,
+  choiceOptions,
+  coinsText,
+  equipmentSources,
+  itemByName,
+  rollStartingGold,
+  skipStartingEquipment,
+  takeStartingEquipment,
+  takeStartingGold,
+  undoStartingEquipment,
+} from "./equipment";
 import { ContentRegistry } from "./registry";
 import { Pack } from "./schema";
 import { startingEquipmentOf } from "./formats/communityCharacter";
@@ -49,10 +60,7 @@ describe("starting equipment", () => {
     expect(coinsText(1150)).toBe("11 GP 5 SP");
   });
   it("reads the community data format option groups, coin pouches and 'any weapon' choices", () => {
-    const eq = startingEquipmentOf([
-      { a: ["chain mail|phb"], b: [{ equipmentType: "weaponMartial", quantity: 2 }] },
-      { _: [{ item: "pouch|phb", containsValue: 1500 }, { special: "small knife" }] },
-    ])!;
+    const eq = startingEquipmentOf([{ a: ["chain mail|phb"], b: [{ equipmentType: "weaponMartial", quantity: 2 }] }, { _: [{ item: "pouch|phb", containsValue: 1500 }, { special: "small knife" }] }])!;
     expect(eq[0].options.map((o) => o.label)).toEqual(["A", "B"]);
     expect(eq[0].options[1].items[0]).toMatchObject({ name: "2 martial weapons of your choice", quantity: 2, choice: true, choiceOf: "weaponMartial" });
     expect(eq[1].options[0]).toMatchObject({ label: "", coins: 1500, items: [{ name: "Pouch" }, { name: "Small knife" }] });

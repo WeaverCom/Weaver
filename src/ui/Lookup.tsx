@@ -49,7 +49,13 @@ export function LookupPanel({ registry, kinds, actionsFor, onDone, autoFocus }: 
       <input autoFocus={autoFocus} className={inputClass} aria-label={t("Search the compendium")} placeholder={t("Search the compendium…")} value={query} onChange={(e) => setQuery(e.target.value)} />
       <div role="group" aria-label={t("Kind")} className="flex flex-wrap gap-1.5">
         {(["all", ...present] as const).map((k) => (
-          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cx("rounded-md border px-2.5 py-0.5 text-sm font-medium", kind === k ? "border-indigo bg-indigo text-on-indigo" : "border-line hover:bg-sunken")}>
+          <button
+            key={k}
+            type="button"
+            aria-pressed={kind === k}
+            onClick={() => setKind(k)}
+            className={cx("rounded-md border px-2.5 py-0.5 text-sm font-medium", kind === k ? "border-indigo bg-indigo text-on-indigo" : "border-line hover:bg-sunken")}
+          >
             {k === "all" ? t("Everything") : t(KIND_NAMES[k])}
           </button>
         ))}
@@ -63,12 +69,27 @@ export function LookupPanel({ registry, kinds, actionsFor, onDone, autoFocus }: 
           {results.map((e) => (
             <li key={e.ref} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
               <button type="button" className="flex min-w-0 flex-1 flex-col text-left hover:text-indigo" onClick={() => setReading(e)}>
-                <span className="font-medium">{txName(e)} <span className="text-xs font-normal text-ink-soft">{t(KIND_NAMES[e.kind])} · {registry.packName(e.packId)}</span></span>
+                <span className="font-medium">
+                  {txName(e)}{" "}
+                  <span className="text-xs font-normal text-ink-soft">
+                    {t(KIND_NAMES[e.kind])} · {registry.packName(e.packId)}
+                  </span>
+                </span>
                 <span className="line-clamp-2 text-sm text-ink-soft">{blurb(e)}</span>
               </button>
               <span className="flex flex-wrap gap-1.5">
                 {actionsFor?.(e).map((a) => (
-                  <Button key={a.label} size="sm" variant="primary" onClick={() => { a.run(); onDone?.(); }}>{a.label}</Button>
+                  <Button
+                    key={a.label}
+                    size="sm"
+                    variant="primary"
+                    onClick={() => {
+                      a.run();
+                      onDone?.();
+                    }}
+                  >
+                    {a.label}
+                  </Button>
                 ))}
               </span>
             </li>

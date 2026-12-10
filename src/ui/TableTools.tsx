@@ -1,7 +1,28 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, ChevronRight, Dices, Heart, Pin, Plus, Trash2, X } from "lucide-react";
 import { handoutsFor, type Campaign, type Handout } from "../core/campaign";
-import { addCombatant, addCondition, setConditions, togglePinned, addStashItem, characterIssues, currentCombatant, endCombat, giveGold, giveItem, hurtCombatant, nextTurn, removeCombatant, removeStashItem, setStashGold, startCombat, turnOrder, updateCombatant, unclaimedGifts, claimGift } from "../core/campaignTools";
+import {
+  addCombatant,
+  addCondition,
+  setConditions,
+  togglePinned,
+  addStashItem,
+  characterIssues,
+  currentCombatant,
+  endCombat,
+  giveGold,
+  giveItem,
+  hurtCombatant,
+  nextTurn,
+  removeCombatant,
+  removeStashItem,
+  setStashGold,
+  startCombat,
+  turnOrder,
+  updateCombatant,
+  unclaimedGifts,
+  claimGift,
+} from "../core/campaignTools";
 import type { Character } from "../core/character";
 import type { Combatant } from "../core/campaign";
 import { findSystem, initiativeFor, systemCombat } from "../core/system";
@@ -27,7 +48,19 @@ type Save = (c: Campaign) => void;
 // ---------- loot ----------
 
 /** GM only: what the party holds, and handing it to characters. */
-export function LootStash({ campaign: c, registry, packs, onSave, onSavePack }: { campaign: Campaign; registry: ContentRegistry; packs: StoredPack[]; onSave: Save; onSavePack: (pack: Pack) => Promise<void> }) {
+export function LootStash({
+  campaign: c,
+  registry,
+  packs,
+  onSave,
+  onSavePack,
+}: {
+  campaign: Campaign;
+  registry: ContentRegistry;
+  packs: StoredPack[];
+  onSave: Save;
+  onSavePack: (pack: Pack) => Promise<void>;
+}) {
   const [name, setName] = useState("");
   const [qty, setQty] = useState("1");
   const [who, setWho] = useState<Record<string, string>>({});
@@ -36,9 +69,23 @@ export function LootStash({ campaign: c, registry, packs, onSave, onSavePack }: 
   const target = (id: string) => who[id] ?? c.party[0]?.id ?? "";
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-[68ch] text-sm text-ink-soft">{t("What the party found. Hand things to a character and they take them from their inventory page: nothing changes on their sheet until they accept.")}</p>
+      <p className="max-w-[68ch] text-sm text-ink-soft">
+        {t("What the party found. Hand things to a character and they take them from their inventory page: nothing changes on their sheet until they accept.")}
+      </p>
       <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add an item from the compendium")}</span>}>
-        <LookupPanel registry={registry} kinds={["item"]} actionsFor={(e) => [{ label: t("Add to the stash"), run: () => { onSave(itemToStash(c, e as never)); toast.success(t("Added {name} to the loot.", { name: e.name })); } }]} />
+        <LookupPanel
+          registry={registry}
+          kinds={["item"]}
+          actionsFor={(e) => [
+            {
+              label: t("Add to the stash"),
+              run: () => {
+                onSave(itemToStash(c, e as never));
+                toast.success(t("Added {name} to the loot.", { name: e.name }));
+              },
+            },
+          ]}
+        />
       </Disclosure>
       <div className="flex flex-wrap items-end gap-2">
         <Field label={t("Item")} className="min-w-[12rem] flex-1">
@@ -47,7 +94,15 @@ export function LootStash({ campaign: c, registry, packs, onSave, onSavePack }: 
         <Field label={t("How many")}>
           <input type="number" min={1} className={cx(inputClass, "w-20")} value={qty} onChange={(e) => setQty(e.target.value)} />
         </Field>
-        <Button variant="primary" disabled={!name.trim()} onClick={() => { onSave(addStashItem(c, { name: name.trim(), quantity: Math.max(1, parseInt(qty, 10) || 1), notes: "" })); setName(""); setQty("1"); }}>
+        <Button
+          variant="primary"
+          disabled={!name.trim()}
+          onClick={() => {
+            onSave(addStashItem(c, { name: name.trim(), quantity: Math.max(1, parseInt(qty, 10) || 1), notes: "" }));
+            setName("");
+            setQty("1");
+          }}
+        >
           <Plus /> {t("Add to the stash")}
         </Button>
       </div>
@@ -59,13 +114,31 @@ export function LootStash({ campaign: c, registry, packs, onSave, onSavePack }: 
             </span>
             {c.party.length > 0 && (
               <>
-                <SelectBox size="sm" className="w-auto" aria-label={t("Give to")} value={target(x.id)} onValueChange={(v) => setWho({ ...who, [x.id]: v })} options={c.party.map((p) => ({ value: p.id, label: p.name }))} />
-                <Button size="sm" onClick={() => onSave(giveItem(c, x.id, target(x.id), 1))}>{t("Give one")}</Button>
-                {x.quantity > 1 && <Button size="sm" onClick={() => onSave(giveItem(c, x.id, target(x.id), x.quantity))}>{t("Give all")}</Button>}
+                <SelectBox
+                  size="sm"
+                  className="w-auto"
+                  aria-label={t("Give to")}
+                  value={target(x.id)}
+                  onValueChange={(v) => setWho({ ...who, [x.id]: v })}
+                  options={c.party.map((p) => ({ value: p.id, label: p.name }))}
+                />
+                <Button size="sm" onClick={() => onSave(giveItem(c, x.id, target(x.id), 1))}>
+                  {t("Give one")}
+                </Button>
+                {x.quantity > 1 && (
+                  <Button size="sm" onClick={() => onSave(giveItem(c, x.id, target(x.id), x.quantity))}>
+                    {t("Give all")}
+                  </Button>
+                )}
               </>
             )}
             <SaveToPack packs={packs} ruleset={c.ruleset} make={() => stashItemToItem(x, registry)} onSavePack={onSavePack} label={t("Save to my pack")} />
-            <button type="button" aria-label={t("Remove {name}", { name: x.name })} className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink" onClick={() => onSave(removeStashItem(c, x.id))}>
+            <button
+              type="button"
+              aria-label={t("Remove {name}", { name: x.name })}
+              className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+              onClick={() => onSave(removeStashItem(c, x.id))}
+            >
               <Trash2 className="size-4" />
             </button>
           </li>
@@ -80,7 +153,15 @@ export function LootStash({ campaign: c, registry, packs, onSave, onSavePack }: 
           <>
             <SelectBox size="sm" className="w-auto" aria-label={t("Give to")} value={goldTo} onValueChange={setGoldTo} options={c.party.map((p) => ({ value: p.id, label: p.name }))} />
             <input type="number" min={1} aria-label={t("Gold to give")} placeholder="0" className={cx(inputClass, "w-24")} value={goldAmount} onChange={(e) => setGoldAmount(e.target.value)} />
-            <Button disabled={!(parseInt(goldAmount, 10) > 0) || !goldTo} onClick={() => { onSave(giveGold(c, goldTo, parseInt(goldAmount, 10))); setGoldAmount(""); }}>{t("Give gold")}</Button>
+            <Button
+              disabled={!(parseInt(goldAmount, 10) > 0) || !goldTo}
+              onClick={() => {
+                onSave(giveGold(c, goldTo, parseInt(goldAmount, 10)));
+                setGoldAmount("");
+              }}
+            >
+              {t("Give gold")}
+            </Button>
           </>
         )}
       </div>
@@ -117,7 +198,9 @@ export function Gifts({ character: ch, campaign, registry, onChange }: { charact
         {gifts.map((g) => (
           <li key={g.id} className="flex flex-wrap items-center gap-2">
             <span className="min-w-0 flex-1">{g.gp ? t("{n} gold pieces", { n: g.gp }) : `${g.name}${g.quantity > 1 ? ` × ${g.quantity}` : ""}`}</span>
-            <Button size="sm" variant="primary" onClick={() => onChange(claimGift(ch, g, registry))}>{t("Take it")}</Button>
+            <Button size="sm" variant="primary" onClick={() => onChange(claimGift(ch, g, registry))}>
+              {t("Take it")}
+            </Button>
           </li>
         ))}
       </ul>
@@ -140,10 +223,26 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
   };
   return (
     <div className="flex flex-col gap-3">
-      <p className="max-w-[68ch] text-sm text-ink-soft">{t("Notes for your players: a letter, an NPC they met, a quest they took. Choose who reads each one. They are shared with the campaign, so a determined player could read the rest in the data: don't put real secrets here.")}</p>
+      <p className="max-w-[68ch] text-sm text-ink-soft">
+        {t(
+          "Notes for your players: a letter, an NPC they met, a quest they took. Choose who reads each one. They are shared with the campaign, so a determined player could read the rest in the data: don't put real secrets here.",
+        )}
+      </p>
       {registry && (
         <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Share an entry from the compendium")}</span>}>
-          <LookupPanel registry={registry} kinds={LOOKUP_KINDS.table} actionsFor={(e) => [{ label: t("Share as a handout"), run: () => { onSave(entityToHandout(c, e)); toast.success(t("Made a handout of {name}.", { name: e.name })); } }]} />
+          <LookupPanel
+            registry={registry}
+            kinds={LOOKUP_KINDS.table}
+            actionsFor={(e) => [
+              {
+                label: t("Share as a handout"),
+                run: () => {
+                  onSave(entityToHandout(c, e));
+                  toast.success(t("Made a handout of {name}.", { name: e.name }));
+                },
+              },
+            ]}
+          />
         </Disclosure>
       )}
       <div className="flex flex-wrap gap-2">
@@ -164,7 +263,14 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
               {h.kind === "quest" && <Badge tone={h.status === "done" ? "official" : "neutral"}>{t(h.status)}</Badge>}
               <span className="text-xs text-ink-soft">{h.to.length ? tn(h.to.length, "{n} reader", "{n} readers") : t("everyone")}</span>
             </button>
-            <button type="button" aria-label={t("Delete {name}", { name: h.title })} className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink" onClick={async () => { if (await ask({ title: t("Delete {name}?", { name: h.title }), action: t("Delete"), danger: true })) onSave({ ...c, handouts: c.handouts.filter((x) => x.id !== h.id) }); }}>
+            <button
+              type="button"
+              aria-label={t("Delete {name}", { name: h.title })}
+              className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+              onClick={async () => {
+                if (await ask({ title: t("Delete {name}?", { name: h.title }), action: t("Delete"), danger: true })) onSave({ ...c, handouts: c.handouts.filter((x) => x.id !== h.id) });
+              }}
+            >
               <Trash2 className="size-4" />
             </button>
           </div>
@@ -174,18 +280,41 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
               <textarea aria-label={t("Text")} rows={6} className={cx(inputClass, "font-serif")} value={h.body} onChange={(e) => update({ ...h, body: e.target.value })} />
               {h.kind === "quest" && (
                 <Field label={t("Status")} className="max-w-[10rem]">
-                  <SelectBox value={h.status} onValueChange={(v) => update({ ...h, status: v as Handout["status"] })} options={[{ value: "open", label: t("open") }, { value: "done", label: t("done") }, { value: "failed", label: t("failed") }]} />
+                  <SelectBox
+                    value={h.status}
+                    onValueChange={(v) => update({ ...h, status: v as Handout["status"] })}
+                    options={[
+                      { value: "open", label: t("open") },
+                      { value: "done", label: t("done") },
+                      { value: "failed", label: t("failed") },
+                    ]}
+                  />
                 </Field>
               )}
               <div>
-                <Button size="sm" onClick={() => { onSave(handoutToLoreEntry(c, h).campaign); toast.success(t("Added {name} to the world.", { name: h.title })); }}>{t("Make a world entry")}</Button>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    onSave(handoutToLoreEntry(c, h).campaign);
+                    toast.success(t("Added {name} to the world.", { name: h.title }));
+                  }}
+                >
+                  {t("Make a world entry")}
+                </Button>
               </div>
               <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <legend className="mb-1 text-sm font-medium">{t("Who reads it")}</legend>
-                <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" className="size-4" checked={h.to.length === 0} onChange={() => update({ ...h, to: [] })} /> {t("Everyone")}</label>
+                <label className="flex items-center gap-1.5 text-sm">
+                  <input type="checkbox" className="size-4" checked={h.to.length === 0} onChange={() => update({ ...h, to: [] })} /> {t("Everyone")}
+                </label>
                 {c.party.map((p) => (
                   <label key={p.id} className="flex items-center gap-1.5 text-sm">
-                    <input type="checkbox" className="size-4" checked={h.to.includes(p.id)} onChange={(e) => update({ ...h, to: e.target.checked ? [...h.to, p.id] : h.to.filter((id) => id !== p.id) })} />
+                    <input
+                      type="checkbox"
+                      className="size-4"
+                      checked={h.to.includes(p.id)}
+                      onChange={(e) => update({ ...h, to: e.target.checked ? [...h.to, p.id] : h.to.filter((id) => id !== p.id) })}
+                    />
                     {p.name}
                   </label>
                 ))}
@@ -202,7 +331,11 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
 export function HandoutsReader({ campaign: c, characterIds }: { campaign: Campaign; characterIds: string[] }) {
   const mine = handoutsFor(c, characterIds);
   if (mine.length === 0) return <p className="text-ink-soft">{t("Your GM hasn't shared anything yet.")}</p>;
-  const groups: [Handout["kind"], string][] = [["quest", t("Quests")], ["npc", t("People you met")], ["handout", t("Handouts")]];
+  const groups: [Handout["kind"], string][] = [
+    ["quest", t("Quests")],
+    ["npc", t("People you met")],
+    ["handout", t("Handouts")],
+  ];
   return (
     <div className="flex flex-col gap-5">
       {groups.map(([kind, label]) => {
@@ -256,7 +389,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
     return def?.abilities?.dex ? Math.floor((def.abilities.dex - 10) / 2) : 0;
   };
   /** Who conditions and notes from the compendium go to: the pick, else whoever is acting, else the first. */
-  const targetId = combat?.combatants.some((x) => x.id === target) ? target : now?.id ?? combat?.combatants[0]?.id ?? "";
+  const targetId = combat?.combatants.some((x) => x.id === target) ? target : (now?.id ?? combat?.combatants[0]?.id ?? "");
   const targetName = combat?.combatants.find((x) => x.id === targetId)?.name ?? "";
   const rounds = Math.max(0, parseInt(length, 10) || 0);
   /** What a compendium entry can do in the fight: creatures join it, conditions and notes go on a combatant. */
@@ -265,7 +398,15 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
     if (e.kind === "creature") {
       const m = e as IndexedEntity<"creature">;
       const n = Math.min(20, Math.max(1, parseInt(count, 10) || 1));
-      out.push({ label: n > 1 ? t("Add {n} to the fight", { n }) : t("Add to the fight"), run: () => { let next = c; for (let i = 1; i <= n; i++) next = addCombatant(next, { name: n > 1 ? `${m.name} ${i}` : m.name, creatureRef: m.ref, hp: m.hp.average, hpMax: m.hp.average, ac: m.ac }); onSave(next); toast.success(t("Added {name} to the fight.", { name: m.name })); } });
+      out.push({
+        label: n > 1 ? t("Add {n} to the fight", { n }) : t("Add to the fight"),
+        run: () => {
+          let next = c;
+          for (let i = 1; i <= n; i++) next = addCombatant(next, { name: n > 1 ? `${m.name} ${i}` : m.name, creatureRef: m.ref, hp: m.hp.average, hpMax: m.hp.average, ac: m.ac });
+          onSave(next);
+          toast.success(t("Added {name} to the fight.", { name: m.name }));
+        },
+      });
     }
     if (targetId && e.kind === "condition") out.push({ label: t("Put on {name}", { name: targetName }), run: () => onSave(addCondition(c, targetId, e.name, rounds || undefined)) });
     if (targetId && (e.kind === "spell" || e.kind === "item" || e.kind === "optional-feature" || e.kind === "feat")) {
@@ -282,23 +423,50 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
         {combat?.active ? (
           <>
             <span className="font-serif text-2xl font-bold">{t("Round {n}", { n: combat.round })}</span>
-            <Button variant="primary" onClick={() => onSave(nextTurn(c))}>{t("Next turn")}</Button>
-            <Button variant="quiet" onClick={() => onSave(endCombat(c))}>{t("End the fight")}</Button>
+            <Button variant="primary" onClick={() => onSave(nextTurn(c))}>
+              {t("Next turn")}
+            </Button>
+            <Button variant="quiet" onClick={() => onSave(endCombat(c))}>
+              {t("End the fight")}
+            </Button>
           </>
         ) : (
-          <Button variant="primary" disabled={!combat?.combatants.length} onClick={() => onSave(startCombat(c))}>{t("Start the fight")}</Button>
+          <Button variant="primary" disabled={!combat?.combatants.length} onClick={() => onSave(startCombat(c))}>
+            {t("Start the fight")}
+          </Button>
         )}
         {combat?.combatants.some((x) => x.initiative === undefined) && (
-          <Button onClick={() => { let next = c; for (const x of combat.combatants) if (x.initiative === undefined) next = updateCombatant(next, x.id, { initiative: rollFor(x) }); onSave(next); }}>
+          <Button
+            onClick={() => {
+              let next = c;
+              for (const x of combat.combatants) if (x.initiative === undefined) next = updateCombatant(next, x.id, { initiative: rollFor(x) });
+              onSave(next);
+            }}
+          >
             <Dices /> {t("Roll initiative for everyone who hasn't")}
           </Button>
         )}
         {missing.length > 0 && (
-          <Button onClick={() => { let next = c; for (const p of missing) next = addCombatant(next, { name: p.name, characterId: p.id, ...(system ? (({ hp, hpMax, ac }) => ({ ...(hp !== undefined ? { hp } : {}), ...(hpMax !== undefined ? { hpMax } : {}), ...(ac !== undefined ? { ac } : {}) }))(systemCombat(p, system, registry)) : {}) }); onSave(next); }}>
+          <Button
+            onClick={() => {
+              let next = c;
+              for (const p of missing)
+                next = addCombatant(next, {
+                  name: p.name,
+                  characterId: p.id,
+                  ...(system
+                    ? (({ hp, hpMax, ac }) => ({ ...(hp !== undefined ? { hp } : {}), ...(hpMax !== undefined ? { hpMax } : {}), ...(ac !== undefined ? { ac } : {}) }))(
+                        systemCombat(p, system, registry),
+                      )
+                    : {}),
+                });
+              onSave(next);
+            }}
+          >
             {t("Add the party")}
           </Button>
         )}
-              </div>
+      </div>
       <div className="flex flex-col gap-3 rounded-md border border-line p-3">
         {c.pinned.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Pinned rules")}>
@@ -307,8 +475,17 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
               const e = registry.get(ref);
               return e ? (
                 <span key={ref} className="inline-flex items-center rounded-full border border-line bg-sunken text-sm">
-                  <button type="button" className="rounded-l-full px-2.5 py-0.5 hover:text-indigo" onClick={() => setReading(e)}>{txName(e)}</button>
-                  <button type="button" aria-label={t("Unpin {name}", { name: e.name })} className="rounded-r-full px-1.5 py-0.5 text-ink-soft hover:text-ink" onClick={() => onSave(togglePinned(c, ref))}><X className="size-3" /></button>
+                  <button type="button" className="rounded-l-full px-2.5 py-0.5 hover:text-indigo" onClick={() => setReading(e)}>
+                    {txName(e)}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t("Unpin {name}", { name: e.name })}
+                    className="rounded-r-full px-1.5 py-0.5 text-ink-soft hover:text-ink"
+                    onClick={() => onSave(togglePinned(c, ref))}
+                  >
+                    <X className="size-3" />
+                  </button>
                 </span>
               ) : null;
             })}
@@ -331,7 +508,15 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
             <input type="number" min={1} max={20} className={cx(inputClass, "w-16")} value={count} onChange={(e) => setCount(e.target.value)} />
           </label>
           <input aria-label={t("Name your own")} placeholder={t("Or name your own")} className={cx(inputClass, "max-w-xs")} value={name} onChange={(e) => setName(e.target.value)} />
-          <Button disabled={!name.trim()} onClick={() => { onSave(addCombatant(c, { name: name.trim() })); setName(""); }}>{t("Add")}</Button>
+          <Button
+            disabled={!name.trim()}
+            onClick={() => {
+              onSave(addCombatant(c, { name: name.trim() }));
+              setName("");
+            }}
+          >
+            {t("Add")}
+          </Button>
         </div>
       </div>
       {order.length === 0 ? (
@@ -344,8 +529,21 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
             return (
               <li key={x.id} className={cx("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2", isNow ? "border-indigo bg-indigo-wash/40" : "border-line", x.hp === 0 && "opacity-60")}>
                 <span className="flex items-center gap-1">
-                  <input type="number" aria-label={t("Initiative of {name}", { name: x.name })} placeholder="–" className={cx(inputClass, "w-16 text-center font-bold")} value={x.initiative ?? ""} onChange={(e) => onSave(updateCombatant(c, x.id, { initiative: e.target.value === "" ? undefined : Math.round(Number(e.target.value) || 0) }))} />
-                  <button type="button" aria-label={t("Roll initiative for {name}", { name: x.name })} title={t("Roll initiative")} className="grid size-8 place-items-center rounded-full border border-indigo/40 bg-indigo-wash/60 text-indigo hover:border-indigo hover:bg-indigo-wash" onClick={() => onSave(updateCombatant(c, x.id, { initiative: rollFor(x) }))}>
+                  <input
+                    type="number"
+                    aria-label={t("Initiative of {name}", { name: x.name })}
+                    placeholder="–"
+                    className={cx(inputClass, "w-16 text-center font-bold")}
+                    value={x.initiative ?? ""}
+                    onChange={(e) => onSave(updateCombatant(c, x.id, { initiative: e.target.value === "" ? undefined : Math.round(Number(e.target.value) || 0) }))}
+                  />
+                  <button
+                    type="button"
+                    aria-label={t("Roll initiative for {name}", { name: x.name })}
+                    title={t("Roll initiative")}
+                    className="grid size-8 place-items-center rounded-full border border-indigo/40 bg-indigo-wash/60 text-indigo hover:border-indigo hover:bg-indigo-wash"
+                    onClick={() => onSave(updateCombatant(c, x.id, { initiative: rollFor(x) }))}
+                  >
                     <Dices className="size-4" />
                   </button>
                 </span>
@@ -358,17 +556,62 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                     <Heart className="size-4 text-madder" aria-hidden />
                     <strong className="font-serif text-lg">{x.hp}</strong>
                     <span className="text-ink-soft">/ {x.hpMax}</span>
-                    <input type="number" min={0} aria-label={t("Amount")} placeholder="0" className={cx(inputClass, "w-16")} value={amount[x.id] ?? ""} onChange={(e) => setAmount({ ...amount, [x.id]: e.target.value })} />
-                    <Button size="sm" variant="danger" disabled={!n} onClick={() => { onSave(hurtCombatant(c, x.id, n)); setAmount({ ...amount, [x.id]: "" }); }}>{t("Hit")}</Button>
-                    <Button size="sm" disabled={!n} onClick={() => { onSave(hurtCombatant(c, x.id, -n)); setAmount({ ...amount, [x.id]: "" }); }}>{t("Heal")}</Button>
+                    <input
+                      type="number"
+                      min={0}
+                      aria-label={t("Amount")}
+                      placeholder="0"
+                      className={cx(inputClass, "w-16")}
+                      value={amount[x.id] ?? ""}
+                      onChange={(e) => setAmount({ ...amount, [x.id]: e.target.value })}
+                    />
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={!n}
+                      onClick={() => {
+                        onSave(hurtCombatant(c, x.id, n));
+                        setAmount({ ...amount, [x.id]: "" });
+                      }}
+                    >
+                      {t("Hit")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={!n}
+                      onClick={() => {
+                        onSave(hurtCombatant(c, x.id, -n));
+                        setAmount({ ...amount, [x.id]: "" });
+                      }}
+                    >
+                      {t("Heal")}
+                    </Button>
                   </span>
                 )}
-                {x.ac !== undefined && <span className="text-sm text-ink-soft">{t("AC")} {x.ac}</span>}
+                {x.ac !== undefined && (
+                  <span className="text-sm text-ink-soft">
+                    {t("AC")} {x.ac}
+                  </span>
+                )}
                 {x.creatureRef && registry.getKind(x.creatureRef, "creature") && (
-                  <Button size="sm" variant="quiet" onClick={() => { onSave(creatureToNpc(c, registry.getKind(x.creatureRef!, "creature")!).campaign); toast.success(t("Added {name} to the world of {campaign}.", { name: x.name, campaign: c.name })); }}>{t("Make an NPC")}</Button>
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    onClick={() => {
+                      onSave(creatureToNpc(c, registry.getKind(x.creatureRef!, "creature")!).campaign);
+                      toast.success(t("Added {name} to the world of {campaign}.", { name: x.name, campaign: c.name }));
+                    }}
+                  >
+                    {t("Make an NPC")}
+                  </Button>
                 )}
                 <ConditionsInput label={t("Conditions of {name}", { name: x.name })} conditions={x.conditions} onCommit={(list) => onSave(setConditions(c, x.id, list))} />
-                <button type="button" aria-label={t("Remove {name}", { name: x.name })} className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink" onClick={() => onSave(removeCombatant(c, x.id))}>
+                <button
+                  type="button"
+                  aria-label={t("Remove {name}", { name: x.name })}
+                  className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+                  onClick={() => onSave(removeCombatant(c, x.id))}
+                >
                   <X className="size-4" />
                 </button>
                 {x.conditions.length > 0 && (
@@ -378,14 +621,30 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                       const end = x.conditionEnds[name];
                       const label = `${name}${end ? ` · ${t("until round {n}", { n: end })}` : ""}`;
                       return def ? (
-                        <button key={name} type="button" className="rounded-full border border-line bg-sunken px-2.5 py-0.5 text-xs hover:border-indigo hover:text-indigo" title={t("Read the rules")} onClick={() => setReading(def)}>{label}</button>
+                        <button
+                          key={name}
+                          type="button"
+                          className="rounded-full border border-line bg-sunken px-2.5 py-0.5 text-xs hover:border-indigo hover:text-indigo"
+                          title={t("Read the rules")}
+                          onClick={() => setReading(def)}
+                        >
+                          {label}
+                        </button>
                       ) : (
-                        <span key={name} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft">{label}</span>
+                        <span key={name} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft">
+                          {label}
+                        </span>
                       );
                     })}
                   </span>
                 )}
-                <input aria-label={t("Notes on {name}", { name: x.name })} placeholder={t("Notes (only you see them)")} className={cx(inputClass, "min-w-[10rem] flex-1 basis-full text-sm")} value={x.notes} onChange={(e) => onSave(updateCombatant(c, x.id, { notes: e.target.value }))} />
+                <input
+                  aria-label={t("Notes on {name}", { name: x.name })}
+                  placeholder={t("Notes (only you see them)")}
+                  className={cx(inputClass, "min-w-[10rem] flex-1 basis-full text-sm")}
+                  value={x.notes}
+                  onChange={(e) => onSave(updateCombatant(c, x.id, { notes: e.target.value }))}
+                />
               </li>
             );
           })}
@@ -440,7 +699,9 @@ export function PartyCheck({ campaign: c, registry }: { campaign: Campaign; regi
               </p>
               <ul className="mt-1 list-disc pl-6 text-sm">
                 {issues.map((i, k) => (
-                  <li key={k} className={i.severity === "todo" ? "text-ink" : "text-ink-soft"}>{i.text}</li>
+                  <li key={k} className={i.severity === "todo" ? "text-ink" : "text-ink-soft"}>
+                    {i.text}
+                  </li>
                 ))}
               </ul>
             </li>
@@ -458,7 +719,10 @@ function ConditionsInput({ label, conditions, onCommit }: { label: string; condi
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
     if (draft === null) return;
-    const list = draft.split(",").map((s) => s.trim()).filter(Boolean);
+    const list = draft
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     setDraft(null);
     if (list.join(", ") !== joined) onCommit(list);
   };

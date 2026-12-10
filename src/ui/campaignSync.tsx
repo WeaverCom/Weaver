@@ -202,7 +202,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
   async function linkFirebase(config: string): Promise<boolean> {
     const parsed = parseFirebaseConfig(config);
     if (!parsed) {
-      toast.error(t("That doesn't look like the Firebase code. Copy everything from \"const firebaseConfig\" to the closing \"};\" and paste it again."));
+      toast.error(t('That doesn\'t look like the Firebase code. Copy everything from "const firebaseConfig" to the closing "};" and paste it again.'));
       return false;
     }
     try {
@@ -219,7 +219,14 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
   }
 
   async function unlink() {
-    if (!(await ask({ title: t("Disconnect the party?"), body: t("Nothing is deleted. Players keep the last rules they received; you add their character files by hand again."), action: t("Disconnect") }))) return;
+    if (
+      !(await ask({
+        title: t("Disconnect the party?"),
+        body: t("Nothing is deleted. Players keep the last rules they received; you add their character files by hand again."),
+        action: t("Disconnect"),
+      }))
+    )
+      return;
     await forgetFolder(folderKey(c.id));
     await onSave(touch({ ...c, link: undefined }));
   }
@@ -241,7 +248,14 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
   }
 
   async function acceptAnyway(n: Extract<Notice, { kind: "rejected-character" }>) {
-    if (!(await ask({ title: t("Accept {name} from this device?", { name: n.character.name }), body: t("Do this when the player told you they use a new device or reset their browser. From now on, only that device can update this character."), action: t("Accept") }))) return;
+    if (
+      !(await ask({
+        title: t("Accept {name} from this device?", { name: n.character.name }),
+        body: t("Do this when the player told you they use a new device or reset their browser. From now on, only that device can update this character."),
+        action: t("Accept"),
+      }))
+    )
+      return;
     const merged = mergeParty({ ...c, keys: { ...c.keys, [n.character.id]: n.signer ?? "" } }, [n.character]).campaign;
     await onSave(touch({ ...merged, keys: { ...c.keys, [n.character.id]: n.signer ?? "" } }));
     patch(c.id, { notices: (s?.notices ?? []).filter((x) => x !== n) });
@@ -257,7 +271,11 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
         type="button"
         disabled={!!disabled}
         onClick={() => setWizard(kind)}
-        className={cx("flex flex-1 flex-col gap-1.5 rounded-lg border bg-surface p-4 text-left transition-colors", disabled ? "cursor-not-allowed border-line opacity-60" : "border-line hover:border-indigo hover:bg-indigo-wash/40", recommended && !disabled && "border-indigo/60")}
+        className={cx(
+          "flex flex-1 flex-col gap-1.5 rounded-lg border bg-surface p-4 text-left transition-colors",
+          disabled ? "cursor-not-allowed border-line opacity-60" : "border-line hover:border-indigo hover:bg-indigo-wash/40",
+          recommended && !disabled && "border-indigo/60",
+        )}
       >
         <span className="flex flex-wrap items-center gap-2 font-serif text-lg font-bold">
           {title}
@@ -276,10 +294,20 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
         <section className="flex flex-col gap-3 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
           <div>
             <h4 className="font-serif text-xl font-bold">{t("Connect the party")}</h4>
-            <p className="max-w-[68ch] text-ink-soft">{t("Optional, but it saves a lot of back and forth: your players' characters appear here by themselves, and they get your rule changes automatically. Only you need to set it up. Pick one:")}</p>
+            <p className="max-w-[68ch] text-ink-soft">
+              {t(
+                "Optional, but it saves a lot of back and forth: your players' characters appear here by themselves, and they get your rule changes automatically. Only you need to set it up. Pick one:",
+              )}
+            </p>
           </div>
           <div className="flex flex-col gap-3 md:flex-row">
-            {choice("folder", t("Shared folder"), [t("About 5 minutes"), t("Uses Google Drive, Dropbox or OneDrive"), t("Everyone needs Chrome or Edge")], canFolders, canFolders ? undefined : t("Needs Chrome or Edge on this computer"))}
+            {choice(
+              "folder",
+              t("Shared folder"),
+              [t("About 5 minutes"), t("Uses Google Drive, Dropbox or OneDrive"), t("Everyone needs Chrome or Edge")],
+              canFolders,
+              canFolders ? undefined : t("Needs Chrome or Edge on this computer"),
+            )}
             {choice("firebase", t("Firebase"), [t("About 10 to 15 minutes"), t("Free, with your Google account"), t("Players use any browser and set up nothing")], !canFolders)}
           </div>
           <p className="text-sm text-ink-soft">{t("Not now? You can still send files by hand. Help (left menu) explains both ways.")}</p>
@@ -294,104 +322,118 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
   const blocked = (s?.notices ?? []).filter((n): n is Extract<Notice, { kind: "blocked" }> => n.kind === "blocked");
   return (
     <>
-    <section className="flex flex-col gap-2 rounded-lg border border-line bg-sunken/40 p-3">
-      <p className="text-sm">
-        {t("Party connected through {via}.", { via })}{" "}
-        {s?.status === "ready" && <span className="text-ink-soft">{s.busy ? t("Syncing…") : s.lastSync ? t("Last synced at {time}", { time: time(s.lastSync) }) : ""}</span>}
-      </p>
+      <section className="flex flex-col gap-2 rounded-lg border border-line bg-sunken/40 p-3">
+        <p className="text-sm">
+          {t("Party connected through {via}.", { via })}{" "}
+          {s?.status === "ready" && <span className="text-ink-soft">{s.busy ? t("Syncing…") : s.lastSync ? t("Last synced at {time}", { time: time(s.lastSync) }) : ""}</span>}
+        </p>
 
-      {s?.status === "needs-folder" && c.link.kind === "folder" && (
-        <Note tone="warn" title={dm ? t("Choose the shared folder on this device") : t("Connect this device")}>
-          <p>{t("This campaign is shared through a folder named “{name}”. Make sure it's on this device (shared with you on Google Drive, Dropbox or OneDrive, with its app installed), then choose it.", { name: c.link.name })}</p>
-          {folderSyncSupported() ? (
-            <Button variant="primary" className="mt-2" onClick={linkFolder}>
-              <FolderSync /> {t("Choose the folder “{name}”…", { name: c.link.name })}
-            </Button>
-          ) : (
-            <p className="mt-1">{t("This browser can't use folders. Use Chrome or Edge, or the desktop app.")}</p>
-          )}
-        </Note>
-      )}
-      {s?.status === "needs-permission" && (
-        <div>
-          <Button
-            variant="primary"
-            onClick={async () => {
-              await reconnectFolder(folderKey(c.id));
-              await syncCampaignsNow(c.id);
-            }}
-          >
-            <FolderSync /> {t("Reconnect")}
-          </Button>
-        </div>
-      )}
-      {s?.status === "needs-name" && (
-        <Note tone="warn" title={t("Ask to join")}>
-          <p>{t("Your GM approves each device. Tell them who you are:")}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <input className={cx(inputClass, "w-56")} aria-label={t("Your name")} placeholder={t("Your name")} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void sendRequest()} />
-            <Button variant="primary" disabled={!name.trim()} onClick={sendRequest}>
-              {t("Ask to join")}
+        {s?.status === "needs-folder" && c.link.kind === "folder" && (
+          <Note tone="warn" title={dm ? t("Choose the shared folder on this device") : t("Connect this device")}>
+            <p>
+              {t(
+                "This campaign is shared through a folder named “{name}”. Make sure it's on this device (shared with you on Google Drive, Dropbox or OneDrive, with its app installed), then choose it.",
+                { name: c.link.name },
+              )}
+            </p>
+            {folderSyncSupported() ? (
+              <Button variant="primary" className="mt-2" onClick={linkFolder}>
+                <FolderSync /> {t("Choose the folder “{name}”…", { name: c.link.name })}
+              </Button>
+            ) : (
+              <p className="mt-1">{t("This browser can't use folders. Use Chrome or Edge, or the desktop app.")}</p>
+            )}
+          </Note>
+        )}
+        {s?.status === "needs-permission" && (
+          <div>
+            <Button
+              variant="primary"
+              onClick={async () => {
+                await reconnectFolder(folderKey(c.id));
+                await syncCampaignsNow(c.id);
+              }}
+            >
+              <FolderSync /> {t("Reconnect")}
             </Button>
           </div>
-        </Note>
-      )}
-      {s?.status === "pending" && <Note tone="info">{t("Waiting for your GM to approve this device. This page checks again by itself.")}</Note>}
-      {s?.status === "declined" && <Note tone="error">{t("Your GM declined this device. Talk to them if that's a mistake.")}</Note>}
-
-      {dm && (s?.requests.length ?? 0) > 0 && (
-        <Note tone="warn" title={t("Devices asking to join")}>
-          <ul className="flex flex-col gap-1.5">
-            {s!.requests.map((m) => (
-              <li key={m.uid} className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{m.name || t("A player")}</span>
-                <span className="text-xs text-ink-soft">{m.requestedAt.slice(0, 16).replace("T", " ")}</span>
-                <Button size="sm" variant="primary" onClick={() => decide(m, "approved")}>
-                  <UserCheck /> {t("Approve")}
-                </Button>
-                <Button size="sm" onClick={() => decide(m, "declined")}>
-                  <UserX /> {t("Decline")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </Note>
-      )}
-      {dm &&
-        rejected.map((n) => (
-          <Note key={n.character.id} tone="warn" title={t("{name} was changed from another device", { name: n.character.name })}>
-            <p>{t("You kept your copy. If the player uses a new device or reset their browser, accept the change.")}</p>
-            <div className="mt-2 flex gap-2">
-              <Button size="sm" onClick={() => acceptAnyway(n)}>
-                {t("Accept this change")}
+        )}
+        {s?.status === "needs-name" && (
+          <Note tone="warn" title={t("Ask to join")}>
+            <p>{t("Your GM approves each device. Tell them who you are:")}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <input
+                className={cx(inputClass, "w-56")}
+                aria-label={t("Your name")}
+                placeholder={t("Your name")}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && void sendRequest()}
+              />
+              <Button variant="primary" disabled={!name.trim()} onClick={sendRequest}>
+                {t("Ask to join")}
               </Button>
             </div>
           </Note>
-        ))}
-      {!dm &&
-        blocked.map((n) => (
-          <Note key={n.characterId} tone="warn">
-            {t("{name} was first sent from another device. Ask your GM to unlock it (Party tab, the key icon on its row), or copy your transfer code from your other device (Settings).", { name: n.name })}
-          </Note>
-        ))}
-      {!dm && s?.notices.some((n) => n.kind === "rejected-rules") && <Note tone="error">{t("The rules in the shared storage weren't from your GM, so Weaver ignored them.")}</Note>}
-      {s?.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
+        )}
+        {s?.status === "pending" && <Note tone="info">{t("Waiting for your GM to approve this device. This page checks again by itself.")}</Note>}
+        {s?.status === "declined" && <Note tone="error">{t("Your GM declined this device. Talk to them if that's a mistake.")}</Note>}
 
-      <div className="flex flex-wrap gap-2">
-        {s?.status === "ready" && (
-          <Button size="sm" disabled={s.busy} onClick={() => void syncCampaignsNow(c.id)}>
-            <RefreshCw className={cx(s.busy && "animate-spin")} /> {t("Sync now")}
-          </Button>
+        {dm && (s?.requests.length ?? 0) > 0 && (
+          <Note tone="warn" title={t("Devices asking to join")}>
+            <ul className="flex flex-col gap-1.5">
+              {s!.requests.map((m) => (
+                <li key={m.uid} className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{m.name || t("A player")}</span>
+                  <span className="text-xs text-ink-soft">{m.requestedAt.slice(0, 16).replace("T", " ")}</span>
+                  <Button size="sm" variant="primary" onClick={() => decide(m, "approved")}>
+                    <UserCheck /> {t("Approve")}
+                  </Button>
+                  <Button size="sm" onClick={() => decide(m, "declined")}>
+                    <UserX /> {t("Decline")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Note>
         )}
-        {dm && c.link.kind === "firebase" && <MembersButton campaign={c} />}
-        {dm && (
-          <Button size="sm" onClick={unlink}>
-            <Unplug /> {t("Disconnect")}
-          </Button>
-        )}
-      </div>
-    </section>
-    {assistant}
+        {dm &&
+          rejected.map((n) => (
+            <Note key={n.character.id} tone="warn" title={t("{name} was changed from another device", { name: n.character.name })}>
+              <p>{t("You kept your copy. If the player uses a new device or reset their browser, accept the change.")}</p>
+              <div className="mt-2 flex gap-2">
+                <Button size="sm" onClick={() => acceptAnyway(n)}>
+                  {t("Accept this change")}
+                </Button>
+              </div>
+            </Note>
+          ))}
+        {!dm &&
+          blocked.map((n) => (
+            <Note key={n.characterId} tone="warn">
+              {t("{name} was first sent from another device. Ask your GM to unlock it (Party tab, the key icon on its row), or copy your transfer code from your other device (Settings).", {
+                name: n.name,
+              })}
+            </Note>
+          ))}
+        {!dm && s?.notices.some((n) => n.kind === "rejected-rules") && <Note tone="error">{t("The rules in the shared storage weren't from your GM, so Weaver ignored them.")}</Note>}
+        {s?.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
+
+        <div className="flex flex-wrap gap-2">
+          {s?.status === "ready" && (
+            <Button size="sm" disabled={s.busy} onClick={() => void syncCampaignsNow(c.id)}>
+              <RefreshCw className={cx(s.busy && "animate-spin")} /> {t("Sync now")}
+            </Button>
+          )}
+          {dm && c.link.kind === "firebase" && <MembersButton campaign={c} />}
+          {dm && (
+            <Button size="sm" onClick={unlink}>
+              <Unplug /> {t("Disconnect")}
+            </Button>
+          )}
+        </div>
+      </section>
+      {assistant}
     </>
   );
 }
@@ -425,7 +467,15 @@ function MembersButton({ campaign: c }: { campaign: Campaign }) {
             <Button
               size="sm"
               onClick={async () => {
-                if (!(await ask({ title: t("Remove {name}'s access?", { name: m.name || t("A player") }), body: t("That device stops seeing the campaign. Their characters stay in your party."), action: t("Remove access"), danger: true }))) return;
+                if (
+                  !(await ask({
+                    title: t("Remove {name}'s access?", { name: m.name || t("A player") }),
+                    body: t("That device stops seeing the campaign. Their characters stay in your party."),
+                    action: t("Remove access"),
+                    danger: true,
+                  }))
+                )
+                  return;
                 await tr.removeMember(m.uid);
                 await load();
               }}

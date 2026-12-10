@@ -55,7 +55,10 @@ export function Workshop({ packs, onChange }: Props) {
       <header>
         <h2 className="font-serif text-3xl font-bold">{t("Workshop")}</h2>
         <p className="max-w-[72ch] text-ink-soft">
-          {tr("Make your own content pack: a subclass, a species, magic items, anything. Each entry is filled in on a form (or as JSON, if you prefer), checked as you type, and previewed exactly as players will see it. Your packs work like any other pack, and you can export one to share it (see {doc}).", { doc: <code>docs/PUBLISHING.md</code> })}
+          {tr(
+            "Make your own content pack: a subclass, a species, magic items, anything. Each entry is filled in on a form (or as JSON, if you prefer), checked as you type, and previewed exactly as players will see it. Your packs work like any other pack, and you can export one to share it (see {doc}).",
+            { doc: <code>docs/PUBLISHING.md</code> },
+          )}
         </p>
       </header>
       <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
@@ -79,7 +82,9 @@ export function Workshop({ packs, onChange }: Props) {
           <Field label={t("Rules")} hint="&nbsp;">
             <SelectBox aria-label={t("Ruleset of the new pack")} value={newRuleset} onValueChange={setNewRuleset} options={rulesets.map((r) => ({ value: r.id, label: r.name }))} />
           </Field>
-          <Button variant="primary" className="sm:mb-6" disabled={!idValid} onClick={create}>{t("New pack")}</Button>
+          <Button variant="primary" className="sm:mb-6" disabled={!idValid} onClick={create}>
+            {t("New pack")}
+          </Button>
         </div>
       </section>
       {current ? (
@@ -143,13 +148,30 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
           <Field label={t("Version")} hint={t("Raise it each time you share a new version, so others get the update.")}>
             <span className="flex flex-wrap items-center gap-1.5">
               <input className={cx(inputClass, "w-24")} value={m.version} readOnly aria-readonly />
-              <Button size="sm" title={t("Fixes")} onClick={() => setManifest({ version: bumpVersion(m.version, "patch") })}>{t("Fix")}</Button>
-              <Button size="sm" title={t("New content")} onClick={() => setManifest({ version: bumpVersion(m.version, "minor") })}>{t("Addition")}</Button>
-              <Button size="sm" title={t("Changes that break characters")} onClick={() => setManifest({ version: bumpVersion(m.version, "major") })}>{t("Big change")}</Button>
+              <Button size="sm" title={t("Fixes")} onClick={() => setManifest({ version: bumpVersion(m.version, "patch") })}>
+                {t("Fix")}
+              </Button>
+              <Button size="sm" title={t("New content")} onClick={() => setManifest({ version: bumpVersion(m.version, "minor") })}>
+                {t("Addition")}
+              </Button>
+              <Button size="sm" title={t("Changes that break characters")} onClick={() => setManifest({ version: bumpVersion(m.version, "major") })}>
+                {t("Big change")}
+              </Button>
             </span>
           </Field>
           <Field label={t("Authors")} hint={t("Separate names with commas.")}>
-            <input className={inputClass} defaultValue={m.authors.join(", ")} onBlur={(e) => setManifest({ authors: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} />
+            <input
+              className={inputClass}
+              defaultValue={m.authors.join(", ")}
+              onBlur={(e) =>
+                setManifest({
+                  authors: e.target.value
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                })
+              }
+            />
           </Field>
           <Field label={t("License")} hint={t("What others may do with your pack.")}>
             <SelectBox
@@ -165,7 +187,14 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
             <input
               className={inputClass}
               defaultValue={m.compatibleWith.join(", ")}
-              onBlur={(e) => setManifest({ compatibleWith: e.target.value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) })}
+              onBlur={(e) =>
+                setManifest({
+                  compatibleWith: e.target.value
+                    .split(",")
+                    .map((s) => s.trim().toLowerCase())
+                    .filter(Boolean),
+                })
+              }
             />
           </Field>
         </div>
@@ -214,7 +243,9 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
         {m.id === m.ruleset && (
           <details className="rounded-md border border-line p-3">
             <summary className="cursor-pointer text-sm font-medium text-indigo">{t("Set the expansion rules of your ruleset")}</summary>
-            <p className="my-2 text-sm text-ink-soft">{t("This pack defines the ruleset, so it decides what expansions of it may hold. Entries of other kinds are reported as errors in packs for this ruleset.")}</p>
+            <p className="my-2 text-sm text-ink-soft">
+              {t("This pack defines the ruleset, so it decides what expansions of it may hold. Entries of other kinds are reported as errors in packs for this ruleset.")}
+            </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {Object.keys(KIND_LABELS).map((k) => {
                 const kind = k as EntityKind;
@@ -241,10 +272,24 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
                 className={inputClass}
                 rows={4}
                 defaultValue={(m.authoring?.steps ?? []).join("\n")}
-                onBlur={(e) => setManifest({ authoring: { ...m.authoring, steps: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) } })}
+                onBlur={(e) =>
+                  setManifest({
+                    authoring: {
+                      ...m.authoring,
+                      steps: e.target.value
+                        .split("\n")
+                        .map((x) => x.trim())
+                        .filter(Boolean),
+                    },
+                  })
+                }
               />
             </Field>
-            {m.authoring && <Button size="sm" onClick={() => setManifest({ authoring: undefined })}>{t("Back to the defaults")}</Button>}
+            {m.authoring && (
+              <Button size="sm" onClick={() => setManifest({ authoring: undefined })}>
+                {t("Back to the defaults")}
+              </Button>
+            )}
           </details>
         )}
       </section>
@@ -271,7 +316,9 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
         )}
         <p className="text-sm text-ink-soft">{t("You're responsible for the content of the packs you create and share.")}</p>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" disabled={report.errors.length > 0} onClick={exportPack}>{t("Export pack (.json)")}</Button>
+          <Button variant="primary" disabled={report.errors.length > 0} onClick={exportPack}>
+            {t("Export pack (.json)")}
+          </Button>
           {exported && (
             <span className="min-w-0 text-sm">
               Exported. Post this SHA-256 next to the file so people can check it: <code className="break-all">{exported}</code>
@@ -284,7 +331,13 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
         <h3 className="font-serif text-xl font-bold">Entries ({pack.content.length})</h3>
         <p className="text-sm text-ink-soft">{t("Start from a template, or copy an existing entry and change it. Your own packs and free packs can be copied; private packs can't.")}</p>
         <div className="flex flex-wrap gap-2">
-          <SelectBox className="w-auto" aria-label={t("Kind of entry")} value={addKind} onValueChange={(v) => setAddKind(v as EntityKind)} options={KINDS.map((k) => ({ value: k, label: t(KIND_LABELS[k]) }))} />
+          <SelectBox
+            className="w-auto"
+            aria-label={t("Kind of entry")}
+            value={addKind}
+            onValueChange={(v) => setAddKind(v as EntityKind)}
+            options={KINDS.map((k) => ({ value: k, label: t(KIND_LABELS[k]) }))}
+          />
           <Button
             onClick={() => {
               const draft = template(addKind, freeId(pack, `new-${addKind}`), { system: authoring.system, ruleset: m.ruleset }) as unknown;
@@ -294,14 +347,23 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
           >
             {t("Add from template")}
           </Button>
-          <input className={cx(inputClass, "min-w-[14rem] flex-1")} aria-label={t("Copy an existing entry")} placeholder={t("Or search an entry to copy…")} value={copyQuery} onChange={(e) => setCopyQuery(e.target.value)} />
+          <input
+            className={cx(inputClass, "min-w-[14rem] flex-1")}
+            aria-label={t("Copy an existing entry")}
+            placeholder={t("Or search an entry to copy…")}
+            value={copyQuery}
+            onChange={(e) => setCopyQuery(e.target.value)}
+          />
         </div>
         {copyMatches.length > 0 && (
           <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-md border border-line">
             {copyMatches.map(({ e, packId }) => (
               <li key={`${packId}:${e.id}`} className="flex items-center gap-2 px-3 py-1.5">
                 <span className="min-w-0 flex-1">
-                  {e.name} <span className="text-sm text-ink-soft">{KIND_LABELS[e.kind]} · {packs.find((p) => p.pack.manifest.id === packId)?.pack.manifest.name ?? packId}</span>
+                  {e.name}{" "}
+                  <span className="text-sm text-ink-soft">
+                    {KIND_LABELS[e.kind]} · {packs.find((p) => p.pack.manifest.id === packId)?.pack.manifest.name ?? packId}
+                  </span>
                 </span>
                 <Button
                   size="sm"
@@ -321,11 +383,7 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
             {pack.content.length === 0 && <li className="px-3 py-1 text-sm text-ink-soft">{t("No entries yet.")}</li>}
             {pack.content.map((e) => (
               <li key={e.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(e.id)}
-                  className={cx("flex w-full flex-col px-3 py-1 text-left", e.id === selected ? "bg-indigo-wash" : "hover:bg-sunken")}
-                >
+                <button type="button" onClick={() => setSelected(e.id)} className={cx("flex w-full flex-col px-3 py-1 text-left", e.id === selected ? "bg-indigo-wash" : "hover:bg-sunken")}>
                   <span className={cx("font-medium", e.id === selected && "text-indigo")}>{e.name}</span>
                   <span className="text-xs text-ink-soft">{KIND_LABELS[e.kind]}</span>
                 </button>
@@ -352,7 +410,21 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
   );
 }
 
-function EntryEditor({ entry, packId, others, siblings, onApply, onDelete }: { entry: Entity; packId: string; others: Pack[]; siblings: Entity[]; onApply: (e: Entity) => void; onDelete: () => void }) {
+function EntryEditor({
+  entry,
+  packId,
+  others,
+  siblings,
+  onApply,
+  onDelete,
+}: {
+  entry: Entity;
+  packId: string;
+  others: Pack[];
+  siblings: Entity[];
+  onApply: (e: Entity) => void;
+  onDelete: () => void;
+}) {
   const [mode, setMode] = useState<"form" | "json">("form");
   const [draft, setDraft] = useState<Record<string, unknown>>(() => structuredClone(entry) as unknown as Record<string, unknown>);
   const [text, setText] = useState("");
@@ -400,7 +472,14 @@ function EntryEditor({ entry, packId, others, siblings, onApply, onDelete }: { e
       <div className="flex min-w-0 flex-col gap-3">
         <div role="tablist" aria-label={t("How to edit")} className="flex w-fit gap-1 rounded-xl bg-sunken p-1">
           {(["form", "json"] as const).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => show(m)} className={cx("rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", mode === m ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink")}>
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              onClick={() => show(m)}
+              className={cx("rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", mode === m ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink")}
+            >
               {m === "form" ? t("Form") : t("Advanced: JSON")}
             </button>
           ))}
@@ -441,14 +520,34 @@ function EntryEditor({ entry, packId, others, siblings, onApply, onDelete }: { e
           </Note>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" disabled={!parsed.entity || !dirty || !!jsonError} onClick={() => parsed.entity && onApply(parsed.entity)}>{t("Save changes")}</Button>
-          <Button onClick={() => { setDraft(structuredClone(entry) as unknown as Record<string, unknown>); setText(JSON.stringify(entry, null, 2)); setJsonError(null); }} disabled={!dirty}>{t("Undo changes")}</Button>
-          <Button variant="danger" className="ml-auto" onClick={async () => (await ask({ title: t("Delete {name}?", { name: entry.name }), body: t("It is removed from this pack."), action: t("Delete entry"), danger: true })) && onDelete()}>{t("Delete entry")}</Button>
+          <Button variant="primary" disabled={!parsed.entity || !dirty || !!jsonError} onClick={() => parsed.entity && onApply(parsed.entity)}>
+            {t("Save changes")}
+          </Button>
+          <Button
+            onClick={() => {
+              setDraft(structuredClone(entry) as unknown as Record<string, unknown>);
+              setText(JSON.stringify(entry, null, 2));
+              setJsonError(null);
+            }}
+            disabled={!dirty}
+          >
+            {t("Undo changes")}
+          </Button>
+          <Button
+            variant="danger"
+            className="ml-auto"
+            onClick={async () => (await ask({ title: t("Delete {name}?", { name: entry.name }), body: t("It is removed from this pack."), action: t("Delete entry"), danger: true })) && onDelete()}
+          >
+            {t("Delete entry")}
+          </Button>
         </div>
       </div>
       {preview?.e && (
         <div className="min-w-0 rounded-md border border-line p-4">
-          <p className="mb-2 text-sm text-ink-soft">{t("Preview: how players will see it")}{!livePreview && ` ${t("(last valid version; fix the errors to update)")}`}</p>
+          <p className="mb-2 text-sm text-ink-soft">
+            {t("Preview: how players will see it")}
+            {!livePreview && ` ${t("(last valid version; fix the errors to update)")}`}
+          </p>
           <EntityDetail e={preview.e} registry={preview.reg} />
         </div>
       )}

@@ -55,7 +55,9 @@ export function LevelCompare({ character: c, registry }: { character: Character;
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td className="py-2 text-ink-soft" colSpan={3}>{t("Nothing changed in the numbers.")}</td>
+                    <td className="py-2 text-ink-soft" colSpan={3}>
+                      {t("Nothing changed in the numbers.")}
+                    </td>
                   </tr>
                 )}
               </tbody>

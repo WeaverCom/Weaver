@@ -37,7 +37,9 @@ describe("lore from fluff files", () => {
 describe("core summaries", () => {
   it("every core species, class, subclass and background has a beginner summary", () => {
     for (const pack of [srd, srd51]) {
-      const missing = Pack.parse(pack).content.filter((e) => ["species", "class", "subclass", "background"].includes(e.kind) && !e.summary).map((e) => e.id);
+      const missing = Pack.parse(pack)
+        .content.filter((e) => ["species", "class", "subclass", "background"].includes(e.kind) && !e.summary)
+        .map((e) => e.id);
       expect(missing).toEqual([]);
     }
   });
@@ -45,8 +47,27 @@ describe("core summaries", () => {
 
 describe("class spell lists by name", () => {
   it("a book class can use spells from the core and other books (sources.json)", () => {
-    const cls = { name: "Tinkerer", source: "HB", hd: { faces: 8 }, proficiency: ["con", "int"], spellcastingAbility: "int", casterProgression: "1/2", cantripProgression: [2, 2], preparedSpellsProgression: [2, 3], classFeatures: [] };
-    const sources = { XPHB: { "Cure Wounds": { class: [{ name: "Tinkerer", source: "HB" }, { name: "Cleric", source: "XPHB" }] } } };
+    const cls = {
+      name: "Tinkerer",
+      source: "HB",
+      hd: { faces: 8 },
+      proficiency: ["con", "int"],
+      spellcastingAbility: "int",
+      casterProgression: "1/2",
+      cantripProgression: [2, 2],
+      preparedSpellsProgression: [2, 3],
+      classFeatures: [],
+    };
+    const sources = {
+      XPHB: {
+        "Cure Wounds": {
+          class: [
+            { name: "Tinkerer", source: "HB" },
+            { name: "Cleric", source: "XPHB" },
+          ],
+        },
+      },
+    };
     const r = convertDataFiles([{ class: [cls] }, sources], core);
     const def = r.pack.content.find((e) => e.kind === "class" && e.name === "Tinkerer");
     expect(def && def.kind === "class" && def.spellList).toContain("cure wounds");

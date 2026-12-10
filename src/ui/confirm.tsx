@@ -3,16 +3,7 @@
  * than the browser's confirm box. `await ask({...})` resolves true when the player confirms.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { t } from "@/i18n";
 
 export interface AskOptions {
@@ -56,10 +47,7 @@ export function AskHost() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => close(false)}>{req.cancel ?? t("Cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => close(true)}
-              className={req.danger ? "bg-destructive text-primary-foreground hover:bg-destructive/90" : undefined}
-            >
+            <AlertDialogAction onClick={() => close(true)} className={req.danger ? "bg-destructive text-primary-foreground hover:bg-destructive/90" : undefined}>
               {req.action}
             </AlertDialogAction>
           </AlertDialogFooter>

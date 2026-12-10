@@ -75,12 +75,7 @@ export function Customize({ character: c, registry, onChange }: Props) {
       <Group title={t("Extra proficiencies")} hint={t("Training from your GM or your backstory. Separate entries with commas.")}>
         <div className="grid gap-3 sm:grid-cols-2">
           {LIST_FIELDS.map(([key, label]) => (
-            <ListInput
-              key={key}
-              label={t(label)}
-              values={c.custom.proficiencies[key]}
-              onChange={(values) => setCustom({ proficiencies: { ...c.custom.proficiencies, [key]: values } })}
-            />
+            <ListInput key={key} label={t(label)} values={c.custom.proficiencies[key]} onChange={(values) => setCustom({ proficiencies: { ...c.custom.proficiencies, [key]: values } })} />
           ))}
         </div>
         <fieldset className="mt-3">
@@ -136,10 +131,35 @@ function CustomAttacks({ attacks, onChange }: { attacks: Custom["attacks"]; onCh
           {attacks.map((a, i) => (
             <li key={`${a.name}-${i}`} className="flex items-center gap-3 px-3 py-1.5">
               <strong className="flex-1">{a.name}</strong>
-              <span>{a.attackBonus >= 0 ? "+" : ""}{a.attackBonus} to hit</span>
+              <span>
+                {a.attackBonus >= 0 ? "+" : ""}
+                {a.attackBonus} to hit
+              </span>
               <span className="text-ink-soft">{a.damage}</span>
-              <Button size="sm" variant="quiet" aria-label={t("Edit {name}", { name: a.name })} onClick={() => { setEditing(i); setName(a.name); setBonus(String(a.attackBonus)); setDamage(a.damage); }}>{t("Edit")}</Button>
-              <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: a.name })} onClick={() => { onChange(attacks.filter((_, j) => j !== i)); clear(); }}>{t("Remove")}</Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                aria-label={t("Edit {name}", { name: a.name })}
+                onClick={() => {
+                  setEditing(i);
+                  setName(a.name);
+                  setBonus(String(a.attackBonus));
+                  setDamage(a.damage);
+                }}
+              >
+                {t("Edit")}
+              </Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                aria-label={t("Remove {name}", { name: a.name })}
+                onClick={() => {
+                  onChange(attacks.filter((_, j) => j !== i));
+                  clear();
+                }}
+              >
+                {t("Remove")}
+              </Button>
             </li>
           ))}
         </ul>
@@ -157,7 +177,11 @@ function CustomAttacks({ attacks, onChange }: { attacks: Custom["attacks"]; onCh
         >
           {editing === null ? t("Add attack") : t("Save changes")}
         </Button>
-        {editing !== null && <Button variant="quiet" onClick={clear}>{t("Cancel")}</Button>}
+        {editing !== null && (
+          <Button variant="quiet" onClick={clear}>
+            {t("Cancel")}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -172,7 +196,16 @@ function ListInput({ label, values, onChange }: { label: string; values: string[
         placeholder={t("Separate with commas")}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        onBlur={() => onChange([...new Set(text.split(",").map((s) => s.trim()).filter(Boolean))])}
+        onBlur={() =>
+          onChange([
+            ...new Set(
+              text
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean),
+            ),
+          ])
+        }
       />
     </Field>
   );
@@ -205,8 +238,30 @@ function CustomFeatures({ features, onChange }: { features: Custom["features"]; 
               >
                 <RulesText>{f.description}</RulesText>
               </Disclosure>
-              <Button size="sm" variant="quiet" aria-label={t("Edit {name}", { name: f.name })} onClick={() => { setEditing(i); setName(f.name); setSource(f.source); setDescription(f.description); }}>{t("Edit")}</Button>
-              <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: f.name })} onClick={() => { onChange(features.filter((_, j) => j !== i)); clear(); }}>{t("Remove")}</Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                aria-label={t("Edit {name}", { name: f.name })}
+                onClick={() => {
+                  setEditing(i);
+                  setName(f.name);
+                  setSource(f.source);
+                  setDescription(f.description);
+                }}
+              >
+                {t("Edit")}
+              </Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                aria-label={t("Remove {name}", { name: f.name })}
+                onClick={() => {
+                  onChange(features.filter((_, j) => j !== i));
+                  clear();
+                }}
+              >
+                {t("Remove")}
+              </Button>
             </li>
           ))}
         </ul>
@@ -226,7 +281,11 @@ function CustomFeatures({ features, onChange }: { features: Custom["features"]; 
         >
           {editing === null ? t("Add feature") : t("Save changes")}
         </Button>
-        {editing !== null && <Button variant="quiet" onClick={clear}>{t("Cancel")}</Button>}
+        {editing !== null && (
+          <Button variant="quiet" onClick={clear}>
+            {t("Cancel")}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -280,8 +339,20 @@ function CustomResources({ resources, onChange }: { resources: Resource[]; onCha
               <strong className="flex-1">{r.name}</strong>
               <span>{describeMax(r.max)}</span>
               <span className="text-ink-soft">{t(RECHARGE_NAMES[r.recharge])}</span>
-              <Button size="sm" variant="quiet" aria-label={t("Edit {name}", { name: r.name })} onClick={() => edit(i)}>{t("Edit")}</Button>
-              <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: r.name })} onClick={() => { onChange(resources.filter((_, j) => j !== i)); clear(); }}>{t("Remove")}</Button>
+              <Button size="sm" variant="quiet" aria-label={t("Edit {name}", { name: r.name })} onClick={() => edit(i)}>
+                {t("Edit")}
+              </Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                aria-label={t("Remove {name}", { name: r.name })}
+                onClick={() => {
+                  onChange(resources.filter((_, j) => j !== i));
+                  clear();
+                }}
+              >
+                {t("Remove")}
+              </Button>
             </li>
           ))}
         </ul>
@@ -307,7 +378,11 @@ function CustomResources({ resources, onChange }: { resources: Resource[]; onCha
           </Field>
         )}
         <Field label={t("Comes back after")} className="w-56">
-          <SelectBox value={recharge} onValueChange={(v) => setRecharge(v as Resource["recharge"])} options={(["short", "long", "none"] as const).map((v) => ({ value: v, label: t(RECHARGE_NAMES[v]) }))} />
+          <SelectBox
+            value={recharge}
+            onValueChange={(v) => setRecharge(v as Resource["recharge"])}
+            options={(["short", "long", "none"] as const).map((v) => ({ value: v, label: t(RECHARGE_NAMES[v]) }))}
+          />
         </Field>
         <Button
           disabled={!name.trim() || taken}
@@ -319,7 +394,11 @@ function CustomResources({ resources, onChange }: { resources: Resource[]; onCha
         >
           {editing === null ? t("Add limited use") : t("Save changes")}
         </Button>
-        {editing !== null && <Button variant="quiet" onClick={clear}>{t("Cancel")}</Button>}
+        {editing !== null && (
+          <Button variant="quiet" onClick={clear}>
+            {t("Cancel")}
+          </Button>
+        )}
       </div>
     </div>
   );

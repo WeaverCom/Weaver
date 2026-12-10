@@ -66,7 +66,21 @@ interface Props {
 type PlayTab = "actions" | "spells" | "features" | "equipment" | "companions" | "active" | "rest";
 
 /** Pips: filled = available, empty = used. Clicking spends or restores one. */
-export function Pips({ max, used, label, onSpend, onRestore, tone = "indigo" }: { max: number; used: number; label: string; onSpend: () => void; onRestore: () => void; tone?: "indigo" | "madder" | "moss" | "gold" }) {
+export function Pips({
+  max,
+  used,
+  label,
+  onSpend,
+  onRestore,
+  tone = "indigo",
+}: {
+  max: number;
+  used: number;
+  label: string;
+  onSpend: () => void;
+  onRestore: () => void;
+  tone?: "indigo" | "madder" | "moss" | "gold";
+}) {
   const fill = { indigo: "border-indigo bg-indigo", madder: "border-madder bg-madder", moss: "border-moss bg-moss", gold: "border-gold bg-gold" }[tone];
   return (
     <span className="inline-flex flex-wrap gap-1" role="group" aria-label={`${label}: ${max - used} of ${max} left`}>
@@ -94,15 +108,25 @@ function Uses({ r, c, registry, onChange }: { r: ResourceState; c: Character; re
         <Pips tone="gold" max={r.max} used={r.used} label={r.name} onSpend={() => onChange(spendResource(c, r.id, 1, registry))} onRestore={() => onChange(spendResource(c, r.id, -1, registry))} />
       ) : (
         <span className="inline-flex items-center gap-1.5">
-          <Button size="sm" aria-label={t("Use {name}", { name: r.name })} onClick={() => onChange(spendResource(c, r.id, 1, registry))}>−</Button>
+          <Button size="sm" aria-label={t("Use {name}", { name: r.name })} onClick={() => onChange(spendResource(c, r.id, 1, registry))}>
+            −
+          </Button>
           <strong>{r.max - r.used}</strong>/{r.max}
-          <Button size="sm" aria-label={t("Restore {name}", { name: r.name })} onClick={() => onChange(spendResource(c, r.id, -1, registry))}>+</Button>
+          <Button size="sm" aria-label={t("Restore {name}", { name: r.name })} onClick={() => onChange(spendResource(c, r.id, -1, registry))}>
+            +
+          </Button>
         </span>
       )}
       <span className="text-xs text-ink-soft">
         {r.die ? `d${r.die} · ` : ""}
         {t("{left} of {max} left,", { left: r.max - r.used, max: r.max })}{" "}
-        {r.recharge === "short" ? t("back on a short rest") : r.recharge === "long" ? (r.shortRestRegain ? t("back on a long rest ({n} on a short rest)", { n: r.shortRestRegain }) : t("back on a long rest")) : t("doesn't recharge")}
+        {r.recharge === "short"
+          ? t("back on a short rest")
+          : r.recharge === "long"
+            ? r.shortRestRegain
+              ? t("back on a long rest ({n} on a short rest)", { n: r.shortRestRegain })
+              : t("back on a long rest")
+            : t("doesn't recharge")}
       </span>
     </span>
   );
@@ -136,7 +160,12 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
       const before = latest.current;
       const fresh = newEvents(before.log, next.log);
       const rested = fresh.some((e) => e.kind === "short-rest" || e.kind === "long-rest");
-      const out = rested ? next : withEvents(next, switchEvents(before.play, next.play, (ref) => registry.get(ref)?.name));
+      const out = rested
+        ? next
+        : withEvents(
+            next,
+            switchEvents(before.play, next.play, (ref) => registry.get(ref)?.name),
+          );
       announceToPlayer(newEvents(before.log, out.log), registry);
       if (JSON.stringify(before.play) !== JSON.stringify(out.play)) {
         const h = history.current;
@@ -177,7 +206,12 @@ function PlayScreen({ c, registry, onChange: save }: TabProps) {
     ["rest", t("Rest & conditions")],
   ];
   const activeCount = activeEffects(c, registry).reduce((n, g) => n + g.items.length, 0);
-  tabs.splice(tabs.length - 1, 0, ["companions", c.companions.length ? t("Companions ({n})", { n: c.companions.length }) : t("Companions")], ["active", activeCount ? t("Active ({n})", { n: activeCount }) : t("Active")]);
+  tabs.splice(
+    tabs.length - 1,
+    0,
+    ["companions", c.companions.length ? t("Companions ({n})", { n: c.companions.length }) : t("Companions")],
+    ["active", activeCount ? t("Active ({n})", { n: activeCount }) : t("Active")],
+  );
   const sheet = deriveSheet(c, registry);
   const checks = [
     {
@@ -195,11 +229,19 @@ function PlayScreen({ c, registry, onChange: save }: TabProps) {
   ];
   const tabParts = tabs.map(([id, label]) => ({ id, label }));
   const tabsArr = useParts(c, "play.tabs", tabParts);
-  const bigParts = [{ id: "vitals", label: t("Hit points and numbers") }, { id: "pinned", label: t("Pinned") }, { id: "dice", label: t("Dice tray") }];
+  const bigParts = [
+    { id: "vitals", label: t("Hit points and numbers") },
+    { id: "pinned", label: t("Pinned") },
+    { id: "dice", label: t("Dice tray") },
+  ];
   const partsArr = useParts(c, "play.parts", bigParts);
   const tileParts = [
-    { id: "ac", label: t("Armor Class") }, { id: "initiative", label: t("Initiative") }, { id: "speed", label: t("Speed") },
-    { id: "passive", label: t("Passive Perception") }, { id: "proficiency", label: t("Proficiency") }, { id: "level", label: t("Level") },
+    { id: "ac", label: t("Armor Class") },
+    { id: "initiative", label: t("Initiative") },
+    { id: "speed", label: t("Speed") },
+    { id: "passive", label: t("Passive Perception") },
+    { id: "proficiency", label: t("Proficiency") },
+    { id: "level", label: t("Level") },
   ];
   const shownTabs = tabs.filter(([id]) => tabsArr.visible.some((p) => p.id === id)).sort((a, b) => tabsArr.all.findIndex((p) => p.id === a[0]) - tabsArr.all.findIndex((p) => p.id === b[0]));
   const current: PlayTab = shownTabs.some(([id]) => id === tab) ? tab : (shownTabs[0]?.[0] ?? "actions");
@@ -263,7 +305,11 @@ function Vitals({ c, registry, onChange }: TabProps) {
     { id: "proficiency", rule: "Proficiency Bonus", label: t("Proficiency"), value: fmtMod(sheet.header.proficiencyBonus) as ReactNode, hint: undefined as string | undefined },
     { id: "level", rule: "Level", label: t("Level"), value: sheet.header.level as ReactNode, hint: undefined as string | undefined },
   ];
-  const tiles = useParts(c, "play.tiles", tileList.map((x) => ({ ...x })));
+  const tiles = useParts(
+    c,
+    "play.tiles",
+    tileList.map((x) => ({ ...x })),
+  );
   /** Settles the concentration save from a d20 (rolled here or typed in). */
   const settleConcentration = (d: number) => {
     const con = sheet.abilities.find((a) => a.ability === "con")!.save;
@@ -272,7 +318,15 @@ function Vitals({ c, registry, onChange }: TabProps) {
     onChange(resolveConcentration(c, d + con >= dc));
   };
   const settleDeathSave = (d: number) => {
-    toast(d === 20 ? t("Death save: natural 20! You get up with 1 hit point.") : d === 1 ? t("Death save: natural 1. Two failures.") : d >= 10 ? t("Death save: {n}, a success.", { n: d }) : t("Death save: {n}, a failure.", { n: d }));
+    toast(
+      d === 20
+        ? t("Death save: natural 20! You get up with 1 hit point.")
+        : d === 1
+          ? t("Death save: natural 1. Two failures.")
+          : d >= 10
+            ? t("Death save: {n}, a success.", { n: d })
+            : t("Death save: {n}, a failure.", { n: d }),
+    );
     onChange(rollDeathSave(c, d, registry));
   };
 
@@ -287,7 +341,10 @@ function Vitals({ c, registry, onChange }: TabProps) {
           <span className="ml-1 text-3xl text-ink-soft">/ {hp.max}</span>
           {hp.temp > 0 && (
             <span className="ml-3 text-2xl text-moss">
-              +{hp.temp} <Term rule="Temporary Hit Points" className="text-base">{t("temporary")}</Term>
+              +{hp.temp}{" "}
+              <Term rule="Temporary Hit Points" className="text-base">
+                {t("temporary")}
+              </Term>
             </span>
           )}
         </p>
@@ -296,31 +353,61 @@ function Vitals({ c, registry, onChange }: TabProps) {
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <input aria-label={t("Amount")} type="number" min={0} placeholder="0" className={cx(inputClass, "w-24 text-lg")} value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <Button variant="danger" disabled={!n} onClick={() => { onChange(damage(c, n, registry, { crit: hp.current === 0 && crit })); setAmount(""); setCrit(false); }}>{t("Take damage")}</Button>
+          <Button
+            variant="danger"
+            disabled={!n}
+            onClick={() => {
+              onChange(damage(c, n, registry, { crit: hp.current === 0 && crit }));
+              setAmount("");
+              setCrit(false);
+            }}
+          >
+            {t("Take damage")}
+          </Button>
           {hp.current === 0 && (
             <label className="flex items-center gap-1.5 text-sm" title={t("A critical hit on someone who is down counts as two failed death saves.")}>
               <input type="checkbox" className="size-4" checked={crit} onChange={(e) => setCrit(e.target.checked)} />
               {t("Critical hit")}
             </label>
           )}
-          <Button disabled={!n} onClick={() => { onChange(heal(c, n, registry)); setAmount(""); }}>{t("Heal")}</Button>
-          <Button variant="quiet" disabled={!n} onClick={() => { onChange(setTempHp(c, n)); setAmount(""); }}>{t("Set temporary")}</Button>
-          {hp.temp > 0 && <Button variant="quiet" onClick={() => onChange(clearTempHp(c))}>{t("Remove temporary")}</Button>}
+          <Button
+            disabled={!n}
+            onClick={() => {
+              onChange(heal(c, n, registry));
+              setAmount("");
+            }}
+          >
+            {t("Heal")}
+          </Button>
+          <Button
+            variant="quiet"
+            disabled={!n}
+            onClick={() => {
+              onChange(setTempHp(c, n));
+              setAmount("");
+            }}
+          >
+            {t("Set temporary")}
+          </Button>
+          {hp.temp > 0 && (
+            <Button variant="quiet" onClick={() => onChange(clearTempHp(c))}>
+              {t("Remove temporary")}
+            </Button>
+          )}
         </div>
         <p className="mt-1 text-xs text-ink-soft">{t("Damage uses up temporary hit points first.")}</p>
         {c.play.concentrationCheck && (
           <div className="mt-4 rounded-md border border-gold/60 bg-gold-wash/50 p-3">
             <p className="font-bold">{t("You were hit while concentrating. Make a Constitution saving throw, DC {dc}.", { dc: c.play.concentrationCheck })}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Button
-                variant="primary"
-                onClick={() => settleConcentration(rollDie(20))}
-              >
+              <Button variant="primary" onClick={() => settleConcentration(rollDie(20))}>
                 {t("Roll the save")}
               </Button>
               <TypedRoll label={t("Your d20 for the Constitution save")} max={20} onUse={settleConcentration} />
               <Button onClick={() => onChange(resolveConcentration(c, true))}>{t("I kept it")}</Button>
-              <Button variant="danger" onClick={() => onChange(resolveConcentration(c, false))}>{t("I lost it")}</Button>
+              <Button variant="danger" onClick={() => onChange(resolveConcentration(c, false))}>
+                {t("I lost it")}
+              </Button>
             </div>
           </div>
         )}
@@ -335,9 +422,7 @@ function Vitals({ c, registry, onChange }: TabProps) {
         )}
         {hp.current === 0 && !c.play.stable && (
           <div className="mt-4 rounded-md border border-madder/50 bg-madder-wash p-3">
-            <p className="font-bold">
-              {tr("You're down. Roll a {save} at the start of each of your turns.", { save: <Term rule="Death Saving Throw">{t("death saving throw")}</Term> })}
-            </p>
+            <p className="font-bold">{tr("You're down. Roll a {save} at the start of each of your turns.", { save: <Term rule="Death Saving Throw">{t("death saving throw")}</Term> })}</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <Button variant="primary" onClick={() => settleDeathSave(rollDie(20))}>
                 <Dices aria-hidden /> {t("Roll a death saving throw")}
@@ -359,7 +444,9 @@ function Vitals({ c, registry, onChange }: TabProps) {
                 </span>
               ))}
             </div>
-            <p className="mt-2 text-xs text-ink-soft">{t("Three successes make you stable. Three failures mean death. A hit while down is a failure, two on a critical hit, and damage equal to your maximum hit points kills outright.")}</p>
+            <p className="mt-2 text-xs text-ink-soft">
+              {t("Three successes make you stable. Three failures mean death. A hit while down is a failure, two on a critical hit, and damage equal to your maximum hit points kills outright.")}
+            </p>
           </div>
         )}
       </div>
@@ -372,7 +459,10 @@ function Vitals({ c, registry, onChange }: TabProps) {
                 onClick={() => rollTest(t("Initiative"), sheet.combat.initiative)}
                 aria-label={t("Roll initiative")}
                 title={t("Roll initiative")}
-                className={cx("absolute right-3 grid place-items-center rounded-full border border-indigo/40 bg-indigo-wash/60 text-indigo hover:border-indigo hover:bg-indigo-wash", tiles.isCompact(tile.id) ? "top-1.5 size-6" : "top-3 size-8")}
+                className={cx(
+                  "absolute right-3 grid place-items-center rounded-full border border-indigo/40 bg-indigo-wash/60 text-indigo hover:border-indigo hover:bg-indigo-wash",
+                  tiles.isCompact(tile.id) ? "top-1.5 size-6" : "top-3 size-8",
+                )}
               >
                 <Dices className="size-4" />
               </button>
@@ -381,7 +471,11 @@ function Vitals({ c, registry, onChange }: TabProps) {
             <p className="text-sm text-ink-soft">
               <Term rule={tile.rule}>{tile.label}</Term>
             </p>
-            {tile.hint && !tiles.isCompact(tile.id) && <p className="truncate text-xs text-ink-soft" title={tile.hint}>{tile.hint}</p>}
+            {tile.hint && !tiles.isCompact(tile.id) && (
+              <p className="truncate text-xs text-ink-soft" title={tile.hint}>
+                {tile.hint}
+              </p>
+            )}
           </div>
         ))}
         <div className="col-span-2 flex flex-wrap items-center gap-x-5 gap-y-2 bg-surface px-4 py-3">
@@ -394,7 +488,9 @@ function Vitals({ c, registry, onChange }: TabProps) {
             {conc ? (
               <>
                 <strong>{conc.name}</strong>
-                <Button size="sm" variant="quiet" onClick={() => onChange(endConcentration(c))}>{t("End")}</Button>
+                <Button size="sm" variant="quiet" onClick={() => onChange(endConcentration(c))}>
+                  {t("End")}
+                </Button>
               </>
             ) : (
               <span className="text-ink-soft">{t("nothing")}</span>
@@ -432,7 +528,14 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
         </button>
         <span className="flex shrink-0 items-center gap-1 text-xs text-ink-soft">
           {kindLabel}
-          <button type="button" aria-pressed={c.pins.includes(o.key)} aria-label={c.pins.includes(o.key) ? t("Unpin {name}", { name: shown.name }) : t("Pin {name}", { name: shown.name })} title={c.pins.includes(o.key) ? t("Unpin from the top") : t("Pin to the top")} onClick={() => onChange(togglePin(c, o.key))} className="grid size-6 place-items-center rounded hover:bg-sunken">
+          <button
+            type="button"
+            aria-pressed={c.pins.includes(o.key)}
+            aria-label={c.pins.includes(o.key) ? t("Unpin {name}", { name: shown.name }) : t("Pin {name}", { name: shown.name })}
+            title={c.pins.includes(o.key) ? t("Unpin from the top") : t("Pin to the top")}
+            onClick={() => onChange(togglePin(c, o.key))}
+            className="grid size-6 place-items-center rounded hover:bg-sunken"
+          >
             <Star className={cx("size-4", c.pins.includes(o.key) && "fill-gold text-gold")} />
           </button>
         </span>
@@ -442,12 +545,20 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
         <div className="mt-1 flex flex-wrap gap-1.5">
           <RollButton
             label={t("Attack {bonus}", { bonus: fmtMod(o.attack.bonus) })}
-            onRoll={() => rollTest(t("{name}: attack", { name: o.name }), o.attack!.bonus, (() => {
-              const f = parseDice(o.attack!.damage);
-              return f ? { label: t("{name}: critical damage", { name: o.name }), formula: f } : undefined;
-            })())}
+            onRoll={() =>
+              rollTest(
+                t("{name}: attack", { name: o.name }),
+                o.attack!.bonus,
+                (() => {
+                  const f = parseDice(o.attack!.damage);
+                  return f ? { label: t("{name}: critical damage", { name: o.name }), formula: f } : undefined;
+                })(),
+              )
+            }
           />
-          {parseDice(o.attack.damage) && <RollButton label={t("Damage {dice}", { dice: o.attack.damage.split(" ")[0] })} onRoll={() => rollDice(t("{name}: damage", { name: o.name }), o.attack!.damage)} />}
+          {parseDice(o.attack.damage) && (
+            <RollButton label={t("Damage {dice}", { dice: o.attack.damage.split(" ")[0] })} onRoll={() => rollDice(t("{name}: damage", { name: o.name }), o.attack!.damage)} />
+          )}
         </div>
       )}
       {o.resource && (
@@ -488,8 +599,27 @@ function TypedRoll({ label, max, onUse }: { label: string; max: number; onUse: (
   const ok = Number.isFinite(n) && n >= 1 && n <= max;
   return (
     <span className="inline-flex items-center gap-1.5 text-sm">
-      <input type="number" min={1} max={max} aria-label={label} placeholder={`1–${max}`} className={cx(inputClass, "w-20")} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ok && (onUse(n), setV(""))} />
-      <Button size="sm" disabled={!ok} onClick={() => { onUse(n); setV(""); }}>{t("Use my roll")}</Button>
+      <input
+        type="number"
+        min={1}
+        max={max}
+        aria-label={label}
+        placeholder={`1–${max}`}
+        className={cx(inputClass, "w-20")}
+        value={v}
+        onChange={(e) => setV(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && ok && (onUse(n), setV(""))}
+      />
+      <Button
+        size="sm"
+        disabled={!ok}
+        onClick={() => {
+          onUse(n);
+          setV("");
+        }}
+      >
+        {t("Use my roll")}
+      </Button>
     </span>
   );
 }
@@ -535,7 +665,9 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
       <Button variant="quiet" size="sm" disabled={page <= 0} onClick={() => onPage(page - 1)} aria-label={t("Previous page")}>
         <ChevronLeft aria-hidden className="size-4" />
       </Button>
-      <span className="text-ink-soft" aria-live="polite">{t("Page {n} of {total}", { n: page + 1, total: pages })}</span>
+      <span className="text-ink-soft" aria-live="polite">
+        {t("Page {n} of {total}", { n: page + 1, total: pages })}
+      </span>
       <Button variant="quiet" size="sm" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label={t("Next page")}>
         <ChevronRight aria-hidden className="size-4" />
       </Button>
@@ -559,30 +691,30 @@ function ActionsTab({ c, registry, onChange }: TabProps) {
     const basicPages = Math.max(1, Math.ceil(basicList.length / ACTIONS_PER_PAGE));
     const basicPage = Math.min(basicPageOf[tm] ?? 0, basicPages - 1);
     return (
-    <section key={tm} className="flex min-w-0 flex-col rounded-lg border border-line bg-surface">
-      <header className="border-b border-line px-4 py-2.5">
-        <h3 className="font-serif text-xl font-bold">{TIMING_RULES[tm] ? <Term rule={TIMING_RULES[tm]}>{t(TIMING_LABELS[tm])}</Term> : t(TIMING_LABELS[tm])}</h3>
-        <p className="text-xs text-ink-soft">{TIMING_HINTS[tm] && t(TIMING_HINTS[tm])}</p>
-      </header>
-      <ul className="divide-y divide-line px-4">
-        {list.slice(page * ACTIONS_PER_PAGE, (page + 1) * ACTIONS_PER_PAGE).map((o) => (
-          <OptionCard key={o.key} o={o} c={c} registry={registry} onChange={onChange} />
-        ))}
-        {list.length === 0 && <li className="py-3 text-sm text-ink-soft">{t("Nothing of your own yet.")}</li>}
-      </ul>
-      <Pager page={page} pages={pages} onPage={(n) => setPageOf((p) => ({ ...p, [tm]: n }))} />
-      {showBasic && basic.some((o) => o.timing === tm) && (
-        <div className="mt-auto border-t border-dashed border-line px-4 pt-2 pb-1">
-          <p className="text-xs font-bold text-ink-soft">{t("Everyone can")}</p>
-          <ul className="divide-y divide-line">
-            {basicList.slice(basicPage * ACTIONS_PER_PAGE, (basicPage + 1) * ACTIONS_PER_PAGE).map((o) => (
-              <OptionCard key={o.key} o={o} c={c} registry={registry} onChange={onChange} />
-            ))}
-          </ul>
-          <Pager page={basicPage} pages={basicPages} onPage={(n) => setBasicPageOf((p) => ({ ...p, [tm]: n }))} />
-        </div>
-      )}
-    </section>
+      <section key={tm} className="flex min-w-0 flex-col rounded-lg border border-line bg-surface">
+        <header className="border-b border-line px-4 py-2.5">
+          <h3 className="font-serif text-xl font-bold">{TIMING_RULES[tm] ? <Term rule={TIMING_RULES[tm]}>{t(TIMING_LABELS[tm])}</Term> : t(TIMING_LABELS[tm])}</h3>
+          <p className="text-xs text-ink-soft">{TIMING_HINTS[tm] && t(TIMING_HINTS[tm])}</p>
+        </header>
+        <ul className="divide-y divide-line px-4">
+          {list.slice(page * ACTIONS_PER_PAGE, (page + 1) * ACTIONS_PER_PAGE).map((o) => (
+            <OptionCard key={o.key} o={o} c={c} registry={registry} onChange={onChange} />
+          ))}
+          {list.length === 0 && <li className="py-3 text-sm text-ink-soft">{t("Nothing of your own yet.")}</li>}
+        </ul>
+        <Pager page={page} pages={pages} onPage={(n) => setPageOf((p) => ({ ...p, [tm]: n }))} />
+        {showBasic && basic.some((o) => o.timing === tm) && (
+          <div className="mt-auto border-t border-dashed border-line px-4 pt-2 pb-1">
+            <p className="text-xs font-bold text-ink-soft">{t("Everyone can")}</p>
+            <ul className="divide-y divide-line">
+              {basicList.slice(basicPage * ACTIONS_PER_PAGE, (basicPage + 1) * ACTIONS_PER_PAGE).map((o) => (
+                <OptionCard key={o.key} o={o} c={c} registry={registry} onChange={onChange} />
+              ))}
+            </ul>
+            <Pager page={basicPage} pages={basicPages} onPage={(n) => setBasicPageOf((p) => ({ ...p, [tm]: n }))} />
+          </div>
+        )}
+      </section>
     );
   };
   const others = mine.filter((o) => o.timing === "other");
@@ -629,7 +761,16 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
     ]);
     if (sp.def.concentration) {
       const current = c.play.concentration;
-      if (current && current !== sp.ref && !(await ask({ title: t("Stop concentrating on {spell}?", { spell: registry.get(current)?.name ?? t("your spell") }), body: t("You can concentrate on one spell at a time. Casting {spell} ends the other one.", { spell: sp.def.name }), action: t("Cast {spell}", { spell: sp.def.name }) }))) return;
+      if (
+        current &&
+        current !== sp.ref &&
+        !(await ask({
+          title: t("Stop concentrating on {spell}?", { spell: registry.get(current)?.name ?? t("your spell") }),
+          body: t("You can concentrate on one spell at a time. Casting {spell} ends the other one.", { spell: sp.def.name }),
+          action: t("Cast {spell}", { spell: sp.def.name }),
+        }))
+      )
+        return;
       next = setPlay(next, { concentration: sp.ref });
     }
     onChange(trackSpell(next, sp.def));
@@ -664,13 +805,26 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
               {slots.map((max, i) => (
                 <div key={i} className="flex items-center gap-3">
                   <span className="w-20 text-sm text-ink-soft">{spellLevelName(i + 1)}</span>
-                  <Pips max={max} used={Math.min(max, c.play.slotsUsed[i] ?? 0)} label={t("level {n} slot", { n: i + 1 })} onSpend={() => onChange(toggleSlot(c, i + 1, true, registry))} onRestore={() => onChange(toggleSlot(c, i + 1, false, registry))} />
+                  <Pips
+                    max={max}
+                    used={Math.min(max, c.play.slotsUsed[i] ?? 0)}
+                    label={t("level {n} slot", { n: i + 1 })}
+                    onSpend={() => onChange(toggleSlot(c, i + 1, true, registry))}
+                    onRestore={() => onChange(toggleSlot(c, i + 1, false, registry))}
+                  />
                 </div>
               ))}
               {pact && (
                 <div className="flex items-center gap-3">
                   <span className="w-20 text-sm text-ink-soft">{t("Pact ({level})", { level: spellLevelName(pact.level) })}</span>
-                  <Pips tone="gold" max={pact.count} used={c.play.pactSlotsUsed} label={t("pact slot")} onSpend={() => onChange(togglePactSlot(c, true, registry))} onRestore={() => onChange(togglePactSlot(c, false, registry))} />
+                  <Pips
+                    tone="gold"
+                    max={pact.count}
+                    used={c.play.pactSlotsUsed}
+                    label={t("pact slot")}
+                    onSpend={() => onChange(togglePactSlot(c, true, registry))}
+                    onRestore={() => onChange(togglePactSlot(c, false, registry))}
+                  />
                 </div>
               )}
             </div>
@@ -689,69 +843,102 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
             )}
           </h3>
           <ul className="grid gap-3 lg:grid-cols-2">
-            {spells.filter((s) => s.def.level === lvl).map((sp) => {
-              const d = tx(sp.def);
-              const castLevels = Array.from({ length: 9 }, (_, i) => i + 1).filter((l) => l >= d.level && slotLeft(l) > 0);
-              const canPact = !!pact && pact.level >= d.level && pactLeft > 0;
-              return (
-                <li key={sp.ref} className={cx("flex flex-col rounded-lg border bg-surface p-4", c.play.concentration === sp.ref ? "border-indigo ring-1 ring-indigo" : "border-line")}>
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="font-serif text-xl font-bold">{d.name}</span>
-                    <span className="text-sm text-ink-soft">{t(d.school)}</span>
-                    {d.concentration && <Badge tone="official"><Term rule="Concentration">{t("Concentration")}</Term></Badge>}
-                    {d.ritual && <Badge><Term rule="Ritual">{t("Ritual")}</Term></Badge>}
-                    <button type="button" aria-pressed={c.pins.includes(`spell:${sp.ref}`)} aria-label={c.pins.includes(`spell:${sp.ref}`) ? t("Unpin {name}", { name: d.name }) : t("Pin {name}", { name: d.name })} title={c.pins.includes(`spell:${sp.ref}`) ? t("Unpin from the top") : t("Pin to the top")} onClick={() => onChange(togglePin(c, `spell:${sp.ref}`))} className="ml-auto grid size-7 place-items-center rounded hover:bg-sunken">
-                      <Star className={cx("size-4", c.pins.includes(`spell:${sp.ref}`) && "fill-gold text-gold")} />
-                    </button>
-                  </div>
-                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
-                    {(
-                      [
-                        [t("Casting time"), d.castingTime],
-                        [t("Range"), d.range],
-                        [t("Duration"), d.duration],
-                        [t("Components"), d.components.join(", ")],
-                      ] as [string, string | undefined][]
-                    ).map(([k, v]) => (
-                      <div key={k}>
-                        <dt className="text-xs text-ink-soft">{k}</dt>
-                        <dd>{v || "—"}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {d.material && <p className="mt-1 text-xs text-ink-soft">{t("Material: {value}", { value: d.material })}</p>}
-                  <p className="mt-2 text-sm text-ink-soft">
-                    {sp.how === "cantrip" ? t("Cantrip") : sp.how === "prepared" ? t("Prepared") : sp.how === "always" ? t("Always prepared") : t("Chosen")} · {sp.source}
-                    {sp.saveDc !== undefined && ` · ${t("DC {dc}, attack {bonus}", { dc: sp.saveDc, bonus: fmtMod(sp.attackBonus ?? 0) })}`}
-                  </p>
-                  <Clamp className="mt-2" text={d.description} lines={4} />
-                  {d.higherLevel && (
-                    <p className="mt-2 text-sm">
-                      <strong>{t("At higher levels.")}</strong> <span className="text-ink-soft">{d.higherLevel}</span>
+            {spells
+              .filter((s) => s.def.level === lvl)
+              .map((sp) => {
+                const d = tx(sp.def);
+                const castLevels = Array.from({ length: 9 }, (_, i) => i + 1).filter((l) => l >= d.level && slotLeft(l) > 0);
+                const canPact = !!pact && pact.level >= d.level && pactLeft > 0;
+                return (
+                  <li key={sp.ref} className={cx("flex flex-col rounded-lg border bg-surface p-4", c.play.concentration === sp.ref ? "border-indigo ring-1 ring-indigo" : "border-line")}>
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span className="font-serif text-xl font-bold">{d.name}</span>
+                      <span className="text-sm text-ink-soft">{t(d.school)}</span>
+                      {d.concentration && (
+                        <Badge tone="official">
+                          <Term rule="Concentration">{t("Concentration")}</Term>
+                        </Badge>
+                      )}
+                      {d.ritual && (
+                        <Badge>
+                          <Term rule="Ritual">{t("Ritual")}</Term>
+                        </Badge>
+                      )}
+                      <button
+                        type="button"
+                        aria-pressed={c.pins.includes(`spell:${sp.ref}`)}
+                        aria-label={c.pins.includes(`spell:${sp.ref}`) ? t("Unpin {name}", { name: d.name }) : t("Pin {name}", { name: d.name })}
+                        title={c.pins.includes(`spell:${sp.ref}`) ? t("Unpin from the top") : t("Pin to the top")}
+                        onClick={() => onChange(togglePin(c, `spell:${sp.ref}`))}
+                        className="ml-auto grid size-7 place-items-center rounded hover:bg-sunken"
+                      >
+                        <Star className={cx("size-4", c.pins.includes(`spell:${sp.ref}`) && "fill-gold text-gold")} />
+                      </button>
+                    </div>
+                    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+                      {(
+                        [
+                          [t("Casting time"), d.castingTime],
+                          [t("Range"), d.range],
+                          [t("Duration"), d.duration],
+                          [t("Components"), d.components.join(", ")],
+                        ] as [string, string | undefined][]
+                      ).map(([k, v]) => (
+                        <div key={k}>
+                          <dt className="text-xs text-ink-soft">{k}</dt>
+                          <dd>{v || "—"}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {d.material && <p className="mt-1 text-xs text-ink-soft">{t("Material: {value}", { value: d.material })}</p>}
+                    <p className="mt-2 text-sm text-ink-soft">
+                      {sp.how === "cantrip" ? t("Cantrip") : sp.how === "prepared" ? t("Prepared") : sp.how === "always" ? t("Always prepared") : t("Chosen")} · {sp.source}
+                      {sp.saveDc !== undefined && ` · ${t("DC {dc}, attack {bonus}", { dc: sp.saveDc, bonus: fmtMod(sp.attackBonus ?? 0) })}`}
                     </p>
-                  )}
-                  <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                    {d.level === 0 ? (
-                      <span className="text-sm text-ink-soft">{t("Cast at will, no slot needed.")}</span>
-                    ) : (
-                      <>
-                        {castLevels.map((l) => (
-                          <Button key={l} size="sm" variant={l === d.level ? "primary" : "secondary"} onClick={() => cast(sp, { slot: l })} title={l > d.level ? t("Casting with a higher slot can make it stronger: see At higher levels") : undefined}>
-                            {l > d.level ? t("Cast with a level {n} slot", { n: l }) : t("Cast")}
-                          </Button>
-                        ))}
-                        {canPact && <Button size="sm" variant="primary" onClick={() => cast(sp, { pact: true })}>{t("Cast with a pact slot")}</Button>}
-                        {d.ritual && <Button size="sm" variant="quiet" onClick={() => cast(sp, { ritual: true })} title={t("Takes 10 minutes longer, no slot")}>{t("Cast as a ritual")}</Button>}
-                        {castLevels.length === 0 && !canPact && !d.ritual && <span className="text-sm text-madder">{t("No slots left for this spell. A long rest brings them back.")}</span>}
-                      </>
+                    <Clamp className="mt-2" text={d.description} lines={4} />
+                    {d.higherLevel && (
+                      <p className="mt-2 text-sm">
+                        <strong>{t("At higher levels.")}</strong> <span className="text-ink-soft">{d.higherLevel}</span>
+                      </p>
                     )}
-                    {d.concentration && d.level === 0 && (
-                      <Button size="sm" variant="quiet" onClick={() => cast(sp, { free: true })}>{t("Start concentrating")}</Button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                      {d.level === 0 ? (
+                        <span className="text-sm text-ink-soft">{t("Cast at will, no slot needed.")}</span>
+                      ) : (
+                        <>
+                          {castLevels.map((l) => (
+                            <Button
+                              key={l}
+                              size="sm"
+                              variant={l === d.level ? "primary" : "secondary"}
+                              onClick={() => cast(sp, { slot: l })}
+                              title={l > d.level ? t("Casting with a higher slot can make it stronger: see At higher levels") : undefined}
+                            >
+                              {l > d.level ? t("Cast with a level {n} slot", { n: l }) : t("Cast")}
+                            </Button>
+                          ))}
+                          {canPact && (
+                            <Button size="sm" variant="primary" onClick={() => cast(sp, { pact: true })}>
+                              {t("Cast with a pact slot")}
+                            </Button>
+                          )}
+                          {d.ritual && (
+                            <Button size="sm" variant="quiet" onClick={() => cast(sp, { ritual: true })} title={t("Takes 10 minutes longer, no slot")}>
+                              {t("Cast as a ritual")}
+                            </Button>
+                          )}
+                          {castLevels.length === 0 && !canPact && !d.ritual && <span className="text-sm text-madder">{t("No slots left for this spell. A long rest brings them back.")}</span>}
+                        </>
+                      )}
+                      {d.concentration && d.level === 0 && (
+                        <Button size="sm" variant="quiet" onClick={() => cast(sp, { free: true })}>
+                          {t("Start concentrating")}
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
           </ul>
         </section>
       ))}
@@ -799,12 +986,14 @@ function FeaturesTab({ c, registry, onChange }: TabProps) {
         <section className="rounded-lg border border-line bg-surface p-4">
           <h3 className="font-serif text-xl font-bold">{t("Other limited uses")}</h3>
           <ul className="mt-2 flex flex-col gap-2">
-            {res.filter((r) => !opts.some((o) => o.resource?.id === r.id)).map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3">
-                <span className="min-w-[10rem] font-medium">{r.name}</span>
-                <Uses r={r} c={c} registry={registry} onChange={onChange} />
-              </li>
-            ))}
+            {res
+              .filter((r) => !opts.some((o) => o.resource?.id === r.id))
+              .map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center gap-3">
+                  <span className="min-w-[10rem] font-medium">{r.name}</span>
+                  <Uses r={r} c={c} registry={registry} onChange={onChange} />
+                </li>
+              ))}
           </ul>
         </section>
       )}
@@ -859,13 +1048,25 @@ function EquipmentTab({ c, registry, onChange }: TabProps) {
                         {name}
                       </span>
                       {e.equipped && <Badge tone="official">{t("equipped")}</Badge>}
-                      {e.attuned && <Badge tone="private"><Term rule="Attunement">{t("attuned")}</Term></Badge>}
+                      {e.attuned && (
+                        <Badge tone="private">
+                          <Term rule="Attunement">{t("attuned")}</Term>
+                        </Badge>
+                      )}
                       <span className="text-xs text-ink-soft">{def ? t(def.itemType) : t("your own item")}</span>
                     </span>
                   }
                 >
                   <RulesText className="text-sm">
-                    {[def?.damage && t("Damage: {value}", { value: def.damage }), def?.armorClass && t("Armor Class: {value}", { value: def.armorClass }), def?.properties.length && t("Properties: {value}", { value: def.properties.join(", ") }), def?.description, e.notes].filter(Boolean).join("\n") || t("No description.")}
+                    {[
+                      def?.damage && t("Damage: {value}", { value: def.damage }),
+                      def?.armorClass && t("Armor Class: {value}", { value: def.armorClass }),
+                      def?.properties.length && t("Properties: {value}", { value: def.properties.join(", ") }),
+                      def?.description,
+                      e.notes,
+                    ]
+                      .filter(Boolean)
+                      .join("\n") || t("No description.")}
                   </RulesText>
                 </Disclosure>
               </li>
@@ -928,9 +1129,21 @@ function TurnTimer() {
   const ss = String(left % 60).padStart(2, "0");
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <span role="timer" aria-live="off" className={cx("font-mono text-3xl font-bold tabular-nums", left === 0 ? "text-madder" : left <= 10 ? "text-gold" : "text-ink")}>{mm}:{ss}</span>
-      <Button variant={running ? "secondary" : "primary"} onClick={() => (left === 0 ? (setLeft(length), setRunning(true)) : setRunning(!running))}>{running ? t("Pause") : left === 0 || left === length ? t("Start turn") : t("Resume")}</Button>
-      <Button variant="quiet" onClick={() => { setRunning(false); setLeft(length); }}>{t("Reset")}</Button>
+      <span role="timer" aria-live="off" className={cx("font-mono text-3xl font-bold tabular-nums", left === 0 ? "text-madder" : left <= 10 ? "text-gold" : "text-ink")}>
+        {mm}:{ss}
+      </span>
+      <Button variant={running ? "secondary" : "primary"} onClick={() => (left === 0 ? (setLeft(length), setRunning(true)) : setRunning(!running))}>
+        {running ? t("Pause") : left === 0 || left === length ? t("Start turn") : t("Resume")}
+      </Button>
+      <Button
+        variant="quiet"
+        onClick={() => {
+          setRunning(false);
+          setLeft(length);
+        }}
+      >
+        {t("Reset")}
+      </Button>
       <label className="flex items-center gap-1.5 text-sm">
         {t("Seconds per turn")}
         <input
@@ -981,7 +1194,9 @@ function RoundTracker({ c, onChange }: { c: Character; onChange: (c: Character) 
             >
               {t("Next round")}
             </Button>
-            <Button variant="quiet" onClick={() => onChange(stopRounds(c))}>{t("End the fight")}</Button>
+            <Button variant="quiet" onClick={() => onChange(stopRounds(c))}>
+              {t("End the fight")}
+            </Button>
           </>
         ) : (
           <Button onClick={() => onChange(startRounds(c))}>{t("Start counting rounds")}</Button>
@@ -995,7 +1210,11 @@ function RoundTracker({ c, onChange }: { c: Character; onChange: (c: Character) 
           {t("Show a turn timer")}
         </label>
       </div>
-      {timer && <div className="mt-3 border-t border-line pt-3"><TurnTimer /></div>}
+      {timer && (
+        <div className="mt-3 border-t border-line pt-3">
+          <TurnTimer />
+        </div>
+      )}
     </section>
   );
 }
@@ -1044,8 +1263,13 @@ function ActiveTab({ c, registry, onChange }: TabProps) {
             {c.play.effects.map((e) => (
               <li key={e.id} className="py-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">{e.name}{e.rounds !== undefined && <span className="ml-2 text-sm font-normal text-gold">{t("{n} rounds left", { n: e.rounds })}</span>}</span>
-                  <Button size="sm" variant="quiet" onClick={() => onChange(removeEffect(c, e.id))}>{t("End")}</Button>
+                  <span className="font-medium">
+                    {e.name}
+                    {e.rounds !== undefined && <span className="ml-2 text-sm font-normal text-gold">{t("{n} rounds left", { n: e.rounds })}</span>}
+                  </span>
+                  <Button size="sm" variant="quiet" onClick={() => onChange(removeEffect(c, e.id))}>
+                    {t("End")}
+                  </Button>
                 </div>
                 {e.modifiers.length > 0 && <p className="text-sm font-medium text-indigo">{e.modifiers.map((m) => describeModifier(m)).join(", ")}</p>}
                 {e.description && <p className="text-sm whitespace-pre-line text-ink-soft">{e.description}</p>}
@@ -1063,10 +1287,28 @@ function ActiveTab({ c, registry, onChange }: TabProps) {
               onValueChange={setTarget}
               options={[{ value: "none", label: t("Just a note") }, ...EFFECT_TARGETS.map((x) => ({ value: x.value, label: t(x.label) }))]}
             />
-            <input aria-label={t("Rounds")} type="number" min={1} placeholder={t("Rounds")} title={t("How many rounds it lasts. Leave empty to end it yourself.")} className={cx(inputClass, "w-24")} value={rounds} onChange={(e) => setRounds(e.target.value)} />
+            <input
+              aria-label={t("Rounds")}
+              type="number"
+              min={1}
+              placeholder={t("Rounds")}
+              title={t("How many rounds it lasts. Leave empty to end it yourself.")}
+              className={cx(inputClass, "w-24")}
+              value={rounds}
+              onChange={(e) => setRounds(e.target.value)}
+            />
             {target !== "none" && <input aria-label={t("Bonus")} type="number" placeholder="+2" className={cx(inputClass, "w-20")} value={value} onChange={(e) => setValue(e.target.value)} />}
-            <Button variant="primary" disabled={!name.trim()} onClick={add}>{t("Add effect")}</Button>
-            <textarea aria-label={t("What it does")} rows={2} placeholder={t("What it does: duration, advantage on…, resistance to…")} className={cx(inputClass, "basis-full font-serif")} value={about} onChange={(e) => setAbout(e.target.value)} />
+            <Button variant="primary" disabled={!name.trim()} onClick={add}>
+              {t("Add effect")}
+            </Button>
+            <textarea
+              aria-label={t("What it does")}
+              rows={2}
+              placeholder={t("What it does: duration, advantage on…, resistance to…")}
+              className={cx(inputClass, "basis-full font-serif")}
+              value={about}
+              onChange={(e) => setAbout(e.target.value)}
+            />
           </div>
         </section>
       </div>
@@ -1100,7 +1342,13 @@ export function CompanionsTab({ c, registry, onChange }: TabProps) {
   const [query, setQuery] = useState("");
   const [custom, setCustom] = useState("");
   const [amount, setAmount] = useState<Record<string, string>>({});
-  const matches = query.trim().length >= 2 ? registry.all("creature").filter((x) => x.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8) : [];
+  const matches =
+    query.trim().length >= 2
+      ? registry
+          .all("creature")
+          .filter((x) => x.name.toLowerCase().includes(query.trim().toLowerCase()))
+          .slice(0, 8)
+      : [];
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
@@ -1109,13 +1357,27 @@ export function CompanionsTab({ c, registry, onChange }: TabProps) {
         <div className="flex flex-wrap items-center gap-2">
           <input aria-label={t("Search stat blocks")} placeholder={t("Search stat blocks…")} className={cx(inputClass, "max-w-xs")} value={query} onChange={(e) => setQuery(e.target.value)} />
           <input aria-label={t("Name your own")} placeholder={t("Or name your own")} className={cx(inputClass, "max-w-xs")} value={custom} onChange={(e) => setCustom(e.target.value)} />
-          <Button disabled={!custom.trim()} onClick={() => { onChange(addCompanion(c, { name: custom }, registry)); setCustom(""); }}>{t("Add")}</Button>
+          <Button
+            disabled={!custom.trim()}
+            onClick={() => {
+              onChange(addCompanion(c, { name: custom }, registry));
+              setCustom("");
+            }}
+          >
+            {t("Add")}
+          </Button>
         </div>
         {matches.length > 0 && (
           <ul className="flex flex-wrap gap-1.5">
             {matches.map((m) => (
               <li key={m.ref}>
-                <Button size="sm" onClick={() => { onChange(addCompanion(c, { name: m.name, creatureRef: m.ref }, registry)); setQuery(""); }}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    onChange(addCompanion(c, { name: m.name, creatureRef: m.ref }, registry));
+                    setQuery("");
+                  }}
+                >
                   {m.name} <span className="text-xs text-ink-soft">{m.hp.average} HP</span>
                 </Button>
               </li>
@@ -1132,24 +1394,84 @@ export function CompanionsTab({ c, registry, onChange }: TabProps) {
             return (
               <section key={x.id} className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <input aria-label={t("Name")} className={cx(inputClass, "max-w-[14rem] font-serif text-lg font-bold")} value={x.name} onChange={(e) => onChange(updateCompanion(c, x.id, { name: e.target.value || x.name }))} />
-                  <Button size="sm" variant="quiet" onClick={() => onChange(removeCompanion(c, x.id))}>{t("Remove")}</Button>
+                  <input
+                    aria-label={t("Name")}
+                    className={cx(inputClass, "max-w-[14rem] font-serif text-lg font-bold")}
+                    value={x.name}
+                    onChange={(e) => onChange(updateCompanion(c, x.id, { name: e.target.value || x.name }))}
+                  />
+                  <Button size="sm" variant="quiet" onClick={() => onChange(removeCompanion(c, x.id))}>
+                    {t("Remove")}
+                  </Button>
                 </div>
                 <p className="font-serif leading-none">
                   <span className={cx("text-5xl font-bold", x.hpCurrent === 0 ? "text-madder" : "text-ink")}>{x.hpCurrent}</span>
                   <span className="ml-1 text-2xl text-ink-soft">/ {x.hpMax}</span>
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <input aria-label={t("Amount")} type="number" min={0} placeholder="0" className={cx(inputClass, "w-20")} value={amount[x.id] ?? ""} onChange={(e) => setAmount({ ...amount, [x.id]: e.target.value })} />
-                  <Button variant="danger" disabled={!n} onClick={() => { onChange(hurtCompanion(c, x.id, n)); setAmount({ ...amount, [x.id]: "" }); }}>{t("Take damage")}</Button>
-                  <Button disabled={!n} onClick={() => { onChange(hurtCompanion(c, x.id, -n)); setAmount({ ...amount, [x.id]: "" }); }}>{t("Heal")}</Button>
+                  <input
+                    aria-label={t("Amount")}
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    className={cx(inputClass, "w-20")}
+                    value={amount[x.id] ?? ""}
+                    onChange={(e) => setAmount({ ...amount, [x.id]: e.target.value })}
+                  />
+                  <Button
+                    variant="danger"
+                    disabled={!n}
+                    onClick={() => {
+                      onChange(hurtCompanion(c, x.id, n));
+                      setAmount({ ...amount, [x.id]: "" });
+                    }}
+                  >
+                    {t("Take damage")}
+                  </Button>
+                  <Button
+                    disabled={!n}
+                    onClick={() => {
+                      onChange(hurtCompanion(c, x.id, -n));
+                      setAmount({ ...amount, [x.id]: "" });
+                    }}
+                  >
+                    {t("Heal")}
+                  </Button>
                 </div>
                 <div className="flex flex-wrap gap-3 text-sm">
-                  <label className="flex items-center gap-1.5">{t("Max HP")}<input type="number" min={0} className={cx(inputClass, "w-20")} value={x.hpMax} onChange={(e) => onChange(updateCompanion(c, x.id, { hpMax: Math.max(0, Number(e.target.value) || 0) }))} /></label>
-                  <label className="flex items-center gap-1.5">{t("AC")}<input type="number" min={0} className={cx(inputClass, "w-16")} value={x.ac ?? ""} onChange={(e) => onChange(updateCompanion(c, x.id, { ac: e.target.value === "" ? undefined : Math.max(0, Number(e.target.value) || 0) }))} /></label>
-                  <label className="flex min-w-0 flex-1 items-center gap-1.5">{t("Speed")}<input className={cx(inputClass, "min-w-0 flex-1")} value={x.speed ?? ""} onChange={(e) => onChange(updateCompanion(c, x.id, { speed: e.target.value }))} /></label>
+                  <label className="flex items-center gap-1.5">
+                    {t("Max HP")}
+                    <input
+                      type="number"
+                      min={0}
+                      className={cx(inputClass, "w-20")}
+                      value={x.hpMax}
+                      onChange={(e) => onChange(updateCompanion(c, x.id, { hpMax: Math.max(0, Number(e.target.value) || 0) }))}
+                    />
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    {t("AC")}
+                    <input
+                      type="number"
+                      min={0}
+                      className={cx(inputClass, "w-16")}
+                      value={x.ac ?? ""}
+                      onChange={(e) => onChange(updateCompanion(c, x.id, { ac: e.target.value === "" ? undefined : Math.max(0, Number(e.target.value) || 0) }))}
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-1 items-center gap-1.5">
+                    {t("Speed")}
+                    <input className={cx(inputClass, "min-w-0 flex-1")} value={x.speed ?? ""} onChange={(e) => onChange(updateCompanion(c, x.id, { speed: e.target.value }))} />
+                  </label>
                 </div>
-                <textarea aria-label={t("Notes")} rows={2} placeholder={t("Notes")} className={cx(inputClass, "font-serif")} value={x.notes} onChange={(e) => onChange(updateCompanion(c, x.id, { notes: e.target.value }))} />
+                <textarea
+                  aria-label={t("Notes")}
+                  rows={2}
+                  placeholder={t("Notes")}
+                  className={cx(inputClass, "font-serif")}
+                  value={x.notes}
+                  onChange={(e) => onChange(updateCompanion(c, x.id, { notes: e.target.value }))}
+                />
                 {x.creatureRef && registry.get(x.creatureRef) && <Clamp text={registry.get(x.creatureRef)!.description || ""} lines={2} />}
               </section>
             );
@@ -1177,7 +1499,9 @@ function StatusCard({ c, onChange }: { c: Character; onChange: (c: Character) =>
       <p className="mt-1 text-sm text-ink-soft">{t("When a story ends, keep the character without playing them any more.")}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button onClick={() => go("retired")}>{t("Retire")}</Button>
-        <Button variant="danger" onClick={() => go("dead")}>{t("Mark as dead")}</Button>
+        <Button variant="danger" onClick={() => go("dead")}>
+          {t("Mark as dead")}
+        </Button>
       </div>
     </section>
   );
@@ -1193,13 +1517,21 @@ function RestTab({ c, registry, onChange }: TabProps) {
         <h3 className="font-serif text-xl font-bold">{t("Rests")}</h3>
         <div className="mt-2 flex flex-wrap gap-2">
           <Button onClick={() => onChange(shortRest(c, registry))}>{t("Take a short rest")}</Button>
-          <Button onClick={async () => (await ask({ title: t("Take a long rest?"), body: t("Hit points, spell slots, hit dice and limited uses come back."), action: t("Take a long rest") })) && onChange(longRest(c, registry))}>{t("Take a long rest")}</Button>
+          <Button
+            onClick={async () =>
+              (await ask({ title: t("Take a long rest?"), body: t("Hit points, spell slots, hit dice and limited uses come back."), action: t("Take a long rest") })) && onChange(longRest(c, registry))
+            }
+          >
+            {t("Take a long rest")}
+          </Button>
           <Button
             variant="quiet"
             onClick={async () =>
               (await ask({
                 title: t("Recover everything?"),
-                body: t("Hit points, every spell slot and limited use, hit dice and exhaustion are restored, and conditions end. Use it when the party returns to the present after a flashback or a one-shot."),
+                body: t(
+                  "Hit points, every spell slot and limited use, hit dice and exhaustion are restored, and conditions end. Use it when the party returns to the present after a flashback or a one-shot.",
+                ),
                 action: t("Recover everything"),
               })) && onChange(fullRecover(c, registry))
             }
@@ -1218,13 +1550,13 @@ function RestTab({ c, registry, onChange }: TabProps) {
           <ul className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
             {hd.map((h) => (
               <li key={h.classRef} className="flex flex-wrap items-center gap-3">
-                <span className="flex-1">
-                  {tr("{class} hit dice (d{die}): {left} of {max} left", { class: h.name, die: h.die, left: <strong>{h.max - h.used}</strong>, max: h.max })}
-                </span>
+                <span className="flex-1">{tr("{class} hit dice (d{die}): {left} of {max} left", { class: h.name, die: h.die, left: <strong>{h.max - h.used}</strong>, max: h.max })}</span>
                 <Button size="sm" disabled={h.used >= h.max || hp.current >= hp.max} onClick={() => onChange(spendHitDie(c, h.classRef, rollDie(h.die), registry))}>
                   {t("Roll one to heal")}
                 </Button>
-                {h.used < h.max && hp.current < hp.max && <TypedRoll label={t("Your d{n} for the hit die", { n: h.die })} max={h.die} onUse={(n) => onChange(spendHitDie(c, h.classRef, n, registry))} />}
+                {h.used < h.max && hp.current < hp.max && (
+                  <TypedRoll label={t("Your d{n} for the hit die", { n: h.die })} max={h.die} onUse={(n) => onChange(spendHitDie(c, h.classRef, n, registry))} />
+                )}
               </li>
             ))}
           </ul>
@@ -1246,7 +1578,9 @@ function RestTab({ c, registry, onChange }: TabProps) {
                   <Disclosure className="flex-1" summary={<span className="font-medium">{def?.name ?? ref}</span>} open>
                     <RulesText className="text-sm">{def?.description}</RulesText>
                   </Disclosure>
-                  <Button size="sm" variant="quiet" onClick={() => onChange(setPlay(c, { conditions: c.play.conditions.filter((x) => x !== ref) }))}>{t("Remove")}</Button>
+                  <Button size="sm" variant="quiet" onClick={() => onChange(setPlay(c, { conditions: c.play.conditions.filter((x) => x !== ref) }))}>
+                    {t("Remove")}
+                  </Button>
                 </li>
               );
             })}

@@ -58,19 +58,14 @@ export function packsUsed(c: Character): Set<string> {
   return out;
 }
 
-export function exportCharacters(
-  characters: Character[],
-  installed: { manifest: PackManifest; private?: boolean }[],
-): CharacterFile {
+export function exportCharacters(characters: Character[], installed: { manifest: PackManifest; private?: boolean }[]): CharacterFile {
   const used = new Set(characters.flatMap((c) => [...packsUsed(c)]));
   return {
     format: FILE_FORMAT,
     version: FILE_VERSION,
     exportedAt: new Date().toISOString(),
     characters,
-    packs: installed
-      .filter((p) => used.has(p.manifest.id))
-      .map((p) => ({ id: p.manifest.id, name: p.manifest.name, version: p.manifest.version, private: !!p.private })),
+    packs: installed.filter((p) => used.has(p.manifest.id)).map((p) => ({ id: p.manifest.id, name: p.manifest.name, version: p.manifest.version, private: !!p.private })),
   };
 }
 
@@ -149,5 +144,4 @@ export function asCopy(c: Character): Character {
   return { ...c, id: crypto.randomUUID(), name: `${c.name} (imported)`, updatedAt: new Date().toISOString() };
 }
 
-export const fileNameFor = (characters: Character[]) =>
-  `${characters.length === 1 ? characters[0].name.replace(/[^\w\- ]+/g, "").trim() || "character" : "weaver-characters"}.weaver.json`;
+export const fileNameFor = (characters: Character[]) => `${characters.length === 1 ? characters[0].name.replace(/[^\w\- ]+/g, "").trim() || "character" : "weaver-characters"}.weaver.json`;

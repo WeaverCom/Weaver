@@ -140,7 +140,9 @@ export function SyncSettings() {
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Sync between devices")}</h3>
         <p className="mt-1 max-w-[68ch] text-ink-soft">
-          {t("Pick a folder that your own sync app keeps up to date on all your devices (Dropbox, Google Drive, OneDrive, Syncthing…). Weaver saves your characters and campaigns there as files and reads changes made on your other devices.")}
+          {t(
+            "Pick a folder that your own sync app keeps up to date on all your devices (Dropbox, Google Drive, OneDrive, Syncthing…). Weaver saves your characters and campaigns there as files and reads changes made on your other devices.",
+          )}
         </p>
         <p className="mt-2 max-w-[68ch] text-sm text-ink-soft">
           {t("Weaver has no server and stores nothing: the folder and the service that syncs it are yours, under that service's terms. Packs, settings and API keys never sync.")}
@@ -220,7 +222,10 @@ export function IdentitySettings() {
       toast.error(t("That isn't a Weaver transfer code."));
       return;
     }
-    if (!(await ask({ title: t("Use this transfer code here?"), body: t("This device will act as you in your campaigns. Only do this with a code from your own device."), action: t("Use this code") }))) return;
+    if (
+      !(await ask({ title: t("Use this transfer code here?"), body: t("This device will act as you in your campaigns. Only do this with a code from your own device."), action: t("Use this code") }))
+    )
+      return;
     await replaceIdentity(i);
     setCode("");
     toast.success(t("Done. This device now acts as you in your campaigns."));
@@ -230,7 +235,9 @@ export function IdentitySettings() {
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Using your campaigns on another device")}</h3>
         <p className="mt-1 max-w-[68ch] text-ink-soft">
-          {t("When your campaigns are connected, Weaver marks what you send so your GM knows it's really you. Another computer or phone needs the same mark: a sync folder takes it there by itself; otherwise copy this code and paste it on the other device.")}
+          {t(
+            "When your campaigns are connected, Weaver marks what you send so your GM knows it's really you. Another computer or phone needs the same mark: a sync folder takes it there by itself; otherwise copy this code and paste it on the other device.",
+          )}
         </p>
       </div>
       <Note tone="warn">{t("Anyone with this code can act as you in your campaigns. Only paste it on your own devices, and never send it to anyone.")}</Note>
@@ -259,7 +266,13 @@ export function IdentitySettings() {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <input aria-label={t("Paste a code from your other device")} placeholder={t("Paste a code from your other device")} className={cx(inputClass, "min-w-[16rem] flex-1 font-mono text-xs")} value={code} onChange={(e) => setCode(e.target.value)} />
+        <input
+          aria-label={t("Paste a code from your other device")}
+          placeholder={t("Paste a code from your other device")}
+          className={cx(inputClass, "min-w-[16rem] flex-1 font-mono text-xs")}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+        />
         <Button disabled={!code.trim()} onClick={use}>
           {t("Use this code")}
         </Button>

@@ -112,7 +112,9 @@ export function memoryStore(files: Record<string, string> = {}): SyncStore & { f
     files,
     async list(dir) {
       const prefix = `${dir}/`;
-      return Object.keys(files).filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/")).map((p) => p.slice(prefix.length));
+      return Object.keys(files)
+        .filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"))
+        .map((p) => p.slice(prefix.length));
     },
     async read(path) {
       return files[path];

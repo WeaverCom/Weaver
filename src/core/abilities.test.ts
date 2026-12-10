@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import srd from "../../packs/srd-5-2/pack.json";
-import {
-  baseForMethod, DEFAULT_GEN, finalScores, pointBuySpent, pointBuyStepCost, validateBackgroundBonus, validateBase, type AbilityGen,
-} from "./abilities";
+import { baseForMethod, DEFAULT_GEN, finalScores, pointBuySpent, pointBuyStepCost, validateBackgroundBonus, validateBase, type AbilityGen } from "./abilities";
 import { abilityGenOf, levelUp, multiclassProblems, newCharacter, setAbilityGen, setBackground } from "./character";
 import { ContentRegistry } from "./registry";
 import { Pack } from "./schema";

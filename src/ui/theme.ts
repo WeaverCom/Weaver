@@ -45,7 +45,18 @@ export interface Appearance {
 const KEY = "weaver.appearance";
 /** Older versions saved only the mode under this key. */
 const OLD_KEY = "weaver.theme";
-export const DEFAULT_APPEARANCE: Appearance = { mode: "system", day: "weaver", night: "weaver", font: "storybook", size: "normal", spacing: "normal", contrast: "standard", accent: "", radius: "normal", motion: "system" };
+export const DEFAULT_APPEARANCE: Appearance = {
+  mode: "system",
+  day: "weaver",
+  night: "weaver",
+  font: "storybook",
+  size: "normal",
+  spacing: "normal",
+  contrast: "standard",
+  accent: "",
+  radius: "normal",
+  motion: "system",
+};
 export const DAY_LOOKS: DayLook[] = ["weaver", "latte"];
 export const NIGHT_LOOKS: NightLook[] = ["weaver", "frappe", "macchiato", "mocha"];
 export const FONTS: Font[] = ["storybook", "hyperlegible", "jetbrains", "maple"];
@@ -62,7 +73,7 @@ const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T):
 export function parseAppearance(raw: string | null, oldMode: string | null = null): Appearance {
   let saved: Record<string, unknown> = {};
   try {
-    saved = raw ? JSON.parse(raw) ?? {} : {};
+    saved = raw ? (JSON.parse(raw) ?? {}) : {};
   } catch {
     saved = {};
   }
@@ -72,7 +83,7 @@ export function parseAppearance(raw: string | null, oldMode: string | null = nul
   return {
     mode: pick(saved.mode ?? oldMode, ["system", "light", "dark"] as const, d.mode),
     day: pick(saved.day ?? (catppuccin ? "latte" : undefined), DAY_LOOKS, d.day),
-    night: pick(saved.night ?? (catppuccin ? saved.flavor ?? "mocha" : undefined), NIGHT_LOOKS, d.night),
+    night: pick(saved.night ?? (catppuccin ? (saved.flavor ?? "mocha") : undefined), NIGHT_LOOKS, d.night),
     font: pick(saved.font, FONTS, d.font),
     size: pick(saved.size, SIZES, d.size),
     spacing: pick(saved.spacing, SPACINGS, d.spacing),

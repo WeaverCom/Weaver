@@ -19,13 +19,35 @@ const PACKS = [
 ];
 /** Never in a bundled pack: other books, settings and characters that aren't open content, and the trademark. */
 const FORBIDDEN = [
-  /player'?s handbook/i, /dungeon master'?s guide/i, /monster manual/i, /\bchapter \d+/i,
-  /krynn/i, /dragonlance/i, /high sorcery/i, /takhisis/i, /lady of pain/i, /forgotten realms/i, /faer[uû]n/i,
-  /waterdeep/i, /greyhawk/i, /eberron/i, /ravenloft/i, /mordenkainen/i, /tasha/i, /xanathar/i, /bigby/i,
-  /\bDM\b/, /\bDMs\b/, /dungeon master/i, /dungeons (&|and) dragons/i,
+  /player'?s handbook/i,
+  /dungeon master'?s guide/i,
+  /monster manual/i,
+  /\bchapter \d+/i,
+  /krynn/i,
+  /dragonlance/i,
+  /high sorcery/i,
+  /takhisis/i,
+  /lady of pain/i,
+  /forgotten realms/i,
+  /faer[uû]n/i,
+  /waterdeep/i,
+  /greyhawk/i,
+  /eberron/i,
+  /ravenloft/i,
+  /mordenkainen/i,
+  /tasha/i,
+  /xanathar/i,
+  /bigby/i,
+  /\bDM\b/,
+  /\bDMs\b/,
+  /dungeon master/i,
+  /dungeons (&|and) dragons/i,
 ];
 
-const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
+const arg = (name: string) => {
+  const i = process.argv.indexOf(name);
+  return i > 0 ? process.argv[i + 1] : undefined;
+};
 const localDir = arg("--pdf");
 
 async function pdfText(data: Uint8Array): Promise<string> {
@@ -45,8 +67,16 @@ async function pdfText(data: Uint8Array): Promise<string> {
   return out;
 }
 
-const norm = (s: string) => s.replace(/-\n(?=[a-z])/g, "").replace(/[‘’ʼ]/g, "'").replace(/[–—−]/g, "-")
-  .replace(/\*\*|__|\||#+|`/g, " ").toLowerCase().replace(/[^a-z0-9+/' ]+/g, " ").replace(/\s+/g, " ").trim();
+const norm = (s: string) =>
+  s
+    .replace(/-\n(?=[a-z])/g, "")
+    .replace(/[‘’ʼ]/g, "'")
+    .replace(/[–—−]/g, "-")
+    .replace(/\*\*|__|\||#+|`/g, " ")
+    .toLowerCase()
+    .replace(/[^a-z0-9+/' ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 /** Every string in an entry, except ids and references. */
 const strings = (v: unknown, acc: string[] = []): string[] => {
   if (typeof v === "string") acc.push(v);
@@ -75,15 +105,20 @@ async function main() {
     const srd = ` ${norm((await Promise.all(p.pdfs.map((f) => pdfText(pdfs.get(f)!)))).join("\n"))} `;
     const pack = JSON.parse(readFileSync(join(root, p.file), "utf8")) as { manifest: { id: string }; content: { name: string }[] };
     const problems: string[] = [];
-    let sentences = 0, matched = 0;
+    let sentences = 0,
+      matched = 0;
     for (const e of pack.content) {
       for (const s of strings(e)) {
         for (const re of FORBIDDEN) if (re.test(s)) problems.push(`${e.name}: contains "${s.match(re)![0]}"`);
         for (const sent of s.split(/(?<=[.!?:])\s+|\n+/)) {
           const w = norm(sent).split(" ").filter(Boolean);
           if (w.length < 8 || own.includes(sent.toLowerCase().slice(0, 40))) continue;
-          let n = 0, hit = 0;
-          for (let i = 0; i + 5 <= w.length; i++) { n++; if (srd.includes(` ${w.slice(i, i + 5).join(" ")} `)) hit++; }
+          let n = 0,
+            hit = 0;
+          for (let i = 0; i + 5 <= w.length; i++) {
+            n++;
+            if (srd.includes(` ${w.slice(i, i + 5).join(" ")} `)) hit++;
+          }
           sentences++;
           if (hit / n >= 0.5) matched++;
         }

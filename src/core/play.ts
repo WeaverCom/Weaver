@@ -41,7 +41,16 @@ export function resources(c: Character, reg: ContentRegistry): ResourceState[] {
     if (max <= 0) return;
     const id = `${sourceRef}#${r.name}`;
     if (out.some((x) => x.id === id)) return;
-    out.push({ id, name: r.name, source, max, used: Math.min(max, c.play.resourcesUsed[id] ?? 0), recharge: r.shortFromLevel && lvl >= r.shortFromLevel ? "short" : r.recharge, ...(r.shortRestRegain ? { shortRestRegain: r.shortRestRegain } : {}), ...(r.die ? { die: r.die[Math.min(20, Math.max(1, lvl)) - 1] } : {}) });
+    out.push({
+      id,
+      name: r.name,
+      source,
+      max,
+      used: Math.min(max, c.play.resourcesUsed[id] ?? 0),
+      recharge: r.shortFromLevel && lvl >= r.shortFromLevel ? "short" : r.recharge,
+      ...(r.shortRestRegain ? { shortRestRegain: r.shortRestRegain } : {}),
+      ...(r.die ? { die: r.die[Math.min(20, Math.max(1, lvl)) - 1] } : {}),
+    });
   };
   for (const cl of c.classes) {
     for (const src of [reg.getKind(cl.classRef, "class"), cl.subclassRef ? reg.getKind(cl.subclassRef, "subclass") : undefined]) {
@@ -62,8 +71,7 @@ export function resources(c: Character, reg: ContentRegistry): ResourceState[] {
   return out;
 }
 
-const touch = (c: Character, play: Partial<Character["play"]>, ...events: NewEvent[]): Character =>
-  withEvents({ ...c, play: { ...c.play, ...play }, updatedAt: new Date().toISOString() }, events);
+const touch = (c: Character, play: Partial<Character["play"]>, ...events: NewEvent[]): Character => withEvents({ ...c, play: { ...c.play, ...play }, updatedAt: new Date().toISOString() }, events);
 
 /** Options for actions that another action records under its own event (casting a spell uses a slot). */
 export interface Quiet {
@@ -200,7 +208,11 @@ export function spendHitDie(c: Character, classRef: string, roll: number, reg: C
   const before = currentHp(c, reg).current;
   const healed = heal(c, Math.max(0, roll + abilityModifier(c.abilityScores.con)), reg, { quiet: true });
   const after = currentHp(healed, reg).current;
-  return touch(healed, { hitDiceUsed: { ...c.play.hitDiceUsed, [classRef]: hd.used + 1 } }, { kind: "hit-die", ref: classRef, name: hd.name, detail: `d${hd.die}: ${roll}`, amount: after - before, left: after });
+  return touch(
+    healed,
+    { hitDiceUsed: { ...c.play.hitDiceUsed, [classRef]: hd.used + 1 } },
+    { kind: "hit-die", ref: classRef, name: hd.name, detail: `d${hd.die}: ${roll}`, amount: after - before, left: after },
+  );
 }
 
 /** Short Rest: short-recharge resources come back, others regain their partial amount; Pact Magic slots return. */
@@ -255,27 +267,35 @@ export function regainWithSlot(c: Character, spellLevel: number, resourceId: str
  */
 export function fullRecover(c: Character, reg: ContentRegistry): Character {
   const rested = longRest({ ...c, play: { ...c.play, exhaustion: 0 } }, reg);
-  return touch(rested, { resourcesUsed: {}, conditions: [], exhaustion: 0, concentration: undefined, hitDiceUsed: {}, ...(inspirationOnRest(c, reg) ? { heroicInspiration: true } : {}) }, { kind: "long-rest", detail: "full" });
+  return touch(
+    rested,
+    { resourcesUsed: {}, conditions: [], exhaustion: 0, concentration: undefined, hitDiceUsed: {}, ...(inspirationOnRest(c, reg) ? { heroicInspiration: true } : {}) },
+    { kind: "long-rest", detail: "full" },
+  );
 }
 
 /** Long Rest (2024): full HP, all hit dice and slots, all resources; exhaustion -1; temp HP end. */
 export function longRest(c: Character, reg: ContentRegistry): Character {
   const resourcesUsed = { ...c.play.resourcesUsed };
   for (const r of resources(c, reg)) if (r.recharge !== "none") resourcesUsed[r.id] = 0;
-  return touch(c, {
-    hpCurrent: undefined,
-    hpTemp: 0,
-    deathSaves: { success: 0, fail: 0 },
-    stable: false,
-    concentrationCheck: undefined,
-    slotsUsed: [],
-    pactSlotsUsed: 0,
-    resourcesUsed,
-    hitDiceUsed: {},
-    exhaustion: Math.max(0, c.play.exhaustion - 1),
-    concentration: undefined,
-    ...(inspirationOnRest(c, reg) ? { heroicInspiration: true } : {}),
-  }, { kind: "long-rest" });
+  return touch(
+    c,
+    {
+      hpCurrent: undefined,
+      hpTemp: 0,
+      deathSaves: { success: 0, fail: 0 },
+      stable: false,
+      concentrationCheck: undefined,
+      slotsUsed: [],
+      pactSlotsUsed: 0,
+      resourcesUsed,
+      hitDiceUsed: {},
+      exhaustion: Math.max(0, c.play.exhaustion - 1),
+      concentration: undefined,
+      ...(inspirationOnRest(c, reg) ? { heroicInspiration: true } : {}),
+    },
+    { kind: "long-rest" },
+  );
 }
 
 export const setPlay = touch;

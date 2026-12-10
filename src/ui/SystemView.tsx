@@ -4,8 +4,36 @@ import type { Campaign } from "../core/campaign";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import {
-  adjustTrack, dropFeature, payUse, useInfo, fieldValue, groupSlots, labelOf, levelForXp, levelText, pickFeature, rankBudgetFor, rankPointsSpent, restSystem, restoreSystem, rollSpecs, sectionsOf, setField, setLevel, setRank, setStat, setTrack,
-  statBudgetFor, statPointsSpent, statValue, stepsOf, systemModel, systemProblems, trackStates, type SystemEntry, type WidgetDef,
+  adjustTrack,
+  dropFeature,
+  payUse,
+  useInfo,
+  fieldValue,
+  groupSlots,
+  labelOf,
+  levelForXp,
+  levelText,
+  pickFeature,
+  rankBudgetFor,
+  rankPointsSpent,
+  restSystem,
+  restoreSystem,
+  rollSpecs,
+  sectionsOf,
+  setField,
+  setLevel,
+  setRank,
+  setStat,
+  setTrack,
+  statBudgetFor,
+  statPointsSpent,
+  statValue,
+  stepsOf,
+  systemModel,
+  systemProblems,
+  trackStates,
+  type SystemEntry,
+  type WidgetDef,
 } from "../core/system";
 import { performRoll } from "../core/systemRoll";
 import { toast } from "sonner";
@@ -100,14 +128,28 @@ export function SystemView({ character: c, registry, system: sys, onChange, onDe
       </header>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Tabs label={t("Character sections")} value={current} onChange={setTab} options={shown.map((p) => [p.id, p.id === BUILD && problems.length ? t("{name} ({n} to do)", { name: p.label, n: problems.length }) : p.label])} />
+        <Tabs
+          label={t("Character sections")}
+          value={current}
+          onChange={setTab}
+          options={shown.map((p) => [p.id, p.id === BUILD && problems.length ? t("{name} ({n} to do)", { name: p.label, n: problems.length }) : p.label])}
+        />
         <span className="ml-auto">
           <Customize
             character={c}
             onChange={onChange}
             groups={[
               { id: "pages", label: t("Pages"), screen: "sys.tabs", parts: tabParts, compactable: false },
-              ...(section && section.widgets.length > 1 ? [{ id: "page", label: section.id === "sheet" ? labelOf(sys, "sheet", section.name) : section.name, screen: `sys.page.${section.id}`, parts: section.widgets.map((w) => ({ id: w.id, label: w.title ?? defaultTitle(sys, w) })) }] : []),
+              ...(section && section.widgets.length > 1
+                ? [
+                    {
+                      id: "page",
+                      label: section.id === "sheet" ? labelOf(sys, "sheet", section.name) : section.name,
+                      screen: `sys.page.${section.id}`,
+                      parts: section.widgets.map((w) => ({ id: w.id, label: w.title ?? defaultTitle(sys, w) })),
+                    },
+                  ]
+                : []),
             ]}
           />
         </span>
@@ -136,8 +178,20 @@ function SectionPage({ section, ...ctx }: Ctx & { section: ReturnType<typeof sec
 }
 
 const TITLES: Record<WidgetDef["kind"], string> = {
-  stats: "Stats", derived: "Numbers", tracks: "Tracks", rolls: "Rolls", rests: "Rests", skills: "Skills", features: "Features", fields: "About your character",
-  items: "Items", conditions: "Conditions", companions: "Companions", story: "Story", appearance: "Appearance", text: "Notes",
+  stats: "Stats",
+  derived: "Numbers",
+  tracks: "Tracks",
+  rolls: "Rolls",
+  rests: "Rests",
+  skills: "Skills",
+  features: "Features",
+  fields: "About your character",
+  items: "Items",
+  conditions: "Conditions",
+  companions: "Companions",
+  story: "Story",
+  appearance: "Appearance",
+  text: "Notes",
 };
 const defaultTitle = (sys: SystemEntry, w: WidgetDef) => {
   const key = w.kind as keyof SystemEntry["labels"];
@@ -177,7 +231,11 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
         <section aria-label={title} className="flex flex-col gap-2">
           <div className={cx("grid gap-2", compact ? "grid-cols-3 sm:grid-cols-6 lg:grid-cols-8" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6")}>
             {list.map((d) => (
-              <div key={d.id} className={cx("rounded-lg border border-line bg-surface text-center", compact ? "p-1.5" : "p-3")} title={sys.derived.find((x) => x.id === d.id)?.description || undefined}>
+              <div
+                key={d.id}
+                className={cx("rounded-lg border border-line bg-surface text-center", compact ? "p-1.5" : "p-3")}
+                title={sys.derived.find((x) => x.id === d.id)?.description || undefined}
+              >
                 <p className="text-xs font-bold tracking-wide text-ink-soft uppercase">{d.name}</p>
                 <p className={cx("font-serif font-bold", compact ? "text-2xl" : "text-4xl", d.error && "text-madder")}>{d.value ?? "!"}</p>
                 {d.error && <p className="text-xs text-madder">{d.error}</p>}
@@ -207,22 +265,47 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
           {tracks.map((tr) => (
             <div key={tr.id} className={card}>
               <p className="flex items-baseline justify-between gap-2">
-                <span className="font-serif text-xl font-bold" title={sys.tracks.find((x) => x.id === tr.id)?.description || undefined}>{tr.name}</span>
-                {!compact && sys.rests.find((r) => r.id === tr.recharge) && <span className="text-xs text-ink-soft">{t("back after: {rest}", { rest: sys.rests.find((r) => r.id === tr.recharge)!.name })}</span>}
+                <span className="font-serif text-xl font-bold" title={sys.tracks.find((x) => x.id === tr.id)?.description || undefined}>
+                  {tr.name}
+                </span>
+                {!compact && sys.rests.find((r) => r.id === tr.recharge) && (
+                  <span className="text-xs text-ink-soft">{t("back after: {rest}", { rest: sys.rests.find((r) => r.id === tr.recharge)!.name })}</span>
+                )}
               </p>
               {tr.style === "pips" && tr.max <= 20 ? (
                 <div className="mt-2">
-                  <Pips tone="gold" max={tr.max} used={tr.max - tr.current} label={tr.name} onSpend={() => onChange(adjustTrack(c, sys, tr.id, -1, registry))} onRestore={() => onChange(adjustTrack(c, sys, tr.id, 1, registry))} />
+                  <Pips
+                    tone="gold"
+                    max={tr.max}
+                    used={tr.max - tr.current}
+                    label={tr.name}
+                    onSpend={() => onChange(adjustTrack(c, sys, tr.id, -1, registry))}
+                    onRestore={() => onChange(adjustTrack(c, sys, tr.id, 1, registry))}
+                  />
                 </div>
               ) : (
                 <div className="mt-1 flex items-center gap-3">
-                  <Button aria-label={t("Lower {name}", { name: tr.name })} onClick={() => onChange(adjustTrack(c, sys, tr.id, -1, registry))}>−</Button>
+                  <Button aria-label={t("Lower {name}", { name: tr.name })} onClick={() => onChange(adjustTrack(c, sys, tr.id, -1, registry))}>
+                    −
+                  </Button>
                   <span className="font-serif leading-none">
                     <span className={cx("font-bold", compact ? "text-3xl" : "text-5xl", tr.current === 0 ? "text-madder" : "text-ink")}>{tr.current}</span>
                     <span className="ml-1 text-2xl text-ink-soft">/ {tr.max}</span>
                   </span>
-                  <Button aria-label={t("Raise {name}", { name: tr.name })} onClick={() => onChange(adjustTrack(c, sys, tr.id, 1, registry))}>+</Button>
-                  {!compact && <input aria-label={t("Set {name}", { name: tr.name })} type="number" min={0} max={tr.max} className={cx(inputClass, "w-20")} value={tr.current} onChange={(e) => onChange(setTrack(c, sys, tr.id, Number(e.target.value) || 0, registry))} />}
+                  <Button aria-label={t("Raise {name}", { name: tr.name })} onClick={() => onChange(adjustTrack(c, sys, tr.id, 1, registry))}>
+                    +
+                  </Button>
+                  {!compact && (
+                    <input
+                      aria-label={t("Set {name}", { name: tr.name })}
+                      type="number"
+                      min={0}
+                      max={tr.max}
+                      className={cx(inputClass, "w-20")}
+                      value={tr.current}
+                      onChange={(e) => onChange(setTrack(c, sys, tr.id, Number(e.target.value) || 0, registry))}
+                    />
+                  )}
                 </div>
               )}
               {tr.error && <p className="mt-1 text-sm text-madder">{tr.error}</p>}
@@ -232,7 +315,10 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
       );
     }
     case "rolls": {
-      const specs = only(rollSpecs(c, sys, registry).filter((r) => w.ids.length || !r.id.startsWith("skill_")), w.ids);
+      const specs = only(
+        rollSpecs(c, sys, registry).filter((r) => w.ids.length || !r.id.startsWith("skill_")),
+        w.ids,
+      );
       if (!specs.length) return null;
       return (
         <section className={card} aria-label={title}>
@@ -258,7 +344,10 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
             ))}
             <Button
               variant="quiet"
-              onClick={async () => (await ask({ title: t("Recover everything?"), body: t("Every track goes back to where it starts."), action: t("Recover everything") })) && onChange({ ...restoreSystem(c), play: { ...c.play, conditions: [] } })}
+              onClick={async () =>
+                (await ask({ title: t("Recover everything?"), body: t("Every track goes back to where it starts."), action: t("Recover everything") })) &&
+                onChange({ ...restoreSystem(c), play: { ...c.play, conditions: [] } })
+              }
             >
               {t("Full recover")}
             </Button>
@@ -279,7 +368,10 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
               const spec = sys.skillRoll ? rollSpecs(c, sys, registry).find((x) => x.id === `skill_${k.id}`) : undefined;
               return (
                 <li key={k.id} className="flex items-center justify-between gap-2 border-b border-line py-1" title={k.description || undefined}>
-                  <span className="min-w-0 flex-1 truncate">{k.name}{stat && !compact && <span className="ml-1 text-xs text-ink-soft">({stat.abbr || stat.name})</span>}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {k.name}
+                    {stat && !compact && <span className="ml-1 text-xs text-ink-soft">({stat.abbr || stat.name})</span>}
+                  </span>
                   <strong>{r}</strong>
                   {spec && <RollButton spec={spec} compact label={t("Roll")} />}
                 </li>
@@ -332,7 +424,12 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
             <label key={key} className="flex flex-col gap-1">
               <span className="text-sm font-medium">{t(label)}</span>
               {!compact && <span className="text-sm text-ink-soft">{t(hint)}</span>}
-              <textarea className={cx(inputClass, "font-serif")} rows={compact ? 2 : 4} value={c.story[key]} onChange={(e) => onChange({ ...c, story: { ...c.story, [key]: e.target.value }, updatedAt: new Date().toISOString() })} />
+              <textarea
+                className={cx(inputClass, "font-serif")}
+                rows={compact ? 2 : 4}
+                value={c.story[key]}
+                onChange={(e) => onChange({ ...c, story: { ...c.story, [key]: e.target.value }, updatedAt: new Date().toISOString() })}
+              />
             </label>
           ))}
         </div>
@@ -372,7 +469,8 @@ function UseButton({ c, sys, registry, onChange, refId }: Ctx & { refId: string 
           }
         }}
       >
-        {t("Use")}{costText ? ` (${costText})` : ""}
+        {t("Use")}
+        {costText ? ` (${costText})` : ""}
       </Button>
       {info.dc !== undefined && <span className="text-xs text-ink-soft">{t("Difficulty {dc}", { dc: info.dc })}</span>}
       {info.note && <span className="text-xs text-ink-soft">{info.note}</span>}
@@ -389,14 +487,28 @@ function RollButton({ spec: r, compact, label }: { spec: ReturnType<typeof rollS
   };
   return (
     <span className="inline-flex items-center gap-1">
-      {r.askTarget && <input aria-label={t("Difficulty for {name}", { name: r.name })} type="number" placeholder={t("DT")} title={t("Difficulty to beat (optional)")} className={cx(inputClass, "w-16 px-2")} value={dc} onChange={(e) => setDc(e.target.value)} />}
+      {r.askTarget && (
+        <input
+          aria-label={t("Difficulty for {name}", { name: r.name })}
+          type="number"
+          placeholder={t("DT")}
+          title={t("Difficulty to beat (optional)")}
+          className={cx(inputClass, "w-16 px-2")}
+          value={dc}
+          onChange={(e) => setDc(e.target.value)}
+        />
+      )}
       <Button size={label ? "sm" : "md"} title={r.description || r.error || undefined} onClick={() => go()}>
         <Dices aria-hidden /> {label ?? r.name} {!compact && !label && <span className="text-ink-soft">{r.text}</span>}
       </Button>
       {r.advantage === "choose" && (
         <>
-          <Button size="sm" variant="quiet" aria-label={t("{name} with advantage", { name: r.name })} title={t("Roll twice, keep the better")} onClick={() => go("advantage")}>{t("Adv")}</Button>
-          <Button size="sm" variant="quiet" aria-label={t("{name} with disadvantage", { name: r.name })} title={t("Roll twice, keep the worse")} onClick={() => go("disadvantage")}>{t("Dis")}</Button>
+          <Button size="sm" variant="quiet" aria-label={t("{name} with advantage", { name: r.name })} title={t("Roll twice, keep the better")} onClick={() => go("advantage")}>
+            {t("Adv")}
+          </Button>
+          <Button size="sm" variant="quiet" aria-label={t("{name} with disadvantage", { name: r.name })} title={t("Roll twice, keep the worse")} onClick={() => go("disadvantage")}>
+            {t("Dis")}
+          </Button>
         </>
       )}
     </span>
@@ -425,10 +537,32 @@ function FieldsWidget({ c, sys, onChange, ids, title, compact }: Ctx & { ids: st
               {f.type === "number" && <input type="number" className={cx(inputClass, "w-28")} min={f.min} max={f.max} value={Number(v)} onChange={(e) => set(Number(e.target.value))} />}
               {f.type === "counter" && (
                 <span className="inline-flex items-center gap-2">
-                  <Button size="sm" aria-label={t("Lower {name}", { name: f.name })} disabled={Number(v) <= f.min} onClick={(e) => { e.preventDefault(); set(Number(v) - 1); }}>−</Button>
+                  <Button
+                    size="sm"
+                    aria-label={t("Lower {name}", { name: f.name })}
+                    disabled={Number(v) <= f.min}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      set(Number(v) - 1);
+                    }}
+                  >
+                    −
+                  </Button>
                   <span className="w-10 text-center font-serif text-2xl font-bold">{Number(v)}</span>
-                  <Button size="sm" aria-label={t("Raise {name}", { name: f.name })} disabled={Number(v) >= f.max} onClick={(e) => { e.preventDefault(); set(Number(v) + 1); }}>+</Button>
-                  <span className="text-xs text-ink-soft">{f.min}–{f.max}</span>
+                  <Button
+                    size="sm"
+                    aria-label={t("Raise {name}", { name: f.name })}
+                    disabled={Number(v) >= f.max}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      set(Number(v) + 1);
+                    }}
+                  >
+                    +
+                  </Button>
+                  <span className="text-xs text-ink-soft">
+                    {f.min}–{f.max}
+                  </span>
                 </span>
               )}
             </label>
@@ -448,7 +582,14 @@ function ConditionsWidget({ c, registry, onChange, title }: { c: Character; regi
         {list.map((cond) => {
           const on = c.play.conditions.includes(cond.ref);
           return (
-            <Chip key={cond.ref} on={on} title={cond.description} onClick={() => onChange({ ...c, play: { ...c.play, conditions: on ? c.play.conditions.filter((x) => x !== cond.ref) : [...c.play.conditions, cond.ref] }, updatedAt: new Date().toISOString() })}>
+            <Chip
+              key={cond.ref}
+              on={on}
+              title={cond.description}
+              onClick={() =>
+                onChange({ ...c, play: { ...c.play, conditions: on ? c.play.conditions.filter((x) => x !== cond.ref) : [...c.play.conditions, cond.ref] }, updatedAt: new Date().toISOString() })
+              }
+            >
               {cond.name}
             </Chip>
           );
@@ -514,16 +655,22 @@ function LevelStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onCha
       {fromXp !== undefined && (
         <p className="mt-2 text-sm">
           <span className="text-ink-soft">{t("Your {xp} experience points are worth level {n}.", { xp: c.xp, n: fromXp })}</span>{" "}
-          {fromXp !== c.sys.level && <Button size="sm" onClick={() => onChange(setLevel(c, sys, fromXp))}>{t("Take level {n}", { n: fromXp })}</Button>}
+          {fromXp !== c.sys.level && (
+            <Button size="sm" onClick={() => onChange(setLevel(c, sys, fromXp))}>
+              {t("Take level {n}", { n: fromXp })}
+            </Button>
+          )}
         </p>
       )}
       {gains.some((g) => g.note) && (
         <ul className="mt-2 list-disc pl-5 text-sm text-ink-soft">
-          {gains.filter((g) => g.note).map((g) => (
-            <li key={g.level}>
-              {t("Level {n}", { n: g.level })}: {g.note}
-            </li>
-          ))}
+          {gains
+            .filter((g) => g.note)
+            .map((g) => (
+              <li key={g.level}>
+                {t("Level {n}", { n: g.level })}: {g.note}
+              </li>
+            ))}
         </ul>
       )}
     </section>
@@ -535,10 +682,11 @@ function StatsStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onCha
   const spent = statPointsSpent(c, sys);
   const budget = statBudgetFor(c, sys);
   const arrayLeft = [...sys.statArray];
-  if (sys.statMethod === "array") for (const s of sys.stats) {
-    const i = arrayLeft.indexOf(statValue(c, sys, s.id));
-    if (i >= 0) arrayLeft.splice(i, 1);
-  }
+  if (sys.statMethod === "array")
+    for (const s of sys.stats) {
+      const i = arrayLeft.indexOf(statValue(c, sys, s.id));
+      if (i >= 0) arrayLeft.splice(i, 1);
+    }
   return (
     <section className={card}>
       <p className="text-sm text-ink-soft">
@@ -553,15 +701,35 @@ function StatsStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onCha
           const v = statValue(c, sys, s.id);
           return (
             <li key={s.id} className="flex flex-wrap items-center gap-3">
-              <span className="w-32 font-medium" title={s.description || undefined}>{s.name}</span>
+              <span className="w-32 font-medium" title={s.description || undefined}>
+                {s.name}
+              </span>
               {sys.statMethod === "array" && sys.statArray.length ? (
-                <SelectBox size="sm" className="w-24" aria-label={s.name} value={String(v)} onValueChange={(x) => onChange(setStat(c, sys, s.id, Number(x)))} options={[...new Set([...arrayLeft, v])].sort((a, b) => b - a).map((n) => ({ value: String(n), label: String(n) }))} />
+                <SelectBox
+                  size="sm"
+                  className="w-24"
+                  aria-label={s.name}
+                  value={String(v)}
+                  onValueChange={(x) => onChange(setStat(c, sys, s.id, Number(x)))}
+                  options={[...new Set([...arrayLeft, v])].sort((a, b) => b - a).map((n) => ({ value: String(n), label: String(n) }))}
+                />
               ) : (
                 <>
-                  <Button size="sm" aria-label={t("Lower {name}", { name: s.name })} disabled={v <= s.min} onClick={() => onChange(setStat(c, sys, s.id, v - 1))}>−</Button>
+                  <Button size="sm" aria-label={t("Lower {name}", { name: s.name })} disabled={v <= s.min} onClick={() => onChange(setStat(c, sys, s.id, v - 1))}>
+                    −
+                  </Button>
                   <span className="w-8 text-center font-serif text-xl font-bold">{v}</span>
-                  <Button size="sm" aria-label={t("Raise {name}", { name: s.name })} disabled={v >= s.max || (sys.statMethod === "pool" && budget > 0 && spent >= budget)} onClick={() => onChange(setStat(c, sys, s.id, v + 1))}>+</Button>
-                  <span className="text-xs text-ink-soft">{s.min}–{s.max}</span>
+                  <Button
+                    size="sm"
+                    aria-label={t("Raise {name}", { name: s.name })}
+                    disabled={v >= s.max || (sys.statMethod === "pool" && budget > 0 && spent >= budget)}
+                    onClick={() => onChange(setStat(c, sys, s.id, v + 1))}
+                  >
+                    +
+                  </Button>
+                  <span className="text-xs text-ink-soft">
+                    {s.min}–{s.max}
+                  </span>
                 </>
               )}
               {s.description && <span className="text-sm text-ink-soft">{s.description}</span>}
@@ -579,7 +747,9 @@ function SkillsStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onCh
   return (
     <section className={card}>
       <p className="text-sm text-ink-soft">
-        {budget > 0 ? t("Spend {n} ranks, at most {max} in one skill. {left} left.", { n: budget, max: sys.skillRanks.max, left: budget - rankPointsSpent(c, sys) }) : t("At most {max} ranks in a skill.", { max: sys.skillRanks.max })}
+        {budget > 0
+          ? t("Spend {n} ranks, at most {max} in one skill. {left} left.", { n: budget, max: sys.skillRanks.max, left: budget - rankPointsSpent(c, sys) })
+          : t("At most {max} ranks in a skill.", { max: sys.skillRanks.max })}
       </p>
       <ul className="mt-2 grid gap-2 sm:grid-cols-2">
         {sys.skills.map((k) => {
@@ -587,10 +757,22 @@ function SkillsStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onCh
           const stat = sys.stats.find((s) => s.id === k.stat);
           return (
             <li key={k.id} className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate" title={k.description || undefined}>{k.name}{stat && <span className="ml-1 text-xs text-ink-soft">({stat.abbr || stat.name})</span>}</span>
-              <Button size="sm" aria-label={t("Lower {name}", { name: k.name })} disabled={r <= 0} onClick={() => onChange(setRank(c, sys, k.id, r - 1))}>−</Button>
+              <span className="min-w-0 flex-1 truncate" title={k.description || undefined}>
+                {k.name}
+                {stat && <span className="ml-1 text-xs text-ink-soft">({stat.abbr || stat.name})</span>}
+              </span>
+              <Button size="sm" aria-label={t("Lower {name}", { name: k.name })} disabled={r <= 0} onClick={() => onChange(setRank(c, sys, k.id, r - 1))}>
+                −
+              </Button>
               <span className="w-6 text-center font-bold">{r}</span>
-              <Button size="sm" aria-label={t("Raise {name}", { name: k.name })} disabled={r >= sys.skillRanks.max || (budget > 0 && rankPointsSpent(c, sys) >= budget)} onClick={() => onChange(setRank(c, sys, k.id, r + 1))}>+</Button>
+              <Button
+                size="sm"
+                aria-label={t("Raise {name}", { name: k.name })}
+                disabled={r >= sys.skillRanks.max || (budget > 0 && rankPointsSpent(c, sys) >= budget)}
+                onClick={() => onChange(setRank(c, sys, k.id, r + 1))}
+              >
+                +
+              </Button>
             </li>
           );
         })}
@@ -606,7 +788,10 @@ function GroupStep({ c, sys, registry, onChange, ids }: { c: Character; sys: Sys
       {slots.map((g) => (
         <section key={g.id} className={card}>
           <h4 className="flex items-baseline gap-3 font-serif text-lg font-bold">
-            {g.name} <Badge tone={g.picked.length === g.count ? "official" : "neutral"}>{g.picked.length} / {g.count}</Badge>
+            {g.name}{" "}
+            <Badge tone={g.picked.length === g.count ? "official" : "neutral"}>
+              {g.picked.length} / {g.count}
+            </Badge>
           </h4>
           {g.description && <p className="text-sm text-ink-soft">{g.description}</p>}
           <ul className="mt-2 flex flex-col gap-2">
@@ -617,12 +802,31 @@ function GroupStep({ c, sys, registry, onChange, ids }: { c: Character; sys: Sys
                   <span className="min-w-0 flex-1">
                     <span className="block font-serif text-lg font-bold">{o.name}</span>
                     <span className="block text-sm whitespace-pre-line text-ink-soft">{o.description}</span>
-                    {o.systemEffects?.length > 0 && <span className="mt-1 block text-xs text-indigo">{o.systemEffects.map((e) => `${e.value.startsWith("-") ? "" : "+"}${e.value} ${e.target.replace(":", " ")}${e.when ? ` (${t("when {cond}", { cond: e.when })})` : ""}`).join(" · ")}</span>}
+                    {o.systemEffects?.length > 0 && (
+                      <span className="mt-1 block text-xs text-indigo">
+                        {o.systemEffects
+                          .map((e) => `${e.value.startsWith("-") ? "" : "+"}${e.value} ${e.target.replace(":", " ")}${e.when ? ` (${t("when {cond}", { cond: e.when })})` : ""}`)
+                          .join(" · ")}
+                      </span>
+                    )}
                   </span>
                   {on ? (
-                    <Button size="sm" onClick={() => onChange(dropFeature(c, g.id, o.ref))}>{t("Remove")}</Button>
+                    <Button size="sm" onClick={() => onChange(dropFeature(c, g.id, o.ref))}>
+                      {t("Remove")}
+                    </Button>
                   ) : (
-                    <Button size="sm" variant="primary" disabled={g.picked.length >= g.count} onClick={() => { try { onChange(pickFeature(c, sys, registry, g.id, o.ref)); } catch { /* full */ } }}>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      disabled={g.picked.length >= g.count}
+                      onClick={() => {
+                        try {
+                          onChange(pickFeature(c, sys, registry, g.id, o.ref));
+                        } catch {
+                          /* full */
+                        }
+                      }}
+                    >
                       {t("Choose")}
                     </Button>
                   )}

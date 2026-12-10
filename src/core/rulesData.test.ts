@@ -20,7 +20,15 @@ const make = (cls: string, level: number) => {
 };
 const item = (name: string) => reg.all("item").find((i) => i.name === name)!;
 const entry = (name: string, patch: Partial<InventoryEntry> = {}): InventoryEntry => ({
-  id: name, ref: item(name).ref, name: "", quantity: 1, equipped: true, attuned: false, notes: "", modifiers: [], ...patch,
+  id: name,
+  ref: item(name).ref,
+  name: "",
+  quantity: 1,
+  equipped: true,
+  attuned: false,
+  notes: "",
+  modifiers: [],
+  ...patch,
 });
 
 describe("modifiers from items", () => {
@@ -34,7 +42,18 @@ describe("modifiers from items", () => {
   });
   it("an item's attack/damage modifiers apply only to that item; Archery only to ranged", () => {
     let c = make("fighter", 1);
-    c = { ...c, inventory: [entry("Longsword", { modifiers: [{ target: "attack", value: 1 }, { target: "damage", value: 1 }] }), entry("Longbow")] };
+    c = {
+      ...c,
+      inventory: [
+        entry("Longsword", {
+          modifiers: [
+            { target: "attack", value: 1 },
+            { target: "damage", value: 1 },
+          ],
+        }),
+        entry("Longbow"),
+      ],
+    };
     const [sword, bow] = attacks(c, reg, ["Martial weapons"]);
     expect(sword).toMatchObject({ name: "Longsword", attackBonus: 3 + 2 + 1, damage: "1d8+4 slashing" });
     expect(bow).toMatchObject({ name: "Longbow", attackBonus: 2 + 2, damage: "1d8+2 piercing" });
@@ -68,7 +87,10 @@ describe("migration of older characters", () => {
     const old = { ...make("fighter", 1), equipment: { armorRef: item("Chain Mail").ref, shieldRef: item("Shield").ref }, custom: { bonuses: { ac: 1, initiative: 2, speed: 0, saves: 0 } } };
     const c = Character.parse(old);
     expect(c.inventory.map((e) => e.ref)).toEqual([item("Chain Mail").ref, item("Shield").ref]);
-    expect(c.custom.modifiers).toEqual([{ target: "ac", value: 1, note: "Custom bonus" }, { target: "initiative", value: 2, note: "Custom bonus" }]);
+    expect(c.custom.modifiers).toEqual([
+      { target: "ac", value: 1, note: "Custom bonus" },
+      { target: "initiative", value: 2, note: "Custom bonus" },
+    ]);
     expect(armorClass(c, reg).value).toBe(16 + 2 + 1);
   });
 });

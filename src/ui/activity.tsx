@@ -15,7 +15,7 @@ import { cx } from "./kit";
 /** The event's subject in the reader's packs when the ref resolves, else the name the player saw. */
 function nameIn(e: ActivityEvent, reg: ContentRegistry | undefined): string {
   const entry = e.ref && reg ? reg.get(e.ref) : undefined;
-  return entry ? txName(entry) : e.name ?? e.ref ?? "";
+  return entry ? txName(entry) : (e.name ?? e.ref ?? "");
 }
 
 /** One phrase that reads alone or after a name ("Used a level 2 spell slot (1 left)"). */
@@ -104,7 +104,10 @@ export function ActivityFeed({ party, registry, limit = 40, onOpenCharacter }: {
   return (
     <ol className="flex max-h-80 flex-col overflow-y-auto rounded-lg border border-line bg-surface">
       {rows.map(({ c, e }) => (
-        <li key={`${c.id}-${e.id}`} className={cx("flex flex-wrap items-baseline gap-x-2 border-b border-line px-3 py-1.5 text-sm last:border-0", (e.kind === "damage" || e.kind === "death-save") && "bg-madder/5")}>
+        <li
+          key={`${c.id}-${e.id}`}
+          className={cx("flex flex-wrap items-baseline gap-x-2 border-b border-line px-3 py-1.5 text-sm last:border-0", (e.kind === "damage" || e.kind === "death-save") && "bg-madder/5")}
+        >
           {onOpenCharacter ? (
             <button type="button" className="font-semibold hover:text-indigo hover:underline" onClick={() => onOpenCharacter(c.id)}>
               {c.name}

@@ -65,7 +65,10 @@ test("runs a fight: adds monsters from the compendium and a timed condition", as
 
   await page.getByLabel("for rounds").fill("1");
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("Prone");
-  await page.getByRole("button", { name: /^Put on / }).first().click();
+  await page
+    .getByRole("button", { name: /^Put on / })
+    .first()
+    .click();
   await expect(page.getByText(/Prone · until round/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -90,7 +93,10 @@ test("levels up, removes the level, and undoes the removal", async ({ page }) =>
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Fighter/ }).click();
   await page.getByRole("button", { name: "Build me a ready character" }).click();
-  await page.getByRole("button", { name: /^Class/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Class/ })
+    .first()
+    .click();
   const undo = page.getByRole("button", { name: "Undo" });
   await expect(undo).toBeVisible();
 

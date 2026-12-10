@@ -11,7 +11,10 @@ describe("authoring", () => {
     for (const k of kinds) expect(validateEntity(template(k, "thing")).errors).toEqual([]);
   });
   it("a pack with a subclass of a core class validates next to the core", () => {
-    const pack = { manifest: { ...newManifest("my-pack", "My pack"), description: "x", authors: ["me"] }, content: [{ ...template("subclass", "path-of-ash", { classRef: "srd-5-2:barbarian" }), description: "Ash." }] };
+    const pack = {
+      manifest: { ...newManifest("my-pack", "My pack"), description: "x", authors: ["me"] },
+      content: [{ ...template("subclass", "path-of-ash", { classRef: "srd-5-2:barbarian" }), description: "Ash." }],
+    };
     const r = validatePack(pack, [core]);
     expect(r.errors).toEqual([]);
     expect(r.warnings.join()).toMatch(/some features have no text/);
@@ -46,7 +49,13 @@ describe("authoring", () => {
     const expansion = { manifest: { ...newManifest("tiny-more", "More", "tiny"), description: "x", authors: ["me"] }, content: [{ ...template("spell", "bolt"), description: "Zap." }] };
     expect(validatePack(expansion, [def]).errors.join()).toMatch(/doesn't belong|no pertenece|não pertence/);
     // Built-in guidance only warns.
-    const loose = { manifest: { ...newManifest("m", "M", "homebrew"), description: "x", authors: ["me"] }, content: [{ ...template("system", "s"), description: "x" }, { ...template("spell", "bolt"), description: "Zap." }] };
+    const loose = {
+      manifest: { ...newManifest("m", "M", "homebrew"), description: "x", authors: ["me"] },
+      content: [
+        { ...template("system", "s"), description: "x" },
+        { ...template("spell", "bolt"), description: "Zap." },
+      ],
+    };
     expect(validatePack(loose, []).warnings.join()).toMatch(/belong/);
   });
   it("templates follow the edition", () => {

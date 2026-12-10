@@ -40,7 +40,7 @@ export function allPendingChoices(c: Character, reg: ContentRegistry): PendingIt
   const gen = abilityGenOf(c);
   const abilityProblems = [
     ...validateBase(gen),
-    ...validateBackgroundBonus(gen, rulesetDef(c.ruleset).abilityIncreases === "background" ? bg?.abilityOptions ?? [] : []),
+    ...validateBackgroundBonus(gen, rulesetDef(c.ruleset).abilityIncreases === "background" ? (bg?.abilityOptions ?? []) : []),
     ...validateSpeciesBonus(gen, speciesBonusSources(c, reg)),
   ];
   if (abilityProblems.length) out.push({ id: "abilities", section: "abilities", label: abilityProblems[0] });
@@ -50,10 +50,16 @@ export function allPendingChoices(c: Character, reg: ContentRegistry): PendingIt
 
   for (const slot of optionalFeatureSlots(c, reg)) {
     const remaining = slot.allowed - slot.chosen.length;
-    if (remaining > 0) out.push({ id: `option:${slot.grantedBy}:${slot.group}`, section: "options", label: t("Choose {group} ({source})", { group: slot.group, source: slot.grantedByName }), remaining });
+    if (remaining > 0)
+      out.push({ id: `option:${slot.grantedBy}:${slot.group}`, section: "options", label: t("Choose {group} ({source})", { group: slot.group, source: slot.grantedByName }), remaining });
   }
   for (const slot of featSlots(c, reg)) {
-    if (!slot.chosen) out.push({ id: `feat:${slot.id}`, section: "feats", label: slot.type === "origin" ? t("Choose an origin feat ({source})", { source: slot.className }) : t("Choose a feat ({class} {n})", { class: slot.className, n: slot.level }) });
+    if (!slot.chosen)
+      out.push({
+        id: `feat:${slot.id}`,
+        section: "feats",
+        label: slot.type === "origin" ? t("Choose an origin feat ({source})", { source: slot.className }) : t("Choose a feat ({class} {n})", { class: slot.className, n: slot.level }),
+      });
     else {
       const problems = featIncreaseProblems(c, slot, reg);
       if (problems.length) out.push({ id: `feat-increase:${slot.id}`, section: "feats", label: `${reg.get(slot.chosen.ref)?.name}: ${problems[0]}` });

@@ -13,13 +13,20 @@ import { knownByLevel, SKILL_NAMES, type Ability, type EntityInput as Entity, ty
 import { renderEntries, renderTags, slugify } from "./communityData";
 
 import { LEGACY_SPELL_IDS } from "../spellcasting";
+// biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
 const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 const SIZES: Record<string, "tiny" | "small" | "medium" | "large"> = { T: "tiny", S: "small", M: "medium", L: "large" };
 const FEAT_CATEGORY: Record<string, string> = {
-  O: "origin", G: "general", FS: "fighting-style", "FS:P": "fighting-style:paladin", "FS:R": "fighting-style:ranger", EB: "epic-boon",
-  D: "dragonmark", DG: "dragonmark",
+  O: "origin",
+  G: "general",
+  FS: "fighting-style",
+  "FS:P": "fighting-style:paladin",
+  "FS:R": "fighting-style:ranger",
+  EB: "epic-boon",
+  D: "dragonmark",
+  DG: "dragonmark",
 };
 /** 2014-era race entries that are flavor, not rules. */
 const FLAVOR_TRAITS = new Set(["age", "alignment"]);
@@ -44,8 +51,7 @@ export interface CoreIndex {
 const srdFlag = (core: CoreIndex) => (core.edition === "2014" ? "srd" : "srd52");
 const isSrd = (x: Raw, core: CoreIndex) => !!x[srdFlag(core)];
 /** Leave out: in core mode anything not in the SRD; in import mode anything the core already has. */
-const skipEntry = (x: Raw, kind: string, core: CoreIndex) =>
-  core.srdMode ? !isSrd(x, core) : isSrd(x, core) || core.names.has(`${kind}:${lc(x.name)}`);
+const skipEntry = (x: Raw, kind: string, core: CoreIndex) => (core.srdMode ? !isSrd(x, core) : isSrd(x, core) || core.names.has(`${kind}:${lc(x.name)}`));
 /** SRD name when building the core and the SRD renamed it. */
 const displayName = (x: Raw, core: CoreIndex): string => {
   const flag = x[srdFlag(core)];
@@ -106,7 +112,10 @@ const skillName = (s: string) => SKILL_BY_LC.get(s.toLowerCase());
 export function skillsFrom(list: Raw[] | undefined): { fixed: string[]; choice?: SkillChoice } {
   const o = list?.[0];
   if (!o) return { fixed: [] };
-  const fixed = Object.keys(o).filter((k) => o[k] === true).map(skillName).filter((x): x is NonNullable<typeof x> => !!x);
+  const fixed = Object.keys(o)
+    .filter((k) => o[k] === true)
+    .map(skillName)
+    .filter((x): x is NonNullable<typeof x> => !!x);
   let choice: SkillChoice | undefined;
   if (o.choose) {
     const from = (o.choose.from ?? []).map((x: string) => skillName(x)).filter(Boolean) as string[];
@@ -116,7 +125,12 @@ export function skillsFrom(list: Raw[] | undefined): { fixed: string[]; choice?:
 }
 
 const ABILITY_BY_NAME: Record<string, Ability> = {
-  strength: "str", dexterity: "dex", constitution: "con", intelligence: "int", wisdom: "wis", charisma: "cha",
+  strength: "str",
+  dexterity: "dex",
+  constitution: "con",
+  intelligence: "int",
+  wisdom: "wis",
+  charisma: "cha",
 };
 
 /** Reads "base Armor Class equals 10 plus your Dexterity and Constitution modifiers" style rules. */
@@ -126,7 +140,10 @@ export function acFormulaFromText(text: string) {
     // 2014 wording: "your AC equals 10 + your Dexterity modifier + your Constitution modifier"
     text.match(/(?:AC|Armor Class) equals (\d+) \+ your (\w+) modifier(?: \+ your (\w+) modifier)?/i);
   if (!m) return undefined;
-  const abilities = [m[2], m[3]].filter(Boolean).map((a) => ABILITY_BY_NAME[a.toLowerCase()]).filter(Boolean);
+  const abilities = [m[2], m[3]]
+    .filter(Boolean)
+    .map((a) => ABILITY_BY_NAME[a.toLowerCase()])
+    .filter(Boolean);
   if (!abilities.length) return undefined;
   const allowsShield = /use a shield and still gain/i.test(text) || !/shield/i.test(text);
   return { base: Number(m[1]), abilities, allowsShield };
@@ -275,7 +292,11 @@ export function hpPerLevelFromText(text: string): number | undefined {
 
 const PROGRESSION: Record<string, "full" | "half" | "half-floor" | "third" | "pact"> = {
   // "artificer" = 2024 half casters (rounded up); "1/2" = 2014 half casters (rounded down, no slots at level 1).
-  full: "full", "1/2": "half-floor", artificer: "half", "1/3": "third", pact: "pact",
+  full: "full",
+  "1/2": "half-floor",
+  artificer: "half",
+  "1/3": "third",
+  pact: "pact",
 };
 
 /** the community data format caster fields -> Weaver spellcasting. `listHint` = text that may name the spell list ("Wizard spell list"). */
@@ -296,7 +317,8 @@ export function spellcastingOf(x: Raw, listHint = ""): Spellcasting | undefined 
   };
 }
 
-const NOT_A_COUNTER = /cantrip|spell|slot|level|known|proficiency|damage|die|dice|movement|martial|sneak|bonus|invocation|infusion|maneuver|metamagic|range|aura|feature|exhaust|prepared|cr\b|weapon mastery/i;
+const NOT_A_COUNTER =
+  /cantrip|spell|slot|level|known|proficiency|damage|die|dice|movement|martial|sneak|bonus|invocation|infusion|maneuver|metamagic|range|aura|feature|exhaust|prepared|cr\b|weapon mastery/i;
 
 /**
  * Per-level counters from a class's table ("Rages", "Ki Points", "Sorcery Points") -> resources.
@@ -318,7 +340,10 @@ export function tableResources(c: Raw, features: { name: string; description: st
         return NaN;
       });
       if (values.some((v) => Number.isNaN(v)) || values.every((v) => v === 0)) return;
-      const word = label.toLowerCase().replace(/ points?$/, "").replace(/s$/, "");
+      const word = label
+        .toLowerCase()
+        .replace(/ points?$/, "")
+        .replace(/s$/, "");
       const feature = features.find((f) => lc(f.name) === word || lc(f.name) === lc(label)) ?? features.find((f) => lc(f.description).includes(word) && /finish a (short|long)/i.test(f.description));
       const text = feature?.description ?? "";
       const recharge = /finish a short (or long )?rest/i.test(text) && !/regain one expended use when you finish a short rest/i.test(text) ? "short" : "long";
@@ -392,9 +417,7 @@ const EQUIPMENT_TYPES: Record<string, string> = {
 const SMALL_WORDS = new Set(["of", "the", "and", "a", "an", "in", "on", "with", "for", "to"]);
 /** "dungeoneer's pack" -> "Dungeoneer's Pack", "sprig of mistletoe" -> "Sprig of Mistletoe". */
 const titleWords = (s: string) =>
-  s.replace(/(^|[\s(/-])([a-z][a-z']*)/g, (m, pre: string, word: string, at: number) =>
-    at > 0 && SMALL_WORDS.has(word) ? m : pre + word.charAt(0).toUpperCase() + word.slice(1),
-  );
+  s.replace(/(^|[\s(/-])([a-z][a-z']*)/g, (m, pre: string, word: string, at: number) => (at > 0 && SMALL_WORDS.has(word) ? m : pre + word.charAt(0).toUpperCase() + word.slice(1)));
 
 /**
  * Starting equipment from the community data format (`startingEquipment.defaultData` for classes, `startingEquipment`
@@ -415,10 +438,13 @@ export function startingEquipmentOf(groups: unknown): StartingEquipment | undefi
           const o = x as Raw;
           const qty = Math.max(1, Number(o.quantity) || 1);
           if (typeof o.value === "number") coins += o.value;
-          else if (typeof o.item === "string") items.push({ name: typeof o.displayName === "string" ? renderTags(o.displayName).charAt(0).toUpperCase() + renderTags(o.displayName).slice(1) : titleWords(o.item.split("|")[0]), quantity: qty });
+          else if (typeof o.item === "string")
+            items.push({
+              name: typeof o.displayName === "string" ? renderTags(o.displayName).charAt(0).toUpperCase() + renderTags(o.displayName).slice(1) : titleWords(o.item.split("|")[0]),
+              quantity: qty,
+            });
           else if (typeof o.special === "string") items.push({ name: renderTags(o.special).charAt(0).toUpperCase() + renderTags(o.special).slice(1), quantity: qty });
-          else if (typeof o.equipmentType === "string")
-          {
+          else if (typeof o.equipmentType === "string") {
             const type = EQUIPMENT_TYPES[o.equipmentType] ?? o.equipmentType;
             const lead = qty > 1 ? `${qty} ` : /^[aeiou]/i.test(type) ? "An " : "A ";
             items.push({ name: `${lead}${type}${qty > 1 ? "s" : ""} of your choice`, quantity: qty, choice: true, choiceOf: o.equipmentType });
@@ -441,12 +467,8 @@ export function startingGoldOf(text: unknown): { count: number; die: number; mul
 
 export function convertClasses(files: CharacterFiles, core: CoreIndex): Entity[] {
   const out: Entity[] = [];
-  const cfIdx = featureIndex(files.classFeatures, (f) =>
-    lc(`${f.name}|${f.className}|${f.classSource}|${f.level}|${f.source ?? f.classSource}`),
-  );
-  const sfIdx = featureIndex(files.subclassFeatures, (f) =>
-    lc(`${f.name}|${f.className}|${f.classSource}|${f.subclassShortName}|${f.subclassSource}|${f.level}|${f.source ?? f.subclassSource}`),
-  );
+  const cfIdx = featureIndex(files.classFeatures, (f) => lc(`${f.name}|${f.className}|${f.classSource}|${f.level}|${f.source ?? f.classSource}`));
+  const sfIdx = featureIndex(files.subclassFeatures, (f) => lc(`${f.name}|${f.className}|${f.classSource}|${f.subclassShortName}|${f.subclassSource}|${f.level}|${f.source ?? f.subclassSource}`));
   /** Empty class source in a key means "the class's own source" (PHB-era keys: "Rage|Barbarian||1"). */
   const lookupClass = (ref: string, defaultClassSource = "PHB") => {
     const [name, cls, clsSrc, level, src] = ref.split("|");
@@ -474,8 +496,7 @@ export function convertClasses(files: CharacterFiles, core: CoreIndex): Entity[]
     }
     classRefByName.set(lc(c.name), { ref: id, source: c.source });
     const featureKeys: string[] = (c.classFeatures ?? []).map((x: Raw | string) => (typeof x === "string" ? x : x.classFeature));
-    const subclassLevel =
-      (c.classFeatures ?? []).filter((x: Raw | string) => typeof x !== "string" && x.gainSubclassFeature).map((x: Raw) => Number(x.classFeature.split("|")[3]))[0] ?? 3;
+    const subclassLevel = (c.classFeatures ?? []).filter((x: Raw | string) => typeof x !== "string" && x.gainSubclassFeature).map((x: Raw) => Number(x.classFeature.split("|")[3]))[0] ?? 3;
     const features: Raw[] = [];
     for (const k of featureKeys) {
       const f = lookupClass(k, c.source);
@@ -483,9 +504,7 @@ export function convertClasses(files: CharacterFiles, core: CoreIndex): Entity[]
     }
     const req = c.multiclassing?.requirements ?? {};
     const reqAny = Array.isArray(req.or);
-    const mins = Object.fromEntries(
-      Object.entries(reqAny ? req.or[0] : req).filter(([a, v]) => ABILITIES.includes(a as Ability) && typeof v === "number"),
-    );
+    const mins = Object.fromEntries(Object.entries(reqAny ? req.or[0] : req).filter(([a, v]) => ABILITIES.includes(a as Ability) && typeof v === "number"));
     out.push({
       kind: "class",
       ...(startingEquipmentOf(c.startingEquipment?.defaultData) ? { startingEquipment: startingEquipmentOf(c.startingEquipment?.defaultData) } : {}),
@@ -524,9 +543,7 @@ export function convertClasses(files: CharacterFiles, core: CoreIndex): Entity[]
   const classFor = (s: Raw) =>
     classRefByName.get(lc(s.className)) ??
     (core.names.has(`class:${lc(s.className)}`) ? { ref: `${core.packId}:${slugify(s.className)}`, source: core.edition === "2014" ? "PHB" : "XPHB" } : undefined);
-  const subclasses = resolveCopies(files.subclasses, (a, r) =>
-    a.name === r.name && a.source === r.source && a.className === r.className && a.classSource === r.classSource,
-  ).filter((s) => {
+  const subclasses = resolveCopies(files.subclasses, (a, r) => a.name === r.name && a.source === r.source && a.className === r.className && a.classSource === r.classSource).filter((s) => {
     const cls = classFor(s);
     return cls && s.classSource === cls.source;
   });
@@ -546,7 +563,12 @@ export function convertClasses(files: CharacterFiles, core: CoreIndex): Entity[]
       id: slugify(s.name),
       name: s.name,
       classRef: cls.ref,
-      description: intro ? renderEntries((intro.entries ?? []).filter((e: unknown) => typeof e === "string"), R) : "",
+      description: intro
+        ? renderEntries(
+            (intro.entries ?? []).filter((e: unknown) => typeof e === "string"),
+            R,
+          )
+        : "",
       tags: [String(s.source)],
       features: features.map(toFeature).sort((a, b) => a.level - b.level),
       optionalFeatureProgression: progressions(s.optionalfeatureProgression),
@@ -583,7 +605,7 @@ function mergeAbility(a: Raw[] | undefined, b: Raw[] | undefined): Raw[] | undef
   if (!a?.length) return b;
   if (!b?.length) return a;
   const out: Raw = { ...a[0] };
-  for (const [k, v] of Object.entries(b[0])) out[k] = typeof v === "number" && typeof out[k] === "number" ? out[k] + v : out[k] ?? v;
+  for (const [k, v] of Object.entries(b[0])) out[k] = typeof v === "number" && typeof out[k] === "number" ? out[k] + v : (out[k] ?? v);
   return [out];
 }
 
@@ -708,7 +730,10 @@ export function convertBackgrounds(backgrounds: Raw[], core: CoreIndex): Entity[
       ...(startingEquipmentOf(b.startingEquipment) ? { startingEquipment: startingEquipmentOf(b.startingEquipment) } : {}),
       id: slugify(displayName(b, core)),
       name: displayName(b, core),
-      description: renderEntries((b.entries ?? []).filter((e: unknown) => typeof e === "string"), core.spellRenames),
+      description: renderEntries(
+        (b.entries ?? []).filter((e: unknown) => typeof e === "string"),
+        core.spellRenames,
+      ),
       tags: [String(b.source)],
       abilityOptions: abilityFrom.filter((a) => ABILITIES.includes(a as Ability)) as Ability[],
       skillProficiencies: keys(b.skillProficiencies?.[0]).map(titleCase),
@@ -731,25 +756,43 @@ function prerequisiteText(pre: Raw[] | undefined): string | undefined {
     if (p.ability)
       parts.push(
         p.ability
-          .map((a: Raw) => Object.entries(a).map(([k, v]) => `${k.toUpperCase()} ${v}+`).join(" and "))
+          .map((a: Raw) =>
+            Object.entries(a)
+              .map(([k, v]) => `${k.toUpperCase()} ${v}+`)
+              .join(" and "),
+          )
           .join(" or "),
       );
     if (p.race) parts.push(p.race.map((r: Raw) => titleCase(r.name ?? "")).join(" or "));
     if (p.feat) parts.push(p.feat.map((f: string) => titleCase(f.split("|")[0])).join(" or "));
     if (p.spellcasting || p.spellcasting2020 || p.spellcastingFeature) parts.push("Spellcasting or Pact Magic feature");
-    if (p.proficiency) parts.push(p.proficiency.map((o: Raw) => Object.entries(o).map(([k, v]) => `${titleCase(String(v))} ${k} proficiency`).join(", ")).join(" or "));
+    if (p.proficiency)
+      parts.push(
+        p.proficiency
+          .map((o: Raw) =>
+            Object.entries(o)
+              .map(([k, v]) => `${titleCase(String(v))} ${k} proficiency`)
+              .join(", "),
+          )
+          .join(" or "),
+      );
     if (p.background) parts.push(p.background.map((b: Raw) => titleCase(b.name ?? "")).join(" or "));
     if (p.feature) parts.push(p.feature.map((f: string) => titleCase(f)).join(" or "));
     if (p.campaign) parts.push(`${p.campaign.join(" or ")} campaign`);
     if (p.pact) parts.push(`Pact of the ${titleCase(String(p.pact))}`);
-    if (p.spell) parts.push(p.spell.map((x: Raw | string) => (typeof x === "string" ? titleCase(x.split("|")[0].split("#")[0]) : x.entrySummary ?? x.entry ?? "")).join(" or "));
+    if (p.spell) parts.push(p.spell.map((x: Raw | string) => (typeof x === "string" ? titleCase(x.split("|")[0].split("#")[0]) : (x.entrySummary ?? x.entry ?? ""))).join(" or "));
     if (p.optionalfeature) parts.push(p.optionalfeature.map((x: string) => titleCase(x.split("|")[0])).join(" or "));
     if (p.item) parts.push(p.item.map((x: string) => titleCase(x.split("|")[0])).join(" or "));
     if (p.otherSummary?.entry) parts.push(renderTags(p.otherSummary.entry));
     else if (p.other) parts.push(renderTags(p.other));
     return parts;
   };
-  return pre.map((p) => one(p).join(", ")).filter(Boolean).join("; or ") || undefined;
+  return (
+    pre
+      .map((p) => one(p).join(", "))
+      .filter(Boolean)
+      .join("; or ") || undefined
+  );
 }
 
 /** the community data format feat `ability` -> Weaver abilityIncrease. The first alternative is used (ASI: +2 to one, or +1 to two). */

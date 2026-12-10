@@ -24,7 +24,10 @@ for (const scheme of ["dark", "light"] as const) {
     await page.getByRole("button", { name: "Create" }).click();
     await page.getByRole("button", { name: /^Combat$/ }).click();
     await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
-    await page.getByRole("button", { name: /to the fight/ }).first().click();
+    await page
+      .getByRole("button", { name: /to the fight/ })
+      .first()
+      .click();
     await page.getByRole("textbox", { name: "Search the compendium" }).fill("");
     await page.screenshot({ path: `${shots}/${scheme}-combat.png` });
   });
