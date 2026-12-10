@@ -1,7 +1,11 @@
 name: Deploy to GitHub Pages
 
+# Deploys only after CI (tests, end-to-end, builds) passed on a push to main, so the site never gets a
+# commit CI rejected. Can also be started by hand from the Actions tab, for main only.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -16,17 +20,24 @@ concurrency:
 jobs:
   build:
     # Needs a public repository on GitHub's free plan; skipped while the repository is private.
-    if: ${{ !github.event.repository.private }}
+    # From CI: only a successful run for a push to main in this repository, and only while that commit is
+    # still the tip of main (github.sha). The checkout below then takes main itself, never a ref from the
+    # event, and if main moved on, the CI run for the newer commit deploys instead.
+    if: >-
+      ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_sha == github.sha)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      # No dependency cache here: this workflow runs with the default branch's privileges.
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
-          cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
       - name: Build for Pages

@@ -22,7 +22,8 @@ when there are more maintainers. The status check names only become selectable a
 - Fork pull request workflows: **Require approval for all external contributors**.
 
 **Pages**: Source **GitHub Actions**. The site deploys from `main` to
-`https://weavercom.github.io/Weaver/`. On a free plan this needs the repository to be public.
+`https://weavercom.github.io/Weaver/` once CI passed on that commit (`pages.yml` waits for the CI workflow). On a
+free plan this needs the repository to be public.
 
 **Advanced Security** (public repository): turn on Dependency graph, Dependabot alerts, Dependabot security
 updates, **Secret scanning** with **Push protection**, **Private vulnerability reporting**, and CodeQL (the
