@@ -685,9 +685,9 @@ export default function App() {
 
         <main className="print-flat relative min-w-0 md:overflow-y-auto">
           <RulesProvider registry={tab !== "compendium" && selected ? characterRegistry(selected) : registryFor(tab === "compendium" ? compendiumRuleset : DEFAULT_RULESET)}>
-            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:px-8">
+            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:px-8 print:max-w-none print:p-0">
               {webNotice && (
-                <Note tone="info" title={t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
+                <Note tone="info" className="no-print" title={t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
                   <p className="text-sm">
                     {t("Weaver has no server: characters and campaigns are saved only here, on this device. Clearing your browsing data deletes them, so save a backup now and then.")}
                   </p>

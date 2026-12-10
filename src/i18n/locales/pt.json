@@ -2337,5 +2337,7 @@
   "e.g. Lucky Coin": "ex.: Moeda da Sorte",
   "proficiency bonus": "bónus de proficiência",
   "{ability} modifier": "Modificador de {ability}",
-  "{ability} modifier (min {n})": "modificador de {ability} (mín. {n})"
+  "{ability} modifier (min {n})": "modificador de {ability} (mín. {n})",
+  "save {mod}": "resistência {mod}",
+  "{ability}, save DC {dc}, spell attack {mod}": "{ability}, CD de resistência {dc}, ataque com magia {mod}"
 }
