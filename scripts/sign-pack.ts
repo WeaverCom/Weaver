@@ -6,7 +6,7 @@
 //
 // The private key never goes in the repo. Add the printed public key to TRUSTED_KEYS in
 // src/core/registryClient.ts only for keys whose packs should show as Official.
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, fchmodSync, mkdirSync, openSync, readFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { etc, keygenAsync, signAsync } from "@noble/ed25519";
@@ -21,12 +21,24 @@ const keyPath = opt("--key") ?? join(homedir(), ".config", "weaver", "signing-ke
 
 async function main() {
   if (args.includes("--generate-key")) {
-    if (existsSync(keyPath)) throw new Error(`${keyPath} already exists; not overwriting.`);
     const { secretKey, publicKey } = await keygenAsync();
     const keyId = `key-${new Date().toISOString().slice(0, 10)}`;
     mkdirSync(dirname(keyPath), { recursive: true });
-    writeFileSync(keyPath, JSON.stringify({ keyId, secretKey: etc.bytesToHex(secretKey), publicKey: etc.bytesToHex(publicKey) }, null, 2), { mode: 0o600 });
-    chmodSync(keyPath, 0o600);
+    // "wx" creates the file or fails if it exists, in one step: an existing key is never overwritten, and
+    // nothing can swap the path between a check and the write. Permissions are set on the open file.
+    let fd: number;
+    try {
+      fd = openSync(keyPath, "wx", 0o600);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "EEXIST") throw new Error(`${keyPath} already exists; not overwriting.`);
+      throw e;
+    }
+    try {
+      fchmodSync(fd, 0o600);
+      writeSync(fd, JSON.stringify({ keyId, secretKey: etc.bytesToHex(secretKey), publicKey: etc.bytesToHex(publicKey) }, null, 2));
+    } finally {
+      closeSync(fd);
+    }
     console.log(`Private key written to ${keyPath} (keep it secret, back it up).`);
     console.log("Public key entry for TRUSTED_KEYS:");
     console.log(JSON.stringify({ id: keyId, name: "Weaver maintainers", publicKey: etc.bytesToHex(publicKey) }, null, 2));
