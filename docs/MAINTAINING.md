@@ -21,9 +21,19 @@ when there are more maintainers. The status check names only become selectable a
 - Turn off "Allow GitHub Actions to create and approve pull requests".
 - Fork pull request workflows: **Require approval for all external contributors**.
 
-**Pages**: Source **GitHub Actions**. The site deploys from `main` to
-`https://weavercom.github.io/Weaver/` once CI passed on that commit (`pages.yml` waits for the CI workflow). On a
-free plan this needs the repository to be public.
+**Pages**: the website is served at the organization's root address, `https://weavercom.github.io/`, which
+GitHub serves only from a repository named `WeaverCom/weavercom.github.io`. That repository holds nothing but
+the built site: once CI passed on a commit of `main`, `pages.yml` builds it and pushes it there. Setup, once:
+- Create the public repository `WeaverCom/weavercom.github.io` (empty). In its Settings → Pages, set the
+  source to **Deploy from a branch**, branch `main`, folder `/`.
+- Make an SSH key pair (`ssh-keygen -t ed25519 -N "" -f site_key`). Add `site_key.pub` to that repository under
+  Settings → Deploy keys, **with write access**.
+- In this repository, Settings → Environments → New environment `site`: limit deployment branches to `main`,
+  and add the secret `SITE_DEPLOY_KEY` with the contents of `site_key`. Delete both key files afterwards.
+- This repository's own Pages (Source **GitHub Actions**) keep serving `https://weavercom.github.io/Weaver/`,
+  which now only redirects to the root (`pages-redirect/`), so old links and installed copies keep working.
+  Same origin, so people's saved characters stay.
+On a free plan both repositories must be public.
 
 **Advanced Security** (public repository): turn on Dependency graph, Dependabot alerts, Dependabot security
 updates, **Secret scanning** with **Push protection**, **Private vulnerability reporting**, and CodeQL (the

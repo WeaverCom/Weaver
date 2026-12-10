@@ -15,7 +15,7 @@ campaign tools for the game master and an optional assistant that uses your own 
 > ⚠️ **Built with heavy use of AI coding tools.** See [Made with a lot of AI help](#made-with-a-lot-of-ai-help) for what that
 > means for you.
 
-**[Open Weaver in your browser](https://weavercom.github.io/Weaver/)** · [Download the desktop app](https://github.com/WeaverCom/Weaver/releases) · [Discussions](https://github.com/WeaverCom/Weaver/discussions)
+**[Open Weaver in your browser](https://weavercom.github.io/)** · [Download the desktop app](https://github.com/WeaverCom/Weaver/releases) · [Discussions](https://github.com/WeaverCom/Weaver/discussions)
 
 <p align="center">
   <img src="docs/screenshots/character-builder.png" alt="Building a character: step-by-step choices with the rules shown next to each option" width="49%">
@@ -97,7 +97,7 @@ Packs are untrusted data: every import goes through a schema check and a securit
 
 | | |
 |---|---|
-| **Website** | [weavercom.github.io/Weaver](https://weavercom.github.io/Weaver/). Nothing to install; data stays in that browser. |
+| **Website** | [weavercom.github.io](https://weavercom.github.io/). Nothing to install; data stays in that browser. |
 | **Desktop app** | Windows, macOS and Linux from [Releases](https://github.com/WeaverCom/Weaver/releases). Keeps API keys in the system keychain. |
 | **Portable file** | `Weaver.html` from Releases: the whole app in one file that opens offline by double-click. |
 

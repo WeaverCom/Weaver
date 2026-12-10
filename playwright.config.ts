@@ -12,15 +12,15 @@ export default defineConfig({
   failOnFlakyTests: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: "http://localhost:4173/Weaver/",
+    baseURL: "http://localhost:4173/",
     viewport: { width: 1280, height: 800 },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } }],
   webServer: {
-    command: "npx vite preview --base /Weaver/ --port 4173 --strictPort",
-    url: "http://localhost:4173/Weaver/",
+    command: "npx vite preview --base / --port 4173 --strictPort",
+    url: "http://localhost:4173/",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
