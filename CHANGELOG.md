@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+The first version published with downloads. Version 0.1.0 was only ever a draft release.
+
 ### Added
 - Adjustments: your own limited uses (a number, the proficiency bonus or an ability modifier; back on a Short
   or Long Rest, or by hand). They show in Play with the others. Your own features and attacks can be edited.
@@ -12,6 +16,32 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Settings → Appearance: an accent colour for the whole app, sharp or round corners, and animations always off.
 - Campaign rules: the GM can limit how hit points grow (including a new "full hit die" house rule) and set the
   carrying-weight rules for every character.
+- Printing: an option to print features by name only, for a much shorter sheet.
+- The assistant speaks as Weaver's companion, a hooded and slightly silly occultist who still explains rules
+  plainly, with an animated avatar and formatted replies.
+- The assistant panel and Settings say that AI replies come from the model you chose, can be wrong, and aren't
+  filtered by Weaver.
+- Releases include a software bill of materials (CycloneDX) and signed build provenance:
+  `gh attestation verify <file> -R WeaverCom/Weaver`.
+- Translations live in standard JSON files that translation tools such as Weblate can edit; see
+  docs/TRANSLATING.md.
+
+### Changed
+- The website moved to https://weavercom.github.io/. The old address redirects there, and your saved
+  characters and campaigns come along.
+- The website updates only after all tests passed on the new version.
+- Printed sheets no longer show the browser's header and footer (address, date, page numbers) or
+  notifications, and use a layout made for paper.
+- The backup reminder is one line, can be closed, and goes away sooner.
+- Screen readers: the ability modifier and status dots are announced correctly.
+
+### Fixed
+- Settings and other screens could scroll far past their content.
+- "score", "save", "save DC" and "spell attack" on the sheet weren't translated.
+
+### Security
+- The tool that signs community packs creates its key file in one step, so the path can't be swapped between
+  the check and the write.
 
 ## [0.1.0] - 2026-12-07
 
