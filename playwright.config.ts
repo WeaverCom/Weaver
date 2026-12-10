@@ -6,7 +6,10 @@ export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // One retry on CI only to tell a flaky test from a broken one in the report; a test that passes only on
+  // the retry still fails the run, so flakiness gets fixed instead of hidden.
   retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: "http://localhost:4173/Weaver/",
