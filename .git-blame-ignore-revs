@@ -1,0 +1,5 @@
+# Commits that only reformat code. `git blame` and GitHub's blame view skip them and show the change before.
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the code with Biome (#19)
+72e9566972c663db1c7555af75516dd3ae5e7caf
