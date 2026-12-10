@@ -538,6 +538,7 @@ export function CharacterView({
     const from = order.indexOf("classes");
     const next = todo.find((t) => order.indexOf(t.section as SectionId) >= from) ?? todo[0];
     if (next) setStep(next.section);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: todo and visible are rebuilt every render; the effect returns at once unless a level up is pending
   }, [jumpAt, level, todo, visible]);
   const nameOf = (ref: string) => {
     const e = registry.get(ref);
@@ -671,7 +672,6 @@ export function CharacterView({
               [
                 "play",
                 todo.length > 0 ? (
-                  // biome-ignore lint/correctness/useJsxKeyInIterable: a [value, label] tuple, not a rendered list
                   <span className="inline-flex items-center gap-1.5" title={t("Finish your choices in Build to play")}>
                     <Lock aria-hidden className="text-gold" /> {t("Play")} <span className="sr-only">{t("(locked until your choices are made)")}</span>
                   </span>

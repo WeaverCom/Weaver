@@ -54,6 +54,7 @@ export const CustomAttack = z.object({
  */
 export function migrateCharacterShape(raw: unknown): unknown {
   if (!raw || typeof raw !== "object") return raw;
+  // biome-ignore lint/suspicious/noExplicitAny: older saved shapes, read field by field
   const c = { ...(raw as Record<string, any>) };
   const eq = c.equipment;
   if (eq && (eq.armorRef || eq.shieldRef)) {
@@ -62,7 +63,7 @@ export function migrateCharacterShape(raw: unknown): unknown {
       ["armor", eq.armorRef],
       ["shield", eq.shieldRef],
     ] as const) {
-      if (ref && !inv.some((e: any) => e.ref === ref)) inv.push({ id: `migrated-${key}`, ref, equipped: true });
+      if (ref && !inv.some((e: { ref?: string }) => e.ref === ref)) inv.push({ id: `migrated-${key}`, ref, equipped: true });
     }
     c.inventory = inv;
     c.equipment = { ...(eq.acFormula ? { acFormula: eq.acFormula } : {}) };

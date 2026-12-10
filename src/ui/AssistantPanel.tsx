@@ -53,6 +53,7 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
     };
   }, [character.id]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recreate only when the provider settings or the character change; history is restored from storage
   const session = useMemo<AssistantSession | null>(() => {
     if (!settings?.apiKey || !settings.model || saved === undefined) return null;
     const native = saved && saved.provider === settings.provider ? saved.native : undefined;
@@ -61,8 +62,6 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
       { getCharacter: () => characterRef.current, registry, propose: (p) => setProposals((ps) => [...ps.filter((x) => proposalKey(x) !== proposalKey(p)), p]) },
       native,
     );
-    // Recreate only when the provider settings or character change; history is restored from storage.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings, registry, character.id, saved === undefined]);
 
   async function persist(transcript: Line[]) {
@@ -141,6 +140,7 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Follow the conversation as it streams, unless the player scrolled up to reread.
   const pinned = useRef(true);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new lines, a reply starting and new proposals are the triggers to scroll
   useEffect(() => {
     const el = scrollRef.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
@@ -153,6 +153,7 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   // The message box grows with what is typed, up to a limit.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what is typed (input) is the trigger to resize
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;

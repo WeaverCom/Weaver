@@ -255,7 +255,6 @@ function ArrayInput({ node, value, onChange, name, ctx, depth }: { node: Node; v
       {value.map((v, i) => {
         const title = typeof v === "object" && v ? String((v as Record<string, unknown>).name ?? (v as Record<string, unknown>).label ?? "") : "";
         const controls = (
-          // biome-ignore lint/correctness/useJsxKeyInIterable: rendered once inside the keyed row below
           <span className="flex shrink-0 items-center">
             <Button size="sm" variant="quiet" aria-label={t("Move up")} disabled={i === 0} onClick={() => move(i, -1)}>
               <ArrowUp />

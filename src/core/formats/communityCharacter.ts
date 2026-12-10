@@ -13,6 +13,7 @@ import { knownByLevel, SKILL_NAMES, type Ability, type EntityInput as Entity, ty
 import { renderEntries, renderTags, slugify } from "./communityData";
 
 import { LEGACY_SPELL_IDS } from "../spellcasting";
+// biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
 const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];

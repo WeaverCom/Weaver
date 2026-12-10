@@ -145,6 +145,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loads once at startup; the sync callbacks read current state through refs
   useEffect(() => {
     (async () => {
       try {
@@ -244,7 +245,7 @@ export default function App() {
       try {
         out.set(camp.id, ContentRegistry.from(fit.filter((p) => ids.has(p.pack.manifest.id)).map((p) => p.pack)));
       } catch {
-        out.set(camp.id, registryFor(camp.ruleset));
+        out.set(camp.id, registries.get(camp.ruleset) ?? ContentRegistry.from([]));
       }
     }
     return out;
@@ -260,6 +261,7 @@ export default function App() {
   }, [packs]);
   /** Showing other editions' content in the builder: off by default, and off again for every character opened. */
   const [showOtherEditions, setShowOtherEditions] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: selectedId is the trigger: every character opened starts with it off
   useEffect(() => setShowOtherEditions(false), [selectedId]);
   fullRegistryRef.current = fullRegistry;
   /**

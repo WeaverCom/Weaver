@@ -30,7 +30,6 @@
   },
   "linter": {
     "rules": {
-      "recommended": true,
       "style": {
         "noNonNullAssertion": "off"
       },
@@ -51,7 +50,8 @@
       "correctness": {
         "useExhaustiveDependencies": "warn"
       }
-    }
+    },
+    "enabled": true
   },
   "overrides": [
     {
@@ -60,6 +60,16 @@
         "rules": {
           "correctness": {
             "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.test.ts", "**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "off"
           }
         }
       }

@@ -131,6 +131,7 @@ function Featured({ roll }: { roll: TrayRoll }) {
   const d20 = isD20(r);
   const final = d20 ? r.natural : r.total;
   const [shown, setShown] = useState<number>(reduce ? final : 1);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new roll (roll.id) restarts the animation
   useEffect(() => {
     if (reduce) return setShown(final);
     const top = d20 ? 20 : Math.max(...r.dice.map((d) => d.die)) * Math.max(1, r.dice.length);

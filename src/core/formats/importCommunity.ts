@@ -12,6 +12,7 @@ import { applyKnownRules } from "./knownRules";
 import { convertConditions, convertCreatures, convertItems, convertSpells, dedupe, renderEntries, srdRenames, type ConvertOptions } from "./communityData";
 import { convertBackgrounds, convertClasses, convertFeats, convertOptionalFeatures, convertRaces, type CharacterFiles, type CoreIndex } from "./communityCharacter";
 
+// biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
 /** Short stable hash, so re-importing the same sources replaces the same pack. */

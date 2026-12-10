@@ -11,6 +11,7 @@
  */
 import type { EntityInput as Entity } from "../schema";
 
+// biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
 export interface ConvertOptions {
