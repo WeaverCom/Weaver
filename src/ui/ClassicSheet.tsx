@@ -11,7 +11,7 @@ const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
  * middle, features and story on the right, spells and the long feature text on the next page.
  * It only exists while printing.
  */
-export function ClassicSheet({ model: m, onDone }: { model: SheetModel; onDone: () => void }) {
+export function ClassicSheet({ model: m, featureText = "full", onDone }: { model: SheetModel; featureText?: "full" | "names"; onDone: () => void }) {
   useEffect(() => {
     document.body.classList.add("printing-classic");
     const done = () => {
@@ -217,19 +217,22 @@ export function ClassicSheet({ model: m, onDone }: { model: SheetModel; onDone: 
           </section>
         )}
 
-        <section className="mt-3 break-before-page">
-          <h2 className="mb-1 border-b-2 border-black text-lg font-bold">{t("Features & traits")}</h2>
-          {m.features.map((g) => (
-            <div key={g.id} className="mb-2">
-              <p className="font-bold">{g.title}</p>
-              {g.items.map((f, k) => (
-                <p key={k} className="mb-1 whitespace-pre-line">
-                  <strong>{f.name}.</strong> {f.description}
-                </p>
-              ))}
-            </div>
-          ))}
-        </section>
+        {/* The first page already lists every feature by name; the full text is optional. */}
+        {featureText === "full" && (
+          <section className="mt-3 break-before-page">
+            <h2 className="mb-1 border-b-2 border-black text-lg font-bold">{t("Features & traits")}</h2>
+            {m.features.map((g) => (
+              <div key={g.id} className="mb-2">
+                <p className="font-bold">{g.title}</p>
+                {g.items.map((f, k) => (
+                  <p key={k} className="mb-1 whitespace-pre-line">
+                    <strong>{f.name}.</strong> {f.description}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </section>
+        )}
       </PrintFrame>
     </div>,
     document.body,

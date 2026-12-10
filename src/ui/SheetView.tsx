@@ -23,9 +23,14 @@ const fmt = fmtMod;
 export interface SheetSection {
   id: string;
   title: string;
-  render: (m: SheetModel) => ReactNode;
+  render: (m: SheetModel, options: SheetOptions) => ReactNode;
   /** Hide when there's nothing to show (e.g. no spellcasting). */
   isEmpty?: (m: SheetModel) => boolean;
+}
+
+/** How this character's sheet prints. */
+export interface SheetOptions {
+  featureText: Character["sheet"]["featureText"];
 }
 
 /** Small "label: value" rows used by several sections. */
@@ -188,16 +193,16 @@ export const SHEET_SECTIONS: SheetSection[] = [
     id: "features",
     title: msg("Features & traits"),
     isEmpty: (m) => m.features.length === 0,
-    render: (m) => (
-      <div className="flex flex-col gap-4">
+    render: (m, o) => (
+      <div className="flex flex-col gap-4 print:gap-2">
         {m.features.map((g) => (
           <div key={g.id}>
             <h4 className="mb-1 font-serif text-lg font-bold">{g.title}</h4>
-            <ul className="divide-y divide-line">
+            <ul className={cx("divide-y divide-line", o.featureText === "names" && "print:columns-2 print:gap-x-6 print:divide-y-0")}>
               {g.items
                 .map((raw) => ({ ...raw, ...txPart(raw.name, raw.description) }))
                 .map((f, i) => (
-                  <li key={`${f.name}-${i}`}>
+                  <li key={`${f.name}-${i}`} className="break-inside-avoid">
                     <Disclosure
                       className="no-print"
                       summary={
@@ -209,10 +214,10 @@ export const SHEET_SECTIONS: SheetSection[] = [
                     >
                       <RulesText>{f.description}</RulesText>
                     </Disclosure>
-                    {/* Collapsed <details> don't print reliably, so print gets the full text. */}
-                    <div className="print-only py-1">
+                    {/* Collapsed <details> don't print reliably, so print gets the text itself (or just the name). */}
+                    <div className={cx("print-only", o.featureText === "names" ? "py-0.5" : "py-1")}>
                       <strong>{f.name}</strong> <span className="text-sm">({f.source})</span>
-                      <RulesText>{f.description}</RulesText>
+                      {o.featureText === "full" && <RulesText>{f.description}</RulesText>}
                     </div>
                   </li>
                 ))}
@@ -314,14 +319,20 @@ export function SheetView({ character: c, registry, onChange }: Props) {
     setSheet({ order: ids });
   };
   const h = model.header;
+  const options: SheetOptions = { featureText: c.sheet.featureText };
 
   return (
     <PrintFrame>
       <div className="flex flex-col gap-6 print:gap-4">
-        {classic && <ClassicSheet model={model} onDone={() => setClassic(false)} />}
+        {classic && <ClassicSheet model={model} featureText={c.sheet.featureText} onDone={() => setClassic(false)} />}
         <div className="no-print flex flex-wrap gap-2">
           <Button onClick={() => window.print()}>{t("Print or save as PDF")}</Button>
           <Button onClick={() => setClassic(true)}>{t("Print the classic sheet")}</Button>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4" checked={c.sheet.featureText === "full"} onChange={(e) => setSheet({ featureText: e.target.checked ? "full" : "names" })} />
+            {t("Print the full text of features")}
+            <span className="text-ink-soft">{c.sheet.featureText === "full" ? t("(longer sheet)") : t("(names only, shorter sheet)")}</span>
+          </label>
           <Button variant={arranging ? "primary" : "secondary"} onClick={() => setArranging(!arranging)}>
             {arranging ? t("Done arranging") : t("Arrange sections")}
           </Button>
@@ -368,7 +379,7 @@ export function SheetView({ character: c, registry, onChange }: Props) {
           .map((s) => (
             <section key={s.id} className="break-inside-avoid-page">
               <h3 className="mb-2 border-b border-line pb-1 font-serif text-xl font-bold print:text-base print:tracking-wide print:uppercase">{t(s.title)}</h3>
-              {s.render(model)}
+              {s.render(model, options)}
             </section>
           ))}
       </div>
