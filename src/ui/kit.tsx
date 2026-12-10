@@ -160,7 +160,7 @@ export function Tabs<T extends string>({ value, options, onChange, label, classN
 /** One number with its label (AC, speed...). `hint` says where the number comes from. */
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="flex min-w-[7.5rem] flex-col rounded-lg border border-line bg-surface px-3 py-2">
+    <div className="flex min-w-[7.5rem] flex-col rounded-lg border border-line bg-surface px-3 py-2 print:min-w-0 print:break-inside-avoid">
       <span className="font-serif text-2xl leading-tight font-bold">{value}</span>
       <span className="text-sm text-ink-soft">{label}</span>
       {hint && <span className="mt-0.5 text-xs text-ink-soft/90">{hint}</span>}

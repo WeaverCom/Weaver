@@ -504,8 +504,63 @@
     background: #fff;
     color: #000;
   }
+  /*
+   * No page margin: browsers print their own header and footer (page title, address, date, page numbers)
+   * in it. The margin lives inside the page instead: a PrintFrame repeats empty top and bottom rows on
+   * every printed page, and the sides are padding.
+   */
   @page {
-    margin: 12mm;
+    margin: 0;
+  }
+  :root {
+    --base-size: 12.5px;
+    --scale: 1 !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .print-frame {
+    display: table !important;
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .print-frame > thead {
+    display: table-header-group !important;
+  }
+  .print-frame > tfoot {
+    display: table-footer-group !important;
+  }
+  .print-frame > tbody {
+    display: table-row-group !important;
+  }
+  .print-frame > * > tr {
+    display: table-row !important;
+  }
+  .print-frame > * > tr > td {
+    display: table-cell !important;
+    padding: 0 14mm;
+  }
+  .print-frame-spacer {
+    height: 12mm;
+  }
+  /* Notifications, dialogs and other things floating over the page are not part of the sheet. */
+  [data-sonner-toaster],
+  [data-radix-popper-content-wrapper],
+  [role="tooltip"] {
+    display: none !important;
+  }
+}
+/* On screen a PrintFrame is a plain block. */
+@media screen {
+  .print-frame,
+  .print-frame > tbody,
+  .print-frame > tbody > tr,
+  .print-frame > tbody > tr > td {
+    display: block;
+  }
+  .print-frame > thead,
+  .print-frame > tfoot {
+    display: none;
   }
 }
 

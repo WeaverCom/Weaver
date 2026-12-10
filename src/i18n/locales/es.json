@@ -2337,5 +2337,10 @@
   "e.g. Lucky Coin": "p. ej., Moneda de la suerte",
   "proficiency bonus": "bonificador por competencia",
   "{ability} modifier": "Modificador de {ability}",
-  "{ability} modifier (min {n})": "modificador de {ability} (mín. {n})"
+  "{ability} modifier (min {n})": "modificador de {ability} (mín. {n})",
+  "save {mod}": "salvación {mod}",
+  "{ability}, save DC {dc}, spell attack {mod}": "{ability}, CD de salvación {dc}, ataque de conjuro {mod}",
+  "Print the full text of features": "Imprimir el texto completo de los rasgos",
+  "(longer sheet)": "(hoja más larga)",
+  "(names only, shorter sheet)": "(solo los nombres, hoja más corta)"
 }

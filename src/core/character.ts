@@ -325,7 +325,14 @@ export const Character = z.preprocess(
       )
       .default({}),
     /** How this character's sheet is laid out (section ids in order; hidden ones listed separately). */
-    sheet: z.object({ order: z.array(z.string()).default([]), hidden: z.array(z.string()).default([]) }).default({ order: [], hidden: [] }),
+    sheet: z
+      .object({
+        order: z.array(z.string()).default([]),
+        hidden: z.array(z.string()).default([]),
+        /** What printing shows of each feature: its full text, or only its name (a shorter sheet). */
+        featureText: z.enum(["full", "names"]).default("full"),
+      })
+      .default({ order: [], hidden: [], featureText: "full" }),
     /** Free text the assistant uses for story-aware recommendations. */
     story: z
       .object({
