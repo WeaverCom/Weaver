@@ -19,7 +19,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:pages": "tsc && WEAVER_PAGES=1 WEAVER_BASE=${WEAVER_BASE:-/Weaver/} vite build",
+    "build:pages": "tsc && WEAVER_PAGES=1 WEAVER_BASE=${WEAVER_BASE:-/} vite build",
     "validate:packs": "tsx scripts/validate-packs.ts",
     "e2e": "playwright test",
     "srd-audit": "tsx scripts/srd-audit.ts",
