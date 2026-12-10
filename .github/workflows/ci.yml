@@ -96,7 +96,16 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Browser for the tests
-        run: npx playwright install --with-deps chromium
+        # Installing the browser's system libraries and fonts sometimes fails when the runner can't reach
+        # the Ubuntu package archive. Refresh the package lists and retry up to twice. This only retries the
+        # install; a test that fails still fails.
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get update && npx playwright install --with-deps chromium && exit 0
+            echo "::warning::Browser install failed (attempt $attempt of 3)"
+            [ "$attempt" -lt 3 ] && sleep 30
+          done
+          exit 1
       - name: Website build
         run: npm run build:pages
       - name: Tests and screenshots
