@@ -220,7 +220,7 @@ function LookGallery<L extends string>({
             <Pickable key={l} name={name} checked={value === l} onPick={() => onPick(l)} label={title}>
               <MiniWeaver s={swatch} />
               <span className="px-0.5">
-                <span className="flex items-baseline gap-1.5">
+                <span className="flex flex-wrap items-baseline gap-x-1.5">
                   <span className="font-serif text-[1.05rem] leading-tight font-bold">{title}</span>
                   {family && <span className="text-xs text-ink-soft">{family}</span>}
                 </span>
@@ -298,12 +298,13 @@ export function AppearanceSettings() {
               aria-checked={on}
               onClick={() => set({ mode: value })}
               className={cx(
-                "flex items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-[0.95rem] font-medium transition-colors",
+                // Phones: icon above the words, so "Follow system" fits instead of being cut off.
+                "flex flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-sm leading-tight font-medium transition-colors sm:flex-row sm:gap-2 sm:py-2.5 sm:text-[0.95rem]",
                 on ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink",
               )}
             >
               <Icon aria-hidden className="size-4 shrink-0" />
-              <span className="truncate">{label}</span>
+              <span className="text-center">{label}</span>
             </button>
           );
         })}

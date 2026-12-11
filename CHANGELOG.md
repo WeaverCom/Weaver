@@ -5,6 +5,18 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Phones: Build, Sheet and Play move to a bar at the bottom of the screen. The character header is more
+  compact, the floating Undo is a round icon, and the dice button is smaller.
+- In Play, tapping an ability opens a pop-up with its full description, uses and rolls.
+- Rows of tabs that don't fit scroll sideways on their own, fade at the edge that has more, and keep the
+  chosen tab in view.
+
+### Fixed
+- Play no longer makes the whole page scroll sideways on a phone.
+- The floating Undo no longer covers the last button on a page.
+- Settings → Appearance: "Follow system", "Always light" and "Always dark" are no longer cut off on phones.
+
 ### Added
 - The desktop app updates itself: it finds a new version, downloads it in the background and installs it
   when you restart. Your characters, campaigns, packs and settings stay where they are. The portable file

@@ -3,7 +3,7 @@
  * and behave the same everywhere. They wrap shadcn/ui components (src/components/ui), whose colors
  * come from the Weaver palette in index.css.
  */
-import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { ChevronRight, CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import { Button as UIButton } from "@/components/ui/button";
@@ -137,17 +137,74 @@ export function Badge({ tone = "neutral", children, title }: { tone?: keyof type
 }
 
 /** Segmented control for switching between views of the same thing (shadcn/ui Tabs). */
-export function Tabs<T extends string>({ value, options, onChange, label, className }: { value: T; options: [T, ReactNode][]; onChange: (v: T) => void; label: string; className?: string }) {
+export function Tabs<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  className,
+  stretch,
+}: {
+  value: T;
+  options: [T, ReactNode][];
+  onChange: (v: T) => void;
+  label: string;
+  className?: string;
+  /** Fill the width, every tab the same size (the phone's bottom bar). */
+  stretch?: boolean;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  /** Which sides have tabs hidden past the edge: that side fades, a hint that the row scrolls. */
+  const [more, setMore] = useState({ left: false, right: false });
+  const measure = useCallback(() => {
+    const el = list.current;
+    if (!el) return;
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+  }, []);
+  // Keep the chosen tab in view when the row is wider than the screen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the chosen tab changes; it reads it from the DOM
+  useEffect(() => {
+    const el = list.current;
+    const active = el?.querySelector<HTMLElement>('[data-state="active"]');
+    if (el && active && el.scrollWidth > el.clientWidth) {
+      const left = Math.max(0, active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2);
+      el.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+    measure();
+  }, [value, measure]);
+  useEffect(() => {
+    const el = list.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
+  const fade =
+    more.left && more.right
+      ? "[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]"
+      : more.right
+        ? "[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]"
+        : more.left
+          ? "[mask-image:linear-gradient(to_left,black_calc(100%-2.5rem),transparent)]"
+          : undefined;
   return (
-    <UITabs value={value} onValueChange={(v) => onChange(v as T)} className={className}>
-      <TabsList aria-label={label} className="h-10 border border-line bg-sunken/70 p-1 group-data-horizontal/tabs:h-10">
+    // Narrow screens: the row scrolls sideways inside itself instead of making the whole page wider.
+    <UITabs value={value} onValueChange={(v) => onChange(v as T)} className={cx("max-w-full min-w-0", stretch && "w-full", className)}>
+      <TabsList
+        ref={list}
+        onScroll={measure}
+        aria-label={label}
+        className={cx("h-10 max-w-full justify-start overflow-x-auto border border-line bg-sunken/70 p-1 [scrollbar-width:none] group-data-horizontal/tabs:h-10", stretch && "w-full", fade)}
+      >
         {options.map(([v, text]) => (
           <TabsTrigger
             key={v}
             value={v}
             // A view switch, not tabs with panels: don't point screen readers at panels that don't exist.
             aria-controls={undefined}
-            className="h-full px-3.5 text-[0.95rem] text-ink-soft data-active:bg-card data-active:text-indigo data-active:shadow-xs dark:data-active:bg-card"
+            className={cx("h-full px-3.5 text-[0.95rem] text-ink-soft data-active:bg-card data-active:text-indigo data-active:shadow-xs dark:data-active:bg-card", stretch ? "flex-1" : "flex-none")}
           >
             {text}
           </TabsTrigger>

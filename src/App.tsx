@@ -688,7 +688,8 @@ export default function App() {
 
         <main className="print-flat relative min-w-0 md:overflow-y-auto">
           <RulesProvider registry={tab !== "compendium" && selected ? characterRegistry(selected) : registryFor(tab === "compendium" ? compendiumRuleset : DEFAULT_RULESET)}>
-            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:px-8 print:max-w-none print:p-0">
+            {/* Bottom room so the floating Undo and dice buttons never sit over the last thing on the page. */}
+            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-6 pb-24 md:px-8 print:max-w-none print:p-0">
               {webNotice && (
                 <Note tone="info" className="no-print" title={t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
                   <p className="text-sm">
