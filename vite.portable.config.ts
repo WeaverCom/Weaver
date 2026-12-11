@@ -14,12 +14,21 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-// index.html loads /theme-init.js from public/, which a file:// page cannot fetch. Inline it.
-const inlineThemeInit = (): Plugin => ({
-  name: "weaver-inline-theme-init",
+// index.html loads /theme-init.js and its tab icons from public/, which a file:// page cannot fetch
+// (they would point at the root of the disk). Inline them: the script as is, the icons as data URLs.
+const inlinePublicFiles = (): Plugin => ({
+  name: "weaver-inline-public-files",
   transformIndexHtml(html) {
-    const js = readFileSync(fileURLToPath(new URL("./public/theme-init.js", import.meta.url)), "utf8");
-    return html.replace('<script src="/theme-init.js"></script>', `<script>${js}</script>`);
+    const file = (name: string) => readFileSync(fileURLToPath(new URL(`./public/${name}`, import.meta.url)));
+    const dataUrl = (name: string, type: string) => `data:${type};base64,${file(name).toString("base64")}`;
+    const out = html
+      .replace('<script src="/theme-init.js"></script>', `<script>${file("theme-init.js").toString("utf8")}</script>`)
+      .replace('href="/logo.svg"', `href="${dataUrl("logo.svg", "image/svg+xml")}"`)
+      .replace('href="/favicon.png"', `href="${dataUrl("favicon.png", "image/png")}"`);
+    // Anything else still pointing at public/ would be broken in the single file.
+    const left = out.match(/(?:src|href)="\/(?!\/)[^"]*"/g);
+    if (left) throw new Error(`Portable build: files from public/ not inlined: ${left.join(", ")}`);
+    return out;
   },
 });
 
@@ -58,7 +67,7 @@ const extraPacks = (dir: string | undefined): Plugin => ({
 const extra = process.env.WEAVER_EXTRA_PACKS;
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), inlineThemeInit(), extraPacks(extra), viteSingleFile({ removeViteModuleLoader: true })],
+  plugins: [react(), tailwindcss(), inlinePublicFiles(), extraPacks(extra), viteSingleFile({ removeViteModuleLoader: true })],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   base: "./",
   define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version) },

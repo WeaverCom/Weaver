@@ -229,7 +229,7 @@ export function UndoButton({ onUndo, canUndo, hint }: { onUndo: () => void; canU
       onClick={onUndo}
       disabled={!canUndo}
       title={canUndo ? hint : t("Nothing to undo yet")}
-      className="no-print inline-flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink shadow-lg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface"
+      className="no-print inline-flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink shadow-lg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:text-ink-soft disabled:shadow-sm disabled:hover:bg-surface"
     >
       <Undo2 className="size-4" aria-hidden /> {t("Undo")}
     </button>
