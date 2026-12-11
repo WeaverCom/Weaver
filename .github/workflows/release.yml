@@ -75,15 +75,51 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build:portable
-      - name: Checksum
-        run: cd dist-portable && sha256sum Weaver.html > Weaver.html.sha256
+      - name: Name and checksum
+        run: |
+          cd dist-portable
+          name="Weaver-${GITHUB_REF_NAME#v}-portable.html"
+          mv Weaver.html "$name"
+          sha256sum "$name" > "$name.sha256"
       - name: Attach to the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # The desktop job creates the draft; wait for it, then upload.
           for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
-          gh release upload "$GITHUB_REF_NAME" dist-portable/Weaver.html dist-portable/Weaver.html.sha256 -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$GITHUB_REF_NAME" dist-portable/Weaver-*-portable.html dist-portable/Weaver-*-portable.html.sha256 -R "$GITHUB_REPOSITORY" --clobber
+
+  names:
+    name: Plain file names
+    # The desktop bundler names files after its targets (Weaver_0.2.1_x64-setup.exe, _universal.dmg,
+    # _amd64.AppImage...). Rename them to say the system instead, before provenance signs them.
+    needs: [desktop, portable]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Rename the desktop files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME#v}"
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id")
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release/assets" --paginate --jq '.[] | "\(.id) \(.name)"' |
+            while read -r id name; do
+              case "$name" in
+                *_x64-setup.exe) new="Weaver-$v-Windows-setup.exe" ;;
+                *_x64_*.msi) new="Weaver-$v-Windows.msi" ;;
+                *_universal.dmg) new="Weaver-$v-macOS.dmg" ;;
+                *_universal.app.tar.gz) new="Weaver-$v-macOS.app.tar.gz" ;;
+                *_amd64.AppImage) new="Weaver-$v-Linux.AppImage" ;;
+                *_amd64.deb) new="Weaver-$v-Linux.deb" ;;
+                *.x86_64.rpm) new="Weaver-$v-Linux.rpm" ;;
+                *) continue ;;
+              esac
+              echo "$name -> $new"
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f name="$new" >/dev/null
+            done
 
   sbom:
     name: Software bill of materials
@@ -100,19 +136,20 @@ jobs:
         with:
           node-version: 22
       - name: npm dependencies
-        run: npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > "Weaver-$GITHUB_REF_NAME-npm.cdx.json"
+        run: npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > "Weaver-${GITHUB_REF_NAME#v}-npm.cdx.json"
       - name: Rust dependencies (desktop app)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: src-tauri
           format: cyclonedx-json
-          output-file: Weaver-${{ github.ref_name }}-rust.cdx.json
+          output-file: rust.cdx.json
           upload-artifact: false
           upload-release-assets: false
       - name: Attach to the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          mv rust.cdx.json "Weaver-${GITHUB_REF_NAME#v}-rust.cdx.json"
           for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
           gh release upload "$GITHUB_REF_NAME" Weaver-*.cdx.json -R "$GITHUB_REPOSITORY" --clobber
 
@@ -121,7 +158,7 @@ jobs:
     # Signs where every release file came from (this workflow, this commit) with Sigstore, and attaches
     # the signed bundle to the release so anyone can verify it:
     #   gh attestation verify <file> -R WeaverCom/Weaver
-    needs: [desktop, portable, sbom]
+    needs: [names, sbom]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -144,5 +181,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
-          cp "$BUNDLE" "Weaver-$GITHUB_REF_NAME.sigstore.json"
-          gh release upload "$GITHUB_REF_NAME" "Weaver-$GITHUB_REF_NAME.sigstore.json" -R "$GITHUB_REPOSITORY" --clobber
+          cp "$BUNDLE" "Weaver-${GITHUB_REF_NAME#v}-provenance.sigstore.json"
+          gh release upload "$GITHUB_REF_NAME" "Weaver-${GITHUB_REF_NAME#v}-provenance.sigstore.json" -R "$GITHUB_REPOSITORY" --clobber

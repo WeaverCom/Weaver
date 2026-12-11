@@ -65,9 +65,12 @@ advisory together with the release. See SECURITY.md for the promises made to rep
    `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
 2. Merge to `main`, then tag: `git tag v0.2.0 && git push origin v0.2.0`.
 3. The **Release** workflow builds Windows, macOS and Linux installers and the portable HTML file into a
-   **draft** release, then signs build provenance for every file (Sigstore, via GitHub attestations) and
-   attaches the bundle as `Weaver-<tag>.sigstore.json`. Check it, then publish. Anyone can verify a
-   download with `gh attestation verify <file> -R WeaverCom/Weaver`.
+   **draft** release and names them by system: `Weaver-<version>-Windows-setup.exe`, `-Windows.msi`,
+   `-macOS.dmg`, `-macOS.app.tar.gz`, `-Linux.AppImage`, `-Linux.deb`, `-Linux.rpm`, `-portable.html`. It
+   adds the dependency lists (`-npm.cdx.json`, `-rust.cdx.json`), then signs build provenance for every file
+   (Sigstore, via GitHub attestations) and attaches the bundle as `Weaver-<version>-provenance.sigstore.json`.
+   Write the release notes, check the files, then publish. Anyone can verify a download with
+   `gh attestation verify <file> -R WeaverCom/Weaver`.
 
 ### Accepted advisories
 
