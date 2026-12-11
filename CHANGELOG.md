@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-11
+
 ### Fixed
 - The portable `Weaver.html` shows its tab icon (it pointed at files that don't exist next to a single file).
 - A disabled Undo button is no longer see-through over the page behind it.
