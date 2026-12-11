@@ -284,7 +284,7 @@ export function AppearanceSettings() {
     <section className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Appearance")}</h3>
-        <p className="mt-1 text-ink-soft">{t("How Weaver looks on this device. Changes apply right away.")}</p>
+        <p className="mt-1 text-ink-soft">{t("How Weaver looks on this device.")}</p>
       </div>
 
       <div role="radiogroup" aria-label={t("Light or dark")} className="grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1">
@@ -333,7 +333,7 @@ export function AppearanceSettings() {
           active={a.mode === "system" && theme === "dark"}
         />
       )}
-      {a.mode === "system" && <p className="-mt-3 text-sm text-ink-soft">{t("Weaver switches between the two when your system does.")}</p>}
+      {a.mode === "system" && <p className="-mt-3 text-sm text-ink-soft">{t("Follows your system.")}</p>}
 
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2.5 font-medium">{t("Font")}</legend>
@@ -363,7 +363,7 @@ export function AppearanceSettings() {
         </div>
         <div className="flex flex-col gap-1.5">
           <p className="font-medium">{t("Accent colour")}</p>
-          <p className="text-sm text-ink-soft">{t("Buttons, links and highlights. A character's own colour still wins on its screens.")}</p>
+          <p className="text-sm text-ink-soft">{t("Buttons, links and highlights.")}</p>
           <div role="radiogroup" aria-label={t("Accent colour")} className="flex flex-wrap gap-2">
             {APP_ACCENTS.map((id) => {
               const name = ACCENTS.find(([x]) => x === id)?.[1] ?? id;
@@ -388,20 +388,13 @@ export function AppearanceSettings() {
           </div>
         </div>
         <Segmented label={t("Corners")} value={a.radius} options={RADII} names={RADIUS_NAMES} onPick={(radius) => set({ radius })} />
-        <Segmented
-          label={t("Animations")}
-          hint={t("Reduced turns off movement and fades, whatever your system says.")}
-          value={a.motion}
-          options={MOTIONS}
-          names={MOTION_NAMES}
-          onPick={(motion) => set({ motion })}
-        />
+        <Segmented label={t("Animations")} hint={t("Reduced turns off movement.")} value={a.motion} options={MOTIONS} names={MOTION_NAMES} onPick={(motion) => set({ motion })} />
       </div>
 
       <div className="flex flex-col gap-5 border-t border-line pt-5">
         <div>
           <h4 className="font-serif text-xl font-bold">{t("Reading comfort")}</h4>
-          <p className="text-sm text-ink-soft">{t("Make the text easier on your eyes. These apply to the whole app, including printing.")}</p>
+          <p className="text-sm text-ink-soft">{t("Applies everywhere, printing included.")}</p>
         </div>
         <Segmented label={t("Text size")} value={a.size} options={SIZES} names={SIZE_NAMES} onPick={(size) => set({ size })} />
         <Segmented label={t("Spacing")} hint={t("Looser lines and letters.")} value={a.spacing} options={SPACINGS} names={SPACING_NAMES} onPick={(spacing) => set({ spacing })} />

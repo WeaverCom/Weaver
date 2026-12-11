@@ -16,7 +16,7 @@ export function LanguageSettings() {
     <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Language")}</h3>
-        <p className="mt-1 text-ink-soft">{t("The language of menus, buttons and help. Rules text from your packs stays in the language it was written in.")}</p>
+        <p className="mt-1 text-ink-soft">{t("Menus, buttons and help. Pack text keeps its own language.")}</p>
       </div>
       <div role="radiogroup" aria-label={t("Language")} className="grid gap-3 sm:grid-cols-3">
         {LOCALES.map((l) => {

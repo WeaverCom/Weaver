@@ -5,6 +5,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- The desktop app updates itself: it finds a new version, downloads it in the background and installs it
+  when you restart. Your characters, campaigns, packs and settings stay where they are. The portable file
+  says when a new version is out. Settings → Updates has a "Check for updates" button and a switch to turn
+  automatic checks off (not recommended); with them off, a small reminder appears in the side bar after a
+  week without a check.
+
+### Changed
+- Settings is centered on the page, with shorter explanations.
+
 ## [0.2.1] - 2026-12-11
 
 ### Fixed

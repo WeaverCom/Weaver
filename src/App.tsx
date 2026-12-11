@@ -28,6 +28,7 @@ import { FlagHost, openFlags, useFlags } from "./ui/flags";
 import { CampaignsView } from "./ui/CampaignsView";
 import { HelpView } from "./ui/HelpView";
 import { registerSync, scheduleSync, SyncStatus } from "./ui/sync";
+import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
 import { announceToDm } from "./ui/activity";
 import { newEvents } from "./core/activity";
@@ -112,6 +113,7 @@ export default function App() {
     };
   }, [locale]);
   const [tab, setTab] = useState<Tab>("character");
+  useUpdateWatcher();
   /** Phones show notifications at the top, where they don't cover the form being filled in. */
   const roomy = useMedia("(min-width: 48rem)");
   /** Website only: say once where data lives, and ask the browser not to clear it on its own. */
@@ -652,6 +654,7 @@ export default function App() {
         </div>
         <FlagsButton />
         <SyncStatus />
+        <UpdateNotice onOpenSettings={() => goTo("settings")} />
       </div>
     </div>
   );

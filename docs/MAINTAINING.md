@@ -71,6 +71,24 @@ advisory together with the release. See SECURITY.md for the promises made to rep
    (Sigstore, via GitHub attestations) and attaches the bundle as `Weaver-<version>-provenance.sigstore.json`.
    Write the release notes, check the files, then publish. Anyone can verify a download with
    `gh attestation verify <file> -R WeaverCom/Weaver`.
+4. Publishing the release (not as a pre-release) is what updates installed apps: they read
+   `latest.json` from the newest release and offer the update. The release notes are shown as "What's new".
+
+### In-app updates
+
+The desktop app updates itself with Tauri's updater plugin. Every update file is signed with the
+updater key; the app only installs files signed with it (the public half is `plugins.updater.pubkey` in
+`src-tauri/tauri.conf.json`). This is separate from code signing below.
+
+The release workflow needs two repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (the contents of the private
+key file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Without them the desktop build fails. Keep an offline
+copy of the key and password: if the key is lost, installed apps can't be updated any more and everyone has
+to install the next version by hand once. If it leaks, anyone could ship an update: make a new key
+(`npx tauri signer generate -w <file>`), put the new public key in `tauri.conf.json`, release, and tell
+users to reinstall.
+
+On Linux only the AppImage updates itself; `.deb` and `.rpm` installs are updated through the package
+manager or by downloading the new package (the app links to the release page when it can't install).
 
 ### Accepted advisories
 
@@ -83,8 +101,7 @@ and renew or remove the entry.
 
 The builds are unsigned, so macOS and Windows warn on first open. When you have certificates, add the secrets
 `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`,
-`APPLE_TEAM_ID`, then pass them to `tauri-action` in `release.yml` (as `env:` entries), and for Windows follow Tauri's signing guide. Automatic
-updates (Tauri's updater plugin) need signed update files and a key pair; add them together.
+`APPLE_TEAM_ID`, then pass them to `tauri-action` in `release.yml` (as `env:` entries), and for Windows follow Tauri's signing guide.
 
 ## Hardening still open
 

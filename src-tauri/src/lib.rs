@@ -10,6 +10,9 @@ pub fn run() {
         // Save dialog for character export; the path the user picks is added to the fs scope by the dialog plugin.
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        // In-place updates (signed; the public key is in tauri.conf.json) and the restart that finishes them.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             secrets::secret_get,
             secrets::secret_set,

@@ -139,20 +139,12 @@ export function SyncSettings() {
     <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Sync between devices")}</h3>
-        <p className="mt-1 max-w-[68ch] text-ink-soft">
-          {t(
-            "Pick a folder that your own sync app keeps up to date on all your devices (Dropbox, Google Drive, OneDrive, Syncthing…). Weaver saves your characters and campaigns there as files and reads changes made on your other devices.",
-          )}
-        </p>
-        <p className="mt-2 max-w-[68ch] text-sm text-ink-soft">
-          {t("Weaver has no server and stores nothing: the folder and the service that syncs it are yours, under that service's terms. Packs, settings and API keys never sync.")}
-        </p>
-        <p className="mt-2 max-w-[68ch] text-sm font-medium">
-          {t("This folder is for your own devices only: don't share it with other players. To play with others, connect the party on the Campaigns page.")}
-        </p>
+        <p className="mt-1 max-w-[68ch] text-ink-soft">{t("Pick a folder your sync app (Dropbox, Google Drive, Syncthing…) keeps on all your devices. Characters and campaigns are saved there.")}</p>
+        <p className="mt-2 max-w-[68ch] text-sm text-ink-soft">{t("Packs, settings and API keys never sync.")}</p>
+        <p className="mt-2 max-w-[68ch] text-sm font-medium">{t("Only for your own devices. To play with others, use Campaigns.")}</p>
       </div>
       {f.status === "unsupported" || !folderSyncSupported() ? (
-        <Note tone="info">{t("This browser can't use a sync folder. Use Chrome or Edge, or the desktop app. You can still move characters with Export all and Import file.")}</Note>
+        <Note tone="info">{t("This browser can't use a sync folder. Use Chrome, Edge or the desktop app.")}</Note>
       ) : f.status === "none" ? (
         <div>
           <Button variant="primary" onClick={choose}>
@@ -234,13 +226,9 @@ export function IdentitySettings() {
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Using your campaigns on another device")}</h3>
-        <p className="mt-1 max-w-[68ch] text-ink-soft">
-          {t(
-            "When your campaigns are connected, Weaver marks what you send so your GM knows it's really you. Another computer or phone needs the same mark: a sync folder takes it there by itself; otherwise copy this code and paste it on the other device.",
-          )}
-        </p>
+        <p className="mt-1 max-w-[68ch] text-ink-soft">{t("Your other devices need this code to act as you in campaigns. A sync folder moves it for you.")}</p>
       </div>
-      <Note tone="warn">{t("Anyone with this code can act as you in your campaigns. Only paste it on your own devices, and never send it to anyone.")}</Note>
+      <Note tone="warn">{t("Anyone with this code can act as you. Never share it.")}</Note>
       <div className="flex flex-wrap gap-2">
         {shown === null ? (
           <Button onClick={async () => setShown(identityCode(await getIdentity()))}>

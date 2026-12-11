@@ -7,6 +7,7 @@ import { AppearanceSettings } from "./AppearanceSettings";
 import { IdentitySettings, SyncSettings } from "./sync";
 import { LanguageSettings } from "./LanguageSettings";
 import { BackupSettings } from "./BackupSettings";
+import { UpdateSettings } from "./updates";
 import { ContentTranslation } from "./ContentTranslation";
 import type { StoredPack } from "../storage/db";
 import { t } from "@/i18n";
@@ -69,7 +70,7 @@ export function SettingsView({ settings, onChange, packs }: Props) {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header>
         <h2 className="font-serif text-3xl font-bold">{t("Settings")}</h2>
       </header>
@@ -78,14 +79,13 @@ export function SettingsView({ settings, onChange, packs }: Props) {
       <SyncSettings />
       <IdentitySettings />
       <BackupSettings />
+      <UpdateSettings />
       <ContentTranslation packs={packs} assistant={settings} />
       <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
         <div>
           <h3 className="font-serif text-xl font-bold">{t("Assistant")}</h3>
           <p className="mt-1 text-ink-soft">
-            {t(
-              "The assistant explains rules and recommends choices for your characters. It's optional. You use your own API key: Weaver has no shared key and no server. The key stays on this device, requests go straight from this app to the provider, and usage is billed to your account. Leave the key empty to turn the assistant off.",
-            )}
+            {t("Optional. Explains rules and suggests choices, using your own API key, billed to you. The key stays on this device. Leave it empty to turn the assistant off.")}
           </p>
         </div>
         <p className="text-sm text-ink-soft">
@@ -93,12 +93,8 @@ export function SettingsView({ settings, onChange, packs }: Props) {
             "Replies come from the AI model you choose. They can be wrong or unsuitable, and Weaver doesn't filter them: your provider's terms and usage policies apply, and you're responsible for how you use your key.",
           )}
         </p>
-        <Note tone="warn">
-          {t(
-            "Watch your AI costs. Every message can make several requests to the provider (one per lookup), and long conversations resend the whole chat each time, so costs add up quickly. Set a spending limit in your provider's dashboard, clear old chats, and prefer cheaper or free-tier models when you can.",
-          )}
-        </Note>
-        <Field label={t("Provider")} hint={t("Claude, Gemini, or any server that speaks the OpenAI format (OpenRouter, a local model, and so on).")}>
+        <Note tone="warn">{t("Costs add up fast: each message can make several requests and resends the chat. Set a spending limit with your provider.")}</Note>
+        <Field label={t("Provider")} hint={t("Claude, Gemini, or any OpenAI-compatible server.")}>
           <SelectBox value={providerId} onValueChange={(v) => pick(v as ProviderSettings["provider"])} options={Object.values(providers).map((p) => ({ value: p.id, label: p.label }))} />
         </Field>
         {provider.supportsBaseURL && (
@@ -162,7 +158,7 @@ export function SettingsView({ settings, onChange, packs }: Props) {
           </Button>
         </div>
         {saved === "keychain" && <Note tone="ok">{t("Saved. Your key is in your system keychain.")}</Note>}
-        {saved === "app-storage" && <Note tone="warn">{t("Saved. No system keychain was available, so the key is in Weaver's own storage on this device.")}</Note>}
+        {saved === "app-storage" && <Note tone="warn">{t("Saved in Weaver's storage (no system keychain found).")}</Note>}
         {saved === "none" && <Note tone="ok">{t("Saved. The assistant is off.")}</Note>}
       </section>
 
