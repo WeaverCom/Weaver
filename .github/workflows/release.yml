@@ -50,6 +50,10 @@ jobs:
       - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Update signing: the installed app only accepts updates signed with this key (its public half is
+          # plugins.updater.pubkey in tauri.conf.json). Losing it means no more in-app updates.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # Code signing: when you have certificates, add the APPLE_* secrets and pass them here (see
           # docs/MAINTAINING.md). Passing them while they're empty makes the macOS build try to sign and fail.
         with:
@@ -57,6 +61,8 @@ jobs:
           releaseName: Weaver ${{ github.ref_name }}
           releaseBody: See CHANGELOG.md for what changed. The builds are not code-signed yet, so your system may warn you the first time you open them.
           releaseDraft: true
+          # latest.json tells installed apps about this version (the "names" job fixes its file names).
+          includeUpdaterJson: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           args: ${{ matrix.args }}
 
@@ -105,9 +111,13 @@ jobs:
           set -euo pipefail
           v="${GITHUB_REF_NAME#v}"
           release=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id")
+          : > renames.txt
           gh api "repos/$GITHUB_REPOSITORY/releases/$release/assets" --paginate --jq '.[] | "\(.id) \(.name)"' |
             while read -r id name; do
-              case "$name" in
+              # Update signatures (<file>.sig) follow the file they sign.
+              base="${name%.sig}"
+              sig="${name#"$base"}"
+              case "$base" in
                 *_x64-setup.exe) new="Weaver-$v-Windows-setup.exe" ;;
                 *_x64_*.msi) new="Weaver-$v-Windows.msi" ;;
                 *_universal.dmg) new="Weaver-$v-macOS.dmg" ;;
@@ -117,10 +127,20 @@ jobs:
                 *.x86_64.rpm) new="Weaver-$v-Linux.rpm" ;;
                 *) continue ;;
               esac
+              new="$new$sig"
               echo "$name -> $new"
+              echo "$name $new" >> renames.txt
               # The bundler also sets a display label (the old name), which the release page shows instead.
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f name="$new" -f label="$new" >/dev/null
             done
+          # latest.json (what installed apps read to update themselves) links to the old names: point it at the new ones.
+          if gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p latest.json -O latest.json; then
+            while read -r old new; do
+              sed -i "s|/$old\"|/$new\"|g" latest.json
+            done < renames.txt
+            cat latest.json
+            gh release upload "$GITHUB_REF_NAME" latest.json -R "$GITHUB_REPOSITORY" --clobber
+          fi
 
   sbom:
     name: Software bill of materials

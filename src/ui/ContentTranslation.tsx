@@ -110,7 +110,7 @@ export function ContentTranslation({ packs, assistant }: { packs: StoredPack[]; 
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="font-serif text-2xl font-bold">{t("Pack content")}</h3>
-          <p className="mt-1 text-ink-soft">{t("Species, classes, spells and the rest of your packs, shown in {language}.", { language })}</p>
+          <p className="mt-1 text-ink-soft">{t("Pack content shown in {language}.", { language })}</p>
         </div>
         <label className="flex shrink-0 items-center gap-2 pt-1.5 text-sm font-medium">
           <Switch checked={on} onCheckedChange={setTranslateContent} aria-label={t("Show pack content translated")} />
@@ -127,8 +127,7 @@ export function ContentTranslation({ packs, assistant }: { packs: StoredPack[]; 
       </Note>
 
       <p className="text-sm text-ink-soft">
-        {t("Built in: the names and short descriptions of the core species, classes, subclasses and backgrounds.")}{" "}
-        {done > 0 && tn(done, "{n} entry of your packs is fully translated.", "{n} entries of your packs are fully translated.")}
+        {t("Core names and short descriptions are built in.")} {done > 0 && tn(done, "{n} entry of your packs is fully translated.", "{n} entries of your packs are fully translated.")}
       </p>
 
       <fieldset className="flex flex-col gap-2">
@@ -152,7 +151,7 @@ export function ContentTranslation({ packs, assistant }: { packs: StoredPack[]; 
         ))}
       </fieldset>
 
-      {!hasKey && <Note tone="info">{t("Add an API key in Assistant below to translate the rest of your packs.")}</Note>}
+      {!hasKey && <Note tone="info">{t("Add an API key in Assistant to translate the rest.")}</Note>}
 
       {job && (
         <div className="flex flex-col gap-1.5">

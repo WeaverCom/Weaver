@@ -93,13 +93,9 @@ export function BackupSettings() {
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
       <h3 className="font-serif text-xl font-bold">{t("Backup")}</h3>
       <p className="max-w-[72ch] text-sm text-ink-soft">
-        {isTauri()
-          ? t("One file with your characters, campaigns and the packs you made or added. Keep it somewhere safe, or use it to move to another device.")
-          : t(
-              "Everything is saved only in this browser, which can clear it (for example when you clear browsing data). Save a backup file now and then: it holds your characters, campaigns and the packs you made or added.",
-            )}
+        {isTauri() ? t("One file with your characters, campaigns and packs.") : t("Data lives only in this browser and can be cleared. Save a backup now and then.")}
       </p>
-      <p className="max-w-[72ch] text-xs text-ink-soft">{t("API keys are never put in a backup. A backup can include private packs: don't share it.")}</p>
+      <p className="max-w-[72ch] text-xs text-ink-soft">{t("No API keys. May hold private packs: don't share it.")}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" disabled={busy} onClick={save}>
           <Download /> {t("Save a backup")}
