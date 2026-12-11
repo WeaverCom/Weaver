@@ -163,24 +163,35 @@ export function Tabs<T extends string>({
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
     setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
   }, []);
-  // Keep the chosen tab in view when the row is wider than the screen.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the chosen tab changes; it reads it from the DOM
-  useEffect(() => {
+  /** Brings the chosen tab into view when the row is wider than its space (on a change, and when the row resizes). */
+  const center = useCallback((smooth: boolean) => {
     const el = list.current;
     const active = el?.querySelector<HTMLElement>('[data-state="active"]');
-    if (el && active && el.scrollWidth > el.clientWidth) {
-      const left = Math.max(0, active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2);
-      el.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (!el || !active) return;
+    if (el.scrollWidth <= el.clientWidth) {
+      el.scrollLeft = 0;
+      return;
     }
+    // Measured against the row itself (offsetLeft would be against the nearest positioned ancestor).
+    const offset = active.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+    const left = Math.max(0, offset - (el.clientWidth - active.offsetWidth) / 2);
+    el.scrollTo({ left, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the chosen tab changes; it reads it from the DOM
+  useEffect(() => {
+    center(true);
     measure();
-  }, [value, measure]);
+  }, [value, center, measure]);
   useEffect(() => {
     const el = list.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
+    const ro = new ResizeObserver(() => {
+      center(false);
+      measure();
+    });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [measure]);
+  }, [center, measure]);
   const fade =
     more.left && more.right
       ? "[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]"
@@ -204,7 +215,10 @@ export function Tabs<T extends string>({
             value={v}
             // A view switch, not tabs with panels: don't point screen readers at panels that don't exist.
             aria-controls={undefined}
-            className={cx("h-full px-3.5 text-[0.95rem] text-ink-soft data-active:bg-card data-active:text-indigo data-active:shadow-xs dark:data-active:bg-card", stretch ? "flex-1" : "flex-none")}
+            className={cx(
+              "h-full px-3.5 text-[0.95rem] text-ink-soft data-active:bg-card data-active:text-indigo after:rounded-full after:bg-gold-fill group-data-horizontal/tabs:after:inset-x-3 group-data-horizontal/tabs:after:bottom-0.5 data-active:after:opacity-100 dark:data-active:bg-card",
+              stretch ? "flex-1" : "flex-none",
+            )}
           >
             {text}
           </TabsTrigger>
@@ -394,6 +408,34 @@ export function OptionList({ children, empty }: { children: ReactNode; empty?: b
 }
 
 /** Rules text that shows its first lines right away, with "Read more" when it's long. */
+/** A page's introduction: two lines, then "Read more", so it never pushes the page's content down. */
+export function Intro({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const check = () => !open && setLong(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open]);
+  return (
+    <div className={className}>
+      <p ref={ref} className={cx("max-w-[72ch] text-ink-soft", !open && "line-clamp-2")}>
+        {children}
+      </p>
+      {(long || open) && (
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-sm font-medium text-indigo hover:underline">
+          {open ? t("Show less") : t("Read more")}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function Clamp({ text, lines = 4, className }: { text: string; lines?: 2 | 3 | 4 | 6; className?: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > lines * 95 || text.split("\n").filter(Boolean).length > lines;

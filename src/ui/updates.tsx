@@ -124,7 +124,7 @@ export function UpdateSettings() {
   const busy = s.phase === "checking" || s.phase === "downloading";
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
+    <section className="flex flex-col gap-3 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
       <h3 className="font-serif text-xl font-bold">{t("Updates")}</h3>
       {kind === "none" ? (
         <p className="max-w-[72ch] text-sm text-ink-soft">{t("The website is always up to date.")}</p>

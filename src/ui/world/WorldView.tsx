@@ -204,13 +204,13 @@ export function WorldReader({ lore, description, empty }: { lore: Lore; descript
               })}
             </ul>
             {entry && (
-              <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+              <article className="flex min-w-0 flex-col gap-3 stitched rounded-xl border border-line bg-surface p-4">
                 <h4 className="font-serif text-2xl font-bold">{entry.name}</h4>
                 {entry.image && <MapCanvas src={entry.image} pins={entry.pins} entries={lore.entries} onOpen={(id) => setOpen(id)} />}
                 <dl className="flex flex-col gap-3">
                   {entry.fields.map((f) => (
                     <div key={f.id}>
-                      <dt className="text-xs font-bold tracking-wide text-ink-soft uppercase">{f.label}</dt>
+                      <dt className="font-serif text-sm font-bold text-ink-soft">{f.label}</dt>
                       <dd className="font-serif text-[1.02rem] whitespace-pre-line">{f.value}</dd>
                     </div>
                   ))}
@@ -396,7 +396,7 @@ export function WorldEditor({
         </aside>
 
         {entry ? (
-          <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-4">
+          <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-4">
             <div className="flex flex-wrap items-start gap-2">
               <input
                 aria-label={t("Name")}

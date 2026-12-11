@@ -142,7 +142,7 @@ const nightInfo = (l: NightLook): [Swatch, string, string, string?] =>
 /** A tiny Weaver window: the rail, a character card, an action button and the gold "to do" mark. */
 function MiniWeaver({ s }: { s: Swatch }) {
   return (
-    <span aria-hidden className="flex h-24 overflow-hidden rounded-md" style={{ background: s.ground, boxShadow: `inset 0 0 0 1px ${s.line}` }}>
+    <span aria-hidden className="flex h-16 overflow-hidden rounded-md sm:h-20" style={{ background: s.ground, boxShadow: `inset 0 0 0 1px ${s.line}` }}>
       <span className="flex w-[24%] flex-col gap-1.5 p-2" style={{ background: s.rail }}>
         <span className="mb-1 h-2.5 w-2.5 rounded-sm" style={{ background: s.gold }} />
         {[0.9, 0.55, 0.55, 0.55].map((o, i) => (
@@ -213,7 +213,7 @@ function LookGallery<L extends string>({
         {icon} {heading}
         {active && <span className="rounded-full bg-moss-wash px-2 py-px text-xs font-medium text-moss">{t("showing now")}</span>}
       </legend>
-      <div className={cx("grid gap-3", looks.length > 2 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2")}>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {looks.map((l) => {
           const [swatch, title, hint, family] = info(l);
           return (
@@ -224,7 +224,9 @@ function LookGallery<L extends string>({
                   <span className="font-serif text-[1.05rem] leading-tight font-bold">{title}</span>
                   {family && <span className="text-xs text-ink-soft">{family}</span>}
                 </span>
-                <span className="mt-0.5 block text-sm leading-snug text-ink-soft">{hint}</span>
+                <span className="mt-0.5 line-clamp-1 text-sm leading-snug text-ink-soft" title={hint}>
+                  {hint}
+                </span>
               </span>
             </Pickable>
           );
@@ -271,7 +273,11 @@ function Segmented<T extends string>({ label, hint, value, options, names, onPic
   );
 }
 
-export function AppearanceSettings() {
+/**
+ * Settings > Appearance comes in two parts, each its own section: the look (light or dark, palette and
+ * details) and reading comfort (font, size, spacing, contrast).
+ */
+export function AppearanceSettings({ part = "look" }: { part?: "look" | "reading" }) {
   const { appearance: a, theme, set } = useTheme();
   const modes: [ThemeChoice, string, typeof Sun][] = [
     ["system", t("Follow my system"), Monitor],
@@ -281,136 +287,149 @@ export function AppearanceSettings() {
   const showDay = a.mode !== "dark";
   const showNight = a.mode !== "light";
   return (
-    <section className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-5 shadow-xs">
-      <div>
-        <h3 className="font-serif text-2xl font-bold">{t("Appearance")}</h3>
-        <p className="mt-1 text-ink-soft">{t("How Weaver looks on this device.")}</p>
-      </div>
-
-      <div role="radiogroup" aria-label={t("Light or dark")} className="grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1">
-        {modes.map(([value, label, Icon]) => {
-          const on = a.mode === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => set({ mode: value })}
-              className={cx(
-                // Phones: icon above the words, so "Follow system" fits instead of being cut off.
-                "flex flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-sm leading-tight font-medium transition-colors sm:flex-row sm:gap-2 sm:py-2.5 sm:text-[0.95rem]",
-                on ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink",
-              )}
-            >
-              <Icon aria-hidden className="size-4 shrink-0" />
-              <span className="text-center">{label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {showDay && (
-        <LookGallery<DayLook>
-          name="day-look"
-          looks={DAY_LOOKS}
-          value={a.day}
-          onPick={(day) => set({ day })}
-          info={dayInfo}
-          heading={a.mode === "system" ? t("By day") : t("Light look")}
-          icon={<Sun aria-hidden className="size-4 text-gold" />}
-          active={a.mode === "system" && theme === "light"}
-        />
-      )}
-      {showNight && (
-        <LookGallery<NightLook>
-          name="night-look"
-          looks={NIGHT_LOOKS}
-          value={a.night}
-          onPick={(night) => set({ night })}
-          info={nightInfo}
-          heading={a.mode === "system" ? t("By night") : t("Dark look")}
-          icon={<Moon aria-hidden className="size-4 text-indigo" />}
-          active={a.mode === "system" && theme === "dark"}
-        />
-      )}
-      {a.mode === "system" && <p className="-mt-3 text-sm text-ink-soft">{t("Follows your system.")}</p>}
-
-      <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 font-medium">{t("Font")}</legend>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {FONTS.map((f) => {
-            const [title, family, hint] = FONT_INFO[f];
-            return (
-              <Pickable key={f} name="font" checked={a.font === f} onPick={() => set({ font: f })} label={title}>
-                <span aria-hidden className="flex flex-col rounded-md bg-sunken/70 px-3 py-2.5" style={{ fontFamily: family }}>
-                  <span className="text-xl leading-tight font-bold">Thalia Brightwater</span>
-                  <span className="text-sm text-ink-soft italic">{t("Level 3 Bard, AC 14")}</span>
-                </span>
-                <span className="px-0.5">
-                  <span className="block font-medium">{title}</span>
-                  <span className="block text-sm leading-snug text-ink-soft">{t(hint)}</span>
-                </span>
-              </Pickable>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <div className="flex flex-col gap-5 border-t border-line pt-5">
+    <section className="flex flex-col gap-5 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
+      {part === "look" ? (
         <div>
-          <h4 className="font-serif text-xl font-bold">{t("Details")}</h4>
-          <p className="text-sm text-ink-soft">{t("Small touches on top of the look.")}</p>
+          <h3 className="font-serif text-2xl font-bold">{t("Appearance")}</h3>
+          <p className="mt-1 text-ink-soft">{t("How Weaver looks on this device.")}</p>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <p className="font-medium">{t("Accent colour")}</p>
-          <p className="text-sm text-ink-soft">{t("Buttons, links and highlights.")}</p>
-          <div role="radiogroup" aria-label={t("Accent colour")} className="flex flex-wrap gap-2">
-            {APP_ACCENTS.map((id) => {
-              const name = ACCENTS.find(([x]) => x === id)?.[1] ?? id;
-              const on = a.accent === id;
+      ) : (
+        <div>
+          <h3 className="font-serif text-2xl font-bold">{t("Reading comfort")}</h3>
+          <p className="mt-1 text-ink-soft">{t("Applies everywhere, printing included.")}</p>
+        </div>
+      )}
+      {part === "look" && (
+        <>
+          <div role="radiogroup" aria-label={t("Light or dark")} className="grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1">
+            {modes.map(([value, label, Icon]) => {
+              const on = a.mode === value;
               return (
                 <button
-                  key={id || "default"}
+                  key={value}
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  aria-label={id ? t(name) : t("The look's own")}
-                  title={id ? t(name) : t("The look's own")}
-                  data-accent={id || undefined}
-                  onClick={() => set({ accent: id })}
-                  className={cx("grid size-9 place-items-center rounded-full border-2", on ? "border-ink" : "border-line")}
-                  style={{ background: id ? "var(--indigo)" : "var(--surface)" }}
+                  onClick={() => set({ mode: value })}
+                  className={cx(
+                    // Phones: icon above the words, so "Follow system" fits instead of being cut off.
+                    "flex flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-sm leading-tight font-medium transition-colors sm:flex-row sm:gap-2 sm:py-2.5 sm:text-[0.95rem]",
+                    on ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink",
+                  )}
                 >
-                  {on && <Check className="size-4" style={{ color: id ? "var(--on-indigo)" : "var(--ink)" }} />}
+                  <Icon aria-hidden className="size-4 shrink-0" />
+                  <span className="text-center">{label}</span>
                 </button>
               );
             })}
           </div>
-        </div>
-        <Segmented label={t("Corners")} value={a.radius} options={RADII} names={RADIUS_NAMES} onPick={(radius) => set({ radius })} />
-        <Segmented label={t("Animations")} hint={t("Reduced turns off movement.")} value={a.motion} options={MOTIONS} names={MOTION_NAMES} onPick={(motion) => set({ motion })} />
-      </div>
 
-      <div className="flex flex-col gap-5 border-t border-line pt-5">
-        <div>
-          <h4 className="font-serif text-xl font-bold">{t("Reading comfort")}</h4>
-          <p className="text-sm text-ink-soft">{t("Applies everywhere, printing included.")}</p>
+          {showDay && (
+            <LookGallery<DayLook>
+              name="day-look"
+              looks={DAY_LOOKS}
+              value={a.day}
+              onPick={(day) => set({ day })}
+              info={dayInfo}
+              heading={a.mode === "system" ? t("By day") : t("Light look")}
+              icon={<Sun aria-hidden className="size-4 text-gold" />}
+              active={a.mode === "system" && theme === "light"}
+            />
+          )}
+          {showNight && (
+            <LookGallery<NightLook>
+              name="night-look"
+              looks={NIGHT_LOOKS}
+              value={a.night}
+              onPick={(night) => set({ night })}
+              info={nightInfo}
+              heading={a.mode === "system" ? t("By night") : t("Dark look")}
+              icon={<Moon aria-hidden className="size-4 text-indigo" />}
+              active={a.mode === "system" && theme === "dark"}
+            />
+          )}
+          {a.mode === "system" && <p className="-mt-3 text-sm text-ink-soft">{t("Follows your system.")}</p>}
+        </>
+      )}
+      {part === "reading" && (
+        <fieldset className="flex flex-col gap-2.5">
+          <legend className="mb-2.5 font-medium">{t("Font")}</legend>
+          <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
+            {FONTS.map((f) => {
+              const [title, family, hint] = FONT_INFO[f];
+              return (
+                <Pickable key={f} name="font" checked={a.font === f} onPick={() => set({ font: f })} label={title}>
+                  <span aria-hidden className="flex flex-col rounded-md bg-sunken/70 px-3 py-2" style={{ fontFamily: family }}>
+                    <span className="truncate text-lg leading-tight font-bold">Thalia Brightwater</span>
+                    <span className="truncate text-sm text-ink-soft italic">{t("Level 3 Bard, AC 14")}</span>
+                  </span>
+                  <span className="px-0.5">
+                    <span className="block font-medium">{title}</span>
+                    <span className="line-clamp-1 text-sm leading-snug text-ink-soft" title={t(hint)}>
+                      {t(hint)}
+                    </span>
+                  </span>
+                </Pickable>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+
+      {part === "look" && (
+        <div className="flex flex-col gap-5 border-t border-line pt-5">
+          <div>
+            <h4 className="font-serif text-xl font-bold">{t("Details")}</h4>
+            <p className="text-sm text-ink-soft">{t("Small touches on top of the look.")}</p>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <p className="font-medium">{t("Accent colour")}</p>
+            <p className="text-sm text-ink-soft">{t("Buttons, links and highlights.")}</p>
+            <div role="radiogroup" aria-label={t("Accent colour")} className="flex flex-wrap gap-2">
+              {APP_ACCENTS.map((id) => {
+                const name = ACCENTS.find(([x]) => x === id)?.[1] ?? id;
+                const on = a.accent === id;
+                return (
+                  <button
+                    key={id || "default"}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={id ? t(name) : t("The look's own")}
+                    title={id ? t(name) : t("The look's own")}
+                    data-accent={id || undefined}
+                    onClick={() => set({ accent: id })}
+                    className={cx("grid size-9 place-items-center rounded-full border-2", on ? "border-ink" : "border-line")}
+                    style={{ background: id ? "var(--indigo)" : "var(--surface)" }}
+                  >
+                    {on && <Check className="size-4" style={{ color: id ? "var(--on-indigo)" : "var(--ink)" }} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <Segmented label={t("Corners")} value={a.radius} options={RADII} names={RADIUS_NAMES} onPick={(radius) => set({ radius })} />
+          <Segmented label={t("Animations")} hint={t("Reduced turns off movement.")} value={a.motion} options={MOTIONS} names={MOTION_NAMES} onPick={(motion) => set({ motion })} />
         </div>
-        <Segmented label={t("Text size")} value={a.size} options={SIZES} names={SIZE_NAMES} onPick={(size) => set({ size })} />
-        <Segmented label={t("Spacing")} hint={t("Looser lines and letters.")} value={a.spacing} options={SPACINGS} names={SPACING_NAMES} onPick={(spacing) => set({ spacing })} />
-        <Segmented
-          label={t("Contrast")}
-          hint={t("Darker secondary text and stronger borders.")}
-          value={a.contrast}
-          options={CONTRASTS}
-          names={CONTRAST_NAMES}
-          onPick={(contrast) => set({ contrast })}
-        />
-        <p className="rounded-lg border border-line bg-sunken/60 p-3 font-serif">
-          <strong>{t("Thalia Brightwater")}</strong> · {t("Level 3 Bard, AC 14")}. <span className="text-ink-soft">{t("Hit points, spell slots and limited uses come back after a long rest.")}</span>
-        </p>
-      </div>
+      )}
+
+      {part === "reading" && (
+        <div className="flex flex-col gap-5">
+          <Segmented label={t("Text size")} value={a.size} options={SIZES} names={SIZE_NAMES} onPick={(size) => set({ size })} />
+          <Segmented label={t("Spacing")} hint={t("Looser lines and letters.")} value={a.spacing} options={SPACINGS} names={SPACING_NAMES} onPick={(spacing) => set({ spacing })} />
+          <Segmented
+            label={t("Contrast")}
+            hint={t("Darker secondary text and stronger borders.")}
+            value={a.contrast}
+            options={CONTRASTS}
+            names={CONTRAST_NAMES}
+            onPick={(contrast) => set({ contrast })}
+          />
+          <p className="rounded-lg border border-line bg-sunken/60 p-3 font-serif">
+            <strong>{t("Thalia Brightwater")}</strong> · {t("Level 3 Bard, AC 14")}. <span className="text-ink-soft">{t("Hit points, spell slots and limited uses come back after a long rest.")}</span>
+          </p>
+        </div>
+      )}
     </section>
   );
 }

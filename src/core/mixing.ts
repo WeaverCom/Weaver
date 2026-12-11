@@ -52,7 +52,7 @@ export function mixStatus(mixes: Record<string, Record<string, MixDecision>> | u
 /** The build step where each kind of entry is chosen; anything else goes back to the first step. */
 const SECTION_OF_KIND: Partial<Record<string, ChoiceSection>> = {
   species: "basics",
-  background: "basics",
+  background: "background",
   class: "classes",
   subclass: "classes",
   feat: "feats",

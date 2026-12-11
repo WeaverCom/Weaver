@@ -37,6 +37,7 @@ test("floating undo above the dice button", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
   await page.getByRole("button", { name: "New character" }).last().click();
+  await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Fighter/ }).click();
   await page.getByRole("button", { name: "Build me a ready character" }).click();

@@ -106,7 +106,7 @@ export function ContentTranslation({ packs, assistant }: { packs: StoredPack[]; 
 
   const running = !!abort.current && !!job && job.done < job.total;
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
+    <section className="flex flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="font-serif text-2xl font-bold">{t("Pack content")}</h3>

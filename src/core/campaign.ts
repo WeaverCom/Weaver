@@ -318,7 +318,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
 }
 
 /** Builder sections a lock covers: choices already made. Equipment, spells, appearance and story stay open. */
-export const LOCKED_SECTIONS = ["basics", "abilities", "classes", "options", "feats", "skills", "hp", "customize"] as const;
+export const LOCKED_SECTIONS = ["basics", "background", "abilities", "classes", "options", "feats", "skills", "hp", "customize"] as const;
 
 /** Is this character's builder locked? Only once nothing is left to choose, so a new level's choices stay open. */
 export function characterLocked(campaign: (Pick<Campaign, "rules"> & Partial<Pick<Campaign, "lockOverrides">>) | undefined, pendingChoices: number, level: number, characterId?: string): boolean {

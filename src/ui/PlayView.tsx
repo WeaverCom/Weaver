@@ -247,36 +247,44 @@ function PlayScreen({ c, registry, onChange: save }: TabProps) {
   const shownTabs = tabs.filter(([id]) => tabsArr.visible.some((p) => p.id === id)).sort((a, b) => tabsArr.all.findIndex((p) => p.id === a[0]) - tabsArr.all.findIndex((p) => p.id === b[0]));
   const current: PlayTab = shownTabs.some(([id]) => id === tab) ? tab : (shownTabs[0]?.[0] ?? "actions");
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]">
       {partsArr.visible.some((p) => p.id === "dice") ? (
         <DiceTray checks={checks} above={<UndoButton onUndo={undo} canUndo={canUndo} hint={t("Takes back the last change to hit points, slots, uses or conditions")} />} />
       ) : (
         <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back the last change to hit points, slots, uses or conditions")} />
       )}
-      {partsArr.visible.some((p) => p.id === "vitals") && <Vitals c={c} registry={registry} onChange={onChange} />}
-      {partsArr.visible.some((p) => p.id === "pinned") && <PinnedBar c={c} registry={registry} onChange={onChange} />}
-      <div className="flex flex-wrap items-center gap-3">
-        <Tabs label={t("Play sections")} value={current} onChange={setTab} options={shownTabs} />
-        <span className="ml-auto flex items-center gap-2">
-          <LookupButton registry={registry} kinds={LOOKUP_KINDS.play} />
-          <Customize
-            character={c}
-            onChange={onChange}
-            groups={[
-              { id: "tabs", label: t("Sections"), screen: "play.tabs", parts: tabParts, compactable: false },
-              { id: "tiles", label: t("Numbers at the top"), screen: "play.tiles", parts: tileParts },
-              { id: "parts", label: t("Big parts"), screen: "play.parts", parts: bigParts, compactable: false },
-            ]}
-          />
-        </span>
+      {/* Desktop: hit points and numbers in a column on the left, the sections on the right; each scrolls inside itself, the page doesn't. */}
+      <div className="@container relative flex min-w-0 flex-col gap-5 lg:min-h-0 lg:overflow-y-auto">
+        {partsArr.visible.some((p) => p.id === "vitals") && <Vitals c={c} registry={registry} onChange={onChange} />}
+        {partsArr.visible.some((p) => p.id === "pinned") && <PinnedBar c={c} registry={registry} onChange={onChange} />}
       </div>
-      {current === "actions" && <ActionsTab c={c} registry={registry} onChange={onChange} />}
-      {current === "spells" && <SpellsTab c={c} registry={registry} onChange={onChange} spells={spells} />}
-      {current === "features" && <FeaturesTab c={c} registry={registry} onChange={onChange} />}
-      {current === "equipment" && <EquipmentTab c={c} registry={registry} onChange={onChange} />}
-      {current === "companions" && <CompanionsTab c={c} registry={registry} onChange={onChange} />}
-      {current === "active" && <ActiveTab c={c} registry={registry} onChange={onChange} />}
-      {current === "rest" && <RestTab c={c} registry={registry} onChange={onChange} />}
+      {/* Sized by the space it gets (beside the numbers or full width), not by the window. */}
+      <div className="@container flex min-w-0 flex-col gap-4 lg:min-h-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <Tabs label={t("Play sections")} value={current} onChange={setTab} options={shownTabs} />
+          <span className="ml-auto flex items-center gap-2">
+            <LookupButton registry={registry} kinds={LOOKUP_KINDS.play} />
+            <Customize
+              character={c}
+              onChange={onChange}
+              groups={[
+                { id: "tabs", label: t("Sections"), screen: "play.tabs", parts: tabParts, compactable: false },
+                { id: "tiles", label: t("Numbers at the top"), screen: "play.tiles", parts: tileParts },
+                { id: "parts", label: t("Big parts"), screen: "play.parts", parts: bigParts, compactable: false },
+              ]}
+            />
+          </span>
+        </div>
+        <div className="relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 lg:pb-28">
+          {current === "actions" && <ActionsTab c={c} registry={registry} onChange={onChange} />}
+          {current === "spells" && <SpellsTab c={c} registry={registry} onChange={onChange} spells={spells} />}
+          {current === "features" && <FeaturesTab c={c} registry={registry} onChange={onChange} />}
+          {current === "equipment" && <EquipmentTab c={c} registry={registry} onChange={onChange} />}
+          {current === "companions" && <CompanionsTab c={c} registry={registry} onChange={onChange} />}
+          {current === "active" && <ActiveTab c={c} registry={registry} onChange={onChange} />}
+          {current === "rest" && <RestTab c={c} registry={registry} onChange={onChange} />}
+        </div>
+      </div>
     </div>
   );
 }
@@ -332,14 +340,14 @@ function Vitals({ c, registry, onChange }: TabProps) {
   };
 
   return (
-    <section className="grid gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-[1.4fr_1fr]">
-      <div className="bg-surface p-5">
+    <section className="grid gap-px overflow-hidden rounded-lg border border-line bg-line @3xl:grid-cols-[1fr_1.15fr]">
+      <div className="bg-surface p-4">
         <p className="text-sm text-ink-soft">
           <Term rule="Hit Points">{t("Hit points")}</Term>
         </p>
         <p className="font-serif leading-none">
-          <span className={cx("text-7xl font-bold", hp.current === 0 ? "text-madder" : "text-ink")}>{hp.current}</span>
-          <span className="ml-1 text-3xl text-ink-soft">/ {hp.max}</span>
+          <span className={cx("text-5xl font-bold md:text-6xl", hp.current === 0 ? "text-madder" : "text-ink")}>{hp.current}</span>
+          <span className="ml-1 text-2xl text-ink-soft md:text-3xl">/ {hp.max}</span>
           {hp.temp > 0 && (
             <span className="ml-3 text-2xl text-moss">
               +{hp.temp}{" "}
@@ -349,10 +357,10 @@ function Vitals({ c, registry, onChange }: TabProps) {
             </span>
           )}
         </p>
-        <div className="mt-3 h-2.5 w-full max-w-md overflow-hidden rounded-full bg-sunken" aria-hidden>
-          <div className={cx("h-full rounded-full transition-[width] duration-300", pct > 50 ? "bg-moss" : pct > 0 ? "bg-gold" : "bg-madder")} style={{ width: `${pct}%` }} />
+        <div className="mt-3 h-3 w-full max-w-md overflow-hidden rounded-full bg-sunken" aria-hidden>
+          <div className={cx("yarn h-full rounded-full transition-[width] duration-300", pct > 50 ? "bg-moss" : pct > 0 ? "bg-gold" : "bg-madder")} style={{ width: `${pct}%` }} />
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <input aria-label={t("Amount")} type="number" min={0} placeholder="0" className={cx(inputClass, "w-24 text-lg")} value={amount} onChange={(e) => setAmount(e.target.value)} />
           <Button
             variant="danger"
@@ -451,9 +459,9 @@ function Vitals({ c, registry, onChange }: TabProps) {
           </div>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-px bg-line">
+      <div className="grid grid-cols-3 gap-px bg-line">
         {tiles.visible.map((tile) => (
-          <div key={tile.id} className={cx("relative bg-surface px-4", tiles.isCompact(tile.id) ? "py-1.5" : "py-3")}>
+          <div key={tile.id} className={cx("relative min-w-0 bg-surface px-3 sm:px-4", tiles.isCompact(tile.id) ? "py-1.5" : "py-2.5")}>
             {tile.id === "initiative" && (
               <button
                 type="button"
@@ -468,8 +476,8 @@ function Vitals({ c, registry, onChange }: TabProps) {
                 <Dices className="size-4" />
               </button>
             )}
-            <p className={cx("font-serif font-bold", tiles.isCompact(tile.id) ? "text-xl" : "text-3xl")}>{tile.value}</p>
-            <p className="text-sm text-ink-soft">
+            <p className={cx("font-serif font-bold", tiles.isCompact(tile.id) ? "text-xl" : "text-2xl")}>{tile.value}</p>
+            <p className="text-xs text-ink-soft sm:text-sm">
               <Term rule={tile.rule}>{tile.label}</Term>
             </p>
             {tile.hint && !tiles.isCompact(tile.id) && (
@@ -479,7 +487,7 @@ function Vitals({ c, registry, onChange }: TabProps) {
             )}
           </div>
         ))}
-        <div className="col-span-2 flex flex-wrap items-center gap-x-5 gap-y-2 bg-surface px-4 py-3">
+        <div className="col-span-3 flex flex-wrap items-center gap-x-5 gap-y-2 bg-surface px-4 py-2.5">
           <label className="flex items-center gap-2">
             <input type="checkbox" className="size-4 [--check:var(--gold)]" checked={c.play.heroicInspiration} onChange={(e) => onChange(setPlay(c, { heroicInspiration: e.target.checked }))} />
             <Term rule="Heroic Inspiration">{t("Heroic Inspiration")}</Term>
@@ -707,6 +715,9 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
   );
 }
 
+/** Top edge of each turn column: actions in indigo, bonus actions in gold, reactions in madder. */
+const TIMING_EDGE: Partial<Record<Timing, string>> = { action: "border-t-indigo", bonus: "border-t-gold-fill", reaction: "border-t-madder" };
+
 function ActionsTab({ c, registry, onChange }: TabProps) {
   const [showBasic, setShowBasic] = useState(false);
   const [pageOf, setPageOf] = useState<Partial<Record<Timing, number>>>({});
@@ -723,7 +734,8 @@ function ActionsTab({ c, registry, onChange }: TabProps) {
     const basicPages = Math.max(1, Math.ceil(basicList.length / ACTIONS_PER_PAGE));
     const basicPage = Math.min(basicPageOf[tm] ?? 0, basicPages - 1);
     return (
-      <section key={tm} className="flex min-w-0 flex-col rounded-lg border border-line bg-surface">
+      // Each kind of turn has its own coloured edge, so the three columns read apart at a glance.
+      <section key={tm} className={cx("flex min-w-0 flex-col rounded-lg border border-t-[3px] border-line bg-surface", TIMING_EDGE[tm])}>
         <header className="border-b border-line px-4 py-2.5">
           <h3 className="font-serif text-xl font-bold">{TIMING_RULES[tm] ? <Term rule={TIMING_RULES[tm]}>{t(TIMING_LABELS[tm])}</Term> : t(TIMING_LABELS[tm])}</h3>
           <p className="text-xs text-ink-soft">{TIMING_HINTS[tm] && t(TIMING_HINTS[tm])}</p>
@@ -763,7 +775,7 @@ function ActionsTab({ c, registry, onChange }: TabProps) {
           {t("Also list spells here")}
         </label>
       </div>
-      <div className="grid items-start gap-4 xl:grid-cols-3">{(["action", "bonus", "reaction"] as Timing[]).map(column)}</div>
+      <div className="grid items-start gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">{(["action", "bonus", "reaction"] as Timing[]).map(column)}</div>
       {(others.length > 0 || (showBasic && basic.some((o) => o.timing === "other"))) && column("other")}
     </div>
   );
@@ -778,6 +790,9 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
   const slotLeft = (lvl: number) => (slots[lvl - 1] ?? 0) - Math.min(slots[lvl - 1] ?? 0, c.play.slotsUsed[lvl - 1] ?? 0);
   const pactLeft = pact ? pact.count - c.play.pactSlotsUsed : 0;
 
+  /** The spell whose full description is open in the pop-up. */
+  const [detail, setDetail] = useState<string | null>(null);
+  const open = spells.find((x) => x.ref === detail);
   async function cast(sp: PlaySpell, how: { slot: number } | { pact: true } | { ritual: true } | { free: true }) {
     let next = c;
     if ("slot" in how) next = toggleSlot(next, how.slot, true, registry, { quiet: true });
@@ -874,7 +889,7 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
               </span>
             )}
           </h3>
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
             {spells
               .filter((s) => s.def.level === lvl)
               .map((sp) => {
@@ -882,9 +897,17 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
                 const castLevels = Array.from({ length: 9 }, (_, i) => i + 1).filter((l) => l >= d.level && slotLeft(l) > 0);
                 const canPact = !!pact && pact.level >= d.level && pactLeft > 0;
                 return (
-                  <li key={sp.ref} className={cx("flex flex-col rounded-lg border bg-surface p-4", c.play.concentration === sp.ref ? "border-indigo ring-1 ring-indigo" : "border-line")}>
+                  <li key={sp.ref} className={cx("flex flex-col rounded-lg border bg-surface p-3", c.play.concentration === sp.ref ? "border-indigo ring-1 ring-indigo" : "border-line")}>
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <span className="font-serif text-xl font-bold">{d.name}</span>
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        title={t("Show the full description")}
+                        onClick={() => setDetail(sp.ref)}
+                        className="text-left font-serif text-lg font-bold underline decoration-line-strong decoration-dotted underline-offset-4 hover:text-indigo"
+                      >
+                        {d.name}
+                      </button>
                       <span className="text-sm text-ink-soft">{t(d.school)}</span>
                       {d.concentration && (
                         <Badge tone="official">
@@ -907,33 +930,9 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
                         <Star className={cx("size-4", c.pins.includes(`spell:${sp.ref}`) && "fill-gold text-gold")} />
                       </button>
                     </div>
-                    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
-                      {(
-                        [
-                          [t("Casting time"), d.castingTime],
-                          [t("Range"), d.range],
-                          [t("Duration"), d.duration],
-                          [t("Components"), d.components.join(", ")],
-                        ] as [string, string | undefined][]
-                      ).map(([k, v]) => (
-                        <div key={k}>
-                          <dt className="text-xs text-ink-soft">{k}</dt>
-                          <dd>{v || "—"}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    {d.material && <p className="mt-1 text-xs text-ink-soft">{t("Material: {value}", { value: d.material })}</p>}
-                    <p className="mt-2 text-sm text-ink-soft">
-                      {sp.how === "cantrip" ? t("Cantrip") : sp.how === "prepared" ? t("Prepared") : sp.how === "always" ? t("Always prepared") : t("Chosen")} · {sp.source}
-                      {sp.saveDc !== undefined && ` · ${t("DC {dc}, attack {bonus}", { dc: sp.saveDc, bonus: fmtMod(sp.attackBonus ?? 0) })}`}
-                    </p>
-                    <Clamp className="mt-2" text={d.description} lines={4} />
-                    {d.higherLevel && (
-                      <p className="mt-2 text-sm">
-                        <strong>{t("At higher levels.")}</strong> <span className="text-ink-soft">{d.higherLevel}</span>
-                      </p>
-                    )}
-                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                    {/* The short version; the full text opens in a pop-up from the spell's name. */}
+                    <p className="mt-1 text-sm text-ink-soft">{[d.castingTime, d.range, d.duration].filter(Boolean).join(" · ")}</p>
+                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
                       {d.level === 0 ? (
                         <span className="text-sm text-ink-soft">{t("Cast at will, no slot needed.")}</span>
                       ) : (
@@ -974,6 +973,45 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
           </ul>
         </section>
       ))}
+      {open &&
+        (() => {
+          const sp = open;
+          const d = tx(sp.def);
+          return (
+            <Dialog open onOpenChange={(o) => !o && setDetail(null)}>
+              <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+                <DialogTitle className="font-serif text-2xl font-bold">{d.name}</DialogTitle>
+                <DialogDescription className="text-sm text-ink-soft">{[d.level === 0 ? t("Cantrip") : spellLevelName(d.level), t(d.school)].join(" · ")}</DialogDescription>
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+                  {(
+                    [
+                      [t("Casting time"), d.castingTime],
+                      [t("Range"), d.range],
+                      [t("Duration"), d.duration],
+                      [t("Components"), d.components.join(", ")],
+                    ] as [string, string | undefined][]
+                  ).map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="text-xs text-ink-soft">{k}</dt>
+                      <dd>{v || "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {d.material && <p className="mt-1 text-xs text-ink-soft">{t("Material: {value}", { value: d.material })}</p>}
+                <p className="mt-2 text-sm text-ink-soft">
+                  {sp.how === "cantrip" ? t("Cantrip") : sp.how === "prepared" ? t("Prepared") : sp.how === "always" ? t("Always prepared") : t("Chosen")} · {sp.source}
+                  {sp.saveDc !== undefined && ` · ${t("DC {dc}, attack {bonus}", { dc: sp.saveDc, bonus: fmtMod(sp.attackBonus ?? 0) })}`}
+                </p>
+                <RulesText className="mt-2">{d.description}</RulesText>
+                {d.higherLevel && (
+                  <p className="mt-2 text-sm">
+                    <strong>{t("At higher levels.")}</strong> <span className="text-ink-soft">{d.higherLevel}</span>
+                  </p>
+                )}
+              </DialogContent>
+            </Dialog>
+          );
+        })()}
     </div>
   );
 }
@@ -987,48 +1025,51 @@ function FeaturesTab({ c, registry, onChange }: TabProps) {
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-ink-soft">{t("Everything your class, subclass, species, background and feats give you. Badges show how each one is used, read from its text.")}</p>
-      {sheet.features.map((g) => (
-        <section key={g.id} className="rounded-lg border border-line bg-surface">
-          <h3 className="border-b border-line px-4 py-2.5 font-serif text-xl font-bold">{g.title}</h3>
-          <ul className="divide-y divide-line px-4">
-            {g.items.map((f, i) => {
-              const timing = timingOfText(f.description);
-              const shown = txPart(f.name, f.description);
-              const r = opts.find((o) => o.name === f.name && o.source === f.source)?.resource;
-              return (
-                <li key={`${f.name}-${i}`} className="py-3">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="font-serif text-[1.05rem] font-bold">{shown.name}</span>
-                    {timing !== "passive" && <Badge tone="official">{{ action: t("Action"), bonus: t("Bonus action"), reaction: t("Reaction"), other: t("Other timing") }[timing]}</Badge>}
-                    <span className="text-xs text-ink-soft">{f.source}</span>
-                  </div>
-                  {f.description && <Clamp className="mt-1" text={shown.description} lines={2} />}
-                  {r && (
-                    <div className="mt-1.5">
-                      <Uses r={r} c={c} registry={registry} onChange={onChange} />
+      {/* Wide screens: the groups flow in two columns instead of one long list. */}
+      <div className="gap-x-5 xl:columns-2 [&>*]:mb-5 [&>*]:break-inside-avoid">
+        {sheet.features.map((g) => (
+          <section key={g.id} className="rounded-lg border border-line bg-surface">
+            <h3 className="border-b border-line px-4 py-2.5 font-serif text-xl font-bold">{g.title}</h3>
+            <ul className="divide-y divide-line px-4">
+              {g.items.map((f, i) => {
+                const timing = timingOfText(f.description);
+                const shown = txPart(f.name, f.description);
+                const r = opts.find((o) => o.name === f.name && o.source === f.source)?.resource;
+                return (
+                  <li key={`${f.name}-${i}`} className="py-3">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span className="font-serif text-[1.05rem] font-bold">{shown.name}</span>
+                      {timing !== "passive" && <Badge tone="official">{{ action: t("Action"), bonus: t("Bonus action"), reaction: t("Reaction"), other: t("Other timing") }[timing]}</Badge>}
+                      <span className="text-xs text-ink-soft">{f.source}</span>
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-      {res.filter((r) => !opts.some((o) => o.resource?.id === r.id)).length > 0 && (
-        <section className="rounded-lg border border-line bg-surface p-4">
-          <h3 className="font-serif text-xl font-bold">{t("Other limited uses")}</h3>
-          <ul className="mt-2 flex flex-col gap-2">
-            {res
-              .filter((r) => !opts.some((o) => o.resource?.id === r.id))
-              .map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-3">
-                  <span className="min-w-[10rem] font-medium">{r.name}</span>
-                  <Uses r={r} c={c} registry={registry} onChange={onChange} />
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
+                    {f.description && <Clamp className="mt-1" text={shown.description} lines={2} />}
+                    {r && (
+                      <div className="mt-1.5">
+                        <Uses r={r} c={c} registry={registry} onChange={onChange} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+        {res.filter((r) => !opts.some((o) => o.resource?.id === r.id)).length > 0 && (
+          <section className="rounded-lg border border-line bg-surface p-4">
+            <h3 className="font-serif text-xl font-bold">{t("Other limited uses")}</h3>
+            <ul className="mt-2 flex flex-col gap-2">
+              {res
+                .filter((r) => !opts.some((o) => o.resource?.id === r.id))
+                .map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center gap-3">
+                    <span className="min-w-[10rem] font-medium">{r.name}</span>
+                    <Uses r={r} c={c} registry={registry} onChange={onChange} />
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

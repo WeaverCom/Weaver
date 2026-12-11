@@ -2374,5 +2374,8 @@
   "This file can't update itself; Weaver tells you when a new one is out. Back up before switching.": "Este ficheiro não se atualiza sozinho; o Weaver avisa quando sair um novo. Faça uma cópia de segurança antes de mudar.",
   "You won't be told about new versions. Old versions can cause unpredictable, unexpected errors.": "Não será avisado de novas versões. Versões antigas podem causar erros imprevisíveis e inesperados.",
   "Open Settings to check now.": "Abra as Definições para procurar agora.",
-  "Show the full description": "Mostrar a descrição completa"
+  "Show the full description": "Mostrar a descrição completa",
+  "Quick build": "Construção rápida",
+  "Your character's people: elf, dwarf, human and others. Each gives its own traits.": "O povo da sua personagem: elfo, anão, humano e outros. Cada um dá os seus próprios traços.",
+  "What your character did before adventuring. It gives skills, a talent and some gear.": "O que a sua personagem fazia antes de se aventurar. Dá perícias, um talento e algum equipamento."
 }

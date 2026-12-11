@@ -82,7 +82,7 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
 
   if (chosen && !browsing) {
     return (
-      <div className="flex flex-wrap items-start gap-4 rounded-xl border border-line bg-surface p-4 shadow-xs">
+      <div className="flex flex-wrap items-start gap-4 stitched rounded-xl border border-line bg-surface p-4 shadow-xs">
         <div className="min-w-0 flex-1">
           <p className="font-serif text-2xl leading-tight font-bold">{txName(chosen)}</p>
           <p className="mt-1 max-w-[65ch] text-ink-soft">{blurb(chosen, registry)}</p>
@@ -122,7 +122,7 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
             />
           </div>
         )}
-        <div className="max-h-[30rem] overflow-y-auto" role="listbox" aria-label={`${noun} options`}>
+        <div className="max-h-[min(30rem,calc(100dvh-18rem))] overflow-y-auto" role="listbox" aria-label={`${noun} options`}>
           {groups.length === 0 && <p className="p-3 text-sm text-ink-soft">Nothing matches “{query}”.</p>}
           {groups.map(([packId, list]) => (
             <div key={packId}>
@@ -143,9 +143,9 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
                       onChoose(e.ref);
                       setBrowsing(false);
                     }}
-                    className={cx("flex w-full flex-col border-l-[3px] px-3 py-2.5 text-left", on ? "border-indigo bg-indigo-wash" : "border-transparent hover:bg-sunken")}
+                    className={cx("flex w-full flex-col border-l-[3px] px-3 py-2 text-left", on ? "border-indigo bg-indigo-wash" : "border-transparent hover:bg-sunken")}
                   >
-                    <span className={cx("font-serif text-lg leading-tight font-bold", on && "text-indigo")}>
+                    <span className={cx("font-serif text-[1.05rem] leading-tight font-bold", on && "text-indigo")}>
                       {txName(e)}
                       {e.ref === value && <span className="ml-2 font-sans text-xs font-normal text-ink-soft">{t("your current pick")}</span>}
                     </span>
@@ -185,7 +185,7 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
         </Sheet>
       )}
       <div className="hidden min-h-0 min-w-0 flex-col lg:flex">
-        <div className="max-h-[34rem] min-h-0 flex-1 overflow-y-auto p-6">
+        <div className="max-h-[min(34rem,calc(100dvh-14rem))] min-h-0 flex-1 overflow-y-auto p-5">
           {preview && (
             <>
               <EntityBrief e={preview} registry={registry} />

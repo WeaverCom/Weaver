@@ -7,7 +7,7 @@ import { saveTextFile } from "../platform/files";
 import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetName } from "../core/rulesets";
 import { db, type StoredPack } from "../storage/db";
 import { EntityDetail } from "./EntityDetail";
-import { Button, cx, Field, inputClass, Note, SelectBox } from "./kit";
+import { Button, cx, Field, inputClass, Note, SelectBox, Intro } from "./kit";
 import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
 import { tr } from "@/i18n/rich";
@@ -51,47 +51,50 @@ export function Workshop({ packs, onChange }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <h2 className="font-serif text-3xl font-bold">{t("Workshop")}</h2>
-        <p className="max-w-[72ch] text-ink-soft">
+    <div className="flex flex-col gap-6 md:h-full md:min-h-0">
+      <header className="selvedge">
+        <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Workshop")}</h2>
+        <Intro>
           {tr(
             "Make your own content pack: a subclass, a species, magic items, anything. Each entry is filled in on a form (or as JSON, if you prefer), checked as you type, and previewed exactly as players will see it. Your packs work like any other pack, and you can export one to share it (see {doc}).",
             { doc: <code>docs/PUBLISHING.md</code> },
           )}
-        </p>
+        </Intro>
       </header>
-      <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
-        {authored.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-ink-soft">{t("Your packs:")}</span>
-            {authored.map((p) => (
-              <Button key={p.pack.manifest.id} size="sm" variant={p.pack.manifest.id === selectedId ? "primary" : "secondary"} onClick={() => setSelectedId(p.pack.manifest.id)}>
-                {p.pack.manifest.name}
-              </Button>
-            ))}
+      {/* Below the title, only this part scrolls; the page itself stays put. */}
+      <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
+        <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
+          {authored.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-ink-soft">{t("Your packs:")}</span>
+              {authored.map((p) => (
+                <Button key={p.pack.manifest.id} size="sm" variant={p.pack.manifest.id === selectedId ? "primary" : "secondary"} onClick={() => setSelectedId(p.pack.manifest.id)}>
+                  {p.pack.manifest.name}
+                </Button>
+              ))}
+            </div>
+          )}
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+            <Field label={t("Pack id")} hint={idTaken ? <span className="text-madder">{t("That id is taken.")}</span> : t("Lowercase letters, digits and dashes. It can't change later.")}>
+              <input className={inputClass} aria-label={t("New pack id")} placeholder="my-homebrew" value={newId} onChange={(e) => setNewId(e.target.value.toLowerCase())} />
+            </Field>
+            <Field label={t("Name")} hint={t("What players see.")}>
+              <input className={inputClass} aria-label={t("New pack name")} placeholder={t("My homebrew")} value={newName} onChange={(e) => setNewName(e.target.value)} />
+            </Field>
+            <Field label={t("Rules")} hint="&nbsp;">
+              <SelectBox aria-label={t("Ruleset of the new pack")} value={newRuleset} onValueChange={setNewRuleset} options={rulesets.map((r) => ({ value: r.id, label: r.name }))} />
+            </Field>
+            <Button variant="primary" className="sm:mb-6" disabled={!idValid} onClick={create}>
+              {t("New pack")}
+            </Button>
           </div>
+        </section>
+        {current ? (
+          <PackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} />
+        ) : (
+          <p className="text-ink-soft">{authored.length ? t("Choose one of your packs above.") : t("Fill in an id and a name above to start your first pack.")}</p>
         )}
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
-          <Field label={t("Pack id")} hint={idTaken ? <span className="text-madder">{t("That id is taken.")}</span> : t("Lowercase letters, digits and dashes. It can't change later.")}>
-            <input className={inputClass} aria-label={t("New pack id")} placeholder="my-homebrew" value={newId} onChange={(e) => setNewId(e.target.value.toLowerCase())} />
-          </Field>
-          <Field label={t("Name")} hint={t("What players see.")}>
-            <input className={inputClass} aria-label={t("New pack name")} placeholder={t("My homebrew")} value={newName} onChange={(e) => setNewName(e.target.value)} />
-          </Field>
-          <Field label={t("Rules")} hint="&nbsp;">
-            <SelectBox aria-label={t("Ruleset of the new pack")} value={newRuleset} onValueChange={setNewRuleset} options={rulesets.map((r) => ({ value: r.id, label: r.name }))} />
-          </Field>
-          <Button variant="primary" className="sm:mb-6" disabled={!idValid} onClick={create}>
-            {t("New pack")}
-          </Button>
-        </div>
-      </section>
-      {current ? (
-        <PackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} />
-      ) : (
-        <p className="text-ink-soft">{authored.length ? t("Choose one of your packs above.") : t("Fill in an id and a name above to start your first pack.")}</p>
-      )}
+      </div>
     </div>
   );
 }
