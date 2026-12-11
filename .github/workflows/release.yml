@@ -118,7 +118,8 @@ jobs:
                 *) continue ;;
               esac
               echo "$name -> $new"
-              gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f name="$new" >/dev/null
+              # The bundler also sets a display label (the old name), which the release page shows instead.
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f name="$new" -f label="$new" >/dev/null
             done
 
   sbom:
