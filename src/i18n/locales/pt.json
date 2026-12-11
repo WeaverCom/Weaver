@@ -2373,5 +2373,6 @@
   "New versions download in the background and install when you restart. Your data stays.": "As novas versões são transferidas em segundo plano e instaladas quando reiniciar. Os seus dados ficam.",
   "This file can't update itself; Weaver tells you when a new one is out. Back up before switching.": "Este ficheiro não se atualiza sozinho; o Weaver avisa quando sair um novo. Faça uma cópia de segurança antes de mudar.",
   "You won't be told about new versions. Old versions can cause unpredictable, unexpected errors.": "Não será avisado de novas versões. Versões antigas podem causar erros imprevisíveis e inesperados.",
-  "Open Settings to check now.": "Abra as Definições para procurar agora."
+  "Open Settings to check now.": "Abra as Definições para procurar agora.",
+  "Show the full description": "Mostrar a descrição completa"
 }

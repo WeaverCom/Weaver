@@ -229,9 +229,10 @@ export function UndoButton({ onUndo, canUndo, hint }: { onUndo: () => void; canU
       onClick={onUndo}
       disabled={!canUndo}
       title={canUndo ? hint : t("Nothing to undo yet")}
-      className="no-print inline-flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink shadow-lg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:text-ink-soft disabled:shadow-sm disabled:hover:bg-surface"
+      // Phones: just the icon, so it covers less of the page.
+      className="no-print inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink shadow-lg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:text-ink-soft disabled:shadow-sm disabled:hover:bg-surface max-sm:w-11 max-sm:px-0"
     >
-      <Undo2 className="size-4" aria-hidden /> {t("Undo")}
+      <Undo2 className="size-4" aria-hidden /> <span className="max-sm:sr-only">{t("Undo")}</span>
     </button>
   );
 }
@@ -239,7 +240,7 @@ export function UndoButton({ onUndo, canUndo, hint }: { onUndo: () => void; canU
 /** Undo alone in the corner, for screens without a dice button. */
 export function FloatingUndo(props: Parameters<typeof UndoButton>[0]) {
   return (
-    <div className="no-print fixed right-4 bottom-4 z-40">
+    <div className="no-print fixed right-4 bottom-[calc(1rem+var(--bottom-bar,0px))] z-40">
       <UndoButton {...props} />
     </div>
   );
@@ -263,7 +264,7 @@ export function DiceTray({
     ["disadvantage", t("Disadvantage"), t("Roll two d20s and keep the lower.")],
   ];
   return (
-    <div className="no-print fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3">
+    <div className="no-print fixed right-4 bottom-[calc(1rem+var(--bottom-bar,0px))] z-40 flex flex-col items-end gap-3">
       <AnimatePresence>
         {isOpen && (
           <motion.section
@@ -369,11 +370,11 @@ export function DiceTray({
         type="button"
         onClick={() => setOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="order-2 group grid size-16 place-items-center rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
+        className="order-2 group grid size-14 place-items-center md:size-16 rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
       >
         {/* The name is the hidden text plus the number on the die, so what's seen is also what's announced. */}
         <span className="sr-only">{isOpen ? t("Close the dice tray") : t("Open the dice tray")}</span>
-        <D20Shape value={last ? last.result.total : 20} tone="gold" className="size-12 text-xl [&_span]:text-rail" />
+        <D20Shape value={last ? last.result.total : 20} tone="gold" className="size-10 text-lg md:size-12 md:text-xl [&_span]:text-rail" />
       </button>
     </div>
   );

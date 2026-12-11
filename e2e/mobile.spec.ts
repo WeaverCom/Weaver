@@ -33,9 +33,33 @@ test("main screens fit a phone", async ({ page }) => {
   await fits(page, "Character builder");
   await page.screenshot({ path: `${shots}/phone-character.png`, fullPage: true });
 
+  // Build, Sheet and Play live in a bar at the bottom of a phone screen.
+  const bar = page.getByRole("navigation", { name: "View" });
+  await expect(bar).toBeVisible();
+  const box = await bar.boundingBox();
+  expect(box && box.y + box.height).toBeGreaterThanOrEqual(844 - 1);
+
   await page.getByRole("tab", { name: /Sheet/ }).click();
   await fits(page, "Character sheet");
   await page.screenshot({ path: `${shots}/phone-sheet.png`, fullPage: true });
+
+  // The whole table journey: a ready character, then every Play section.
+  await page.getByRole("tab", { name: /Build/ }).click();
+  await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+  await page.getByRole("option", { name: /^Bard/ }).click();
+  await page.getByRole("button", { name: "Build me a ready character" }).click();
+  await fits(page, "Ready character");
+  await page.getByRole("tab", { name: /Play/ }).click();
+  const sections = page.getByRole("tablist", { name: "Play sections" }).getByRole("tab");
+  for (let i = 0; i < (await sections.count()); i++) {
+    const tab = sections.nth(i);
+    const name = (await tab.textContent())?.trim() ?? String(i);
+    await tab.click();
+    // The chosen section scrolls into view inside the row; the page itself never gets wider.
+    await expect(tab).toBeInViewport();
+    await fits(page, `Play: ${name}`);
+  }
+  await page.screenshot({ path: `${shots}/phone-play.png` });
 
   await go(page, "Compendium");
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("Fireball");

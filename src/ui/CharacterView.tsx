@@ -54,6 +54,7 @@ import { Inventory } from "./Inventory";
 import { CoinPurse, StartingEquipment } from "./StartingEquipment";
 import { PlayView } from "./PlayView";
 import { tx, txName } from "@/i18n/content";
+import { useMedia } from "@/hooks/use-media";
 import { Sigil } from "./Sigil";
 import { allPendingChoices, type ChoiceSection } from "../core/choices";
 import { castingSources, grantedSpells, spellChoiceSlots } from "../core/spellcasting";
@@ -98,6 +99,7 @@ export function CharacterView({
   onShowOtherEditions,
   otherEditions = [],
 }: Props) {
+  const phone = useMedia("(max-width: 47.99rem)");
   const mixed = mixedEntries(c, registry);
   const classes = registry.all("class");
   const [quickClass, setQuickClass] = useState("");
@@ -550,23 +552,59 @@ export function CharacterView({
     background && txName(background),
   ].filter(Boolean);
 
+  const modeTabs = (
+    <Tabs
+      stretch={phone}
+      label={t("View")}
+      value={mode}
+      onChange={(m) => setMode(m)}
+      options={[
+        [
+          "build",
+          <>
+            <PencilRuler aria-hidden /> {t("Build")}
+          </>,
+        ],
+        [
+          "sheet",
+          <>
+            <ScrollText aria-hidden /> {t("Sheet")}
+          </>,
+        ],
+        [
+          "play",
+          todo.length > 0 ? (
+            <span className="inline-flex items-center gap-1.5" title={t("Finish your choices in Build to play")}>
+              <Lock aria-hidden className="text-gold" /> {t("Play")} <span className="sr-only">{t("(locked until your choices are made)")}</span>
+            </span>
+          ) : (
+            <>
+              <Swords aria-hidden /> {t("Play")}
+            </>
+          ),
+        ],
+      ]}
+    />
+  );
+
   return (
     // Room at the bottom so the floating Undo (and, in Play, the dice button) never covers the last buttons.
-    <div className={cx("flex flex-col gap-5", mode === "play" && todo.length === 0 ? "pb-36" : "pb-20")}>
+    // Phones: Build, Sheet and Play sit in a bar at the bottom, in thumb reach; --bottom-bar lifts the floating buttons above it.
+    <div className={cx("flex flex-col gap-5 max-md:[--bottom-bar:4.25rem]", mode === "play" && todo.length === 0 ? "pb-36" : "pb-20")}>
       <header className="no-print overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
         <div className="flex flex-wrap items-start gap-4 px-5 pt-4">
           <Sigil character={c} registry={registry} size="lg" className="mt-1 hidden sm:block" />
-          <div className="min-w-[16rem] flex-1">
+          <div className="min-w-0 flex-1 basis-[16rem]">
             <input
               aria-label={t("Character name")}
               value={c.name}
               onChange={(e) => update({ name: e.target.value || t("Unnamed") })}
-              className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold tracking-tight hover:border-line focus:border-indigo focus:outline-none"
+              className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-3xl font-bold tracking-tight md:text-4xl hover:border-line focus:border-indigo focus:outline-none"
             />
             <button type="button" className="no-print -ml-1 mb-1 inline-flex items-center gap-1 text-xs text-ink-soft hover:text-indigo" onClick={() => update({ name: randomName() })}>
               <Dices className="size-3.5" aria-hidden /> {t("Random name")}
             </button>
-            <p className="text-ink-soft">
+            <p className="text-sm text-ink-soft md:text-base">
               {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
               {subtitle.length > 0 && ` · ${subtitle.join(" · ")}`}
               {` · ${t(rules.name)}`}
@@ -651,39 +689,9 @@ export function CharacterView({
             ))}
           </dl>
         )}
-        <div className="flex flex-wrap items-center gap-3 border-t border-line bg-sunken/40 px-5 py-2.5">
-          <Tabs
-            label={t("View")}
-            value={mode}
-            onChange={(m) => setMode(m)}
-            options={[
-              [
-                "build",
-                <>
-                  <PencilRuler aria-hidden /> {t("Build")}
-                </>,
-              ],
-              [
-                "sheet",
-                <>
-                  <ScrollText aria-hidden /> {t("Sheet")}
-                </>,
-              ],
-              [
-                "play",
-                todo.length > 0 ? (
-                  <span className="inline-flex items-center gap-1.5" title={t("Finish your choices in Build to play")}>
-                    <Lock aria-hidden className="text-gold" /> {t("Play")} <span className="sr-only">{t("(locked until your choices are made)")}</span>
-                  </span>
-                ) : (
-                  <>
-                    <Swords aria-hidden /> {t("Play")}
-                  </>
-                ),
-              ],
-            ]}
-          />
-          <span className="text-sm text-ink-soft">
+        <div className={cx("flex flex-wrap items-center gap-3 border-t border-line bg-sunken/40 px-5 py-2.5", phone && todo.length === 0 && "hidden")}>
+          {!phone && modeTabs}
+          <span className="text-sm text-ink-soft max-md:hidden">
             {mode === "build" ? t("Make your choices, one step at a time.") : mode === "sheet" ? t("Your finished character, ready to print.") : t("Use your character at the table.")}
           </span>
           {todo.length > 0 && (
@@ -704,6 +712,14 @@ export function CharacterView({
           )}
         </div>
       </header>
+      {phone && (
+        <nav
+          aria-label={t("View")}
+          className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_-12px_rgb(0_0_0/0.25)] backdrop-blur"
+        >
+          {modeTabs}
+        </nav>
+      )}
       {error && (
         <Note tone="error" onDismiss={() => setError(null)}>
           {error}
@@ -747,7 +763,7 @@ export function CharacterView({
               <Switch id="other-editions" checked={showOtherEditions} onCheckedChange={onShowOtherEditions} />
               <label htmlFor="other-editions" className="min-w-0 flex-1 cursor-pointer">
                 <span className="font-medium">{t("Show content from other editions")}</span>
-                <span className="block text-sm text-ink-soft">
+                <span className={cx("block text-sm text-ink-soft", !showOtherEditions && "max-sm:hidden")}>
                   {showOtherEditions
                     ? campaign
                       ? t("Lists now also show {editions}, grouped by edition. Your GM has to approve anything you take from them.", { editions: otherEditions.join(", ") })

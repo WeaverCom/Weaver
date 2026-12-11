@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Character } from "../core/character";
 import { inventoryItem } from "../core/modifiers";
 import {
@@ -520,27 +521,23 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
   const shown = o.spell ? tx(o.spell.def) : rule ? tx(rule) : txPart(o.name, o.description);
   const [open, setOpen] = useState(false);
   const body = shown.description || o.description;
-  return (
-    <li className="py-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <button type="button" onClick={() => body && setOpen(!open)} aria-expanded={open} className={cx("text-left font-serif text-[1.05rem] font-bold", body && "cursor-pointer hover:text-indigo")}>
-          {shown.name}
-        </button>
-        <span className="flex shrink-0 items-center gap-1 text-xs text-ink-soft">
-          {kindLabel}
-          <button
-            type="button"
-            aria-pressed={c.pins.includes(o.key)}
-            aria-label={c.pins.includes(o.key) ? t("Unpin {name}", { name: shown.name }) : t("Pin {name}", { name: shown.name })}
-            title={c.pins.includes(o.key) ? t("Unpin from the top") : t("Pin to the top")}
-            onClick={() => onChange(togglePin(c, o.key))}
-            className="grid size-6 place-items-center rounded hover:bg-sunken"
-          >
-            <Star className={cx("size-4", c.pins.includes(o.key) && "fill-gold text-gold")} />
-          </button>
-        </span>
-      </div>
-      <p className="text-xs text-ink-soft">{[o.source, o.facts].filter(Boolean).join(" · ")}</p>
+  const pinned = c.pins.includes(o.key);
+  const pin = (
+    <button
+      type="button"
+      aria-pressed={pinned}
+      aria-label={pinned ? t("Unpin {name}", { name: shown.name }) : t("Pin {name}", { name: shown.name })}
+      title={pinned ? t("Unpin from the top") : t("Pin to the top")}
+      onClick={() => onChange(togglePin(c, o.key))}
+      className="grid size-6 place-items-center rounded hover:bg-sunken"
+    >
+      <Star className={cx("size-4", pinned && "fill-gold text-gold")} />
+    </button>
+  );
+  const meta = [o.source, o.facts].filter(Boolean).join(" · ");
+  // Rolls and uses: on the card, and again in the pop-up so it can be used from there.
+  const controls = (
+    <>
       {o.attack && (
         <div className="mt-1 flex flex-wrap gap-1.5">
           <RollButton
@@ -567,7 +564,42 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
         </div>
       )}
       {o.regain && <RegainWithSlot r={o.regain} c={c} registry={registry} onChange={onChange} />}
-      {open && body && <RulesText className="mt-1 text-sm">{body}</RulesText>}
+    </>
+  );
+  return (
+    <li className="py-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => body && setOpen(true)}
+          aria-haspopup={body ? "dialog" : undefined}
+          title={body ? t("Show the full description") : undefined}
+          className={cx("text-left font-serif text-[1.05rem] font-bold", body && "cursor-pointer underline decoration-line-strong decoration-dotted underline-offset-4 hover:text-indigo")}
+        >
+          {shown.name}
+        </button>
+        <span className="flex shrink-0 items-center gap-1 text-xs text-ink-soft">
+          {kindLabel}
+          {pin}
+        </span>
+      </div>
+      <p className="text-xs text-ink-soft">{meta}</p>
+      {controls}
+      {body && (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+            <div className="flex items-start justify-between gap-3 pr-8">
+              <div className="min-w-0">
+                <DialogTitle className="font-serif text-2xl font-bold">{shown.name}</DialogTitle>
+                <DialogDescription className="text-sm text-ink-soft">{[kindLabel, meta].filter(Boolean).join(" · ")}</DialogDescription>
+              </div>
+              {pin}
+            </div>
+            {controls}
+            <RulesText className="mt-2">{body}</RulesText>
+          </DialogContent>
+        </Dialog>
+      )}
     </li>
   );
 }
