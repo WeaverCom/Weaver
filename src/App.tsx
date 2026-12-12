@@ -7,7 +7,7 @@ import { db, type StoredPack } from "./storage/db";
 import type { ProviderSettings } from "./agent/types";
 import { CharacterScreen } from "./ui/CharacterScreen";
 import { PacksView } from "./ui/PacksView";
-import { SettingsView } from "./ui/SettingsView";
+import { SettingsView, type SettingsSection } from "./ui/SettingsView";
 import { AssistantPanel } from "./ui/AssistantPanel";
 import { ImportReview } from "./ui/ImportReview";
 import { Compendium } from "./ui/Compendium";
@@ -113,6 +113,8 @@ export default function App() {
     };
   }, [locale]);
   const [tab, setTab] = useState<Tab>("character");
+  /** Which Settings section opens next (a notice can point at Backup or Updates). */
+  const [settingsStart, setSettingsStart] = useState<{ section: SettingsSection; at: number }>();
   useUpdateWatcher();
   /** Phones show notifications at the top, where they don't cover the form being filled in. */
   const roomy = useMedia("(min-width: 48rem)");
@@ -654,7 +656,12 @@ export default function App() {
         </div>
         <FlagsButton />
         <SyncStatus />
-        <UpdateNotice onOpenSettings={() => goTo("settings")} />
+        <UpdateNotice
+          onOpenSettings={() => {
+            setSettingsStart({ section: "updates", at: Date.now() });
+            goTo("settings");
+          }}
+        />
       </div>
     </div>
   );
@@ -689,7 +696,13 @@ export default function App() {
         <main className="print-flat relative min-w-0 md:overflow-y-auto">
           <RulesProvider registry={tab !== "compendium" && selected ? characterRegistry(selected) : registryFor(tab === "compendium" ? compendiumRuleset : DEFAULT_RULESET)}>
             {/* Bottom room so the floating Undo and dice buttons never sit over the last thing on the page. */}
-            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-6 pb-24 md:px-8 print:max-w-none print:p-0">
+            <div
+              className={cx(
+                "mx-auto flex w-full max-w-[100rem] flex-col gap-4 px-4 pt-4 md:px-6 xl:px-8 print:max-w-none print:p-0",
+                // Every page fills the window; its own content areas scroll inside, the page itself does not.
+                "pb-4 md:h-full md:pt-5 md:pb-5",
+              )}
+            >
               {webNotice && (
                 <Note tone="info" className="no-print" title={t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
                   <p className="text-sm">
@@ -700,6 +713,7 @@ export default function App() {
                     className="mt-2"
                     onClick={() => {
                       dismissWebNotice();
+                      setSettingsStart({ section: "backup", at: Date.now() });
                       setTab("settings");
                     }}
                   >
@@ -732,15 +746,20 @@ export default function App() {
                     campaigns={campaigns.filter((x) => x.ruleset === selected.ruleset)}
                   />
                 ) : (
-                  <div className="mx-auto mt-16 flex max-w-md flex-col items-center text-center">
-                    <WeaveMark large />
-                    <h2 className="mt-5 font-serif text-3xl font-bold">{t("Start a character")}</h2>
-                    <p className="mt-2 text-ink-soft">
-                      {t("Weaver walks you through species, background, ability scores and class, and explains each choice as you go. You can change anything later.")}
-                    </p>
-                    <Button variant="primary" size="lg" className="mt-5" onClick={() => createCharacter()}>
-                      <Plus /> {t("New character")}
-                    </Button>
+                  // An empty banner, waiting for a name: the same cloth every character's header is woven on.
+                  <div className="weave mx-auto mt-6 w-full max-w-3xl overflow-hidden rounded-xl border border-rail-line bg-rail text-rail-ink md:mt-12">
+                    <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10 sm:py-12">
+                      <WeaveMark large />
+                      <div className="min-w-0 flex-1">
+                        <h2 className="font-serif text-4xl leading-tight font-bold md:text-5xl">{t("Start a character")}</h2>
+                        <p className="mt-3 max-w-[52ch] text-rail-soft">
+                          {t("Weaver walks you through species, background, ability scores and class, and explains each choice as you go. You can change anything later.")}
+                        </p>
+                        <Button variant="gold" size="lg" className="mt-6" onClick={() => createCharacter()}>
+                          <Plus /> {t("New character")}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 ))}
               {tab === "compendium" && (
@@ -784,7 +803,7 @@ export default function App() {
                   onUpdateCharacter={(ch) => void saveCharacter(ch)}
                 />
               )}
-              {tab === "settings" && <SettingsView settings={assistant} onChange={setAssistant} packs={packs} />}
+              {tab === "settings" && <SettingsView key={settingsStart?.at} start={settingsStart?.section} settings={assistant} onChange={setAssistant} packs={packs} />}
             </div>
           </RulesProvider>
         </main>

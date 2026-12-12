@@ -136,7 +136,7 @@ export function SyncSettings() {
   const s = useSyncState();
   const f = s.folder;
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
+    <section className="flex flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Sync between devices")}</h3>
         <p className="mt-1 max-w-[68ch] text-ink-soft">{t("Pick a folder your sync app (Dropbox, Google Drive, Syncthing…) keeps on all your devices. Characters and campaigns are saved there.")}</p>
@@ -223,7 +223,7 @@ export function IdentitySettings() {
     toast.success(t("Done. This device now acts as you in your campaigns."));
   }
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
+    <section className="flex flex-col gap-3 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Using your campaigns on another device")}</h3>
         <p className="mt-1 max-w-[68ch] text-ink-soft">{t("Your other devices need this code to act as you in campaigns. A sync folder moves it for you.")}</p>

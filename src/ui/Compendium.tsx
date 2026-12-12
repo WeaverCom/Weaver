@@ -9,7 +9,7 @@ import type { StoredPack } from "../storage/db";
 import { toast } from "sonner";
 import { SaveToPack, UseInCampaign } from "./Bridge";
 import { blurb, EntityDetail, summary } from "./EntityDetail";
-import { cx, inputClass, SelectBox } from "./kit";
+import { cx, inputClass, SelectBox, Intro } from "./kit";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useWide } from "@/hooks/use-media";
 import { msg, t, tn } from "@/i18n";
@@ -140,74 +140,83 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <header>
-        <h2 className="font-serif text-3xl font-bold">{t("Compendium")}</h2>
-        <p className="max-w-[68ch] text-ink-soft">
-          {t("Everything in your enabled packs, for the rules edition you pick. Search by name, or narrow by kind and book. Choose an entry to read its full rules text.")}
-        </p>
+    <div className="flex flex-col gap-4 md:h-full md:min-h-0">
+      <header className="selvedge">
+        <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Compendium")}</h2>
+        <Intro>{t("Everything in your enabled packs, for the rules edition you pick. Search by name, or narrow by kind and book. Choose an entry to read its full rules text.")}</Intro>
       </header>
-      <div className="flex flex-wrap gap-2">
-        <input className={cx(inputClass, "min-w-[14rem] flex-1")} aria-label={t("Search the compendium")} placeholder={t("Search by name…")} value={query} onChange={(e) => setQuery(e.target.value)} />
-        <SelectBox
-          className="w-auto"
-          aria-label={t("Kind")}
-          value={kind}
-          onValueChange={(v) => setKind(v as EntityKind | "all")}
-          options={KINDS.map(([k, label]) => ({ value: k, label: t(label) }))}
-        />
-        <SelectBox
-          className="w-auto max-w-[18rem]"
-          aria-label={t("Book")}
-          value={pack}
-          onValueChange={setPack}
-          options={[{ value: "all", label: t("All books") }, ...[...registry.manifests()].sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ value: m.id, label: m.name }))]}
-        />
-        {rulesetPicker}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(16rem,22rem)_1fr]">
-        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-          <p className="border-b border-line px-3 py-1.5 text-sm text-ink-soft">
-            {matches.length === 0
-              ? t("Nothing matches.")
-              : matches.length > LIMIT
-                ? t("Showing {shown} of {n}. Narrow the search to see more.", { shown: LIMIT, n: matches.length })
-                : tn(matches.length, "{n} entry", "{n} entries")}
-          </p>
-          <ul aria-label={t("Results")} className="max-h-[70vh] overflow-y-auto py-1">
-            {results.map(({ tiers: [e, ...more], base }) => {
-              const current = selected !== null && [e, ...more].some((x) => x.ref === selected);
-              return (
-                <li key={e.ref}>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(e.ref)}
-                    aria-current={current ? "true" : undefined}
-                    className={cx("flex w-full flex-col px-3 py-1 text-left", current ? "bg-indigo-wash" : "hover:bg-sunken")}
-                  >
-                    <span className={cx("font-medium", current && "text-indigo")}>{more.length ? baseName(txName(e)) || base : txName(e)}</span>
-                    <span className="line-clamp-2 text-sm leading-snug text-ink">{blurb(e)}</span>
-                    <span className="truncate text-xs text-ink-soft">
-                      {more.length ? `${[e, ...more].map((x) => `+${TIER.exec(x.name)?.[1]}`).join(", ")} · ` : ""}
-                      {summary(e)} · {registry.packName(e.packId)}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+      {/* Below the title, only this part scrolls; the page itself stays put. */}
+      <div className="relative flex flex-col gap-4 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
+        <div className="flex flex-wrap gap-2">
+          <input
+            className={cx(inputClass, "min-w-[14rem] flex-1")}
+            aria-label={t("Search the compendium")}
+            placeholder={t("Search by name…")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <SelectBox
+            className="w-auto"
+            aria-label={t("Kind")}
+            value={kind}
+            onValueChange={(v) => setKind(v as EntityKind | "all")}
+            options={KINDS.map(([k, label]) => ({ value: k, label: t(label) }))}
+          />
+          <SelectBox
+            className="w-auto max-w-[18rem]"
+            aria-label={t("Book")}
+            value={pack}
+            onValueChange={setPack}
+            options={[{ value: "all", label: t("All books") }, ...[...registry.manifests()].sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ value: m.id, label: m.name }))]}
+          />
+          {rulesetPicker}
         </div>
-        {wide ? (
-          <div className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-xs">{detail || <p className="text-ink-soft">{t("Choose an entry on the left to read it here.")}</p>}</div>
-        ) : (
-          <Sheet open={!!entity} onOpenChange={(o) => !o && setSelected(null)}>
-            <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-xl p-5 pt-8">
-              <SheetTitle className="sr-only">{entity && txName(entity)}</SheetTitle>
-              <SheetDescription className="sr-only">{t("Rules text")}</SheetDescription>
-              {detail}
-            </SheetContent>
-          </Sheet>
-        )}
+        <div className="grid gap-4 lg:grid-cols-[minmax(16rem,22rem)_1fr]">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+            <p className="border-b border-line px-3 py-1.5 text-sm text-ink-soft">
+              {matches.length === 0
+                ? t("Nothing matches.")
+                : matches.length > LIMIT
+                  ? t("Showing {shown} of {n}. Narrow the search to see more.", { shown: LIMIT, n: matches.length })
+                  : tn(matches.length, "{n} entry", "{n} entries")}
+            </p>
+            <ul aria-label={t("Results")} className="max-h-[70vh] overflow-y-auto py-1">
+              {results.map(({ tiers: [e, ...more], base }) => {
+                const current = selected !== null && [e, ...more].some((x) => x.ref === selected);
+                return (
+                  <li key={e.ref}>
+                    <button
+                      type="button"
+                      onClick={() => setSelected(e.ref)}
+                      aria-current={current ? "true" : undefined}
+                      className={cx("flex w-full flex-col px-3 py-1 text-left", current ? "bg-indigo-wash" : "hover:bg-sunken")}
+                    >
+                      <span className={cx("font-medium", current && "text-indigo")}>{more.length ? baseName(txName(e)) || base : txName(e)}</span>
+                      <span className="line-clamp-2 text-sm leading-snug text-ink">{blurb(e)}</span>
+                      <span className="truncate text-xs text-ink-soft">
+                        {more.length ? `${[e, ...more].map((x) => `+${TIER.exec(x.name)?.[1]}`).join(", ")} · ` : ""}
+                        {summary(e)} · {registry.packName(e.packId)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          {wide ? (
+            <div className="min-w-0 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
+              {detail || <p className="text-ink-soft">{t("Choose an entry on the left to read it here.")}</p>}
+            </div>
+          ) : (
+            <Sheet open={!!entity} onOpenChange={(o) => !o && setSelected(null)}>
+              <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-xl p-5 pt-8">
+                <SheetTitle className="sr-only">{entity && txName(entity)}</SheetTitle>
+                <SheetDescription className="sr-only">{t("Rules text")}</SheetDescription>
+                {detail}
+              </SheetContent>
+            </Sheet>
+          )}
+        </div>
       </div>
     </div>
   );

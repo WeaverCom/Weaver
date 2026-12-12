@@ -91,7 +91,7 @@ export function SystemView({ character: c, registry, system: sys, onChange, onDe
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="no-print flex flex-wrap items-start gap-4 rounded-xl border border-line bg-surface px-5 py-4 shadow-xs">
+      <header className="no-print flex flex-wrap items-start gap-4 stitched rounded-xl border border-line bg-surface px-5 py-4 shadow-xs">
         <div className="min-w-[16rem] flex-1">
           <input
             aria-label={t("Character name")}
@@ -215,7 +215,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
         <section className={cx("grid gap-2", compact ? "grid-cols-3 sm:grid-cols-6 lg:grid-cols-8" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6")} aria-label={title}>
           {stats.map((s) => (
             <div key={s.id} className={cx("rounded-lg border border-line bg-surface text-center", compact ? "p-1.5" : "p-3")} title={s.description || undefined}>
-              <p className="text-xs font-bold tracking-wide text-ink-soft uppercase">{s.abbr || s.name}</p>
+              <p className="font-serif text-sm font-bold text-ink-soft">{s.abbr || s.name}</p>
               <p className={cx("font-serif font-bold", compact ? "text-2xl" : "text-4xl")}>{m.vars[s.id] ?? statValue(c, sys, s.id)}</p>
               {!compact && <p className="text-sm text-ink-soft">{s.name}</p>}
             </div>
@@ -236,7 +236,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
                 className={cx("rounded-lg border border-line bg-surface text-center", compact ? "p-1.5" : "p-3")}
                 title={sys.derived.find((x) => x.id === d.id)?.description || undefined}
               >
-                <p className="text-xs font-bold tracking-wide text-ink-soft uppercase">{d.name}</p>
+                <p className="font-serif text-sm font-bold text-ink-soft">{d.name}</p>
                 <p className={cx("font-serif font-bold", compact ? "text-2xl" : "text-4xl", d.error && "text-madder")}>{d.value ?? "!"}</p>
                 {d.error && <p className="text-xs text-madder">{d.error}</p>}
               </div>

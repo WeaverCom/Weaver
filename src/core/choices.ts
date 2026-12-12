@@ -15,7 +15,7 @@ import { equipmentSources } from "./equipment";
 import { t } from "../i18n";
 
 /** UI section that resolves the item (the wizard renders that section's editor). */
-export type ChoiceSection = "basics" | "abilities" | "classes" | "options" | "feats" | "spells" | "skills" | "hp" | "inventory";
+export type ChoiceSection = "basics" | "background" | "abilities" | "classes" | "options" | "feats" | "spells" | "skills" | "hp" | "inventory";
 
 export interface PendingItem {
   id: string;
@@ -29,7 +29,7 @@ export function allPendingChoices(c: Character, reg: ContentRegistry): PendingIt
   const out: PendingItem[] = [];
   for (const p of pendingChoices(c, reg)) {
     if (p.type === "species") out.push({ id: "species", section: "basics", label: t("Choose a species") });
-    if (p.type === "background") out.push({ id: "background", section: "basics", label: t("Choose a background") });
+    if (p.type === "background") out.push({ id: "background", section: "background", label: t("Choose a background") });
     if (p.type === "class") out.push({ id: "class", section: "classes", label: t("Take your first class level") });
     if (p.type === "subclass") out.push({ id: `subclass:${p.classRef}`, section: "classes", label: t("Choose a {class} subclass", { class: p.className }) });
   }

@@ -171,10 +171,10 @@ export function CampaignsView(props: Props) {
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col gap-6 md:h-full md:min-h-0">
+      <header className="selvedge flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-serif text-3xl font-bold">{t("Campaigns")}</h2>
+          <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Campaigns")}</h2>
           <p className="text-ink-soft">{t("Your games, as GM or as a player.")}</p>
         </div>
         {campaigns.length > 0 && (
@@ -187,70 +187,72 @@ export function CampaignsView(props: Props) {
           </div>
         )}
       </header>
-
-      {campaigns.length === 0 ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          <section className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface p-6 shadow-xs">
-            <Crown className="size-6 text-gold" aria-hidden />
-            <h3 className="font-serif text-2xl font-bold">{t("I'm the GM")}</h3>
-            <p className="text-ink-soft">{t("Make a campaign: choose the books and rules, build your world, and invite your players.")}</p>
-            <Button variant="primary" className="mt-2" onClick={() => setCreating(true)}>
-              <Plus /> {t("New campaign")}
-            </Button>
-          </section>
-          <section className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface p-6 shadow-xs">
-            <Users className="size-6 text-indigo" aria-hidden />
-            <h3 className="font-serif text-2xl font-bold">{t("I'm a player")}</h3>
-            <p className="text-ink-soft">{t("Open the campaign file your GM sent you.")}</p>
-            <div className="mt-2">{joinButton(true)}</div>
-          </section>
-        </div>
-      ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {[...campaigns]
-            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-            .map((c) => {
-              const count = c.role === "dm" ? c.party.length : props.characters.filter((x) => x.campaignId === c.id).length;
-              return (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenId(c.id)}
-                    className="flex h-full w-full flex-col gap-2 rounded-xl border border-line bg-surface p-5 text-left shadow-xs transition-colors hover:border-indigo hover:bg-indigo-wash/30"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className={cx("rounded-full px-2 py-0.5 text-xs font-medium", c.role === "dm" ? "bg-gold-wash text-ink" : "bg-indigo-wash text-indigo")}>
-                        {c.role === "dm" ? t("GM") : t("Player")}
+      {/* Below the title, only this part scrolls; the page itself stays put. */}
+      <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
+        {campaigns.length === 0 ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            <section className="flex flex-col items-start gap-2 stitched rounded-xl border border-line bg-surface p-6 shadow-xs">
+              <Crown className="size-6 text-gold" aria-hidden />
+              <h3 className="font-serif text-2xl font-bold">{t("I'm the GM")}</h3>
+              <p className="text-ink-soft">{t("Make a campaign: choose the books and rules, build your world, and invite your players.")}</p>
+              <Button variant="primary" className="mt-2" onClick={() => setCreating(true)}>
+                <Plus /> {t("New campaign")}
+              </Button>
+            </section>
+            <section className="flex flex-col items-start gap-2 stitched rounded-xl border border-line bg-surface p-6 shadow-xs">
+              <Users className="size-6 text-indigo" aria-hidden />
+              <h3 className="font-serif text-2xl font-bold">{t("I'm a player")}</h3>
+              <p className="text-ink-soft">{t("Open the campaign file your GM sent you.")}</p>
+              <div className="mt-2">{joinButton(true)}</div>
+            </section>
+          </div>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {[...campaigns]
+              .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+              .map((c) => {
+                const count = c.role === "dm" ? c.party.length : props.characters.filter((x) => x.campaignId === c.id).length;
+                return (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(c.id)}
+                      className="flex h-full w-full flex-col gap-2 stitched rounded-xl border border-line bg-surface p-5 text-left shadow-xs transition-colors hover:border-indigo hover:bg-indigo-wash/30"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className={cx("rounded-full px-2 py-0.5 text-xs font-medium", c.role === "dm" ? "bg-gold-wash text-ink" : "bg-indigo-wash text-indigo")}>
+                          {c.role === "dm" ? t("GM") : t("Player")}
+                        </span>
+                        <span className="text-xs text-ink-soft">{rulesetShort(c.ruleset)}</span>
+                        {c.link && <Link2 className="ml-auto size-4 text-indigo" aria-label={t("Party connected")} />}
                       </span>
-                      <span className="text-xs text-ink-soft">{rulesetShort(c.ruleset)}</span>
-                      {c.link && <Link2 className="ml-auto size-4 text-indigo" aria-label={t("Party connected")} />}
-                    </span>
-                    <span className="font-serif text-2xl leading-tight font-bold">{c.name}</span>
-                    {c.description.trim() && <span className="line-clamp-2 text-sm text-ink-soft">{c.description}</span>}
-                    <span className="mt-auto pt-2 text-sm text-ink-soft">{tn(count, "{n} character", "{n} characters")}</span>
-                  </button>
-                </li>
-              );
-            })}
-        </ul>
-      )}
-      <details className="max-w-xl">
-        <summary className="cursor-pointer text-sm font-medium text-indigo">{t("Becoming a GM or co-GM? Share your public key")}</summary>
-        <div className="mt-2 flex flex-col gap-2">
-          <MyPublicKey />
-          {campaigns.length === 0 && <div>{transferButton}</div>}
-        </div>
-      </details>
-      <NewCampaignDialog
-        open={creating}
-        onClose={() => setCreating(false)}
-        rulesets={props.rulesets}
-        onCreate={async (c) => {
-          await onSave(c);
-          setCreating(false);
-          setOpenId(c.id);
-        }}
-      />
+                      <span className="font-serif text-2xl leading-tight font-bold">{c.name}</span>
+                      {c.description.trim() && <span className="line-clamp-2 text-sm text-ink-soft">{c.description}</span>}
+                      <span className="mt-auto pt-2 text-sm text-ink-soft">{tn(count, "{n} character", "{n} characters")}</span>
+                    </button>
+                  </li>
+                );
+              })}
+          </ul>
+        )}
+        <details className="max-w-xl">
+          <summary className="cursor-pointer text-sm font-medium text-indigo">{t("Becoming a GM or co-GM? Share your public key")}</summary>
+          <div className="mt-2 flex flex-col gap-2">
+            <MyPublicKey />
+            {campaigns.length === 0 && <div>{transferButton}</div>}
+          </div>
+        </details>
+        <NewCampaignDialog
+          open={creating}
+          onClose={() => setCreating(false)}
+          rulesets={props.rulesets}
+          onCreate={async (c) => {
+            await onSave(c);
+            setCreating(false);
+            setOpenId(c.id);
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -436,7 +438,7 @@ function CampaignPage({
           ))}
         </nav>
 
-        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
+        <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
           {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
           {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
           {section === "party" &&

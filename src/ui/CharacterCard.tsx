@@ -85,7 +85,7 @@ const names = (xs: string[]): Named[] => xs.map((name) => ({ name }));
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h4 className="text-xs font-bold tracking-wide text-ink-soft uppercase">{title}</h4>
+      <h4 className="font-serif text-sm font-bold text-ink-soft">{title}</h4>
       {children}
     </section>
   );

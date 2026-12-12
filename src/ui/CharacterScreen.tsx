@@ -11,7 +11,11 @@ import { SystemView } from "./SystemView";
 export function CharacterScreen(props: ComponentProps<typeof CharacterView>) {
   const system = findSystem(props.registry, props.character.ruleset);
   /** The character's accent colour tints everything inside. */
-  const wrap = (node: ReactNode) => <div {...accentProps(props.character.accent)}>{node}</div>;
+  const wrap = (node: ReactNode) => (
+    <div {...accentProps(props.character.accent)} className="md:h-full md:min-h-0">
+      {node}
+    </div>
+  );
   if (system) {
     return wrap(
       <SystemView

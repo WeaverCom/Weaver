@@ -76,6 +76,7 @@ test("runs a fight: adds monsters from the compendium and a timed condition", as
 test("saves a backup file with everything in it", async ({ page }) => {
   await page.getByRole("button", { name: "New character" }).last().click();
   await nav(page, "Settings").click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Backup" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save a backup" }).click();
   const file = await download;
@@ -90,6 +91,7 @@ test("levels up, removes the level, and undoes the removal", async ({ page }) =>
   const errors = watchErrors(page);
   await page.getByRole("button", { name: "New character" }).last().click();
   // Quick build: a ready level 1 fighter.
+  await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Fighter/ }).click();
   await page.getByRole("button", { name: "Build me a ready character" }).click();
@@ -113,6 +115,7 @@ test("levels up, removes the level, and undoes the removal", async ({ page }) =>
 
 test("undo stays above the dice tray when it opens", async ({ page }) => {
   await page.getByRole("button", { name: "New character" }).last().click();
+  await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Fighter/ }).click();
   await page.getByRole("button", { name: "Build me a ready character" }).click();
@@ -127,6 +130,7 @@ test("undo stays above the dice tray when it opens", async ({ page }) => {
 
 test("undo survives a reload", async ({ page }) => {
   await page.getByRole("button", { name: "New character" }).last().click();
+  await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Fighter/ }).click();
   await page.getByRole("button", { name: "Build me a ready character" }).click();

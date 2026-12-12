@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, Note, Tabs, SelectBox } from "./kit";
+import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { removeLevel } from "../core/levelDown";
 import { FloatingUndo } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
-import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2, Undo2, Zap } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { openFlag } from "./flags";
 import { AppearanceEditor } from "./Appearance";
 import { declinedChoices, declinedCustomItems, mixedEntries, mixStatus, type MixedEntry } from "../core/mixing";
 import { Switch } from "@/components/ui/switch";
 import { applyCampaignRules, campaignAbilityMethods, characterLocked, LOCKED_SECTIONS, type Campaign } from "../core/campaign";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
-import { RuleNote, Term } from "./rules";
-import { deriveSheet } from "../core/sheet";
+import { RuleNote } from "./rules";
 import { isFrozen, setStatus } from "../core/progress";
 import { quickStart, randomName } from "../core/quickstart";
 import { CombatBanner, Gifts } from "./TableTools";
@@ -161,7 +161,6 @@ export function CharacterView({
 
   // Choices still open, plus anything from another edition the campaign's GM declined.
   const todo = [...allPendingChoices(c, registry), ...(campaign ? [...declinedChoices(c, registry, campaign.mixes), ...declinedCustomItems(c, campaign.mixes)] : [])];
-  const vitals = deriveSheet(c, registry);
   /** What each ability is for, from the packs: skill entries name their ability, classes their main abilities. */
   const abilityUses = Object.fromEntries(
     (["str", "dex", "con", "int", "wis", "cha"] as const).map((a) => [
@@ -177,38 +176,17 @@ export function CharacterView({
   );
   const todoSections = new Set<string>(todo.map((t) => t.section));
   const statusOf = (id: SectionId): "todo" | "done" | undefined =>
-    todoSections.has(id) ? "todo" : ["basics", "abilities", "classes"].includes(id) || (level > 0 && !EXTRAS.has(id)) ? "done" : undefined;
+    todoSections.has(id) ? "todo" : ["basics", "background", "abilities", "classes"].includes(id) || (level > 0 && !EXTRAS.has(id)) ? "done" : undefined;
   const pb = proficiencyBonus(Math.max(1, level));
 
   /** Every editor on the build page, by section id. The wizard reuses these for pending choices. */
   const sections: { id: SectionId; title: string; intro?: ReactNode; hidden?: boolean; rules?: string[]; node: ReactNode }[] = [
     {
       id: "basics",
-      title: t("Species & background"),
-      intro: t("Who your character is: their people, and what they did before adventuring."),
+      title: t("Species"),
+      intro: t("Your character's people: elf, dwarf, human and others. Each gives its own traits."),
       node: (
         <div className="flex flex-col gap-5">
-          {level === 0 && (
-            <div className="flex flex-wrap items-end gap-3 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
-              <div className="min-w-[14rem] flex-1">
-                <p className="font-serif text-lg font-bold">{t("In a hurry?")}</p>
-                <p className="text-sm text-ink-soft">
-                  {t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}
-                </p>
-              </div>
-              <SelectBox
-                className="w-auto min-w-[12rem]"
-                aria-label={t("Class for a quick start")}
-                placeholder={t("Choose a class…")}
-                value={quickClass}
-                onValueChange={setQuickClass}
-                options={classes.map((k) => ({ value: k.ref, label: k.name }))}
-              />
-              <Button variant="primary" disabled={!quickClass} onClick={() => run(() => quickStart(c, quickClass, registry))}>
-                {t("Build me a ready character")}
-              </Button>
-            </div>
-          )}
           {(campaigns.length > 0 || c.campaignId) && (
             <label className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{t("Campaign")}</span>
@@ -225,10 +203,7 @@ export function CharacterView({
               />
             </label>
           )}
-          <div>
-            <h4 className="mb-2 font-medium">{t("Species")}</h4>
-            <Picker noun={t("species")} items={registry.all("species")} value={c.speciesRef} registry={registry} onChoose={(ref) => onChange(setSpecies(c, ref, undefined, registry))} />
-          </div>
+          <Picker noun={t("species")} items={registry.all("species")} value={c.speciesRef} registry={registry} onChoose={(ref) => onChange(setSpecies(c, ref, undefined, registry))} />
           {shownSpecies && shownSpecies.variants.length > 0 && (
             <div>
               <h4 className="font-medium">{t("{species} lineage", { species: shownSpecies.name })}</h4>
@@ -264,12 +239,14 @@ export function CharacterView({
               })()}
             </div>
           )}
-          <div>
-            <h4 className="mb-2 font-medium">{t("Background")}</h4>
-            <Picker noun={t("background")} items={registry.all("background")} value={c.backgroundRef} registry={registry} onChoose={(ref) => onChange(setBackground(c, ref))} />
-          </div>
         </div>
       ),
+    },
+    {
+      id: "background",
+      title: t("Background"),
+      intro: t("What your character did before adventuring. It gives skills, a talent and some gear."),
+      node: <Picker noun={t("background")} items={registry.all("background")} value={c.backgroundRef} registry={registry} onChoose={(ref) => onChange(setBackground(c, ref))} />,
     },
     {
       id: "abilities",
@@ -526,7 +503,7 @@ export function CharacterView({
   const visible = sections.filter((s) => !s.hidden).map((s) => (locked && (LOCKED_SECTIONS as readonly string[]).includes(s.id) ? { ...s, node: lockedNode(s) } : s));
   const current: SectionId = step && visible.some((s) => s.id === step) ? step : ((todo[0]?.section as SectionId | undefined) ?? "basics");
   // Stay on the step the player is on: finishing a choice must not skip ahead to the next open choice
-  // (e.g. from Species & background past Ability scores, which has nothing "to do" by default).
+  // (e.g. from Background past Ability scores, which has nothing "to do" by default).
   // The player moves on with Next, the step list, or the "choices to make" button. (App remounts this
   // view per character, so a new character starts from its own first open step.)
   useEffect(() => {
@@ -590,110 +567,115 @@ export function CharacterView({
   return (
     // Room at the bottom so the floating Undo (and, in Play, the dice button) never covers the last buttons.
     // Phones: Build, Sheet and Play sit in a bar at the bottom, in thumb reach; --bottom-bar lifts the floating buttons above it.
-    <div className={cx("flex flex-col gap-5 max-md:[--bottom-bar:4.25rem]", mode === "play" && todo.length === 0 ? "pb-36" : "pb-20")}>
-      <header className="no-print overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-        <div className="flex flex-wrap items-start gap-4 px-5 pt-4">
-          <Sigil character={c} registry={registry} size="lg" className="mt-1 hidden sm:block" />
-          <div className="min-w-0 flex-1 basis-[16rem]">
-            <input
-              aria-label={t("Character name")}
-              value={c.name}
-              onChange={(e) => update({ name: e.target.value || t("Unnamed") })}
-              className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-3xl font-bold tracking-tight md:text-4xl hover:border-line focus:border-indigo focus:outline-none"
-            />
-            <button type="button" className="no-print -ml-1 mb-1 inline-flex items-center gap-1 text-xs text-ink-soft hover:text-indigo" onClick={() => update({ name: randomName() })}>
-              <Dices className="size-3.5" aria-hidden /> {t("Random name")}
-            </button>
-            <p className="text-sm text-ink-soft md:text-base">
-              {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
-              {subtitle.length > 0 && ` · ${subtitle.join(" · ")}`}
-              {` · ${t(rules.name)}`}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant={assistantOpen ? "primary" : "secondary"} onClick={onToggleAssistant}>
-              <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
-            </Button>
-            <DropdownMenu>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
-                    <Button aria-label={t("More actions")} className="px-2.5">
-                      <Ellipsis />
-                    </Button>
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent>{t("More actions")}</TooltipContent>
-              </Tooltip>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onSelect={onExport}>
-                  <Download /> {t("Export to a file")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setMode("sheet");
-                    setTimeout(() => window.print(), 300);
-                  }}
-                >
-                  <Printer /> {t("Print the sheet")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() =>
-                    openFlag({
-                      kind: "character",
-                      ref: c.id,
-                      name: c.name,
-                      detail: [
-                        level > 0 ? t("Level {n}", { n: level }) : t("Not started"),
-                        ...subtitle,
-                        mode === "build" ? t("step: {step}", { step: visible.find((s) => s.id === current)?.title ?? "" }) : mode,
-                      ].join(" · "),
-                      ruleset: c.ruleset,
-                      snapshot: c,
-                    })
-                  }
-                >
-                  <Flag /> {t("Flag a problem")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                  <Trash2 /> {t("Delete character")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+    <div className={cx("flex flex-col gap-4 max-md:[--bottom-bar:4.25rem]", mode === "play" && todo.length === 0 ? "max-lg:pb-36 lg:h-full lg:min-h-0" : "max-md:pb-20 md:h-full md:min-h-0")}>
+      <header className="no-print overflow-hidden rounded-xl border border-rail-line bg-surface">
+        {/* The banner: the character's name woven into indigo cloth, with a gold thread along the top. */}
+        <div className="weave bg-rail text-rail-ink">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 md:px-5">
+            <Sigil character={c} registry={registry} size="md" className="hidden sm:block" />
+            <div className="min-w-0 flex-1 basis-[14rem]">
+              <div className="flex items-center gap-1">
+                <input
+                  aria-label={t("Character name")}
+                  value={c.name}
+                  // As wide as the name, so the dice for a random name sit right after it.
+                  size={Math.max(6, c.name.length + 1)}
+                  onChange={(e) => update({ name: e.target.value || t("Unnamed") })}
+                  className={cx(
+                    "-ml-1 max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-serif font-bold tracking-tight text-rail-ink hover:border-rail-line focus:border-gold-rail focus:outline-none",
+                    "text-2xl md:text-3xl",
+                  )}
+                />
+                {mode === "build" && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t("Random name")}
+                        className="no-print grid size-8 shrink-0 place-items-center rounded-md text-rail-soft hover:bg-rail-raised hover:text-gold-rail"
+                        onClick={() => update({ name: randomName() })}
+                      >
+                        <Dices className="size-4" aria-hidden />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("Random name")}</TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
+              <p className="text-sm text-rail-soft">
+                {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
+                {subtitle.length > 0 && ` · ${subtitle.join(" · ")}`}
+                {` · ${t(rules.name)}`}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant={assistantOpen ? "gold" : "secondary"}
+                className={assistantOpen ? undefined : "border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line"}
+                onClick={onToggleAssistant}
+              >
+                <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
+              </Button>
+              <DropdownMenu>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        aria-label={t("More actions")}
+                        className="px-2.5 border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line"
+                      >
+                        <Ellipsis />
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("More actions")}</TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem onSelect={onExport}>
+                    <Download /> {t("Export to a file")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setMode("sheet");
+                      setTimeout(() => window.print(), 300);
+                    }}
+                  >
+                    <Printer /> {t("Print the sheet")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      openFlag({
+                        kind: "character",
+                        ref: c.id,
+                        name: c.name,
+                        detail: [
+                          level > 0 ? t("Level {n}", { n: level }) : t("Not started"),
+                          ...subtitle,
+                          mode === "build" ? t("step: {step}", { step: visible.find((s) => s.id === current)?.title ?? "" }) : mode,
+                        ].join(" · "),
+                        ruleset: c.ruleset,
+                        snapshot: c,
+                      })
+                    }
+                  >
+                    <Flag /> {t("Flag a problem")}
+                  </DropdownMenuItem>
+                  {otherEditions.length > 0 && onShowOtherEditions && (
+                    <DropdownMenuCheckboxItem checked={!!showOtherEditions} onCheckedChange={(on) => onShowOtherEditions(!!on)} onSelect={(e) => e.preventDefault()}>
+                      {t("Show content from other editions")}
+                    </DropdownMenuCheckboxItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+                    <Trash2 /> {t("Delete character")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </div>
-        {level > 0 && mode !== "play" && (
-          <dl className="mt-3 grid grid-cols-3 border-t border-line xl:grid-cols-6">
-            {(
-              [
-                ["Armor Class", t("AC"), vitals.combat.ac, vitals.combat.acSource],
-                ["Hit Points", t("Hit points"), vitals.combat.maxHp, t("maximum")],
-                ["Speed", t("Speed"), t("{n} ft", { n: vitals.combat.speed }), undefined],
-                ["Initiative", t("Initiative"), fmtMod(vitals.combat.initiative), undefined],
-                ["Proficiency", t("Proficiency"), fmtMod(vitals.header.proficiencyBonus), t("bonus")],
-                ["Passive Perception", t("Passive Perception"), vitals.combat.passivePerception, undefined],
-              ] as [string, string, string | number, string | undefined][]
-            ).map(([rule, label, value, hint]) => (
-              <div key={rule} className="flex min-w-0 flex-col border-line px-4 py-2 not-last:border-r max-xl:nth-[3n]:border-r-0 max-xl:nth-[-n+3]:border-b">
-                <dt className="order-2 text-xs text-ink-soft">
-                  <Term rule={rule}>{label}</Term>
-                  {hint && (
-                    <span className="block truncate" title={hint}>
-                      {hint}
-                    </span>
-                  )}
-                </dt>
-                <dd className="order-1 font-serif text-2xl leading-tight font-bold">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        <div className={cx("flex flex-wrap items-center gap-3 border-t border-line bg-sunken/40 px-5 py-2.5", phone && todo.length === 0 && "hidden")}>
+        <div className={cx("flex flex-wrap items-center gap-3 bg-sunken/50 px-4 py-2 md:px-5", phone && todo.length === 0 && "hidden")}>
           {!phone && modeTabs}
-          <span className="text-sm text-ink-soft max-md:hidden">
-            {mode === "build" ? t("Make your choices, one step at a time.") : mode === "sheet" ? t("Your finished character, ready to print.") : t("Use your character at the table.")}
-          </span>
           {todo.length > 0 && (
             <button
               type="button"
@@ -725,8 +707,8 @@ export function CharacterView({
           {error}
         </Note>
       )}
-      {/* Build and Sheet: Undo floats in the corner (Play has its own, above the dice button). */}
-      {!(mode === "play" && todo.length === 0) && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
+      {/* Sheet: Undo floats in the corner. Build has it beside Back and Next; Play has its own, above the dice button. */}
+      {mode === "sheet" && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
       {mode === "play" && todo.length > 0 ? (
         <PlayGate
           todo={todo}
@@ -749,21 +731,25 @@ export function CharacterView({
               </span>
             </Note>
           )}
-          <div inert={isFrozen(c)} className={isFrozen(c) ? "pointer-events-none opacity-60" : undefined}>
+          <div inert={isFrozen(c)} className={cx("lg:min-h-0 lg:flex-1", isFrozen(c) && "pointer-events-none opacity-60")}>
             <PlayView character={c} registry={registry} onChange={save} />
           </div>
         </>
       ) : mode === "sheet" ? (
-        <SheetView character={c} registry={registry} onChange={onChange} />
+        // The sheet scrolls inside its own area below the banner.
+        <div className="relative md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 md:pb-20">
+          <SheetView character={c} registry={registry} onChange={onChange} />
+        </div>
       ) : (
-        <>
+        <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
           {campaign && <CampaignNote campaign={campaign} level={level} />}
-          {otherEditions.length > 0 && onShowOtherEditions && (
-            <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-4 py-2.5", showOtherEditions ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
-              <Switch id="other-editions" checked={showOtherEditions} onCheckedChange={onShowOtherEditions} />
+          {/* Turned on from the ⋯ menu; while on, a reminder sits here with a way to turn it off. */}
+          {showOtherEditions && otherEditions.length > 0 && onShowOtherEditions && (
+            <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-3 py-1.5", showOtherEditions ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
+              <Switch id="other-editions" checked onCheckedChange={onShowOtherEditions} />
               <label htmlFor="other-editions" className="min-w-0 flex-1 cursor-pointer">
                 <span className="font-medium">{t("Show content from other editions")}</span>
-                <span className={cx("block text-sm text-ink-soft", !showOtherEditions && "max-sm:hidden")}>
+                <span className={cx("block text-sm text-ink-soft", !showOtherEditions && "sr-only")}>
                   {showOtherEditions
                     ? campaign
                       ? t("Lists now also show {editions}, grouped by edition. Your GM has to approve anything you take from them.", { editions: otherEditions.join(", ") })
@@ -774,8 +760,45 @@ export function CharacterView({
             </div>
           )}
           {mixed.length > 0 && <MixNote mixed={mixed} campaign={campaign} characterId={c.id} />}
-          <BuildSteps sections={visible} todo={todo} current={current} onStep={setStep} statusOf={statusOf} />
-        </>
+          <BuildSteps
+            sections={visible}
+            todo={todo}
+            current={current}
+            onStep={setStep}
+            statusOf={statusOf}
+            undo={
+              <Button onClick={undo} disabled={!canUndo} title={canUndo ? t("Takes back your last change to this character") : t("Nothing to undo yet")}>
+                <Undo2 /> <span className="max-sm:sr-only">{t("Undo")}</span>
+              </Button>
+            }
+            action={
+              level === 0 && classes.length > 0 ? (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="gold" size="sm">
+                      <Zap /> {t("Quick build")}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="flex w-80 flex-col gap-3">
+                    <p className="text-sm text-ink-soft">
+                      {t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}
+                    </p>
+                    <SelectBox
+                      aria-label={t("Class for a quick start")}
+                      placeholder={t("Choose a class…")}
+                      value={quickClass}
+                      onValueChange={setQuickClass}
+                      options={classes.map((k) => ({ value: k.ref, label: k.name }))}
+                    />
+                    <Button variant="primary" disabled={!quickClass} onClick={() => run(() => quickStart(c, quickClass, registry))}>
+                      {t("Build me a ready character")}
+                    </Button>
+                  </PopoverContent>
+                </Popover>
+              ) : undefined
+            }
+          />
+        </div>
       )}
     </div>
   );
@@ -799,7 +822,13 @@ function BuildSteps({
   current,
   onStep,
   statusOf,
+  undo,
+  action,
 }: {
+  /** The Undo button, shown beside Back and Next. */
+  undo?: ReactNode;
+  /** Something to offer in the step's header (Quick build for a new character). */
+  action?: ReactNode;
   sections: StepSection[];
   todo: { id: string; section: string; label: string; remaining?: number }[];
   current: SectionId;
@@ -813,7 +842,7 @@ function BuildSteps({
   const sec = order[index];
   const prev = order[index - 1];
   const next = order[index + 1];
-  const done = steps.filter((s) => statusOf(s.id) !== "todo").length;
+  const done = steps.filter((s) => statusOf(s.id) === "done").length;
   const item = (s: StepSection, n?: number, last?: boolean) => {
     const st = statusOf(s.id);
     const on = s.id === current;
@@ -821,18 +850,18 @@ function BuildSteps({
     return (
       <li key={s.id} className="relative">
         {/* The thread joining one step to the next: indigo once this step is done. */}
-        {n !== undefined && !last && <span aria-hidden className={cx("absolute top-9 bottom-[-0.6rem] left-[1.47rem] w-0.5 rounded-full", st === "done" ? "bg-indigo/60" : "bg-line")} />}
+        {n !== undefined && !last && <span aria-hidden className={cx("absolute top-9 bottom-[-0.6rem] left-[1.47rem] w-0.5 rounded-full", st === "done" ? "bg-gold-fill" : "thread-loose")} />}
         <button
           type="button"
           onClick={() => onStep(s.id)}
           aria-current={on ? "step" : undefined}
-          className={cx("relative flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors", on ? "bg-surface shadow-xs ring-1 ring-line" : "hover:bg-surface/70")}
+          className={cx("relative flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors", on ? "bg-indigo-wash" : "hover:bg-sunken/70")}
         >
           <span
             aria-hidden
             className={cx(
               "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 bg-surface text-xs font-bold",
-              st === "todo" ? "border-gold bg-gold-wash text-ink" : st === "done" ? "border-indigo bg-indigo text-on-indigo" : "border-line-strong text-ink-soft",
+              st === "todo" ? "border-gold bg-gold-wash text-ink" : st === "done" ? "border-gold-fill bg-gold-fill text-rail" : "border-line-strong text-ink-soft",
             )}
           >
             {st === "done" ? <Check className="size-3.5" strokeWidth={3} /> : (n ?? <span className="size-1 rounded-full bg-ink-soft" />)}
@@ -846,56 +875,64 @@ function BuildSteps({
     );
   };
   return (
-    <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
-      <nav aria-label={t("Build steps")} className="no-print">
-        <div className="lg:sticky lg:top-4">
-          <div className="mb-3 px-1 lg:px-3">
-            <p className="flex items-baseline justify-between text-sm">
-              <span className="font-medium">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</span>
-            </p>
-            <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken [&>div]:bg-indigo" />
-          </div>
-          {/* Small screens: the current step in a dropdown instead of the full list. */}
-          <SelectBox
-            className="lg:hidden"
-            aria-label={t("Build step")}
-            value={current}
-            onValueChange={(v) => onStep(v as SectionId)}
-            options={order.map((s) => {
-              const st = statusOf(s.id);
-              const n = steps.indexOf(s);
-              return { value: s.id, label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? " (to do)" : st === "done" ? " (done)" : ""}` };
-            })}
-          />
-          <ol className="hidden flex-col gap-1.5 lg:flex">
-            {steps.map((s, i) => item(s, i + 1, i === steps.length - 1))}
-            {extras.length > 0 && <li className="mt-3 px-3 text-xs font-bold text-ink-soft">{t("Extras")}</li>}
-            {extras.map((s) => item(s))}
-          </ol>
+    // Desktop: the steps on the left and the step on the right both fit the window; only their insides scroll.
+    <div className="grid gap-4 md:min-h-0 md:flex-1 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
+      <nav aria-label={t("Build steps")} className="no-print lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+        <div className="mb-3 px-1 lg:px-3">
+          <p className="text-sm font-medium">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</p>
+          <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken [&>div]:bg-gold-fill" />
         </div>
+        {/* Small screens: the current step in a dropdown instead of the full list. */}
+        <SelectBox
+          className="lg:hidden"
+          aria-label={t("Build step")}
+          value={current}
+          onValueChange={(v) => onStep(v as SectionId)}
+          options={order.map((s) => {
+            const st = statusOf(s.id);
+            const n = steps.indexOf(s);
+            return { value: s.id, label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? " (to do)" : st === "done" ? " (done)" : ""}` };
+          })}
+        />
+        <ol className="hidden flex-col gap-1 lg:flex">
+          {steps.map((s, i) => item(s, i + 1, i === steps.length - 1))}
+          {extras.length > 0 && <li className="mt-3 px-3 text-xs font-bold text-ink-soft">{t("Extras")}</li>}
+          {extras.map((s) => item(s))}
+        </ol>
       </nav>
       {sec && (
-        <section className="min-w-0" aria-labelledby={`step-${sec.id}`}>
-          <h3 id={`step-${sec.id}`} className="font-serif text-3xl font-bold">
-            {sec.title}
-          </h3>
-          {sec.intro && <p className="mt-1 mb-3 max-w-[60ch] text-lg text-ink-soft">{sec.intro}</p>}
-          {sec.rules && <RuleNote names={sec.rules} label={t("How this works")} />}
-          <div className="mt-4">{sec.node}</div>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <section className="flex min-w-0 flex-col rounded-xl border border-line bg-surface md:min-h-0" aria-labelledby={`step-${sec.id}`}>
+          <header className="flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-line px-4 py-3 md:px-5">
+            <div className="min-w-0 flex-1">
+              <h3 id={`step-${sec.id}`} className="font-serif text-2xl leading-tight font-bold">
+                {sec.title}
+              </h3>
+              {sec.intro && <p className="text-sm text-ink-soft">{sec.intro}</p>}
+            </div>
+            {action}
+            {sec.rules && (
+              <div className="w-full">
+                <RuleNote names={sec.rules} label={t("How this works")} />
+              </div>
+            )}
+          </header>
+          <div className="relative px-4 py-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-5">{sec.node}</div>
+          {/* Always in view: on phones it sticks above the bottom bar. */}
+          <footer className="no-print flex items-center gap-2 rounded-b-xl border-t border-line bg-surface/95 px-4 py-2.5 backdrop-blur max-md:sticky max-md:bottom-[var(--bottom-bar,0px)] max-md:z-20 md:px-5">
             {prev ? (
-              <Button onClick={() => onStep(prev.id)}>
-                <ChevronLeft /> {t("Back: {step}", { step: prev.title })}
+              <Button onClick={() => onStep(prev.id)} aria-label={t("Back: {step}", { step: prev.title })}>
+                <ChevronLeft /> <span className="max-sm:hidden">{t("Back")}</span>
               </Button>
             ) : (
               <span />
             )}
+            {undo}
             {next && (
-              <Button variant="primary" onClick={() => onStep(next.id)}>
+              <Button variant="primary" className="ml-auto" onClick={() => onStep(next.id)}>
                 {t("Next: {step}", { step: next.title })} <ChevronRight />
               </Button>
             )}
-          </div>
+          </footer>
         </section>
       )}
     </div>

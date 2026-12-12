@@ -13,7 +13,7 @@ const CALL: Record<Locale, string> = {
 export function LanguageSettings() {
   const locale = useLocale();
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
+    <section className="flex flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Language")}</h3>
         <p className="mt-1 text-ink-soft">{t("Menus, buttons and help. Pack text keeps its own language.")}</p>

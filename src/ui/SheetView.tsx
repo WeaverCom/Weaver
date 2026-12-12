@@ -55,7 +55,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 print:grid-cols-6">
         {m.abilities.map((a) => (
           <div key={a.ability} className="flex flex-col items-center rounded-md border border-line bg-surface px-2 pt-1.5 pb-2 text-center">
-            <span className="text-xs font-semibold tracking-wide text-ink-soft uppercase">{a.name}</span>
+            <span className="font-serif text-[0.95rem] font-bold text-ink-soft">{a.name}</span>
             <span className="mt-1 font-serif text-4xl leading-none font-bold">{fmt(a.modifier)}</span>
             <span className="mt-1 rounded-full border border-line px-2 text-sm leading-snug tabular-nums">{a.score}</span>
             <span className={cx("mt-1.5 w-full border-t border-line pt-1 text-sm", a.saveProficient ? "font-bold text-indigo" : "text-ink-soft")}>
@@ -85,8 +85,10 @@ export const SHEET_SECTIONS: SheetSection[] = [
   {
     id: "attacks",
     title: msg("Attacks"),
+    // Scrolls sideways when the column is narrow; focusable so the keyboard can scroll it too.
     render: (m) => (
-      <div className="overflow-x-auto">
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls must be reachable by keyboard (axe scrollable-region-focusable)
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("Attacks")}>
         <table className="w-full min-w-[32rem] text-left">
           <thead className="border-b border-line text-sm text-ink-soft">
             <tr>
@@ -305,6 +307,9 @@ export function orderedSections(c: Character): SheetSection[] {
   return [...saved, ...SHEET_SECTIONS.filter((s) => !c.sheet.order.includes(s.id))];
 }
 
+/** Sheet sections that need the whole width (their own grids of six or three columns). */
+const WIDE_SECTIONS = new Set(["abilities", "combat", "skills"]);
+
 export function SheetView({ character: c, registry, onChange }: Props) {
   const [arranging, setArranging] = useState(false);
   const [classic, setClassic] = useState(false);
@@ -374,14 +379,17 @@ export function SheetView({ character: c, registry, onChange }: Props) {
           <p className="text-ink-soft">{[h.species && `${h.species}${h.lineage ? ` (${h.lineage})` : ""}`, h.size, h.background].filter(Boolean).join(", ")}</p>
         </header>
 
-        {sections
-          .filter((s) => !c.sheet.hidden.includes(s.id) && !s.isEmpty?.(model))
-          .map((s) => (
-            <section key={s.id} className="break-inside-avoid-page">
-              <h3 className="mb-2 border-b border-line pb-1 font-serif text-xl font-bold print:text-base print:tracking-wide print:uppercase">{t(s.title)}</h3>
-              {s.render(model, options)}
-            </section>
-          ))}
+        {/* Wide screens: the shorter sections sit in two columns; the ones laid out in a grid of their own span both. */}
+        <div className="xl:columns-2 xl:gap-x-10 print:columns-1">
+          {sections
+            .filter((s) => !c.sheet.hidden.includes(s.id) && !s.isEmpty?.(model))
+            .map((s) => (
+              <section key={s.id} className={cx("mb-6 break-inside-avoid break-inside-avoid-page print:mb-4", WIDE_SECTIONS.has(s.id) && "xl:[column-span:all]")}>
+                <h3 className="mb-2 border-b border-line pb-1 font-serif text-xl font-bold print:text-base print:tracking-wide print:uppercase">{t(s.title)}</h3>
+                {s.render(model, options)}
+              </section>
+            ))}
+        </div>
       </div>
     </PrintFrame>
   );

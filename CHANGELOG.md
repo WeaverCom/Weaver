@@ -5,18 +5,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
-- Phones: Build, Sheet and Play move to a bar at the bottom of the screen. The character header is more
-  compact, the floating Undo is a round icon, and the dice button is smaller.
-- In Play, tapping an ability opens a pop-up with its full description, uses and rolls.
-- Rows of tabs that don't fit scroll sideways on their own, fade at the edge that has more, and keep the
-  chosen tab in view.
-
-### Fixed
-- Play no longer makes the whole page scroll sideways on a phone.
-- The floating Undo no longer covers the last button on a page.
-- Settings → Appearance: "Follow system", "Always light" and "Always dark" are no longer cut off on phones.
-
 ### Added
 - The desktop app updates itself: it finds a new version, downloads it in the background and installs it
   when you restart. Your characters, campaigns, packs and settings stay where they are. The portable file
@@ -25,7 +13,43 @@ and versions follow [Semantic Versioning](https://semver.org/).
   week without a check.
 
 ### Changed
-- Settings is centered on the page, with shorter explanations.
+- A woven look: the character's header is an indigo banner with a gold thread, carrying the name, coat of
+  arms and main numbers. The start screen uses the same banner. The page background is a faint linen weave.
+- Build steps are joined by a gold thread through the steps that are done, and loose stitches where they
+  aren't yet.
+- The woven look runs through the whole app: page titles sit on a gold selvedge, dialogs carry a gold thread
+  along the top, the chosen tab has a gold thread under it, hit points are a length of twisted yarn, and the
+  Actions, Bonus actions and Reactions columns in Play have their own coloured edge. Panels lie flat
+  (no shadow under every card), Help topics read like the Build steps, and labels are no longer in capitals.
+- Denser decoration: a running stitch just inside the edge of each main panel, and a stronger weave in the
+  side bar, the banners and the page background.
+- Phones: Build, Sheet and Play move to a bar at the bottom of the screen. The character header is more
+  compact, the floating Undo is a round icon, and the dice button is smaller.
+- In Play, tapping an ability opens a pop-up with its full description, uses and rolls.
+- Rows of tabs that don't fit scroll sideways on their own, fade at the edge that has more, and keep the
+  chosen tab in view.
+- Settings shows one section at a time (Appearance, Language, Assistant, Sync, Backup, Updates, About), picked
+  from a list beside it, or from a row of tabs on phones, with shorter explanations.
+- Less scrolling, more of the screen used: the content area is wider; long page introductions show two lines
+  with "Read more"; in Play the banner is slimmer and the hit points and numbers take less room; spells are
+  short cards whose full text opens in a pop-up; on wide screens the sheet and the Features list use two
+  columns.
+- Settings → Appearance is split in two: the look (light or dark, palette, accent, corners, animations) and
+  Reading comfort (font, text size, spacing, contrast).
+- Build: Background is its own step after Species, so it can't be missed. The step count only counts steps
+  you have actually done.
+- On a computer the page itself no longer scrolls: every screen fits the window, and only its own areas
+  (a Build step, the Play sections, the sheet, a page's content) scroll inside. Build is one panel with the
+  step's title at the top and Back, Undo and Next always at the bottom. The banner is a single row; the six
+  numbers left it (they're on the sheet and in Play). "Show content from other editions" moved to the ⋯ menu,
+  and "In a hurry?" became a Quick build button on the first step.
+- Play on very wide screens: hit points and numbers stay in a column on the left, and the sections fill the
+  rest. Columns of actions and spell cards follow the space they get, not the window.
+
+### Fixed
+- Play no longer makes the whole page scroll sideways on a phone.
+- The floating Undo no longer covers the last button on a page.
+- Settings → Appearance: "Follow system", "Always light" and "Always dark" are no longer cut off on phones.
 
 ## [0.2.1] - 2026-12-11
 

@@ -45,6 +45,7 @@ test("main screens fit a phone", async ({ page }) => {
 
   // The whole table journey: a ready character, then every Play section.
   await page.getByRole("tab", { name: /Build/ }).click();
+  await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Bard/ }).click();
   await page.getByRole("button", { name: "Build me a ready character" }).click();

@@ -90,7 +90,7 @@ export function BackupSettings() {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
+    <section className="flex flex-col gap-3 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
       <h3 className="font-serif text-xl font-bold">{t("Backup")}</h3>
       <p className="max-w-[72ch] text-sm text-ink-soft">
         {isTauri() ? t("One file with your characters, campaigns and packs.") : t("Data lives only in this browser and can be cleared. Save a backup now and then.")}

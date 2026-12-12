@@ -27,6 +27,7 @@ for (const scheme of ["light", "dark"] as const) {
     problems.push(...(await scan(page, "welcome")));
 
     await page.getByRole("button", { name: "New character" }).last().click();
+    await page.getByRole("button", { name: "Quick build" }).click();
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: /^Fighter/ }).click();
     await page.getByRole("button", { name: "Build me a ready character" }).click();
