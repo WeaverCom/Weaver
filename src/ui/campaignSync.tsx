@@ -13,7 +13,7 @@ import { newCampaignKey } from "../core/seal";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder } from "../platform/syncFolder";
 import { firebaseTransport, parseFirebaseConfig, type FirebaseTransport, type Member } from "../platform/firebase";
 import { getIdentity } from "../platform/identityStore";
-import { Button, cx, inputClass, Note } from "./kit";
+import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ConnectWizard, type WizardKind } from "./guide/ConnectWizard";
 import { useSyncState } from "./sync";
 import { ask } from "./confirm";
@@ -278,27 +278,6 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
 
   if (!c.link) {
     if (!dm) return null;
-    const choice = (onClick: () => void, title: string, lines: string[], recommended: boolean, cta = t("Start the step-by-step guide →")) => (
-      <button
-        type="button"
-        onClick={onClick}
-        className={cx(
-          "flex flex-1 flex-col gap-1.5 rounded-lg border bg-surface p-4 text-left transition-colors border-line hover:border-indigo hover:bg-indigo-wash/40",
-          recommended && "border-indigo/60",
-        )}
-      >
-        <span className="flex flex-wrap items-center gap-2 font-serif text-lg font-bold">
-          {title}
-          {recommended && <span className="rounded-full bg-indigo px-2 py-0.5 font-sans text-xs font-medium text-on-indigo">{t("Recommended")}</span>}
-        </span>
-        <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
-          {lines.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-        <span className="mt-1 text-sm font-medium text-indigo">{cta}</span>
-      </button>
-    );
     return (
       <>
         <section className="flex flex-col gap-3 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
@@ -311,16 +290,31 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
             </p>
           </div>
           <div className="flex flex-col gap-3 md:flex-row">
-            {sync.cloud
-              ? choice(
-                  () => void linkOwnProject(),
-                  t("Your Firebase"),
-                  [t("Already set up: project {name}", { name: sync.cloud.projectId }), t("Players use any browser and set up nothing")],
-                  true,
-                  t("Connect now →"),
-                )
-              : choice(() => setWizard("firebase"), t("Firebase"), [t("About 10 to 15 minutes"), t("Free, with your Google account"), t("Players use any browser and set up nothing")], true)}
-            {canFolders && choice(() => setWizard("folder"), t("Shared folder"), [t("About 5 minutes"), t("Uses Google Drive, Dropbox or OneDrive"), t("Everyone needs Chrome or Edge")], false)}
+            {sync.cloud ? (
+              <ChoiceCard
+                title={t("Your Firebase")}
+                lines={[t("Already set up: project {name}", { name: sync.cloud.projectId }), t("Players use any browser and set up nothing")]}
+                cta={t("Connect now →")}
+                recommended
+                onClick={() => void linkOwnProject()}
+              />
+            ) : (
+              <ChoiceCard
+                title={t("Firebase")}
+                lines={[t("About 10 to 15 minutes"), t("Free, with your Google account"), t("Players use any browser and set up nothing")]}
+                cta={t("Start the step-by-step guide →")}
+                recommended
+                onClick={() => setWizard("firebase")}
+              />
+            )}
+            {canFolders && (
+              <ChoiceCard
+                title={t("Shared folder")}
+                lines={[t("About 5 minutes"), t("Uses Google Drive, Dropbox or OneDrive"), t("Everyone needs Chrome or Edge")]}
+                cta={t("Start the step-by-step guide →")}
+                onClick={() => setWizard("folder")}
+              />
+            )}
           </div>
           <p className="text-sm text-ink-soft">{t("Not now? You can still send files by hand. Help (left menu) explains both ways.")}</p>
         </section>

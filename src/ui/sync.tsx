@@ -3,7 +3,7 @@
  * status shown in the sidebar. See core/sync.ts for what syncs and how conflicts resolve.
  */
 import { useState, useSyncExternalStore } from "react";
-import { Cloud, Copy, FolderSync, KeyRound, RefreshCw, Unplug } from "lucide-react";
+import { Copy, FolderSync, KeyRound, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { syncWith, type LocalData, type SyncResult, type SyncStore } from "../core/sync";
 import { Identity, identityCode, parseIdentityCode, type PersonalSync } from "../core/identity";
@@ -11,7 +11,7 @@ import { newCampaignKey } from "../core/seal";
 import { getIdentity, mergeInIdentity, replaceIdentity, saveIdentity } from "../platform/identityStore";
 import { parseFirebaseConfig, personalStore, type PersonalStore } from "../platform/firebase";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder, type FolderState } from "../platform/syncFolder";
-import { Button, cx, inputClass, Note } from "./kit";
+import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ask } from "./confirm";
 import { ConnectWizard } from "./guide/ConnectWizard";
 import { t } from "@/i18n";
@@ -209,6 +209,7 @@ export function SyncSettings() {
   const s = useSyncState();
   const f = s.folder;
   const [wizard, setWizard] = useState(false);
+  const canFolder = folderSyncSupported() && f.status !== "unsupported";
   const status = (
     <span className="text-ink-soft">
       {" · "}
@@ -267,18 +268,24 @@ export function SyncSettings() {
       ) : (
         !s.cloud && (
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" onClick={() => setWizard(true)}>
-                <Cloud /> {t("Connect your own Firebase…")}
-                <span className="rounded-full bg-on-indigo/20 px-2 py-0.5 text-xs font-medium">{t("Recommended")}</span>
-              </Button>
-              {folderSyncSupported() && f.status !== "unsupported" && (
-                <Button onClick={choose}>
-                  <FolderSync /> {t("Choose a sync folder…")}
-                </Button>
+            {canFolder && <p className="text-sm font-medium">{t("Pick one:")}</p>}
+            <div className="flex flex-col gap-3 md:flex-row">
+              <ChoiceCard
+                title={t("Firebase")}
+                lines={[t("Any browser, phones too"), t("About 10 minutes, once"), t("Free, with your Google account")]}
+                cta={t("Start the step-by-step guide →")}
+                recommended
+                onClick={() => setWizard(true)}
+              />
+              {canFolder && (
+                <ChoiceCard
+                  title={t("Sync folder")}
+                  lines={[t("A folder your sync app keeps (Dropbox, Syncthing…)"), t("Only Chrome, Edge or the desktop app")]}
+                  cta={t("Choose the folder →")}
+                  onClick={() => void choose()}
+                />
               )}
             </div>
-            <p className="max-w-[68ch] text-sm text-ink-soft">{t("Firebase works in any browser and on phones: about 10 minutes, once.")}</p>
             <Note tone="info">{t("Already syncing on another device? Paste its transfer code below instead.")}</Note>
           </div>
         )

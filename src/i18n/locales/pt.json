@@ -2379,12 +2379,18 @@
   "Already syncing on another device? Paste its transfer code below instead.": "Já sincroniza noutro dispositivo? Cole antes o código de transferência dele abaixo.",
   "Connect your own Firebase…": "Ligar o seu próprio Firebase…",
   "Connected. Your devices now stay in sync.": "Ligado. Os seus dispositivos ficam agora sincronizados.",
-  "Firebase works in any browser and on phones: about 10 minutes, once.": "O Firebase funciona em qualquer navegador e no telemóvel: cerca de 10 minutos, uma vez.",
   "Keep your characters and campaigns the same on all your devices.": "Mantenha as suas personagens e campanhas iguais em todos os seus dispositivos.",
   "To add a device, paste this device's transfer code there (below).": "Para juntar um dispositivo, cole lá o código de transferência deste (abaixo).",
   "Your characters stay on this device and in Firebase. Nothing is deleted.": "As suas personagens ficam neste dispositivo e no Firebase. Nada é apagado.",
   "Your synced data can't be read with this device's key. Copy the transfer code from a device that syncs, and paste it here.": "Os seus dados sincronizados não podem ser lidos com a chave deste dispositivo. Copie o código de transferência de um dispositivo que sincroniza e cole-o aqui.",
   "Your Firebase": "O seu Firebase",
   "Already set up: project {name}": "Já configurado: projeto {name}",
-  "Connect now →": "Ligar agora →"
+  "Connect now →": "Ligar agora →",
+  "Pick one:": "Escolha uma:",
+  "Any browser, phones too": "Qualquer navegador, telemóveis também",
+  "About 10 minutes, once": "Cerca de 10 minutos, uma vez",
+  "Sync folder": "Pasta de sincronização",
+  "A folder your sync app keeps (Dropbox, Syncthing…)": "Uma pasta que a sua app de sincronização mantém (Dropbox, Syncthing…)",
+  "Only Chrome, Edge or the desktop app": "Só Chrome, Edge ou a app de computador",
+  "Choose the folder →": "Escolher a pasta →"
 }
