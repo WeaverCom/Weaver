@@ -17,12 +17,12 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Start a character" })).toBeVisible();
 });
 
-test("loads without errors and explains where data lives", async ({ page }) => {
+test("loads without errors, explains where data lives and recommends sync", async ({ page }) => {
   const errors = watchErrors(page);
   await page.reload();
   await expect(page.getByText("Your data stays in this browser")).toBeVisible();
-  await page.getByRole("button", { name: "Go to Backup in Settings" }).click();
-  await expect(page.getByRole("heading", { name: "Backup" })).toBeVisible();
+  await page.getByRole("button", { name: "Set up sync" }).click();
+  await expect(page.getByRole("heading", { name: "Sync between devices" })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Your data stays in this browser")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -78,7 +78,7 @@ test("saves a backup file with everything in it", async ({ page }) => {
   await nav(page, "Settings").click();
   await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Backup" }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save a backup" }).click();
+  await page.getByRole("button", { name: "Save a backup", exact: true }).click();
   const file = await download;
   const text = await (await file.createReadStream()).toArray();
   const backup = JSON.parse(Buffer.concat(text).toString("utf8"));

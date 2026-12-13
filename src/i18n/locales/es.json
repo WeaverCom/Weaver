@@ -2250,14 +2250,12 @@
   "Backup saved: {characters}, {campaigns}, {packs}.": "Copia guardada: {characters}, {campaigns}, {packs}.",
   "Couldn't restore": "No se pudo restaurar",
   "Everything in this backup is already on this device.": "Todo lo de esta copia ya está en este dispositivo.",
-  "Go to Backup in Settings": "Ir a Copia de seguridad en Ajustes",
   "It adds or updates {characters}, {campaigns} and {packs}. Newer copies already on this device are kept.": "Añade o actualiza {characters}, {campaigns} y {packs}. Se conservan las versiones más recientes que ya están en este dispositivo.",
   "Restore": "Restaurar",
   "Restore a backup…": "Restaurar una copia…",
   "Restore this backup?": "¿Restaurar esta copia?",
   "Save a backup": "Guardar una copia",
   "Some parts can't be read and are left out: {list}": "Algunas partes no se pueden leer y se omiten: {list}",
-  "Weaver has no server: characters and campaigns are saved only here, on this device. Clearing your browsing data deletes them, so save a backup now and then.": "Weaver no tiene servidor: los personajes y campañas se guardan solo aquí, en este dispositivo. Borrar los datos de navegación los elimina, así que guarda una copia de seguridad de vez en cuando.",
   "Your data stays in this browser": "Tus datos se quedan en este navegador",
   "This file isn't a Weaver backup.": "Este archivo no es una copia de seguridad de Weaver.",
   "This backup was made by a newer version of Weaver. Update Weaver to restore it.": "Esta copia la hizo una versión más reciente de Weaver. Actualiza Weaver para restaurarla.",
@@ -2392,5 +2390,10 @@
   "Sync folder": "Carpeta de sincronización",
   "A folder your sync app keeps (Dropbox, Syncthing…)": "Una carpeta que mantiene tu app de sincronización (Dropbox, Syncthing…)",
   "Only Chrome, Edge or the desktop app": "Solo Chrome, Edge o la app de escritorio",
-  "Choose the folder →": "Elegir la carpeta →"
+  "Choose the folder →": "Elegir la carpeta →",
+  "Your data stays on this computer": "Tus datos se quedan en este ordenador",
+  "Weaver has no server: characters and campaigns are saved only here. Set up sync to have them on all your devices.": "Weaver no tiene servidor: los personajes y campañas se guardan solo aquí. Configura la sincronización para tenerlos en todos tus dispositivos.",
+  "Weaver has no server: characters and campaigns are saved only here, and clearing your browsing data deletes them. Set up sync to keep them safe and on all your devices.": "Weaver no tiene servidor: los personajes y campañas se guardan solo aquí, y borrar los datos de navegación los elimina. Configura la sincronización para mantenerlos a salvo y en todos tus dispositivos.",
+  "Set up sync": "Configurar sincronización",
+  "Save a backup instead": "Guardar una copia de seguridad"
 }
