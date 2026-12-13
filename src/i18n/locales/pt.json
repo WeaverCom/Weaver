@@ -2354,7 +2354,6 @@
   "Pick a folder your sync app (Dropbox, Google Drive, Syncthing…) keeps on all your devices. Characters and campaigns are saved there.": "Escolha uma pasta que a sua app de sincronização (Dropbox, Google Drive, Syncthing…) mantém em todos os seus dispositivos. As personagens e campanhas ficam guardadas lá.",
   "Packs, settings and API keys never sync.": "Pacotes, definições e chaves de API nunca sincronizam.",
   "Only for your own devices. To play with others, use Campaigns.": "Só para os seus dispositivos. Para jogar com outros, use Campanhas.",
-  "This browser can't use a sync folder. Use Chrome, Edge or the desktop app.": "Este navegador não pode usar uma pasta de sincronização. Use o Chrome, o Edge ou a app de computador.",
   "Your other devices need this code to act as you in campaigns. A sync folder moves it for you.": "Os seus outros dispositivos precisam deste código para agir como si nas campanhas. Uma pasta de sincronização leva-o por si.",
   "Anyone with this code can act as you. Never share it.": "Quem tiver este código pode agir como si. Nunca o partilhe.",
   "One file with your characters, campaigns and packs.": "Um ficheiro com as suas personagens, campanhas e pacotes.",
@@ -2377,5 +2376,13 @@
   "Show the full description": "Mostrar a descrição completa",
   "Quick build": "Construção rápida",
   "Your character's people: elf, dwarf, human and others. Each gives its own traits.": "O povo da sua personagem: elfo, anão, humano e outros. Cada um dá os seus próprios traços.",
-  "What your character did before adventuring. It gives skills, a talent and some gear.": "O que a sua personagem fazia antes de se aventurar. Dá perícias, um talento e algum equipamento."
+  "What your character did before adventuring. It gives skills, a talent and some gear.": "O que a sua personagem fazia antes de se aventurar. Dá perícias, um talento e algum equipamento.",
+  "Sync file saved.": "Ficheiro de sincronização guardado.",
+  "That isn't a Weaver sync file.": "Isso não é um ficheiro de sincronização do Weaver.",
+  "Updated from the sync file.": "Atualizado a partir do ficheiro de sincronização.",
+  "Already up to date.": "Já está atualizado.",
+  "This browser can't use a sync folder. Save a sync file into that folder, and open it on your other device.": "Este navegador não pode usar uma pasta de sincronização. Guarde um ficheiro de sincronização nessa pasta e abra-o no outro dispositivo.",
+  "Open sync file…": "Abrir ficheiro de sincronização…",
+  "Save sync file": "Guardar ficheiro de sincronização",
+  "Open the newest file first, then save. Keep it private: it lets a device act as you in campaigns.": "Abra primeiro o ficheiro mais recente e depois guarde. Mantenha-o privado: permite a um dispositivo agir como você nas campanhas."
 }
