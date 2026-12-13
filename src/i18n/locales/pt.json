@@ -2384,5 +2384,6 @@
   "This browser can't use a sync folder. Save a sync file into that folder, and open it on your other device.": "Este navegador não pode usar uma pasta de sincronização. Guarde um ficheiro de sincronização nessa pasta e abra-o no outro dispositivo.",
   "Open sync file…": "Abrir ficheiro de sincronização…",
   "Save sync file": "Guardar ficheiro de sincronização",
-  "Open the newest file first, then save. Keep it private: it lets a device act as you in campaigns.": "Abra primeiro o ficheiro mais recente e depois guarde. Mantenha-o privado: permite a um dispositivo agir como você nas campanhas."
+  "Open the newest file first, then save. Keep it private: it lets a device act as you in campaigns.": "Abra primeiro o ficheiro mais recente e depois guarde. Mantenha-o privado: permite a um dispositivo agir como você nas campanhas.",
+  "Or save a sync file into that folder, and open it on your other device.": "Ou guarde um ficheiro de sincronização nessa pasta e abra-o no outro dispositivo."
 }

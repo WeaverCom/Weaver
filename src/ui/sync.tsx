@@ -176,11 +176,11 @@ async function openSyncFile(file: File) {
   }
 }
 
-/** Shown instead of folder sync where the browser can't use folders. */
-function SyncFileControls({ busy }: { busy: boolean }) {
+/** Sync by hand with one file: the only way where the browser can't use folders, an option elsewhere. */
+function SyncFileControls({ busy, intro, main }: { busy: boolean; intro: string; main?: boolean }) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="max-w-[68ch] text-sm text-ink-soft">{t("This browser can't use a sync folder. Save a sync file into that folder, and open it on your other device.")}</p>
+      <p className="max-w-[68ch] text-sm text-ink-soft">{intro}</p>
       <div className="flex flex-wrap gap-2">
         <label className={cx("inline-flex cursor-pointer items-center gap-2 rounded-md border border-line px-3.5 py-1.5 font-medium hover:bg-sunken", busy && "pointer-events-none opacity-50")}>
           <Upload className="size-4" /> {t("Open sync file…")}
@@ -195,7 +195,7 @@ function SyncFileControls({ busy }: { busy: boolean }) {
             }}
           />
         </label>
-        <Button variant="primary" disabled={busy} onClick={() => void saveSyncFile()}>
+        <Button variant={main ? "primary" : undefined} disabled={busy} onClick={() => void saveSyncFile()}>
           <Download /> {t("Save sync file")}
         </Button>
       </div>
@@ -219,12 +219,15 @@ export function SyncSettings() {
         <p className="mt-2 max-w-[68ch] text-sm font-medium">{t("Only for your own devices. To play with others, use Campaigns.")}</p>
       </div>
       {f.status === "unsupported" || !folderSyncSupported() ? (
-        <SyncFileControls busy={s.busy} />
+        <SyncFileControls busy={s.busy} intro={t("This browser can't use a sync folder. Save a sync file into that folder, and open it on your other device.")} main />
       ) : f.status === "none" ? (
-        <div>
-          <Button variant="primary" onClick={choose}>
-            <FolderSync /> {t("Choose a sync folder…")}
-          </Button>
+        <div className="flex flex-col gap-5">
+          <div>
+            <Button variant="primary" onClick={choose}>
+              <FolderSync /> {t("Choose a sync folder…")}
+            </Button>
+          </div>
+          <SyncFileControls busy={s.busy} intro={t("Or save a sync file into that folder, and open it on your other device.")} />
         </div>
       ) : (
         <div className="flex flex-col gap-3">
