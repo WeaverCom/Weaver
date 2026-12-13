@@ -27,7 +27,7 @@ import { ask, AskHost } from "./ui/confirm";
 import { FlagHost, openFlags, useFlags } from "./ui/flags";
 import { CampaignsView } from "./ui/CampaignsView";
 import { HelpView } from "./ui/HelpView";
-import { registerSync, scheduleSync, SyncStatus } from "./ui/sync";
+import { isSyncSetUp, registerSync, scheduleSync, SyncStatus, useSyncState } from "./ui/sync";
 import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
 import { announceToDm } from "./ui/activity";
@@ -37,7 +37,7 @@ import { campaignAbilityMethods, campaignAllowsPack, type Campaign } from "./cor
 import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
-import { ChevronDown, Download, Flag, Loader2, Menu, Plus, Search, Upload } from "lucide-react";
+import { ChevronDown, Download, Flag, Loader2, Menu, Plus, RefreshCw, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useMedia } from "@/hooks/use-media";
 import { isTauri } from "@tauri-apps/api/core";
@@ -118,14 +118,18 @@ export default function App() {
   useUpdateWatcher();
   /** Phones show notifications at the top, where they don't cover the form being filled in. */
   const roomy = useMedia("(min-width: 48rem)");
-  /** Website only: say once where data lives, and ask the browser not to clear it on its own. */
+  /**
+   * First start: say where data lives and recommend syncing (website: also ask the browser not to clear
+   * it on its own). Never shown while sync is set up.
+   */
   const [webNotice, setWebNotice] = useState(() => {
     try {
-      return !isTauri() && !localStorage.getItem("weaver.webNoticeSeen");
+      return !localStorage.getItem("weaver.webNoticeSeen");
     } catch {
       return false;
     }
   });
+  const sync = useSyncState();
   useEffect(() => {
     if (!isTauri()) void navigator.storage?.persist?.().catch(() => false);
   }, []);
@@ -703,22 +707,36 @@ export default function App() {
                 "pb-4 md:h-full md:pt-5 md:pb-5",
               )}
             >
-              {webNotice && (
-                <Note tone="info" className="no-print" title={t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
+              {webNotice && sync.loaded && !isSyncSetUp(sync) && (
+                <Note tone="info" className="no-print" title={isTauri() ? t("Your data stays on this computer") : t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
                   <p className="text-sm">
-                    {t("Weaver has no server: characters and campaigns are saved only here, on this device. Clearing your browsing data deletes them, so save a backup now and then.")}
+                    {isTauri()
+                      ? t("Weaver has no server: characters and campaigns are saved only here. Set up sync to have them on all your devices.")
+                      : t("Weaver has no server: characters and campaigns are saved only here, and clearing your browsing data deletes them. Set up sync to keep them safe and on all your devices.")}
                   </p>
-                  <Button
-                    size="sm"
-                    className="mt-2"
-                    onClick={() => {
-                      dismissWebNotice();
-                      setSettingsStart({ section: "backup", at: Date.now() });
-                      setTab("settings");
-                    }}
-                  >
-                    {t("Go to Backup in Settings")}
-                  </Button>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => {
+                        dismissWebNotice();
+                        setSettingsStart({ section: "sync", at: Date.now() });
+                        setTab("settings");
+                      }}
+                    >
+                      <RefreshCw /> {t("Set up sync")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        dismissWebNotice();
+                        setSettingsStart({ section: "backup", at: Date.now() });
+                        setTab("settings");
+                      }}
+                    >
+                      {t("Save a backup instead")}
+                    </Button>
+                  </div>
                 </Note>
               )}
               {pendingImport && <ImportReview parsed={pendingImport} existingIds={new Set(characters.map((c) => c.id))} onConfirm={confirmImport} onCancel={() => setPendingImport(null)} />}

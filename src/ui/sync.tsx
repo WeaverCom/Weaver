@@ -21,10 +21,12 @@ interface State {
   /** The person's own Firebase project, when connected (the link lives in their identity). */
   cloud?: { projectId: string };
   busy: boolean;
+  /** False until the saved folder and Firebase link have been looked up. */
+  loaded: boolean;
   lastSync?: Date;
   error?: string;
 }
-let state: State = { folder: { status: "none" }, busy: false };
+let state: State = { folder: { status: "none" }, busy: false, loaded: false };
 const listeners = new Set<() => void>();
 const setState = (patch: Partial<State>) => {
   state = { ...state, ...patch };
@@ -78,6 +80,7 @@ export async function registerSync(h: Handlers) {
   } catch (e) {
     setState({ error: errorText(e) });
   }
+  setState({ loaded: true });
   if (first) startPolling();
   void syncNow();
 }
@@ -203,6 +206,9 @@ async function forget() {
 }
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+/** True once a folder or Firebase keeps this device in sync (even if the folder needs a click again). */
+export const isSyncSetUp = (s: State) => !!s.cloud || s.folder.status === "ready" || s.folder.status === "needs-permission";
 
 /** Settings > Sync between devices. */
 export function SyncSettings() {

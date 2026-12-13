@@ -17,12 +17,12 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Start a character" })).toBeVisible();
 });
 
-test("loads without errors and explains where data lives", async ({ page }) => {
+test("loads without errors, explains where data lives and recommends sync", async ({ page }) => {
   const errors = watchErrors(page);
   await page.reload();
   await expect(page.getByText("Your data stays in this browser")).toBeVisible();
-  await page.getByRole("button", { name: "Go to Backup in Settings" }).click();
-  await expect(page.getByRole("heading", { name: "Backup" })).toBeVisible();
+  await page.getByRole("button", { name: "Set up sync" }).click();
+  await expect(page.getByRole("heading", { name: "Sync between devices" })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Your data stays in this browser")).toHaveCount(0);
   expect(errors).toEqual([]);
