@@ -1307,7 +1307,6 @@
   "Help": "Ajuda",
   "Help topics": "Tópicos de ajuda",
   "How things work, and what to do when they don't": "Como tudo funciona, e o que fazer quando não funciona",
-  "Needs Chrome or Edge on this computer": "Precisa de Chrome ou Edge neste computador",
   "Next": "Seguinte",
   "Not now? You can still send files by hand. Help (left menu) explains both ways.": "Agora não? Pode sempre enviar ficheiros à mão. A Ajuda (menu da esquerda) explica as duas formas.",
   "Open the Firebase website": "Abrir o site do Firebase",
@@ -2384,5 +2383,8 @@
   "Keep your characters and campaigns the same on all your devices.": "Mantenha as suas personagens e campanhas iguais em todos os seus dispositivos.",
   "To add a device, paste this device's transfer code there (below).": "Para juntar um dispositivo, cole lá o código de transferência deste (abaixo).",
   "Your characters stay on this device and in Firebase. Nothing is deleted.": "As suas personagens ficam neste dispositivo e no Firebase. Nada é apagado.",
-  "Your synced data can't be read with this device's key. Copy the transfer code from a device that syncs, and paste it here.": "Os seus dados sincronizados não podem ser lidos com a chave deste dispositivo. Copie o código de transferência de um dispositivo que sincroniza e cole-o aqui."
+  "Your synced data can't be read with this device's key. Copy the transfer code from a device that syncs, and paste it here.": "Os seus dados sincronizados não podem ser lidos com a chave deste dispositivo. Copie o código de transferência de um dispositivo que sincroniza e cole-o aqui.",
+  "Your Firebase": "O seu Firebase",
+  "Already set up: project {name}": "Já configurado: projeto {name}",
+  "Connect now →": "Ligar agora →"
 }

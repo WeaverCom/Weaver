@@ -270,6 +270,7 @@ export function SyncSettings() {
             <div className="flex flex-wrap gap-2">
               <Button variant="primary" onClick={() => setWizard(true)}>
                 <Cloud /> {t("Connect your own Firebase…")}
+                <span className="rounded-full bg-on-indigo/20 px-2 py-0.5 text-xs font-medium">{t("Recommended")}</span>
               </Button>
               {folderSyncSupported() && f.status !== "unsupported" && (
                 <Button onClick={choose}>
