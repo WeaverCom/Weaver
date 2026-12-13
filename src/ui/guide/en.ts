@@ -210,6 +210,9 @@ const en: GuideText = {
             p: "Firebase is a free service from Google that stores small amounts of data online. You'll make your own space there (called a **project**). Weaver keeps your characters and campaigns there, encrypted, and every device you connect stays in step.",
           },
           { ul: ["About **10 minutes**, once.", "A **Google account** (the one you use for Gmail works).", "No payment: the free plan is far more than one person needs. Don't add a card."] },
+          {
+            warn: "Do this on **one device only**. Your other devices join at the end with a **transfer code**. Setting up again on another device makes a separate, empty space that doesn't sync with this one.",
+          },
           { tip: "Already use Firebase for a campaign you run? Use that same project: skip to the rules step and publish the new rules." },
         ],
       },
@@ -235,6 +238,7 @@ const en: GuideText = {
         body: [
           { p: "These rules make sure only you can see and change your data." },
           { action: "copy-rules" as const },
+          { tip: "Reusing your campaign's project? Do this step anyway: the rules now have a part for your own devices, and without it Firebase refuses access." },
           {
             ol: [
               "In Firebase, still in **Firestore Database**, open the **Rules** tab.",
@@ -340,9 +344,10 @@ const en: GuideText = {
       id: "devices",
       title: "Using Weaver on another computer or phone",
       body: [
-        { p: "Your characters live in one browser. Two ways to have them elsewhere:" },
+        { p: "Your characters live on one device. To have them on your others:" },
         {
           ul: [
+            "**Firebase** (recommended; Settings > Sync between devices): works in any browser and on phones. Set it up on **one** device. On each other device, paste that device's **transfer code** (Settings): don't run the setup again there, or it gets its own empty space. The Firebase code you paste during setup isn't secret; the transfer code is.",
             "**Sync folder** (Settings > Sync between devices): pick a folder that Google Drive, Dropbox or OneDrive keeps up to date. Your characters, campaigns and your campaign access follow you to every device that uses the same folder. This folder is just for you: never share it.",
             "**By hand**: **Export all** on the old device, **Import file** on the new one. For connected campaigns, also copy your **transfer code**: Settings > Using your campaigns on another device.",
           ],
@@ -361,6 +366,7 @@ const en: GuideText = {
             rows: [
               ['"Anonymous sign-in is off…"', "In Firebase: **Build > Authentication > Sign-in method > Anonymous > Enable > Save**."],
               ['"No Firestore database…"', "In Firebase: **Build > Firestore Database > Create database**."],
+              ["\"…can't be read with this device's key\"", "This device was set up on its own. Copy the transfer code from a device that already syncs and paste it here (Settings)."],
               ['"Firebase refused access…"', "The protection rules are missing. Open the setup guide again and redo the **rules** step."],
               ['"…belongs to another device"', "You're on a different computer from the one that connected the campaign. Copy your transfer code from that computer (Settings)."],
               ['"…used up today\'s free quota"', "Rare. Wait until tomorrow; it carries on by itself."],

@@ -2350,7 +2350,6 @@
   "Menus, buttons and help. Pack text keeps its own language.": "Menus, botões e ajuda. O texto dos pacotes mantém a sua língua.",
   "Packs, settings and API keys never sync.": "Pacotes, definições e chaves de API nunca sincronizam.",
   "Only for your own devices. To play with others, use Campaigns.": "Só para os seus dispositivos. Para jogar com outros, use Campanhas.",
-  "Your other devices need this code to act as you in campaigns. A sync folder moves it for you.": "Os seus outros dispositivos precisam deste código para agir como si nas campanhas. Uma pasta de sincronização leva-o por si.",
   "Anyone with this code can act as you. Never share it.": "Quem tiver este código pode agir como si. Nunca o partilhe.",
   "One file with your characters, campaigns and packs.": "Um ficheiro com as suas personagens, campanhas e pacotes.",
   "Data lives only in this browser and can be cleared. Save a backup now and then.": "Os dados só existem neste navegador e podem ser apagados. Guarde uma cópia de segurança de vez em quando.",
@@ -2395,5 +2394,6 @@
   "Weaver has no server: characters and campaigns are saved only here. Set up sync to have them on all your devices.": "O Weaver não tem servidor: as personagens e campanhas ficam guardadas só aqui. Configure a sincronização para as ter em todos os seus dispositivos.",
   "Weaver has no server: characters and campaigns are saved only here, and clearing your browsing data deletes them. Set up sync to keep them safe and on all your devices.": "O Weaver não tem servidor: as personagens e campanhas ficam guardadas só aqui, e limpar os dados de navegação apaga-as. Configure a sincronização para as manter seguras e em todos os seus dispositivos.",
   "Set up sync": "Configurar sincronização",
-  "Save a backup instead": "Guardar uma cópia de segurança"
+  "Save a backup instead": "Guardar uma cópia de segurança",
+  "Paste this code on your other devices to connect them to your Firebase sync and your campaigns.": "Cole este código nos seus outros dispositivos para os ligar à sincronização do Firebase e às suas campanhas."
 }

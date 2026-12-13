@@ -344,7 +344,7 @@ export function IdentitySettings() {
     <section className="flex flex-col gap-3 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Using your campaigns on another device")}</h3>
-        <p className="mt-1 max-w-[68ch] text-ink-soft">{t("Your other devices need this code to act as you in campaigns. A sync folder moves it for you.")}</p>
+        <p className="mt-1 max-w-[68ch] text-ink-soft">{t("Paste this code on your other devices to connect them to your Firebase sync and your campaigns.")}</p>
       </div>
       <Note tone="warn">{t("Anyone with this code can act as you. Never share it.")}</Note>
       <div className="flex flex-wrap gap-2">

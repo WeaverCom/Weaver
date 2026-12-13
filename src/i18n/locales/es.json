@@ -2350,7 +2350,6 @@
   "Menus, buttons and help. Pack text keeps its own language.": "Menús, botones y ayuda. El texto de los paquetes mantiene su idioma.",
   "Packs, settings and API keys never sync.": "Los paquetes, ajustes y claves de API nunca se sincronizan.",
   "Only for your own devices. To play with others, use Campaigns.": "Solo para tus dispositivos. Para jugar con otros, usa Campañas.",
-  "Your other devices need this code to act as you in campaigns. A sync folder moves it for you.": "Tus otros dispositivos necesitan este código para actuar como tú en las campañas. Una carpeta de sincronización lo lleva por ti.",
   "Anyone with this code can act as you. Never share it.": "Quien tenga este código puede actuar como tú. No lo compartas nunca.",
   "One file with your characters, campaigns and packs.": "Un archivo con tus personajes, campañas y paquetes.",
   "Data lives only in this browser and can be cleared. Save a backup now and then.": "Los datos solo están en este navegador y pueden borrarse. Guarda una copia de seguridad de vez en cuando.",
@@ -2395,5 +2394,6 @@
   "Weaver has no server: characters and campaigns are saved only here. Set up sync to have them on all your devices.": "Weaver no tiene servidor: los personajes y campañas se guardan solo aquí. Configura la sincronización para tenerlos en todos tus dispositivos.",
   "Weaver has no server: characters and campaigns are saved only here, and clearing your browsing data deletes them. Set up sync to keep them safe and on all your devices.": "Weaver no tiene servidor: los personajes y campañas se guardan solo aquí, y borrar los datos de navegación los elimina. Configura la sincronización para mantenerlos a salvo y en todos tus dispositivos.",
   "Set up sync": "Configurar sincronización",
-  "Save a backup instead": "Guardar una copia de seguridad"
+  "Save a backup instead": "Guardar una copia de seguridad",
+  "Paste this code on your other devices to connect them to your Firebase sync and your campaigns.": "Pega este código en tus otros dispositivos para conectarlos a tu sincronización de Firebase y a tus campañas."
 }
