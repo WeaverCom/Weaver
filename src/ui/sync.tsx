@@ -3,11 +3,12 @@
  * status shown in the sidebar. See core/sync.ts for what syncs and how conflicts resolve.
  */
 import { useState, useSyncExternalStore } from "react";
-import { Copy, FolderSync, KeyRound, RefreshCw, Unplug } from "lucide-react";
+import { Copy, Download, FolderSync, KeyRound, RefreshCw, Unplug, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { syncWith, type LocalData, type SyncResult, type SyncStore } from "../core/sync";
+import { memoryStore, syncWith, type LocalData, type SyncResult, type SyncStore } from "../core/sync";
 import { Identity, identityCode, parseIdentityCode } from "../core/identity";
 import { getIdentity, mergeInIdentity, replaceIdentity } from "../platform/identityStore";
+import { saveTextFile } from "../platform/files";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder, type FolderState } from "../platform/syncFolder";
 import { Button, cx, inputClass, Note } from "./kit";
 import { ask } from "./confirm";
@@ -129,6 +130,80 @@ async function forget() {
   setState({ folder: { status: "none" }, lastSync: undefined, error: undefined });
 }
 
+/**
+ * Sync file: for browsers without folder access (Firefox, Safari). The same files a sync folder would
+ * hold, packed into one JSON file the user saves into their sync app's folder and opens on the other
+ * device. Same merge rules as the folder.
+ */
+const SYNC_FILE_FORMAT = "weaver-sync";
+
+async function saveSyncFile() {
+  if (!handlers) return;
+  try {
+    const store = memoryStore();
+    await syncWith(store, await handlers.getLocal());
+    await syncIdentity(store);
+    const text = JSON.stringify({ format: SYNC_FILE_FORMAT, version: 1, files: store.files });
+    if (await saveTextFile("weaver-sync.json", text, { name: "Weaver sync file", ext: "json", mime: "application/json" })) toast.success(t("Sync file saved."));
+  } catch (e) {
+    setState({ error: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+async function openSyncFile(file: File) {
+  if (!handlers) return;
+  let files: Record<string, string>;
+  try {
+    const raw = JSON.parse(await file.text()) as { format?: unknown; files?: unknown };
+    if (raw?.format !== SYNC_FILE_FORMAT || !raw.files || typeof raw.files !== "object") throw new Error();
+    files = Object.fromEntries(Object.entries(raw.files).filter(([, v]) => typeof v === "string")) as Record<string, string>;
+  } catch {
+    toast.error(t("That isn't a Weaver sync file."));
+    return;
+  }
+  setState({ busy: true, error: undefined });
+  try {
+    const store = memoryStore(files);
+    const result = await syncWith(store, await handlers.getLocal());
+    await handlers.apply(result);
+    await syncIdentity(store);
+    setState({ lastSync: new Date() });
+    toast.success(result.received ? t("Updated from the sync file.") : t("Already up to date."));
+  } catch (e) {
+    setState({ error: e instanceof Error ? e.message : String(e) });
+  } finally {
+    setState({ busy: false });
+  }
+}
+
+/** Shown instead of folder sync where the browser can't use folders. */
+function SyncFileControls({ busy }: { busy: boolean }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="max-w-[68ch] text-sm text-ink-soft">{t("This browser can't use a sync folder. Save a sync file into that folder, and open it on your other device.")}</p>
+      <div className="flex flex-wrap gap-2">
+        <label className={cx("inline-flex cursor-pointer items-center gap-2 rounded-md border border-line px-3.5 py-1.5 font-medium hover:bg-sunken", busy && "pointer-events-none opacity-50")}>
+          <Upload className="size-4" /> {t("Open sync file…")}
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void openSyncFile(f);
+            }}
+          />
+        </label>
+        <Button variant="primary" disabled={busy} onClick={() => void saveSyncFile()}>
+          <Download /> {t("Save sync file")}
+        </Button>
+      </div>
+      <p className="max-w-[68ch] text-xs text-ink-soft">{t("Open the newest file first, then save. Keep it private: it lets a device act as you in campaigns.")}</p>
+    </div>
+  );
+}
+
 const time = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 /** Settings > Sync between devices. */
@@ -144,7 +219,7 @@ export function SyncSettings() {
         <p className="mt-2 max-w-[68ch] text-sm font-medium">{t("Only for your own devices. To play with others, use Campaigns.")}</p>
       </div>
       {f.status === "unsupported" || !folderSyncSupported() ? (
-        <Note tone="info">{t("This browser can't use a sync folder. Use Chrome, Edge or the desktop app.")}</Note>
+        <SyncFileControls busy={s.busy} />
       ) : f.status === "none" ? (
         <div>
           <Button variant="primary" onClick={choose}>
