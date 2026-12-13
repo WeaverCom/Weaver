@@ -214,6 +214,9 @@ const es: GuideText = {
             p: "Firebase es un servicio gratuito de Google que guarda pequeñas cantidades de datos en línea. Vas a crear allí un espacio tuyo (llamado **proyecto**). Weaver guarda allí tus personajes y campañas, cifrados, y todos los dispositivos que conectes quedan al día.",
           },
           { ul: ["Unos **10 minutos**, una vez.", "Una **cuenta de Google** (la de Gmail sirve).", "Sin pagos: el plan gratuito sobra para una persona. No añadas tarjeta."] },
+          {
+            warn: "Haz esto en **un solo dispositivo**. Tus otros dispositivos se unen al final con un **código de traspaso**. Configurarlo otra vez en otro dispositivo crea un espacio aparte y vacío, que no se sincroniza con este.",
+          },
           { tip: "¿Ya usas Firebase en una campaña que diriges? Usa ese mismo proyecto: salta al paso de las reglas y publica las reglas nuevas." },
         ],
       },
@@ -239,6 +242,7 @@ const es: GuideText = {
         body: [
           { p: "Estas reglas aseguran que solo tú puedes ver y cambiar tus datos." },
           { action: "copy-rules" as const },
+          { tip: "¿Reutilizas el proyecto de tu campaña? Haz este paso igualmente: las reglas tienen ahora una parte para tus dispositivos y, sin ella, Firebase deniega el acceso." },
           {
             ol: [
               "En Firebase, todavía en **Firestore Database**, abre la pestaña **Rules** (Reglas).",
@@ -348,9 +352,10 @@ const es: GuideText = {
       id: "devices",
       title: "Usar Weaver en otro ordenador o móvil",
       body: [
-        { p: "Tus personajes viven en un navegador. Dos formas de tenerlos en otro sitio:" },
+        { p: "Tus personajes viven en un dispositivo. Para tenerlos en los demás:" },
         {
           ul: [
+            "**Firebase** (recomendado; Ajustes > Sincronizar entre dispositivos): funciona en cualquier navegador y en el móvil. Configúralo en **un** dispositivo. En cada uno de los demás, pega el **código de traspaso** de ese dispositivo (Ajustes): no repitas allí la configuración, o tendrá su propio espacio vacío. El código de Firebase que pegas al configurarlo no es secreto; el código de traspaso sí.",
             "**Carpeta de sincronización** (Ajustes > Sincronizar entre dispositivos): elige una carpeta que Google Drive, Dropbox u OneDrive mantenga al día. Tus personajes, campañas y tu acceso a las campañas te siguen a cada dispositivo que use la misma carpeta. Esta carpeta es solo tuya: nunca la compartas.",
             "**A mano**: **Exportar todas** en el dispositivo antiguo, **Importar archivo** en el nuevo. Para campañas conectadas, copia también tu **código de traspaso**: Ajustes > Usar tus campañas en otro dispositivo.",
           ],
@@ -369,6 +374,10 @@ const es: GuideText = {
             rows: [
               ['"El inicio de sesión anónimo está desactivado…"', "En Firebase: **Build > Authentication > Sign-in method > Anonymous > Enable > Save**."],
               ['"No hay base de datos Firestore…"', "En Firebase: **Build > Firestore Database > Create database**."],
+              [
+                '"…no se pueden leer con la clave de este dispositivo"',
+                "Este dispositivo se configuró por separado. Copia el código de traspaso de un dispositivo que ya sincroniza y pégalo aquí (Ajustes).",
+              ],
               ['"Firebase denegó el acceso…"', "Faltan las reglas de protección. Abre otra vez la guía y repite el paso de las **reglas**."],
               ['"…pertenece a otro dispositivo"', "Estás en otro ordenador, no el que conectó la campaña. Copia el código de traspaso de ese ordenador (Ajustes)."],
               ['"…agotó la cuota gratuita de hoy"', "Raro. Espera a mañana; sigue solo."],
