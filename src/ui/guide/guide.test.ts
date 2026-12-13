@@ -20,7 +20,12 @@ const shape = (g: GuideText) => {
                 ? `ul:${x.ul.length}`
                 : Object.keys(x)[0],
     );
-  return { folder: g.folder.map((s) => blocks(s.body)), firebase: g.firebase.map((s) => blocks(s.body)), help: g.help.map((h) => [h.id, ...blocks(h.body)]) };
+  return {
+    folder: g.folder.map((s) => blocks(s.body)),
+    firebase: g.firebase.map((s) => blocks(s.body)),
+    personal: g.personal.map((s) => blocks(s.body)),
+    help: g.help.map((h) => [h.id, ...blocks(h.body)]),
+  };
 };
 
 describe("in-app guides", () => {

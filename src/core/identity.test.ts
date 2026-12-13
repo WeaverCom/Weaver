@@ -15,6 +15,17 @@ describe("identity", () => {
     expect(m1.firebase.p2.uid).toBe("u2");
   });
 
+  it("takes the newest Firebase link for syncing your devices", async () => {
+    const a = await newIdentity();
+    const b = await newIdentity();
+    const old = { apiKey: "k", projectId: "old", key: "x", createdAt: "2026-01-01T00:00:00.000Z" };
+    const neu = { ...old, projectId: "new", createdAt: "2026-02-01T00:00:00.000Z" };
+    expect(mergeIdentity({ ...a, personalSync: old }, { ...b, personalSync: neu }).personalSync?.projectId).toBe("new");
+    expect(mergeIdentity({ ...a, personalSync: neu }, { ...b, personalSync: old }).personalSync?.projectId).toBe("new");
+    expect(mergeIdentity(a, { ...b, personalSync: old }).personalSync?.projectId).toBe("old");
+    expect(mergeIdentity(a, b).personalSync).toBeUndefined();
+  });
+
   it("round-trips the code and rejects other text", async () => {
     const me = await newIdentity();
     expect(parseIdentityCode(identityCode(me))).toEqual(me);

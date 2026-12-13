@@ -199,6 +199,70 @@ const pt: GuideText = {
       ],
     },
   ],
+  /** Reaproveita os passos do Firebase da campanha que servem como estão (projeto, base de dados, definições). */
+  get personal() {
+    const f = this.firebase;
+    return [
+      {
+        title: "Do que precisa",
+        body: [
+          {
+            p: "O Firebase é um serviço gratuito da Google que guarda pequenas quantidades de dados online. Vai criar lá um espaço seu (chamado **projeto**). O Weaver guarda lá as suas personagens e campanhas, cifradas, e todos os dispositivos que ligar ficam a par.",
+          },
+          { ul: ["Cerca de **10 minutos**, uma vez.", "Uma **conta Google** (a do Gmail serve).", "Sem pagamentos: o plano gratuito chega bem para uma pessoa. Não adicione cartão."] },
+          { tip: "Já usa o Firebase numa campanha que mestra? Use esse mesmo projeto: salte para o passo das regras e publique as regras novas." },
+        ],
+      },
+      f[1],
+      {
+        title: "Deixe o Weaver entrar sem conta",
+        body: [
+          { p: "Isto deixa o Weaver ligar-se sozinho, sem nome de utilizador nem palavra-passe." },
+          {
+            ol: [
+              "No menu à esquerda do site do Firebase, clique em **Build** (Criar) e depois **Authentication** (Autenticação). Se não vir o menu, clique no ícone **☰**.",
+              "Clique em **Get started** (Começar).",
+              "Abra o separador **Sign-in method** (Método de início de sessão).",
+              "Na lista, clique em **Anonymous** (Anónimo).",
+              "Ative **Enable** (Ativar) e clique em **Save** (Guardar).",
+            ],
+          },
+        ],
+      },
+      f[3],
+      {
+        title: "Cole as regras de proteção do Weaver",
+        body: [
+          { p: "Estas regras garantem que só você pode ver e alterar os seus dados." },
+          { action: "copy-rules" as const },
+          {
+            ol: [
+              "No Firebase, ainda em **Firestore Database**, abra o separador **Rules** (Regras).",
+              "Clique dentro da caixa de texto grande, selecione tudo (**Ctrl+A**, ou **Cmd+A** no Mac) e apague.",
+              "Cole as regras que copiou (**Ctrl+V**, ou **Cmd+V**).",
+              "Clique em **Publish** (Publicar).",
+            ],
+          },
+        ],
+      },
+      f[5],
+      {
+        title: "Junte os seus outros dispositivos",
+        body: [
+          { p: "Este dispositivo está ligado. Em cada um dos seus outros dispositivos:" },
+          {
+            ol: [
+              "Aqui, em **Definições**, clique em **Mostrar o meu código de transferência** e depois **Copiar**. Envie-o a si mesmo (por exemplo por email ou numa app de notas).",
+              "No outro dispositivo, abra o Weaver e vá a **Definições**, **Sincronizar entre dispositivos**.",
+              "Cole o código em **Cole um código do seu outro dispositivo** e clique em **Usar este código**.",
+            ],
+          },
+          { warn: "Quem tiver esse código pode ler os seus dados sincronizados e agir como você. Envie-o só a si mesmo." },
+          { p: "As alterações chegam aos outros dispositivos em cerca de meio minuto enquanto o Weaver estiver aberto." },
+        ],
+      },
+    ];
+  },
   help: [
     {
       id: "start",
