@@ -4,7 +4,8 @@ import { newCharacter } from "../core/character";
 import { newIdentity, type Identity } from "../core/identity";
 import { NotApprovedError, OwnedElsewhereError, syncCampaign } from "../core/campaignSync";
 import { newCampaignKey } from "../core/seal";
-import { firebaseTransport, parseFirebaseConfig, type IdentityAccess } from "./firebase";
+import { firebaseTransport, parseFirebaseConfig, personalStore, type IdentityAccess } from "./firebase";
+import { syncWith } from "../core/sync";
 
 type Fields = Record<string, { stringValue?: string; timestampValue?: string }>;
 
@@ -24,11 +25,13 @@ function fakeFirebase(opts: { anonymousOff?: boolean } = {}) {
   const isMember = (path: string, uid: string) => docs.get(`${campaignOf(path)}/members/${uid}`)?.status?.stringValue === "approved";
   const canRead = (path: string, uid: string) => {
     const parts = path.split("/");
+    if (parts[0] === "people") return parts[1] === uid;
     if (parts[2] === "members") return isDm(path, uid) || parts[3] === uid;
     return isDm(path, uid) || isMember(path, uid);
   };
   function canWrite(path: string, uid: string, next: Fields | undefined): boolean {
     const parts = path.split("/");
+    if (parts[0] === "people") return parts[1] === uid;
     const existing = docs.get(path);
     if (parts.length === 2) return existing ? isDm(path, uid) && (!next || next.owner?.stringValue === existing.owner?.stringValue) : next?.owner?.stringValue === uid;
     if (parts[2] === "members") return existing ? isDm(path, uid) : parts[3] === uid && next?.status?.stringValue === "pending";
@@ -200,5 +203,49 @@ describe("Firebase campaign channel", () => {
     const fb = fakeFirebase({ anonymousOff: true });
     const t = firebaseTransport({ ...base, projectId: "proj-d" }, "c1", { fetchImpl: fb.fetchImpl, identity: await device() });
     await expect(t.readCampaign()).rejects.toThrow(/Anonymous sign-in is off/);
+  });
+});
+
+describe("Firebase for one person's devices", () => {
+  const link = { apiKey: "AIzaSyExampleKey123", projectId: "mine", key: newCampaignKey(), createdAt: "2026-01-01T00:00:00Z" };
+
+  it("keeps two devices in step, encrypted, reading only what changed", async () => {
+    const fb = fakeFirebase();
+    const pc = await device();
+    const phone = await device();
+    const pcStore = personalStore(link, { fetchImpl: fb.fetchImpl, identity: pc });
+    await pcStore.refresh(); // signs in
+    phone.save({ ...phone.me, firebase: pc.me.firebase }); // what a transfer code carries
+    const phoneStore = personalStore(link, { fetchImpl: fb.fetchImpl, identity: phone });
+
+    const hero = { ...newCharacter("srd-5-2"), name: "Blair", updatedAt: "2026-01-02T00:00:00Z" };
+    await syncWith(pcStore, { characters: [hero], campaigns: [], tombstones: {} });
+    expect([...fb.docs.values()].some((d) => d.data?.stringValue?.includes("Blair"))).toBe(false);
+
+    await phoneStore.refresh();
+    const got = await syncWith(phoneStore, { characters: [], campaigns: [], tombstones: {} });
+    expect(got.save.characters.map((c) => c.name)).toEqual(["Blair"]);
+
+    // The phone renames; the PC sees it on its next refresh, and only that document is read.
+    await syncWith(phoneStore, { characters: [{ ...hero, name: "Blair II", updatedAt: "2026-01-03T00:00:00Z" }], campaigns: [], tombstones: {} });
+    const before = fb.reads();
+    await pcStore.refresh();
+    expect(fb.reads() - before).toBe(1);
+    const back = await syncWith(pcStore, { characters: [hero], campaigns: [], tombstones: {} });
+    expect(back.save.characters.map((c) => c.name)).toEqual(["Blair II"]);
+  });
+
+  it("another sign-in can't read your space, and a wrong key is reported", async () => {
+    const fb = fakeFirebase();
+    const pc = await device();
+    const pcStore = personalStore(link, { fetchImpl: fb.fetchImpl, identity: pc });
+    await pcStore.refresh();
+    await pcStore.write("characters/a.json", "{}");
+    const stranger = personalStore(link, { fetchImpl: fb.fetchImpl, identity: await device() });
+    await stranger.refresh();
+    expect(await stranger.list("characters")).toEqual([]);
+    const wrongKey = await device();
+    wrongKey.save({ ...wrongKey.me, firebase: pc.me.firebase });
+    await expect(personalStore({ ...link, key: newCampaignKey() }, { fetchImpl: fb.fetchImpl, identity: wrongKey }).refresh()).rejects.toThrow(/key/);
   });
 });

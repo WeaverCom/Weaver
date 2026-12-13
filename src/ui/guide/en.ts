@@ -199,6 +199,70 @@ const en: GuideText = {
       ],
     },
   ],
+  /** Reuses the campaign Firebase steps that apply as they are (project, database, settings). */
+  get personal() {
+    const f = this.firebase;
+    return [
+      {
+        title: "What you'll need",
+        body: [
+          {
+            p: "Firebase is a free service from Google that stores small amounts of data online. You'll make your own space there (called a **project**). Weaver keeps your characters and campaigns there, encrypted, and every device you connect stays in step.",
+          },
+          { ul: ["About **10 minutes**, once.", "A **Google account** (the one you use for Gmail works).", "No payment: the free plan is far more than one person needs. Don't add a card."] },
+          { tip: "Already use Firebase for a campaign you run? Use that same project: skip to the rules step and publish the new rules." },
+        ],
+      },
+      f[1],
+      {
+        title: "Let Weaver sign in without an account",
+        body: [
+          { p: "This lets Weaver connect by itself, with no username or password." },
+          {
+            ol: [
+              "In the menu on the left of the Firebase website, click **Build**, then **Authentication**. (If you don't see the menu, click the small **☰** icon.)",
+              "Click **Get started**.",
+              "Open the **Sign-in method** tab.",
+              "In the list, click **Anonymous**.",
+              "Switch it to **Enable** and click **Save**.",
+            ],
+          },
+        ],
+      },
+      f[3],
+      {
+        title: "Paste Weaver's protection rules",
+        body: [
+          { p: "These rules make sure only you can see and change your data." },
+          { action: "copy-rules" as const },
+          {
+            ol: [
+              "In Firebase, still in **Firestore Database**, open the **Rules** tab.",
+              "Click inside the big text box, select everything (**Ctrl+A**, or **Cmd+A** on a Mac) and delete it.",
+              "Paste the rules you just copied (**Ctrl+V**, or **Cmd+V**).",
+              "Click **Publish**.",
+            ],
+          },
+        ],
+      },
+      f[5],
+      {
+        title: "Add your other devices",
+        body: [
+          { p: "This device is connected. On each of your other devices:" },
+          {
+            ol: [
+              "Here, in **Settings**, click **Show my transfer code**, then **Copy**. Send it to yourself (for example by email or a notes app).",
+              "On the other device, open Weaver and go to **Settings**, **Sync between devices**.",
+              "Paste the code in **Paste a code from your other device** and click **Use this code**.",
+            ],
+          },
+          { warn: "Anyone with that code can read your synced data and act as you. Only send it to yourself." },
+          { p: "Changes reach your other devices within about half a minute while Weaver is open." },
+        ],
+      },
+    ];
+  },
   help: [
     {
       id: "start",

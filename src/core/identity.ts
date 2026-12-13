@@ -9,11 +9,19 @@ import { z } from "zod";
 
 export const FirebaseSignIn = z.object({ uid: z.string(), refreshToken: z.string(), createdAt: z.string() });
 
+/**
+ * The person's own Firebase project for syncing their devices, and the key their records are encrypted
+ * with there. Part of the identity so a transfer code connects another device in one step.
+ */
+export const PersonalSync = z.object({ apiKey: z.string(), projectId: z.string(), key: z.string(), createdAt: z.string() });
+export type PersonalSync = z.infer<typeof PersonalSync>;
+
 export const Identity = z.object({
   createdAt: z.string(),
   signing: z.object({ publicKey: z.string().regex(/^[0-9a-f]{64}$/), secretKey: z.string().regex(/^[0-9a-f]{64}$/) }),
   /** By Firebase project id. */
   firebase: z.record(z.string(), FirebaseSignIn).default({}),
+  personalSync: PersonalSync.optional(),
 });
 export type Identity = z.infer<typeof Identity>;
 
@@ -34,7 +42,9 @@ export function mergeIdentity(a: Identity, b: Identity): Identity {
     const y = b.firebase[id];
     if (x && y) firebase[id] = x.createdAt <= y.createdAt ? x : y;
   }
-  return { createdAt: older.createdAt, signing: older.signing, firebase };
+  // The newest link wins, so moving to another project reaches every device.
+  const ps = [a.personalSync, b.personalSync].filter((x) => !!x).sort((x, y) => (x.createdAt < y.createdAt ? 1 : -1))[0];
+  return { createdAt: older.createdAt, signing: older.signing, firebase, ...(ps && { personalSync: ps }) };
 }
 
 const CODE_PREFIX = "weaver-id1:";

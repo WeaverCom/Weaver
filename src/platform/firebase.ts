@@ -16,7 +16,9 @@
  */
 import { getIdentity, saveIdentity } from "./identityStore";
 import type { CampaignLink } from "../core/campaign";
-import type { Identity } from "../core/identity";
+import type { Identity, PersonalSync } from "../core/identity";
+import type { SyncStore } from "../core/sync";
+import { seal, unseal } from "../core/seal";
 import { NotApprovedError, OwnedElsewhereError, type CampaignTransport } from "../core/campaignSync";
 import { msg } from "../i18n";
 
@@ -53,6 +55,11 @@ service cloud.firestore {
                       && request.resource.data.owner == resource.data.owner;
         allow delete: if isDm(campaignId) || (request.auth != null && resource.data.owner == request.auth.uid);
       }
+    }
+
+    // One person's own devices (Settings > Sync between devices): only that person.
+    match /people/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }
 }`;
@@ -271,4 +278,75 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
     },
   };
   return t;
+}
+
+/**
+ * The person's own devices, through their own Firebase project: the files a sync folder would hold,
+ * one document each under people/{uid}/files, encrypted with the key in their identity. Reads stay low:
+ * `refresh()` fetches only what changed since the last call; list and read are served from what it got.
+ */
+export interface PersonalStore extends SyncStore {
+  refresh(): Promise<void>;
+}
+
+export function personalStore(link: PersonalSync, opts: { fetchImpl?: typeof fetch; identity?: IdentityAccess } = {}): PersonalStore {
+  const fetchImpl = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const who = opts.identity ?? defaultIdentity;
+  const fb: FirebaseLink = { kind: "firebase", apiKey: link.apiKey, projectId: link.projectId };
+  const root = `projects/${link.projectId}/databases/(default)/documents`;
+  const api = `https://firestore.googleapis.com/v1/${root}`;
+  const files = new Map<string, string>();
+  let cursor: string | undefined;
+  const docId = (path: string) => path.replaceAll("/", "~");
+
+  async function req(url: string, init: RequestInit = {}, missingOk = false) {
+    const s = await signIn(fb, fetchImpl, who);
+    return call(fetchImpl, url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${s.idToken}`, "Content-Type": "application/json" } }, missingOk);
+  }
+  const base = async () => `people/${(await signIn(fb, fetchImpl, who)).uid}`;
+
+  return {
+    async refresh() {
+      const where = cursor ? { fieldFilter: { field: { fieldPath: "syncedAt" }, op: "GREATER_THAN", value: { timestampValue: cursor } } } : undefined;
+      const res = await req(`${api}/${await base()}:runQuery`, { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "files" }], ...(where && { where }) } }) });
+      const rows: { document?: Doc }[] = await res.json();
+      for (const { document: d } of rows) {
+        if (!d) continue;
+        const path = d.fields?.path?.stringValue;
+        const stamp = d.fields?.syncedAt?.timestampValue;
+        if (stamp && (!cursor || normStamp(stamp) > normStamp(cursor))) cursor = stamp;
+        if (!path) continue;
+        const opened = await unseal(d.fields?.data?.stringValue ?? "", { key: link.key });
+        if (typeof opened?.value === "string") files.set(path, opened.value);
+        else throw new FirebaseError(msg("Your synced data can't be read with this device's key. Copy the transfer code from a device that syncs, and paste it here."));
+      }
+    },
+    async list(dir) {
+      const prefix = `${dir}/`;
+      return [...files.keys()].filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/")).map((p) => p.slice(prefix.length));
+    },
+    async read(path) {
+      return files.get(path);
+    },
+    async write(path, text) {
+      const data = await seal(text, { key: link.key });
+      if (data.length > 900_000) throw new FirebaseError(msg("A character or campaign is too big for Firebase (over 1 MB), usually because of large pictures."));
+      await req(`${api}:commit`, {
+        method: "POST",
+        body: JSON.stringify({
+          writes: [
+            {
+              update: { name: `${root}/${await base()}/files/${docId(path)}`, fields: { path: { stringValue: path }, data: { stringValue: data } } },
+              updateTransforms: [{ fieldPath: "syncedAt", setToServerValue: "REQUEST_TIME" }],
+            },
+          ],
+        }),
+      });
+      files.set(path, text);
+    },
+    async remove(path) {
+      await req(`${api}/${await base()}/files/${docId(path)}`, { method: "DELETE" }, true);
+      files.delete(path);
+    },
+  };
 }

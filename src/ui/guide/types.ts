@@ -36,5 +36,7 @@ export interface Step {
 export interface GuideText {
   folder: Step[];
   firebase: Step[];
+  /** Settings > Sync between devices: the person's own Firebase for their own devices. */
+  personal: Step[];
   help: { id: string; title: string; body: Block[] }[];
 }

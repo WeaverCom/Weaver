@@ -14,7 +14,7 @@ import { t } from "@/i18n";
 import { Blocks, useGuide } from "./Blocks";
 import type { ActionKey } from "./types";
 
-export type WizardKind = "folder" | "firebase";
+export type WizardKind = "folder" | "firebase" | "personal";
 
 interface Props {
   kind: WizardKind | null;

@@ -13,8 +13,9 @@ import { newCampaignKey } from "../core/seal";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder } from "../platform/syncFolder";
 import { firebaseTransport, parseFirebaseConfig, type FirebaseTransport, type Member } from "../platform/firebase";
 import { getIdentity } from "../platform/identityStore";
-import { Button, cx, inputClass, Note } from "./kit";
+import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ConnectWizard, type WizardKind } from "./guide/ConnectWizard";
+import { useSyncState } from "./sync";
 import { ask } from "./confirm";
 import { t } from "@/i18n";
 
@@ -205,6 +206,16 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
       toast.error(t('That doesn\'t look like the Firebase code. Copy everything from "const firebaseConfig" to the closing "};" and paste it again.'));
       return false;
     }
+    return linkProject(parsed);
+  }
+
+  /** The GM's own sync project (Settings > Sync between devices), reused for the party: no setup. */
+  async function linkOwnProject() {
+    const own = (await getIdentity()).personalSync;
+    if (own) await linkProject({ kind: "firebase", apiKey: own.apiKey, projectId: own.projectId });
+  }
+
+  async function linkProject(parsed: { kind: "firebase"; apiKey: string; projectId: string }): Promise<boolean> {
     try {
       const link = { ...parsed, ...(await security()) };
       await firebaseTransport(link, c.id).uid(); // signs in: checks anonymous sign-in is on
@@ -263,32 +274,10 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
 
   const assistant = <ConnectWizard kind={wizard} onClose={() => setWizard(null)} onChooseFolder={linkFolder} onConnectFirebase={linkFirebase} onShareFile={onShare} />;
   const canFolders = folderSyncSupported();
+  const sync = useSyncState();
 
   if (!c.link) {
     if (!dm) return null;
-    const choice = (kind: WizardKind, title: string, lines: string[], recommended: boolean, disabled?: string) => (
-      <button
-        type="button"
-        disabled={!!disabled}
-        onClick={() => setWizard(kind)}
-        className={cx(
-          "flex flex-1 flex-col gap-1.5 rounded-lg border bg-surface p-4 text-left transition-colors",
-          disabled ? "cursor-not-allowed border-line opacity-60" : "border-line hover:border-indigo hover:bg-indigo-wash/40",
-          recommended && !disabled && "border-indigo/60",
-        )}
-      >
-        <span className="flex flex-wrap items-center gap-2 font-serif text-lg font-bold">
-          {title}
-          {recommended && !disabled && <span className="rounded-full bg-indigo px-2 py-0.5 font-sans text-xs font-medium text-on-indigo">{t("Recommended")}</span>}
-        </span>
-        <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
-          {lines.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-        <span className="mt-1 text-sm font-medium text-indigo">{disabled ?? t("Start the step-by-step guide →")}</span>
-      </button>
-    );
     return (
       <>
         <section className="flex flex-col gap-3 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
@@ -301,14 +290,31 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
             </p>
           </div>
           <div className="flex flex-col gap-3 md:flex-row">
-            {choice(
-              "folder",
-              t("Shared folder"),
-              [t("About 5 minutes"), t("Uses Google Drive, Dropbox or OneDrive"), t("Everyone needs Chrome or Edge")],
-              canFolders,
-              canFolders ? undefined : t("Needs Chrome or Edge on this computer"),
+            {sync.cloud ? (
+              <ChoiceCard
+                title={t("Your Firebase")}
+                lines={[t("Already set up: project {name}", { name: sync.cloud.projectId }), t("Players use any browser and set up nothing")]}
+                cta={t("Connect now →")}
+                recommended
+                onClick={() => void linkOwnProject()}
+              />
+            ) : (
+              <ChoiceCard
+                title={t("Firebase")}
+                lines={[t("About 10 to 15 minutes"), t("Free, with your Google account"), t("Players use any browser and set up nothing")]}
+                cta={t("Start the step-by-step guide →")}
+                recommended
+                onClick={() => setWizard("firebase")}
+              />
             )}
-            {choice("firebase", t("Firebase"), [t("About 10 to 15 minutes"), t("Free, with your Google account"), t("Players use any browser and set up nothing")], !canFolders)}
+            {canFolders && (
+              <ChoiceCard
+                title={t("Shared folder")}
+                lines={[t("About 5 minutes"), t("Uses Google Drive, Dropbox or OneDrive"), t("Everyone needs Chrome or Edge")]}
+                cta={t("Start the step-by-step guide →")}
+                onClick={() => setWizard("folder")}
+              />
+            )}
           </div>
           <p className="text-sm text-ink-soft">{t("Not now? You can still send files by hand. Help (left menu) explains both ways.")}</p>
         </section>

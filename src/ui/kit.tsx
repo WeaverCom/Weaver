@@ -451,3 +451,28 @@ export function Clamp({ text, lines = 4, className }: { text: string; lines?: 2 
     </div>
   );
 }
+
+/** One of a few alternatives ("pick one"): a card with what it takes, and what clicking does. */
+export function ChoiceCard({ title, lines, cta, recommended, onClick }: { title: string; lines: string[]; cta: string; recommended?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cx(
+        "flex flex-1 flex-col gap-1.5 rounded-lg border border-line bg-surface p-4 text-left transition-colors hover:border-indigo hover:bg-indigo-wash/40",
+        recommended && "border-indigo/60",
+      )}
+    >
+      <span className="flex flex-wrap items-center gap-2 font-serif text-lg font-bold">
+        {title}
+        {recommended && <span className="rounded-full bg-indigo px-2 py-0.5 font-sans text-xs font-medium text-on-indigo">{t("Recommended")}</span>}
+      </span>
+      <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
+        {lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      <span className="mt-auto pt-1 text-sm font-medium text-indigo">{cta}</span>
+    </button>
+  );
+}

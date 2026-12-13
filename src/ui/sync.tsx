@@ -1,21 +1,25 @@
 /**
- * Folder sync: the controller App registers with (`registerSync`), the Settings section, and the small
+ * Sync between one person's devices, through a folder and/or their own Firebase: the controller App registers with (`registerSync`), the Settings section, and the small
  * status shown in the sidebar. See core/sync.ts for what syncs and how conflicts resolve.
  */
 import { useState, useSyncExternalStore } from "react";
-import { Copy, Download, FolderSync, KeyRound, RefreshCw, Unplug, Upload } from "lucide-react";
+import { Copy, FolderSync, KeyRound, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
-import { memoryStore, syncWith, type LocalData, type SyncResult, type SyncStore } from "../core/sync";
-import { Identity, identityCode, parseIdentityCode } from "../core/identity";
-import { getIdentity, mergeInIdentity, replaceIdentity } from "../platform/identityStore";
-import { saveTextFile } from "../platform/files";
+import { syncWith, type LocalData, type SyncResult, type SyncStore } from "../core/sync";
+import { Identity, identityCode, parseIdentityCode, type PersonalSync } from "../core/identity";
+import { newCampaignKey } from "../core/seal";
+import { getIdentity, mergeInIdentity, replaceIdentity, saveIdentity } from "../platform/identityStore";
+import { parseFirebaseConfig, personalStore, type PersonalStore } from "../platform/firebase";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder, type FolderState } from "../platform/syncFolder";
-import { Button, cx, inputClass, Note } from "./kit";
+import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ask } from "./confirm";
+import { ConnectWizard } from "./guide/ConnectWizard";
 import { t } from "@/i18n";
 
 interface State {
   folder: FolderState;
+  /** The person's own Firebase project, when connected (the link lives in their identity). */
+  cloud?: { projectId: string };
   busy: boolean;
   lastSync?: Date;
   error?: string;
@@ -42,34 +46,66 @@ interface Handlers {
 let handlers: Handlers | null = null;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let cloud: { link: PersonalSync; store: PersonalStore } | undefined;
 
-/** App calls this once loaded. Starts syncing if a folder is set up and usable. */
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const connected = () => state.folder.status === "ready" || !!cloud;
+
+/** Follows the link in the identity: connects, switches project, or disconnects. */
+async function loadCloud() {
+  const link = (await getIdentity()).personalSync;
+  if (JSON.stringify(link) === JSON.stringify(cloud?.link)) return;
+  cloud = link && { link, store: personalStore(link) };
+  setState({ cloud: link && { projectId: link.projectId } });
+}
+
+/** How often to look for changes from other devices while Weaver is on screen. */
+const POLL_MS = 30_000;
+function startPolling() {
+  const visible = () => document.visibilityState === "visible";
+  setInterval(() => visible() && void syncNow(), POLL_MS);
+  document.addEventListener("visibilitychange", () => visible() && void syncNow());
+  window.addEventListener("online", () => void syncNow());
+}
+
+/** App calls this once loaded. Starts syncing if a folder or Firebase is set up and usable. */
 export async function registerSync(h: Handlers) {
+  const first = !handlers;
   handlers = h;
   try {
     setState({ folder: await loadFolder() });
+    await loadCloud();
   } catch (e) {
-    setState({ error: String(e) });
+    setState({ error: errorText(e) });
   }
+  if (first) startPolling();
   void syncNow();
 }
 
 export async function syncNow(): Promise<void> {
-  if (!handlers || state.folder.status !== "ready") return;
+  if (!handlers || !connected()) return;
   if (state.busy) {
     again = true;
     return;
   }
-  const store = state.folder.store;
   setState({ busy: true, error: undefined });
   try {
-    const result = await syncWith(store, await handlers.getLocal());
-    await handlers.apply(result);
-    await syncIdentity(store);
+    const stores: SyncStore[] = [];
+    if (state.folder.status === "ready") stores.push(state.folder.store);
+    if (cloud) {
+      await cloud.store.refresh();
+      stores.push(cloud.store);
+    }
+    for (const store of stores) {
+      const result = await syncWith(store, await handlers.getLocal());
+      await handlers.apply(result);
+      await syncIdentity(store);
+      if (result.skipped.length) console.warn("Sync skipped unreadable files", result.skipped);
+    }
+    await loadCloud(); // another device may have connected or moved the Firebase link
     setState({ lastSync: new Date() });
-    if (result.skipped.length) console.warn("Sync skipped unreadable files", result.skipped);
   } catch (e) {
-    setState({ error: e instanceof Error ? e.message : String(e) });
+    setState({ error: errorText(e) });
   } finally {
     setState({ busy: false });
   }
@@ -80,8 +116,8 @@ export async function syncNow(): Promise<void> {
 }
 
 /**
- * Your identity (signing key and campaign sign-ins) travels to your other devices through this folder,
- * as identity.json. For each part the older copy wins, so all devices settle on the same identity.
+ * Your identity (signing key, campaign sign-ins, Firebase link) travels to your other devices this way,
+ * as identity.json. See mergeIdentity for which copy wins.
  */
 async function syncIdentity(store: SyncStore) {
   let theirs: Identity | undefined;
@@ -98,9 +134,45 @@ async function syncIdentity(store: SyncStore) {
 
 /** After a local change: sync a few seconds later, once the player pauses. */
 export function scheduleSync() {
-  if (state.folder.status !== "ready") return;
+  if (!connected()) return;
   clearTimeout(timer);
   timer = setTimeout(() => void syncNow(), 3000);
+}
+
+/** After a transfer code replaced the identity: it may carry a Firebase link. */
+async function identityChanged() {
+  await loadCloud();
+  void syncNow();
+}
+
+/** Connects the person's own Firebase project from the settings Firebase shows. True when connected. */
+async function connectCloud(config: string): Promise<boolean> {
+  const parsed = parseFirebaseConfig(config);
+  if (!parsed) {
+    toast.error(t('That doesn\'t look like the Firebase code. Copy everything from "const firebaseConfig" to the closing "};" and paste it again.'));
+    return false;
+  }
+  const link: PersonalSync = { apiKey: parsed.apiKey, projectId: parsed.projectId, key: newCampaignKey(), createdAt: new Date().toISOString() };
+  try {
+    await personalStore(link).refresh(); // signs in and reads: checks sign-in, database and rules
+  } catch (e) {
+    toast.error(errorText(e));
+    return false;
+  }
+  await saveIdentity({ ...(await getIdentity()), personalSync: link });
+  await loadCloud();
+  await syncNow();
+  if (state.error) return false;
+  toast.success(t("Connected. Your devices now stay in sync."));
+  return true;
+}
+
+async function disconnectCloud() {
+  if (!(await ask({ title: t("Stop syncing?"), body: t("Your characters stay on this device and in Firebase. Nothing is deleted."), action: t("Stop syncing") }))) return;
+  const { personalSync: _, ...rest } = await getIdentity();
+  await saveIdentity(rest);
+  await loadCloud();
+  setState({ lastSync: undefined, error: undefined });
 }
 
 async function choose() {
@@ -130,115 +202,53 @@ async function forget() {
   setState({ folder: { status: "none" }, lastSync: undefined, error: undefined });
 }
 
-/**
- * Sync file: for browsers without folder access (Firefox, Safari). The same files a sync folder would
- * hold, packed into one JSON file the user saves into their sync app's folder and opens on the other
- * device. Same merge rules as the folder.
- */
-const SYNC_FILE_FORMAT = "weaver-sync";
-
-async function saveSyncFile() {
-  if (!handlers) return;
-  try {
-    const store = memoryStore();
-    await syncWith(store, await handlers.getLocal());
-    await syncIdentity(store);
-    const text = JSON.stringify({ format: SYNC_FILE_FORMAT, version: 1, files: store.files });
-    if (await saveTextFile("weaver-sync.json", text, { name: "Weaver sync file", ext: "json", mime: "application/json" })) toast.success(t("Sync file saved."));
-  } catch (e) {
-    setState({ error: e instanceof Error ? e.message : String(e) });
-  }
-}
-
-async function openSyncFile(file: File) {
-  if (!handlers) return;
-  let files: Record<string, string>;
-  try {
-    const raw = JSON.parse(await file.text()) as { format?: unknown; files?: unknown };
-    if (raw?.format !== SYNC_FILE_FORMAT || !raw.files || typeof raw.files !== "object") throw new Error();
-    files = Object.fromEntries(Object.entries(raw.files).filter(([, v]) => typeof v === "string")) as Record<string, string>;
-  } catch {
-    toast.error(t("That isn't a Weaver sync file."));
-    return;
-  }
-  setState({ busy: true, error: undefined });
-  try {
-    const store = memoryStore(files);
-    const result = await syncWith(store, await handlers.getLocal());
-    await handlers.apply(result);
-    await syncIdentity(store);
-    setState({ lastSync: new Date() });
-    toast.success(result.received ? t("Updated from the sync file.") : t("Already up to date."));
-  } catch (e) {
-    setState({ error: e instanceof Error ? e.message : String(e) });
-  } finally {
-    setState({ busy: false });
-  }
-}
-
-/** Sync by hand with one file: the only way where the browser can't use folders, an option elsewhere. */
-function SyncFileControls({ busy, intro, main }: { busy: boolean; intro: string; main?: boolean }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="max-w-[68ch] text-sm text-ink-soft">{intro}</p>
-      <div className="flex flex-wrap gap-2">
-        <label className={cx("inline-flex cursor-pointer items-center gap-2 rounded-md border border-line px-3.5 py-1.5 font-medium hover:bg-sunken", busy && "pointer-events-none opacity-50")}>
-          <Upload className="size-4" /> {t("Open sync file…")}
-          <input
-            type="file"
-            accept=".json,application/json"
-            className="sr-only"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (f) void openSyncFile(f);
-            }}
-          />
-        </label>
-        <Button variant={main ? "primary" : undefined} disabled={busy} onClick={() => void saveSyncFile()}>
-          <Download /> {t("Save sync file")}
-        </Button>
-      </div>
-      <p className="max-w-[68ch] text-xs text-ink-soft">{t("Open the newest file first, then save. Keep it private: it lets a device act as you in campaigns.")}</p>
-    </div>
-  );
-}
-
 const time = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 /** Settings > Sync between devices. */
 export function SyncSettings() {
   const s = useSyncState();
   const f = s.folder;
+  const [wizard, setWizard] = useState(false);
+  const canFolder = folderSyncSupported() && f.status !== "unsupported";
+  const status = (
+    <span className="text-ink-soft">
+      {" · "}
+      {s.busy ? t("Syncing…") : s.lastSync ? t("Last synced at {time}", { time: time(s.lastSync) }) : t("Not synced yet")}
+    </span>
+  );
+  const syncButton = (
+    <Button variant="primary" disabled={s.busy} onClick={() => void syncNow()}>
+      <RefreshCw className={cx(s.busy && "animate-spin")} /> {t("Sync now")}
+    </Button>
+  );
   return (
     <section className="flex flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
       <div>
         <h3 className="font-serif text-2xl font-bold">{t("Sync between devices")}</h3>
-        <p className="mt-1 max-w-[68ch] text-ink-soft">{t("Pick a folder your sync app (Dropbox, Google Drive, Syncthing…) keeps on all your devices. Characters and campaigns are saved there.")}</p>
+        <p className="mt-1 max-w-[68ch] text-ink-soft">{t("Keep your characters and campaigns the same on all your devices.")}</p>
         <p className="mt-2 max-w-[68ch] text-sm text-ink-soft">{t("Packs, settings and API keys never sync.")}</p>
         <p className="mt-2 max-w-[68ch] text-sm font-medium">{t("Only for your own devices. To play with others, use Campaigns.")}</p>
       </div>
-      {f.status === "unsupported" || !folderSyncSupported() ? (
-        <SyncFileControls busy={s.busy} intro={t("This browser can't use a sync folder. Save a sync file into that folder, and open it on your other device.")} main />
-      ) : f.status === "none" ? (
-        <div className="flex flex-col gap-5">
-          <div>
-            <Button variant="primary" onClick={choose}>
-              <FolderSync /> {t("Choose a sync folder…")}
+      {s.cloud && (
+        <div className="flex flex-col gap-3">
+          <p>
+            {t("Firebase project {name}", { name: s.cloud.projectId })}
+            {status}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {syncButton}
+            <Button onClick={disconnectCloud}>
+              <Unplug /> {t("Stop syncing")}
             </Button>
           </div>
-          <SyncFileControls busy={s.busy} intro={t("Or save a sync file into that folder, and open it on your other device.")} />
+          <p className="max-w-[68ch] text-sm text-ink-soft">{t("To add a device, paste this device's transfer code there (below).")}</p>
         </div>
-      ) : (
+      )}
+      {f.status === "ready" || f.status === "needs-permission" ? (
         <div className="flex flex-col gap-3">
           <p>
             {t("Folder: {name}", { name: f.name })}
-            {f.status === "ready" && (
-              <span className="text-ink-soft">
-                {" · "}
-                {s.busy ? t("Syncing…") : s.lastSync ? t("Last synced at {time}", { time: time(s.lastSync) }) : t("Not synced yet")}
-              </span>
-            )}
+            {f.status === "ready" && !s.cloud && status}
           </p>
           {f.status === "needs-permission" && <Note tone="warn">{t("The browser needs your permission again to use this folder.")}</Note>}
           <div className="flex flex-wrap gap-2">
@@ -247,9 +257,7 @@ export function SyncSettings() {
                 <FolderSync /> {t("Reconnect")}
               </Button>
             ) : (
-              <Button variant="primary" disabled={s.busy} onClick={() => void syncNow()}>
-                <RefreshCw className={cx(s.busy && "animate-spin")} /> {t("Sync now")}
-              </Button>
+              !s.cloud && syncButton
             )}
             <Button onClick={choose}>{t("Change folder…")}</Button>
             <Button onClick={forget}>
@@ -257,8 +265,33 @@ export function SyncSettings() {
             </Button>
           </div>
         </div>
+      ) : (
+        !s.cloud && (
+          <div className="flex flex-col gap-3">
+            {canFolder && <p className="text-sm font-medium">{t("Pick one:")}</p>}
+            <div className="flex flex-col gap-3 md:flex-row">
+              <ChoiceCard
+                title={t("Firebase")}
+                lines={[t("Any browser, phones too"), t("About 10 minutes, once"), t("Free, with your Google account")]}
+                cta={t("Start the step-by-step guide →")}
+                recommended
+                onClick={() => setWizard(true)}
+              />
+              {canFolder && (
+                <ChoiceCard
+                  title={t("Sync folder")}
+                  lines={[t("A folder your sync app keeps (Dropbox, Syncthing…)"), t("Only Chrome, Edge or the desktop app")]}
+                  cta={t("Choose the folder →")}
+                  onClick={() => void choose()}
+                />
+              )}
+            </div>
+            <Note tone="info">{t("Already syncing on another device? Paste its transfer code below instead.")}</Note>
+          </div>
+        )
       )}
       {s.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
+      <ConnectWizard kind={wizard ? "personal" : null} onClose={() => setWizard(false)} onChooseFolder={async () => false} onConnectFirebase={connectCloud} onShareFile={async () => {}} />
     </section>
   );
 }
@@ -298,6 +331,7 @@ export function IdentitySettings() {
       return;
     await replaceIdentity(i);
     setCode("");
+    await identityChanged();
     toast.success(t("Done. This device now acts as you in your campaigns."));
   }
   return (
