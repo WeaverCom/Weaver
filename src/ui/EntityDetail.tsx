@@ -7,7 +7,8 @@ import { abilityModifier } from "../core/character";
 import { ABILITY_NAMES } from "../core/abilities";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import type { Ability, EntityKind } from "../core/schema";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { spellUses, type SpellUser, type SpellUses } from "../core/spellUsers";
 import { Languages } from "lucide-react";
 import { FlagButton } from "./flags";
 import { isFullyTranslated, isTranslated, tx } from "@/i18n/content";
@@ -259,12 +260,28 @@ function FeatureList({ title, items }: { title: string; items: { name: string; d
   );
 }
 
+/** Who can use a spell: the class lists it's on, who casts from those lists, and what gives it outright (core/spellUsers.ts). */
+function spellUserRows(uses: SpellUses, registry: ContentRegistry, name: (x: IndexedEntity) => string): [string, ReactNode][] {
+  const named = (ref: string | undefined, fallback: string) => {
+    const x = ref && registry.get(ref);
+    return x ? name(x) : fallback;
+  };
+  const label = (u: SpellUser) => (u.parent ? `${named(u.ref, u.name)} (${named(u.parentRef, u.parent)})` : named(u.ref, u.name));
+  const how = { prepared: t("always prepared"), known: t("always known"), innate: t("innate") };
+  return [
+    [t("Class lists"), uses.lists.map(label).join(", ")],
+    [t("Also cast by"), uses.through.map((u) => t("{name}, from the {list} list", { name: label(u), list: named(u.listRef, u.list) })).join("; ")],
+    [t("Given by"), uses.granted.map((u) => t("{name}, level {n}, {how}", { name: label(u), n: u.level, how: how[u.kind] })).join("; ")],
+  ];
+}
+
 export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity; registry: ContentRegistry; compact?: boolean }) {
   const [original, setOriginal] = useState(false);
   const e = original ? entry : tx(entry);
   const name = (x: IndexedEntity) => (original ? x.name : tx(x).name);
   const book = registry.packName(e.packId);
   const flagTarget = { kind: "entry" as const, ref: entry.ref, name: entry.name, detail: `${summary(entry)} · ${book}` };
+  const uses = useMemo(() => (entry.kind === "spell" ? spellUses(entry, registry) : undefined), [entry, registry]);
   const featOf = (ref?: string) => (ref ? registry.get(ref.includes(":") ? ref : `${e.packId}:${ref}`) : undefined);
 
   return (
@@ -348,7 +365,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
             [t("Duration"), e.duration],
             [t("Ritual"), e.ritual ? t("Yes") : undefined],
             [t("Concentration"), e.concentration ? t("Yes") : undefined],
-            [t("Classes"), e.classRefs.length ? e.classRefs.map((r) => (registry.get(r) ? name(registry.get(r)!) : r.split(":").pop())).join(", ") : undefined],
+            ...(uses ? spellUserRows(uses, registry, name) : []),
           ]}
         />
       )}

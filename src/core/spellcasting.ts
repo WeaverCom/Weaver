@@ -243,7 +243,7 @@ export function resolveClassRef(idOrRef: string, packId: string, reg: ContentReg
   return reg.all("class").find((k) => k.id === idOrRef)?.ref ?? `${packId}:${idOrRef}`;
 }
 
-const qualifySpell = (ref: string, packId: string) => (ref.includes(":") ? ref : `${packId}:${ref}`);
+export const qualifySpell = (ref: string, packId: string) => (ref.includes(":") ? ref : `${packId}:${ref}`);
 
 /** Original (possessive) spell ids -> the ids the SRD gives them, so expansion lists written with book names still resolve. */
 export const LEGACY_SPELL_IDS: Record<string, string> = {

@@ -2500,5 +2500,15 @@
   "Red": "Vermelho",
   "Green": "Verde",
   "Black": "Preto",
-  "Hide all": "Esconder tudo"
+  "Hide all": "Esconder tudo",
+  "See the spells it can use": "Ver as magias que pode usar",
+  "Any class": "Qualquer classe",
+  "always prepared": "sempre preparada",
+  "always known": "sempre conhecida",
+  "innate": "inata",
+  "Class lists": "Listas de classe",
+  "Also cast by": "Também lançada por",
+  "{name}, from the {list} list": "{name}, da lista de {list}",
+  "Given by": "Dada por",
+  "{name}, level {n}, {how}": "{name}, nível {n}, {how}"
 }

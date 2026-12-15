@@ -21,6 +21,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - "Hide all" in the World tab keeps the whole world and every handout from players while the GM prepares.
   Handouts have their own eye, and new ones start hidden. The world's entry list can show only hidden
   entries, or only those shown to players.
+- The compendium shows who can use a spell: the classes whose list holds it, subclasses and features that
+  cast or pick from those lists, and subclasses, species and feats that give it (with the level). It's
+  all read from the packs' data, so classes and spells from any book show up too. When browsing spells,
+  a class filter shows only the spells that class can use, and a class's page links to them.
 - The desktop app updates itself: it finds a new version, downloads it in the background and installs it
   when you restart. Your characters, campaigns, packs and settings stay where they are. The portable file
   says when a new version is out. Settings → Updates has a "Check for updates" button and a switch to turn

@@ -2500,5 +2500,15 @@
   "Red": "Rojo",
   "Green": "Verde",
   "Black": "Negro",
-  "Hide all": "Ocultar todo"
+  "Hide all": "Ocultar todo",
+  "See the spells it can use": "Ver los conjuros que puede usar",
+  "Any class": "Cualquier clase",
+  "always prepared": "siempre preparado",
+  "always known": "siempre conocido",
+  "innate": "innato",
+  "Class lists": "Listas de clase",
+  "Also cast by": "También lanzado por",
+  "{name}, from the {list} list": "{name}, de la lista de {list}",
+  "Given by": "Otorgado por",
+  "{name}, level {n}, {how}": "{name}, nivel {n}, {how}"
 }
