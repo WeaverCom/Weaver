@@ -453,6 +453,7 @@ function CampaignPage({
             ) : (
               <WorldReader
                 lore={playerView(c.lore, revealContext(c, mine))}
+                party={mine.map((m) => ({ id: m.id, name: m.name }))}
                 empty={
                   <p className="text-ink-soft">
                     {mine.length ? t("Your GM hasn't revealed anything about the world yet.") : t("Add a character to this campaign (Your characters) to see what your GM revealed to it.")}

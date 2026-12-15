@@ -16,7 +16,7 @@ import { blockMessage, scanValue } from "./packSecurity";
 import { AbilityMethod } from "./abilities";
 import { Character, HpMethod } from "./character";
 import { Ruleset } from "./schema";
-import { Lore, RoleDef, shareableLore } from "./lore";
+import { emptyLore, Lore, RoleDef, shareableLore } from "./lore";
 import { msg } from "../i18n";
 
 export const CAMPAIGN_FORMAT = "weaver.campaign";
@@ -109,6 +109,8 @@ export const Handout = z.object({
   to: z.array(z.string()).default([]),
   /** Quests only. */
   status: z.enum(["open", "done", "failed"]).default("open"),
+  /** A draft: only the GM sees it, and it isn't sent to players at all. */
+  hidden: z.boolean().default(false),
   updatedAt: z.string(),
 });
 export type Handout = z.infer<typeof Handout>;
@@ -141,6 +143,31 @@ export const Combat = z.object({
   combatants: z.array(Combatant).default([]),
 });
 export type Combat = z.infer<typeof Combat>;
+
+/** One kind of foe in a prepared fight: a stat block, a world entry or just a name, times `count`. */
+export const EncounterMember = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(200),
+  count: z.number().int().min(1).max(50).default(1),
+  creatureRef: z.string().max(300).optional(),
+  /** The world entry it came from (an NPC). */
+  entryId: z.string().optional(),
+  hpMax: z.number().int().min(0).max(100_000).optional(),
+  ac: z.number().int().min(0).max(40).optional(),
+  notes: z.string().max(500).default(""),
+});
+export type EncounterMember = z.infer<typeof EncounterMember>;
+
+/** A fight the GM sets up ahead of time and loads into the tracker when it starts. Never shared. */
+export const Encounter = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(200),
+  notes: z.string().max(5000).default(""),
+  members: z.array(EncounterMember).default([]),
+  /** Bring the party in when it's loaded. */
+  party: z.boolean().default(true),
+});
+export type Encounter = z.infer<typeof Encounter>;
 
 export const Campaign = z.object({
   id: z.string().min(1),
@@ -177,6 +204,10 @@ export const Campaign = z.object({
   gifts: z.array(Gift).default([]),
   handouts: z.array(Handout).default([]),
   combat: Combat.optional(),
+  /** GM only: fights prepared ahead of time. Never shared. */
+  encounters: z.array(Encounter).default([]),
+  /** Hide the whole world and every handout from players for now (preparing between sessions). */
+  veiled: z.boolean().default(false),
   /** GM only: compendium entries (conditions, rules) pinned above the combat tracker. */
   pinned: z.array(z.string().max(300)).max(24).default([]),
   /** GM only: per-character exceptions to "Lock finished characters" (unlocked for a respec, or locked alone). */
@@ -263,8 +294,10 @@ export const sharedCampaign = (c: Campaign): Campaign => ({
   keys: {},
   stash: { items: [], gp: 0 },
   combat: c.combat ? sharedCombat(c.combat) : undefined,
+  encounters: [],
   pinned: [],
-  lore: shareableLore(c.lore),
+  lore: c.veiled ? emptyLore(c.lore) : shareableLore(c.lore),
+  handouts: c.veiled ? [] : c.handouts.filter((h) => !h.hidden),
   sessionsHeld: Math.max(c.sessionsHeld, c.sessions.length),
 });
 
@@ -289,7 +322,7 @@ export function parseCampaignFile(text: string): Campaign {
   if (env.data.version > CAMPAIGN_VERSION) throw new CampaignFileError(msg("This campaign file was made by a newer Weaver. Update Weaver to open it."));
   const parsed = Campaign.safeParse(env.data.campaign);
   if (!parsed.success) throw new CampaignFileError(msg("The campaign file is damaged or incomplete."));
-  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {} };
+  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, encounters: [] };
 }
 
 /** Joining again (an updated rules file) keeps what the player has locally and takes the new rules. */
@@ -329,9 +362,11 @@ export function characterLocked(campaign: (Pick<Campaign, "rules"> & Partial<Pic
 
 /** Players see who acts and when, and the party's own numbers; monsters' hit points and AC stay with the GM. */
 export function sharedCombat(c: Combat): Combat {
+  // A fight being set up stays with the GM until it starts.
+  if (!c.active) return { ...c, combatants: [] };
   return { ...c, combatants: c.combatants.map((x) => (x.characterId ? { ...x, notes: "" } : { ...x, hp: undefined, hpMax: undefined, ac: undefined, creatureRef: undefined, notes: "" })) };
 }
 
 /** Handouts a character may read. */
 export const handoutsFor = (campaign: Pick<Campaign, "handouts">, characterIds: string[]): Handout[] =>
-  campaign.handouts.filter((h) => h.to.length === 0 || h.to.some((id) => characterIds.includes(id)));
+  campaign.handouts.filter((h) => !h.hidden && (h.to.length === 0 || h.to.some((id) => characterIds.includes(id))));

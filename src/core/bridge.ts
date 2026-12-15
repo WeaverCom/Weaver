@@ -67,7 +67,7 @@ export function creatureToCombatant(def: Creature): Omit<Combatant, "id" | "cond
 
 /** Any compendium entry as a handout the GM can share. */
 export function entityToHandout(campaign: Campaign, e: { name: string; description: string; kind: string }): Campaign {
-  const h: Handout = { id: newId(), kind: e.kind === "creature" ? "npc" : "handout", title: e.name, body: e.description, to: [], status: "open", updatedAt: new Date().toISOString() };
+  const h: Handout = { id: newId(), kind: e.kind === "creature" ? "npc" : "handout", title: e.name, body: e.description, to: [], status: "open", hidden: false, updatedAt: new Date().toISOString() };
   return touch({ ...campaign, handouts: [...campaign.handouts, h] });
 }
 
@@ -147,7 +147,7 @@ export function loreEntryToHandout(campaign: Campaign, entry: LoreEntry): Campai
     .map((f) => `${f.label}: ${f.value}`)
     .join("\n\n");
   const isNpc = /npc|people|person/i.test(campaign.lore.types.find((x) => x.id === entry.typeId)?.name ?? "");
-  const h: Handout = { id: newId(), kind: isNpc ? "npc" : "handout", title: entry.name, body, to: [], status: "open", updatedAt: new Date().toISOString() };
+  const h: Handout = { id: newId(), kind: isNpc ? "npc" : "handout", title: entry.name, body, to: [], status: "open", hidden: false, updatedAt: new Date().toISOString() };
   return touch({ ...campaign, handouts: [...campaign.handouts, h] });
 }
 

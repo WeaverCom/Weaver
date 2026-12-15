@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, ChevronRight, Dices, Heart, Pin, Plus, Trash2, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, Dices, Eye, EyeOff, Heart, Pin, Plus, Trash2, X } from "lucide-react";
 import { handoutsFor, type Campaign, type Handout } from "../core/campaign";
 import {
   addCombatant,
@@ -41,6 +41,7 @@ import { EntityDetail } from "./EntityDetail";
 import { txName } from "@/i18n/content";
 import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
 import { ask } from "./confirm";
+import { partyCombatant, PreparedFights } from "./Encounters";
 import { t, tn } from "@/i18n";
 
 type Save = (c: Campaign) => void;
@@ -217,7 +218,7 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
   const [openId, setOpenId] = useState<string | null>(null);
   const update = (h: Handout) => onSave({ ...c, handouts: c.handouts.map((x) => (x.id === h.id ? { ...h, updatedAt: new Date().toISOString() } : x)) });
   const add = (kind: Handout["kind"]) => {
-    const h: Handout = { id: crypto.randomUUID(), kind, title: t(KIND_LABEL[kind]), body: "", to: [], status: "open", updatedAt: new Date().toISOString() };
+    const h: Handout = { id: crypto.randomUUID(), kind, title: t(KIND_LABEL[kind]), body: "", to: [], status: "open", hidden: true, updatedAt: new Date().toISOString() };
     onSave({ ...c, handouts: [...c.handouts, h] });
     setOpenId(h.id);
   };
@@ -225,9 +226,10 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
     <div className="flex flex-col gap-3">
       <p className="max-w-[68ch] text-sm text-ink-soft">
         {t(
-          "Notes for your players: a letter, an NPC they met, a quest they took. Choose who reads each one. They are shared with the campaign, so a determined player could read the rest in the data: don't put real secrets here.",
+          "Notes for your players: a letter, an NPC they met, a quest they took. Choose who reads each one. They are shared with the campaign, so a determined player could read the rest in the data: keep real secrets hidden until it's time.",
         )}
       </p>
+      {c.veiled && <Note tone="warn">{t("Players see nothing of the world or of your handouts right now.")}</Note>}
       {registry && (
         <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Share an entry from the compendium")}</span>}>
           <LookupPanel
@@ -261,7 +263,16 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
               <span className="truncate font-serif text-lg font-bold">{h.title}</span>
               <Badge>{t(KIND_LABEL[h.kind])}</Badge>
               {h.kind === "quest" && <Badge tone={h.status === "done" ? "official" : "neutral"}>{t(h.status)}</Badge>}
-              <span className="text-xs text-ink-soft">{h.to.length ? tn(h.to.length, "{n} reader", "{n} readers") : t("everyone")}</span>
+              <span className="text-xs text-ink-soft">{h.hidden ? t("hidden") : h.to.length ? tn(h.to.length, "{n} reader", "{n} readers") : t("everyone")}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={!h.hidden}
+              title={h.hidden ? t("Hidden from players: click to share") : t("Click to hide from players")}
+              onClick={() => update({ ...h, hidden: !h.hidden })}
+              className={cx("grid size-7 shrink-0 place-items-center rounded-md border", h.hidden ? "border-line text-ink-soft hover:bg-sunken" : "border-indigo/60 bg-indigo-wash text-indigo")}
+            >
+              {h.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
             <button
               type="button"
@@ -419,6 +430,8 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
   const findCondition = (name: string) => registry.all("condition").find((x) => x.name.toLowerCase() === name.toLowerCase() || txName(x).toLowerCase() === name.toLowerCase());
   return (
     <div className="flex flex-col gap-4">
+      <PreparedFights campaign={c} registry={registry} system={system} onSave={onSave} />
+      {!combat?.active && !!combat?.combatants.length && <p className="text-xs text-ink-soft">{t("Players see the fight once you start it.")}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {combat?.active ? (
           <>
@@ -450,16 +463,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
           <Button
             onClick={() => {
               let next = c;
-              for (const p of missing)
-                next = addCombatant(next, {
-                  name: p.name,
-                  characterId: p.id,
-                  ...(system
-                    ? (({ hp, hpMax, ac }) => ({ ...(hp !== undefined ? { hp } : {}), ...(hpMax !== undefined ? { hpMax } : {}), ...(ac !== undefined ? { ac } : {}) }))(
-                        systemCombat(p, system, registry),
-                      )
-                    : {}),
-                });
+              for (const p of missing) next = addCombatant(next, partyCombatant(p, system, registry));
               onSave(next);
             }}
           >
