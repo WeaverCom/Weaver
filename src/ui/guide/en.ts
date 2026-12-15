@@ -334,7 +334,7 @@ const en: GuideText = {
             "Each field has its own eye too: reveal an NPC's name and job but keep their **Secrets** hidden.",
             "For more control, click the label next to the eye: reveal to **some characters** only, or **When…** something happens: a **story flag** you switch on, a session number, a character's level or role.",
             'Put entries inside others with **Inside** (a tavern in a city in a region), and link them under **Relations** ("works for", "ally of"). The **Relations** view draws the whole web.',
-            "Give an entry a picture and open it in **Maps**. Switch on **Edit pins** and click the map: a pin can open another entry (one with its own map opens that map), show where a party member is, or be a marker. Each pin can be hidden on its own.",
+            "Give an entry a picture and open it in **Maps** (the full-screen button fills the window). The tools down the left drop pins, draw regions and routes, write text, paint fog of war and measure; **Settings** in the side panel sets the scale, a battle grid, levels (floors) and the map the fight is on. Every pin, region, route and text can be hidden on its own, and **Show players** opens the map on their devices.",
             "Use **See as** to check exactly what one character's player sees.",
             "**Hide all** keeps the whole world and every handout from players while you prepare.",
           ],

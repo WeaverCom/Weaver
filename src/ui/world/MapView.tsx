@@ -1,413 +1,437 @@
 /**
- * Maps: any entry with a picture. Zoom and move around it; pins point at entries (a pin whose entry has
- * its own map opens that map, so a region leads to its cities), show where party members are, or mark
- * anything else. The GM places, drags and edits pins; players see the ones revealed to them.
+ * Maps: any world entry with a picture. A workspace that fits its box or fills the whole window: the
+ * map (MapStage) with floating tools, the levels of a building or dungeon, and a side panel (MapPanel)
+ * listing what's on it, the layers, and (for the GM) the chosen thing's editor and the map's settings.
+ * The GM can show a map to the players; their apps offer to open it and follow along.
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ChevronRight, Layers, Map as MapIcon, MapPin, Maximize, Minus, Plus, Trash2, X } from "lucide-react";
-import { ancestors, newId, PIN_TONES, type LoreEntry, type Pin, type PinTone } from "../../core/lore";
-import { Switch } from "@/components/ui/switch";
-import { Button, Chip, cx, inputClass, SelectBox } from "../kit";
-import { RevealControl, type RevealOptions } from "./RevealControl";
-import { iconOf, TONE_CLASS, TYPE_ICONS } from "./icons";
-import { usePanZoom } from "./panZoom";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { ChevronRight, Cloud, Eye, Hand, Map as MapIcon, MapPin, Maximize2, Minimize2, MousePointer2, PanelRight, Presentation, Route as RouteIcon, Ruler, Shapes, Type, X } from "lucide-react";
+import type { Combat } from "../../core/campaign";
+import { currentCombatant } from "../../core/campaignTools";
+import { ancestors, newId, type LoreEntry, type Pin } from "../../core/lore";
+import { emptyMap, type MapData, type MapPoint } from "../../core/mapData";
+import { Button, cx, SelectBox, Tabs } from "../kit";
+import { ask } from "../confirm";
+import { setLiveSync } from "../campaignSync";
+import type { RevealOptions } from "./RevealControl";
+import { ALL_LAYERS, inFogClear, MapStage, type Layers, type Selection, type Tool } from "./MapStage";
+import { ItemsList, LayersList, MapSettings, SelectedEditor } from "./MapPanel";
 import { t } from "@/i18n";
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
-
-type PinKind = "entry" | "character" | "marker";
-const toneName = (): Record<PinTone, string> => ({ indigo: t("Blue"), gold: t("Gold"), madder: t("Red"), moss: t("Green"), ink: t("Black") });
-const kindOf = (p: Pin): PinKind => (p.characterId ? "character" : p.icon ? "marker" : "entry");
-
-/** One pin's look: a party token, a coloured marker, or the classic map pin (with a stack when it opens another map). */
-function PinMark({ pin, target, partyName, selected }: { pin: Pin; target?: LoreEntry; partyName?: string; selected?: boolean }) {
-  const ring = selected ? "ring-3 ring-indigo ring-offset-1 ring-offset-surface" : "ring-2 ring-surface";
-  if (pin.characterId)
-    return <span className={cx("grid size-8 place-items-center rounded-full bg-gold-fill text-xs font-bold text-on-gold shadow", ring)}>{initials(partyName ?? pin.label ?? "?") || "?"}</span>;
-  if (pin.icon) {
-    const Icon = iconOf(pin.icon);
-    return (
-      <span className={cx("grid size-8 place-items-center rounded-full shadow", TONE_CLASS[pin.tone ?? "indigo"], ring)}>
-        <Icon className="size-4" />
-      </span>
-    );
-  }
-  return (
-    <span className="relative block">
-      <MapPin className={cx("size-8 drop-shadow", selected ? "fill-gold text-ink" : "fill-indigo text-on-indigo")} />
-      {target?.image && (
-        <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-surface text-indigo shadow-xs">
-          <Layers className="size-3" />
-        </span>
-      )}
-    </span>
-  );
-}
-
-export interface MapCanvasProps {
-  entry: LoreEntry;
-  entries: LoreEntry[];
-  party: { id: string; name: string }[];
-  editing?: boolean;
-  selected?: string;
-  onAdd?: (x: number, y: number) => void;
-  onMove?: (id: string, x: number, y: number) => void;
-  onPick?: (pin: Pin) => void;
-  className?: string;
-}
-
-/** The picture with its pins, zoomable. Editing: a click drops a pin, pins can be dragged. */
-export function MapCanvas({ entry, entries, party, editing, selected, onAdd, onMove, onPick, className }: MapCanvasProps) {
-  const pz = usePanZoom();
-  const layer = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(null);
-  const { fit } = pz;
-  useEffect(() => {
-    if (size.w) fit(size.w, size.h);
-  }, [size, fit]);
-
-  const at = (clientX: number, clientY: number) => {
-    const r = layer.current!.getBoundingClientRect();
-    return { x: Math.min(100, Math.max(0, ((clientX - r.left) / r.width) * 100)), y: Math.min(100, Math.max(0, ((clientY - r.top) / r.height) * 100)) };
-  };
-  const pinDown = (e: ReactPointerEvent, p: Pin) => {
-    if (!editing) return;
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDrag({ id: p.id, x: p.x, y: p.y, moved: false });
-  };
-  const pinMove = (e: ReactPointerEvent) => {
-    if (!drag) return;
-    const p = at(e.clientX, e.clientY);
-    setDrag({ ...drag, ...p, moved: drag.moved || Math.abs(p.x - drag.x) + Math.abs(p.y - drag.y) > 0.3 });
-  };
-  const pinUp = (p: Pin) => {
-    if (!drag) return;
-    if (drag.moved) onMove?.(p.id, drag.x, drag.y);
-    else onPick?.(p);
-    setDrag(null);
-  };
-
-  return (
-    <div className={cx("relative overflow-hidden rounded-lg border border-line bg-sunken touch-none select-none", className)}>
-      <div ref={pz.box} className={cx("absolute inset-0", editing ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")} {...pz.handlers}>
-        {/* biome-ignore lint/a11y: placing a pin where the map is clicked is a pointer gesture by nature; pins themselves are buttons */}
-        <div
-          ref={layer}
-          className="absolute top-0 left-0 origin-top-left"
-          style={{ width: size.w || undefined, height: size.h || undefined, transform: `translate(${pz.view.x}px, ${pz.view.y}px) scale(${pz.view.s})` }}
-          onClick={(e) => {
-            if (!editing || !onAdd || pz.dragged.current) return;
-            const p = at(e.clientX, e.clientY);
-            onAdd(p.x, p.y);
-          }}
-        >
-          <img
-            src={entry.image}
-            alt={entry.name}
-            draggable={false}
-            className="block size-full max-w-none"
-            onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-          />
-          {entry.pins.map((p) => {
-            const target = p.entryId ? entries.find((x) => x.id === p.entryId) : undefined;
-            const who = p.characterId ? party.find((x) => x.id === p.characterId)?.name : undefined;
-            const label = p.label || who || target?.name;
-            const pos = drag?.id === p.id ? drag : p;
-            const anchor = kindOf(p) === "entry" ? "-translate-y-full" : "-translate-y-1/2";
-            return (
-              <button
-                key={p.id}
-                type="button"
-                title={label}
-                aria-label={label || t("Pin")}
-                style={{ left: `${pos.x}%`, top: `${pos.y}%`, transform: `scale(${1 / pz.view.s})` }}
-                onPointerDown={(e) => pinDown(e, p)}
-                onPointerMove={pinMove}
-                onPointerUp={() => pinUp(p)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!editing && !pz.dragged.current) onPick?.(p);
-                }}
-                className={cx("absolute origin-top-left", editing && "cursor-move")}
-              >
-                <span className={cx("absolute -translate-x-1/2", anchor)}>
-                  <PinMark pin={p} target={target} partyName={who} selected={p.id === selected} />
-                  {label && <span className="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded bg-surface/90 px-1.5 text-xs font-medium whitespace-nowrap text-ink shadow-xs">{label}</span>}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="absolute right-2 bottom-2 flex flex-col gap-1">
-        <Button size="sm" className="size-8 p-0" aria-label={t("Zoom in")} onClick={() => pz.zoomBy(1.4)}>
-          <Plus />
-        </Button>
-        <Button size="sm" className="size-8 p-0" aria-label={t("Zoom out")} onClick={() => pz.zoomBy(1 / 1.4)}>
-          <Minus />
-        </Button>
-        <Button size="sm" className="size-8 p-0" aria-label={t("Show the whole map")} onClick={() => fit(size.w, size.h)}>
-          <Maximize />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/** The GM's editor for one pin: what it is (a place, a party member, a marker), its label and who sees it. */
-function PinEditor({
-  pin,
-  entry,
-  entries,
-  party,
-  opts,
-  onChange,
-  onRemove,
-  onClose,
-}: {
-  pin: Pin;
-  entry: LoreEntry;
-  entries: LoreEntry[];
-  party: { id: string; name: string }[];
-  opts: RevealOptions;
-  onChange: (p: Pin) => void;
-  onRemove: () => void;
-  onClose: () => void;
-}) {
-  const kind = kindOf(pin);
-  const setKind = (k: PinKind) => {
-    const { entryId: _e, characterId: _c, icon: _i, tone: _t, ...base } = pin;
-    if (k === "entry") onChange(base);
-    if (k === "character") onChange({ ...base, characterId: party[0]?.id ?? "", label: base.label || party[0]?.name || "" });
-    if (k === "marker") onChange({ ...base, icon: "skull", tone: "madder" });
-  };
-  return (
-    <div className="flex flex-col gap-2.5 rounded-lg border border-line bg-surface p-3">
-      <div className="flex items-center gap-2">
-        <span className="flex-1 text-sm font-semibold">{t("Pin")}</span>
-        <RevealControl compact inherit value={pin.reveal} onChange={(reveal) => onChange({ ...pin, reveal })} opts={opts} />
-        <button type="button" aria-label={t("Remove pin")} onClick={onRemove} className="grid size-7 place-items-center rounded text-ink-soft hover:bg-sunken">
-          <Trash2 className="size-4" />
-        </button>
-        <button type="button" aria-label={t("Close")} onClick={onClose} className="grid size-7 place-items-center rounded text-ink-soft hover:bg-sunken">
-          <X className="size-4" />
-        </button>
-      </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Kind of pin")}>
-        <Chip on={kind === "entry"} onClick={() => setKind("entry")}>
-          {t("Place")}
-        </Chip>
-        <Chip on={kind === "character"} disabled={!party.length} onClick={() => setKind("character")}>
-          {t("Party member")}
-        </Chip>
-        <Chip on={kind === "marker"} onClick={() => setKind("marker")}>
-          {t("Marker")}
-        </Chip>
-      </div>
-      {kind === "entry" && (
-        <SelectBox
-          aria-label={t("Opens entry")}
-          placeholder={t("Opens entry…")}
-          value={pin.entryId ?? ""}
-          onValueChange={(v) => onChange({ ...pin, entryId: v || undefined })}
-          options={[{ value: "", label: t("Nothing") }, ...entries.filter((e) => e.id !== entry.id).map((e) => ({ value: e.id, label: e.name || t("Untitled") }))]}
-        />
-      )}
-      {kind === "character" && (
-        <SelectBox
-          aria-label={t("Party member")}
-          value={pin.characterId ?? ""}
-          onValueChange={(characterId) => {
-            // The label travels with the pin, so players (who don't have the party list) see the name too.
-            const was = party.find((p) => p.id === pin.characterId)?.name;
-            const now = party.find((p) => p.id === characterId)?.name ?? "";
-            onChange({ ...pin, characterId, label: !pin.label || pin.label === was ? now : pin.label });
-          }}
-          options={party.map((p) => ({ value: p.id, label: p.name }))}
-        />
-      )}
-      {kind === "marker" && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <SelectBox
-            className="w-auto"
-            aria-label={t("Icon")}
-            value={pin.icon ?? "skull"}
-            onValueChange={(icon) => onChange({ ...pin, icon })}
-            options={Object.entries(TYPE_ICONS).map(([k, Icon]) => ({ value: k, label: <Icon className="size-4" /> }))}
-          />
-          {PIN_TONES.map((tone: PinTone) => (
-            <button
-              key={tone}
-              type="button"
-              aria-label={toneName()[tone]}
-              aria-pressed={(pin.tone ?? "indigo") === tone}
-              onClick={() => onChange({ ...pin, tone })}
-              className={cx("size-6 rounded-full border-2", TONE_CLASS[tone], (pin.tone ?? "indigo") === tone ? "border-ink" : "border-transparent")}
-            />
-          ))}
-        </div>
-      )}
-      <input className={inputClass} aria-label={t("Pin label")} placeholder={t("Label")} value={pin.label} onChange={(e) => onChange({ ...pin, label: e.target.value })} />
-    </div>
-  );
-}
 
 export interface MapViewProps {
   entries: LoreEntry[];
   party: { id: string; name: string }[];
   /** The map to show first (give the view a `key` with it to switch maps from outside). */
   startId?: string;
-  /** GM: edits pins of a map entry. Absent for players. */
-  onChange?: (entryId: string, pins: Pin[]) => void;
+  /** GM: changes an entry (its pins, map data, visibility). Absent for players. */
+  onChangeEntry?: (id: string, patch: Partial<LoreEntry>) => void;
   opts?: RevealOptions;
   /** Opens an entry in the Entries view. */
   onOpenEntry: (id: string) => void;
-  /** GM: makes a new map entry from a picture. */
+  /** GM: a button that makes a new map entry from a picture. */
   newMap?: ReactNode;
+  /** GM: a picker that makes a new level (a map entry inside this one) from a picture. */
+  newLevel?: (parentId: string) => ReactNode;
+  /** GM: replaces the picture. */
+  replacePicture?: (entryId: string) => ReactNode;
+  combat?: Combat;
+  onMoveToken?: (id: string, pos: { x: number; y: number } | undefined) => void;
+  onBattle?: (entryId: string | undefined) => void;
+  onPlaceTokens?: () => void;
+  /** The map the players are being shown, and (GM) a way to change it. */
+  showingId?: string;
+  /** `reveal`: the map was hidden, and the GM agreed to reveal it to everyone to show it. */
+  onShow?: (entryId: string | undefined, reveal?: boolean) => void;
+  /** Open straight in full screen; `onExitFull` runs when it's closed (a map opened from a notice). */
+  startFull?: boolean;
+  onExitFull?: () => void;
 }
 
-export function MapView({ entries, party, startId, onChange, opts, onOpenEntry, newMap }: MapViewProps) {
+const TOOLS: { id: Tool; icon: typeof Hand; label: () => string; gm: boolean }[] = [
+  { id: "look", icon: Hand, label: () => t("Look around (click pins to open them)"), gm: false },
+  { id: "select", icon: MousePointer2, label: () => t("Select and move"), gm: true },
+  { id: "pin", icon: MapPin, label: () => t("Drop pins"), gm: true },
+  { id: "region", icon: Shapes, label: () => t("Draw a region"), gm: true },
+  { id: "route", icon: RouteIcon, label: () => t("Draw a route"), gm: true },
+  { id: "label", icon: Type, label: () => t("Write text"), gm: true },
+  { id: "reveal", icon: Eye, label: () => t("Reveal through the fog"), gm: true },
+  { id: "cover", icon: Cloud, label: () => t("Cover with fog"), gm: true },
+  { id: "measure", icon: Ruler, label: () => t("Measure"), gm: false },
+];
+
+const HINT: Partial<Record<Tool, () => string>> = {
+  pin: () => t("Click the map to drop a pin."),
+  region: () => t("Click to add corners. Double-click or Enter to finish, Esc to cancel."),
+  route: () => t("Click to add points. Double-click or Enter to finish, Esc to cancel."),
+  label: () => t("Click where the text goes."),
+  reveal: () => t("Paint to reveal what players can see."),
+  cover: () => t("Paint to hide it again."),
+  measure: () => t("Click two points."),
+};
+
+export function MapView(props: MapViewProps) {
+  const { entries, party, onChangeEntry, opts, combat, onExitFull, onMoveToken } = props;
+  const gm = !!onChangeEntry;
   const maps = useMemo(() => entries.filter((e) => e.image), [entries]);
   const [path, setPath] = useState<string[]>(() => {
-    const first = maps.find((m) => m.id === startId) ?? maps[0];
+    const first = maps.find((m) => m.id === props.startId) ?? maps[0];
     return first ? [first.id] : [];
   });
-  const [editing, setEditing] = useState(false);
-  const [sel, setSel] = useState<string | undefined>();
-  const [peek, setPeek] = useState<Pin | null>(null);
+  const [full, setFull] = useState(!!props.startFull);
+  const [tool, setTool] = useState<Tool>("look");
+  const [sel, setSel] = useState<Selection | undefined>();
+  const [draft, setDraft] = useState<MapPoint[]>([]);
+  const [layers, setLayers] = useState<Layers>(ALL_LAYERS);
+  const [brush, setBrush] = useState(4);
+  // The panel starts open only when there's room: full screen on a wide window.
+  const wideWindow = () => typeof window !== "undefined" && window.innerWidth >= 1024;
+  const [panel, setPanel] = useState(() => !!props.startFull && wideWindow());
+  const [tab, setTab] = useState<"items" | "layers" | "settings">("items");
+  const [aspect, setAspect] = useState(1);
+  const [focus, setFocus] = useState<{ x: number; y: number; n: number } | undefined>();
+
   const current = maps.find((m) => m.id === path[path.length - 1]) ?? maps[0];
+  const map: MapData = current?.map ?? emptyMap();
+  const change = useCallback((patch: Partial<Pick<LoreEntry, "pins" | "map">>) => current && onChangeEntry?.(current.id, patch), [current, onChangeEntry]);
   const go = (id: string, push = false) => {
-    setPath((p) => (push ? [...p, id] : [id]));
+    setPath((p) => (push ? [...p, id] : [...p.slice(0, -1), id]));
     setSel(undefined);
-    setPeek(null);
+    setDraft([]);
   };
+  const exitFull = useCallback(() => {
+    setFull(false);
+    onExitFull?.();
+  }, [onExitFull]);
+
+  // While a map fills the window (or is being shown to the table), look for changes every few seconds.
+  const live = full || (!!current && props.showingId === current.id);
+  useEffect(() => {
+    if (!live) return;
+    setLiveSync(true);
+    return () => setLiveSync(false);
+  }, [live]);
+
+  const finishDraft = useCallback(() => {
+    if (!current) return;
+    // A double-click to finish also clicked twice: drop points that repeat the one before.
+    const pts = draft.filter((q, i) => i === 0 || Math.hypot(q[0] - draft[i - 1][0], q[1] - draft[i - 1][1]) > 0.4);
+    if (tool === "region" && pts.length >= 3) {
+      const id = newId();
+      change({ map: { ...map, regions: [...map.regions, { id, points: pts, label: "", tone: "indigo", reveal: { mode: "inherit" } }] } });
+      setSel({ kind: "region", id });
+    } else if (tool === "route" && pts.length >= 2) {
+      const id = newId();
+      change({ map: { ...map, routes: [...map.routes, { id, points: pts, label: "", tone: "gold", dashed: false, reveal: { mode: "inherit" } }] } });
+      setSel({ kind: "route", id });
+    } else return setDraft([]);
+    setDraft([]);
+    setTool("select");
+    setPanel(true);
+  }, [current, tool, draft, map, change]);
+
+  const removeSelected = useCallback(() => {
+    if (!sel || !gm || !current) return;
+    if (sel.kind === "pin") change({ pins: current.pins.filter((x) => x.id !== sel.id) });
+    if (sel.kind === "region") change({ map: { ...map, regions: map.regions.filter((x) => x.id !== sel.id) } });
+    if (sel.kind === "route") change({ map: { ...map, routes: map.routes.filter((x) => x.id !== sel.id) } });
+    if (sel.kind === "label") change({ map: { ...map, labels: map.labels.filter((x) => x.id !== sel.id) } });
+    if (sel.kind === "token") onMoveToken?.(sel.id, undefined);
+    setSel(undefined);
+  }, [sel, gm, change, current, map, onMoveToken]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable);
+      if (e.key === "Escape") {
+        if (draft.length) setDraft([]);
+        else if (sel) setSel(undefined);
+        else if (full) exitFull();
+        else return;
+        e.preventDefault();
+      } else if (e.key === "Enter" && draft.length && !typing) finishDraft();
+      else if ((e.key === "Delete" || e.key === "Backspace") && sel && gm && !typing) removeSelected();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [draft, sel, full, gm, exitFull, finishDraft, removeSelected]);
+
   if (!current)
     return (
       <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-line p-5">
         <MapIcon className="size-6 text-ink-soft" />
-        <p className="text-ink-soft">{onChange ? t("No maps yet. Upload a picture to start one, or give any entry a picture.") : t("No maps have been revealed yet.")}</p>
-        {newMap}
+        <p className="text-ink-soft">{gm ? t("No maps yet. Upload a picture to start one, or give any entry a picture.") : t("No maps have been revealed yet.")}</p>
+        {props.newMap}
       </div>
     );
 
-  const pin = current.pins.find((p) => p.id === sel);
-  const setPins = (pins: Pin[]) => onChange?.(current.id, pins);
-  const pick = (p: Pin) => {
-    if (editing) return setSel(p.id);
-    const target = p.entryId ? entries.find((e) => e.id === p.entryId) : undefined;
-    if (target?.image) go(target.id, true);
-    else setPeek(p);
-  };
+  /** The map this one is a level of (or itself): its levels are the floors to switch between. */
+  const root = maps.find((m) => m.map?.levels.includes(current.id)) ?? current;
+  const floors = [root, ...(root.map?.levels ?? []).map((id) => maps.find((m) => m.id === id)).filter((m): m is LoreEntry => !!m)];
   const crumbs = path.map((id) => maps.find((m) => m.id === id)).filter((m): m is LoreEntry => !!m);
-  const peekTarget = peek?.entryId ? entries.find((e) => e.id === peek.entryId) : undefined;
-  const peekWho = peek?.characterId ? party.find((x) => x.id === peek.characterId)?.name : undefined;
+  const tokens = combat?.mapId === current.id ? combat.combatants : [];
+  const showing = props.showingId === current.id;
+  const openEntry = (id: string) => {
+    const target = entries.find((e) => e.id === id);
+    if (target?.image && target.id !== current.id) return go(target.id, true);
+    if (full) exitFull();
+    props.onOpenEntry(id);
+  };
+  const openPin = (pin: Pin) => {
+    const target = pin.entryId ? entries.find((e) => e.id === pin.entryId) : undefined;
+    if (target?.image) return go(target.id, true);
+    setSel({ kind: "pin", id: pin.id });
+    setPanel(true);
+  };
+  const show = async () => {
+    if (!props.onShow) return;
+    if (showing) return props.onShow(undefined);
+    if (current.reveal.mode === "hidden") {
+      if (
+        !(await ask({
+          title: t("Reveal {name} to everyone?", { name: current.name }),
+          body: t("Players can't see a hidden map. Showing it reveals it to every player."),
+          action: t("Reveal and show"),
+        }))
+      )
+        return;
+      return props.onShow(current.id, true);
+    }
+    props.onShow(current.id);
+  };
+  const tools = TOOLS.filter((x) => gm || !x.gm);
+  const toolBtn = "grid size-9 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink aria-pressed:bg-indigo aria-pressed:text-on-indigo";
+  const floating = "rounded-lg border border-line bg-surface/95 shadow-md backdrop-blur-sm";
+  const finishBar = (
+    <>
+      <Button size="sm" variant="primary" disabled={draft.length < (tool === "region" ? 3 : 2)} onClick={finishDraft}>
+        {t("Finish")}
+      </Button>
+      <Button size="sm" variant="quiet" onClick={() => setDraft([])}>
+        {t("Cancel")}
+      </Button>
+    </>
+  );
 
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <SelectBox
-          className="w-auto min-w-[12rem]"
-          aria-label={t("Map")}
-          value={crumbs[0]?.id ?? current.id}
-          onValueChange={(id) => go(id)}
-          options={maps.map((m) => {
-            const up = ancestors(entries, m.id);
-            return { value: m.id, label: up.length ? `${m.name} · ${up[up.length - 1].name}` : m.name };
-          })}
-        />
-        {crumbs.length > 1 && (
-          <nav aria-label={t("Maps opened")} className="flex flex-wrap items-center gap-1 text-sm">
-            {crumbs.map((m, i) => (
-              <span key={m.id} className="inline-flex items-center gap-1">
-                {i > 0 && <ChevronRight className="size-3.5 text-ink-soft" />}
-                <button type="button" className={cx("rounded px-1", i === crumbs.length - 1 ? "font-semibold" : "text-indigo hover:underline")} onClick={() => setPath(path.slice(0, i + 1))}>
-                  {m.name}
-                </button>
-              </span>
+  const body = (
+    <div className={cx("relative overflow-hidden", full ? "size-full" : "h-[max(20rem,calc(100dvh-20rem))] rounded-lg border border-line")}>
+      <MapStage
+        key={current.id}
+        className="absolute inset-0"
+        entry={current}
+        map={map}
+        entries={entries}
+        party={party}
+        gm={gm}
+        tool={tool}
+        brush={brush}
+        layers={layers}
+        selected={sel}
+        onSelect={(s) => {
+          setSel(s);
+          if (s) setPanel(true);
+        }}
+        onChange={gm ? change : undefined}
+        onAddPin={(x, y) => {
+          const pin: Pin = { id: newId(), x, y, label: "", reveal: { mode: "inherit" } };
+          change({ pins: [...current.pins, pin] });
+          setSel({ kind: "pin", id: pin.id });
+          setPanel(true);
+        }}
+        onAddLabel={(x, y) => {
+          const id = newId();
+          change({ map: { ...map, labels: [...map.labels, { id, x, y, text: t("Text"), size: 2.5, rotation: 0, tone: "ink", reveal: { mode: "inherit" } }] } });
+          setSel({ kind: "label", id });
+          setTool("select");
+          setPanel(true);
+        }}
+        draft={draft}
+        onDraft={setDraft}
+        onFinishDraft={finishDraft}
+        tokens={tokens}
+        currentToken={currentCombatant(combat)?.id}
+        onMoveToken={gm ? onMoveToken : undefined}
+        onOpenPin={openPin}
+        onOpenEntry={openEntry}
+        focus={focus}
+        onAspect={setAspect}
+      />
+
+      {/* Top left: which map, where it sits, its levels, and the tools down the side. */}
+      <div className="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2">
+        <div className={cx("pointer-events-auto flex flex-wrap items-center gap-1.5 p-1.5", floating)}>
+          {full && (
+            <Button size="sm" variant="quiet" className="px-2" onClick={exitFull} aria-label={t("Leave full screen")}>
+              <X />
+            </Button>
+          )}
+          <SelectBox
+            className="w-auto max-w-[14rem]"
+            size="sm"
+            aria-label={t("Map")}
+            value={crumbs[0]?.id ?? current.id}
+            onValueChange={(id) => {
+              setPath([id]);
+              setSel(undefined);
+              setDraft([]);
+            }}
+            options={maps.map((m) => {
+              const up = ancestors(entries, m.id);
+              return { value: m.id, label: up.length ? `${m.name} · ${up[up.length - 1].name}` : m.name };
+            })}
+          />
+          {crumbs.slice(1).map((m, i) => (
+            <span key={m.id} className="inline-flex items-center gap-1 text-sm">
+              <ChevronRight className="size-3.5 text-ink-soft" />
+              <button type="button" className={cx("rounded px-1", i === crumbs.length - 2 ? "font-semibold" : "text-indigo hover:underline")} onClick={() => setPath(path.slice(0, i + 2))}>
+                {m.name}
+              </button>
+            </span>
+          ))}
+        </div>
+        {floors.length > 1 && (
+          <div className={cx("pointer-events-auto flex flex-wrap gap-1 p-1", floating)} role="group" aria-label={t("Levels")}>
+            {floors.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={f.id === current.id}
+                onClick={() => go(f.id)}
+                className="rounded-md px-2.5 py-1 text-sm font-medium hover:bg-sunken aria-pressed:bg-indigo aria-pressed:text-on-indigo"
+              >
+                {f.name}
+              </button>
             ))}
-          </nav>
+          </div>
         )}
-        <span className="flex-1" />
-        {onChange && (
-          <label className="flex items-center gap-2 text-sm" title={t("Click the map to drop a pin, drag pins to move them, click one to change it.")}>
-            <Switch
-              checked={editing}
-              onCheckedChange={(v) => {
-                setEditing(v);
-                setSel(undefined);
-                setPeek(null);
+        <div className={cx("pointer-events-auto flex flex-col gap-0.5 p-1", floating)} role="toolbar" aria-label={t("Map tools")}>
+          {tools.map(({ id, icon: Icon, label }) => (
+            <button
+              key={id}
+              type="button"
+              title={label()}
+              aria-label={label()}
+              aria-pressed={tool === id}
+              onClick={() => {
+                setTool(id);
+                setDraft([]);
+                if ((id === "reveal" || id === "cover") && !map.fog.on) change({ map: { ...map, fog: { ...map.fog, on: true } } });
               }}
-            />
-            {t("Edit pins")}
-          </label>
-        )}
-        <Button size="sm" onClick={() => onOpenEntry(current.id)}>
-          {t("Open entry")}
-        </Button>
-        {newMap}
+              className={toolBtn}
+            >
+              <Icon className="size-4" />
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="relative flex flex-col gap-2">
-        <MapCanvas
-          key={current.id}
-          entry={current}
-          entries={entries}
-          party={party}
-          editing={editing}
-          selected={sel}
-          className="h-[max(18rem,calc(100dvh-23rem))]"
-          onPick={pick}
-          onAdd={(x, y) => {
-            const p: Pin = { id: newId(), x, y, label: "", reveal: { mode: "inherit" } };
-            setPins([...current.pins, p]);
-            setSel(p.id);
+
+      {/* Top middle: what the tool does, and finishing a drawing. */}
+      {(HINT[tool] || draft.length > 0) && (
+        <div className={cx("absolute top-3 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-2 px-3 py-1.5 text-sm lg:flex", floating)}>
+          <span className="text-ink-soft">{HINT[tool]?.()}</span>
+          {draft.length > 0 && finishBar}
+        </div>
+      )}
+      {draft.length > 0 && <div className={cx("absolute bottom-3 left-3 z-10 flex items-center gap-2 p-1.5 lg:hidden", floating)}>{finishBar}</div>}
+
+      {/* Top right: show the players, the panel, full screen. */}
+      <div className={cx("absolute top-3 right-3 z-10 flex items-center gap-1 p-1", floating)}>
+        {props.onShow && (
+          <Button size="sm" variant={showing ? "primary" : "quiet"} onClick={show} title={showing ? t("Stop showing this map") : t("Show this map to the players")}>
+            <Presentation /> <span className="hidden sm:inline">{showing ? t("Showing") : t("Show players")}</span>
+          </Button>
+        )}
+        <Button size="sm" variant={panel ? "secondary" : "quiet"} className="px-2" aria-label={t("Side panel")} aria-pressed={panel} onClick={() => setPanel(!panel)}>
+          <PanelRight />
+        </Button>
+        <Button
+          size="sm"
+          variant="quiet"
+          className="px-2"
+          aria-label={full ? t("Leave full screen") : t("Full screen")}
+          title={full ? t("Leave full screen") : t("Full screen")}
+          onClick={() => {
+            if (full) return exitFull();
+            setFull(true);
+            if (wideWindow()) setPanel(true);
           }}
-          onMove={(id, x, y) => setPins(current.pins.map((p) => (p.id === id ? { ...p, x, y } : p)))}
-        />
-        {editing && pin && opts && (
-          <div className="shadow-md lg:absolute lg:top-2 lg:right-2 lg:w-72">
-            <PinEditor
-              pin={pin}
+        >
+          {full ? <Minimize2 /> : <Maximize2 />}
+        </Button>
+      </div>
+
+      {panel && (
+        <aside className={cx("absolute top-16 right-3 bottom-16 z-10 flex w-[min(20rem,calc(100%-1.5rem))] flex-col gap-3 overflow-y-auto p-3", floating)}>
+          {sel && (
+            <div className="rounded-md border border-line bg-surface p-2.5">
+              <SelectedEditor
+                entry={current}
+                map={map}
+                entries={entries}
+                party={party}
+                opts={opts}
+                selected={sel}
+                aspect={aspect}
+                tokens={tokens}
+                onChange={gm ? change : undefined}
+                onMoveToken={gm ? onMoveToken : undefined}
+                onOpenEntry={openEntry}
+                onClose={() => setSel(undefined)}
+              />
+            </div>
+          )}
+          <Tabs
+            label={t("Map panel")}
+            value={tab}
+            onChange={setTab}
+            stretch
+            options={[["items", t("On the map")], ["layers", t("Layers")], ...(gm ? ([["settings", t("Settings")]] as ["settings", string][]) : [])]}
+          />
+          {tab === "items" && (
+            <ItemsList
               entry={current}
+              map={map}
               entries={entries}
               party={party}
-              opts={opts}
-              onChange={(p) => setPins(current.pins.map((x) => (x.id === p.id ? p : x)))}
-              onRemove={() => {
-                setPins(current.pins.filter((x) => x.id !== pin.id));
-                setSel(undefined);
+              tokens={tokens}
+              aspect={aspect}
+              layers={layers}
+              clear={(x, y) => gm || !map.fog.on || inFogClear(x, y, map.fog.strokes, aspect)}
+              onPick={(s, at) => {
+                setSel(s);
+                setFocus({ x: at.x, y: at.y, n: Date.now() });
               }}
-              onClose={() => setSel(undefined)}
             />
-          </div>
-        )}
-        {!editing && peek && (
-          <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3 shadow-md lg:absolute lg:top-2 lg:right-2 lg:w-64">
-            <div className="flex items-start gap-2">
-              <p className="flex-1 font-serif text-lg font-bold">{peek.label || peekWho || peekTarget?.name || t("Pin")}</p>
-              <button type="button" aria-label={t("Close")} onClick={() => setPeek(null)} className="grid size-7 place-items-center rounded text-ink-soft hover:bg-sunken">
-                <X className="size-4" />
-              </button>
-            </div>
-            {peekWho && <p className="text-sm text-ink-soft">{t("{name} is here.", { name: peekWho })}</p>}
-            {peekTarget && (
-              <>
-                {peekTarget.fields.find((f) => f.value.trim()) && <p className="line-clamp-4 font-serif text-sm whitespace-pre-line">{peekTarget.fields.find((f) => f.value.trim())?.value}</p>}
-                <Button size="sm" className="w-fit" onClick={() => onOpenEntry(peekTarget.id)}>
-                  {t("Open {name}", { name: peekTarget.name })}
-                </Button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+          )}
+          {tab === "layers" && <LayersList layers={layers} onChange={setLayers} gm={gm} hasGrid={!!map.grid} hasFog={map.fog.on} hasTokens={tokens.length > 0} />}
+          {tab === "settings" && gm && (
+            <MapSettings
+              entry={current}
+              map={map}
+              entries={entries}
+              brush={brush}
+              onBrush={setBrush}
+              onChange={(patch) => change({ map: { ...map, ...patch } })}
+              battle={combat?.mapId === current.id}
+              onBattle={props.onBattle ? (on) => props.onBattle?.(on ? current.id : undefined) : undefined}
+              onPlaceTokens={props.onPlaceTokens}
+              newLevel={props.newLevel?.(current.id)}
+              replacePicture={
+                <div className="flex flex-wrap gap-1.5">
+                  {props.replacePicture?.(current.id)}
+                  <Button size="sm" onClick={() => openEntry(current.id)}>
+                    {t("Open entry")}
+                  </Button>
+                  {props.newMap}
+                </div>
+              }
+            />
+          )}
+        </aside>
+      )}
     </div>
   );
+
+  if (full) return createPortal(<div className="fixed inset-0 z-50 bg-ground">{body}</div>, document.body);
+  return body;
 }

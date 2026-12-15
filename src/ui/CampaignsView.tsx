@@ -57,6 +57,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CharacterCard } from "./CharacterCard";
 import { revealContext, WorldEditor, WorldReader } from "./world/WorldView";
+import { ShownMapNotice } from "./world/ShownMap";
 import { CharacterRoles, PartyRoles, RolesEditor } from "./world/Roles";
 import { playerView } from "../core/lore";
 import { ActivityFeed, describe as describeEvent } from "./activity";
@@ -410,6 +411,7 @@ function CampaignPage({
         </div>
       </header>
 
+      {!dm && <ShownMapNotice campaign={c} characters={mine} />}
       <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
         {/* Phones: one dropdown instead of a strip of tabs that scrolls sideways. */}
         {!roomy && (
@@ -454,6 +456,8 @@ function CampaignPage({
               <WorldReader
                 lore={playerView(c.lore, revealContext(c, mine))}
                 party={mine.map((m) => ({ id: m.id, name: m.name }))}
+                combat={c.combat}
+                showingId={c.showing?.entryId}
                 empty={
                   <p className="text-ink-soft">
                     {mine.length ? t("Your GM hasn't revealed anything about the world yet.") : t("Add a character to this campaign (Your characters) to see what your GM revealed to it.")}

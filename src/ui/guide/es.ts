@@ -340,7 +340,7 @@ const es: GuideText = {
             "Cada campo tiene su propio ojo: revela el nombre y oficio de un PNJ pero mantén sus **Secretos** ocultos.",
             "Para más control, haz clic en la etiqueta junto al ojo: revela solo a **algunos personajes**, o **Cuando…** pase algo: un **hito de la historia** que activas, un número de sesión, el nivel o el rol de un personaje.",
             'Pon entradas dentro de otras con **Dentro de** (una taberna en una ciudad en una región) y relaciónalas en **Relaciones** ("trabaja para", "aliado de"). La vista **Relaciones** dibuja toda la red.',
-            "Dale una imagen a una entrada y ábrela en **Mapas**. Activa **Editar marcadores** y haz clic en el mapa: un marcador puede abrir otra entrada (una con su propio mapa abre ese mapa), mostrar dónde está un miembro del grupo, o ser un símbolo. Cada marcador puede ocultarse por separado.",
+            "Dale una imagen a una entrada y ábrela en **Mapas** (el botón de pantalla completa ocupa toda la ventana). Las herramientas de la izquierda ponen marcadores, dibujan regiones y rutas, escriben texto, pintan la niebla de guerra y miden; **Ajustes** en el panel lateral define la escala, una cuadrícula de combate, niveles (pisos) y el mapa donde ocurre el combate. Cada marcador, región, ruta y texto puede ocultarse por separado, y **Mostrar a jugadores** abre el mapa en sus dispositivos.",
             "Usa **Ver como** para comprobar exactamente qué ve el jugador de un personaje.",
             "**Ocultar todo** oculta el mundo entero y todos los documentos a los jugadores mientras preparas.",
           ],

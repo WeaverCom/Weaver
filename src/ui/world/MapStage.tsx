@@ -1,0 +1,555 @@
+/**
+ * The map itself: the picture, zoomable and movable, with everything drawn on it (regions, routes,
+ * labels, the battle grid, fog of war), pins, and the fight's tokens. The tool in hand decides what a
+ * click or a drag does: look around, select and move things, drop pins, draw, paint fog, or measure.
+ */
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Layers as LayersIcon, MapPin, Maximize, Minus, Plus } from "lucide-react";
+import type { Combatant } from "../../core/campaign";
+import type { LoreEntry, Pin, PinTone } from "../../core/lore";
+import { centroid, compactFog, describeLength, distance, pathLength, round2, snapToGrid, type FogStroke, type MapData, type MapPoint } from "../../core/mapData";
+import { Button, cx } from "../kit";
+import { iconOf, TONE_CLASS } from "./icons";
+import { usePanZoom } from "./panZoom";
+import { t, tn } from "@/i18n";
+
+export type Tool = "look" | "select" | "pin" | "region" | "route" | "label" | "reveal" | "cover" | "measure";
+export type Selection = { kind: "pin" | "region" | "route" | "label" | "token"; id: string };
+export interface Layers {
+  places: boolean;
+  party: boolean;
+  markers: boolean;
+  regions: boolean;
+  routes: boolean;
+  labels: boolean;
+  grid: boolean;
+  tokens: boolean;
+  fog: boolean;
+}
+export const ALL_LAYERS: Layers = { places: true, party: true, markers: true, regions: true, routes: true, labels: true, grid: true, tokens: true, fog: true };
+
+/** Stroke and fill colours per tone, as CSS variables every palette defines. */
+export const TONE_VAR: Record<PinTone, string> = { indigo: "var(--indigo)", gold: "var(--gold-fill)", madder: "var(--madder)", moss: "var(--moss)", ink: "var(--ink)" };
+
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+
+const pinKind = (p: Pin) => (p.characterId ? "party" : p.icon ? "markers" : "places");
+
+/** Is this point uncovered by the fog strokes (they apply in order)? */
+export function inFogClear(x: number, y: number, strokes: FogStroke[], aspect: number): boolean {
+  let clear = false;
+  for (const s of strokes) if (Math.hypot(x - s.x, (y - s.y) * aspect) <= s.r) clear = s.op === "reveal";
+  return clear;
+}
+
+/** One pin's look: a party token, a coloured marker, or the classic map pin (with a stack when it opens another map). */
+function PinMark({ pin, target, partyName, selected }: { pin: Pin; target?: LoreEntry; partyName?: string; selected?: boolean }) {
+  const ring = selected ? "ring-3 ring-indigo ring-offset-1 ring-offset-surface" : "ring-2 ring-surface";
+  if (pin.characterId)
+    return <span className={cx("grid size-8 place-items-center rounded-full bg-gold-fill text-xs font-bold text-on-gold shadow", ring)}>{initials(partyName ?? pin.label ?? "?") || "?"}</span>;
+  if (pin.icon) {
+    const Icon = iconOf(pin.icon);
+    return (
+      <span className={cx("grid size-8 place-items-center rounded-full shadow", TONE_CLASS[pin.tone ?? "indigo"], ring)}>
+        <Icon className="size-4" />
+      </span>
+    );
+  }
+  return (
+    <span className="relative block">
+      <MapPin className={cx("size-8 drop-shadow", selected ? "fill-gold text-ink" : "fill-indigo text-on-indigo")} />
+      {target?.image && (
+        <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-surface text-indigo shadow-xs">
+          <LayersIcon className="size-3" />
+        </span>
+      )}
+    </span>
+  );
+}
+
+type Drag =
+  | { kind: "pin" | "label" | "token"; id: string; x: number; y: number; moved: boolean }
+  | { kind: "vertex"; shape: "region" | "route"; id: string; index: number; x: number; y: number; moved: boolean }
+  | { kind: "fog"; strokes: FogStroke[] };
+
+export interface StageProps {
+  entry: LoreEntry;
+  map: MapData;
+  entries: LoreEntry[];
+  party: { id: string; name: string }[];
+  /** The GM sees hidden things through the fog; players don't see past it. */
+  gm: boolean;
+  tool: Tool;
+  /** Fog brush radius, in % of the picture's width. */
+  brush: number;
+  layers: Layers;
+  selected?: Selection;
+  onSelect: (s: Selection | undefined) => void;
+  /** Changes to the entry's pins or map (the GM only). */
+  onChange?: (patch: Partial<Pick<LoreEntry, "pins" | "map">>) => void;
+  onAddPin?: (x: number, y: number) => void;
+  onAddLabel?: (x: number, y: number) => void;
+  /** Points of the region or route being drawn. */
+  draft: MapPoint[];
+  onDraft: (points: MapPoint[]) => void;
+  onFinishDraft: () => void;
+  tokens: Combatant[];
+  currentToken?: string;
+  onMoveToken?: (id: string, pos: { x: number; y: number }) => void;
+  /** Looking: a pin or region was clicked. */
+  onOpenPin: (pin: Pin) => void;
+  onOpenEntry: (id: string) => void;
+  /** Bumped to centre the view on a point. */
+  focus?: { x: number; y: number; n: number };
+  /** The picture's shape, once known (height / width). */
+  onAspect?: (aspect: number) => void;
+  className?: string;
+}
+
+export function MapStage(p: StageProps) {
+  const { entry, map, gm, tool, layers } = p;
+  const pz = usePanZoom({ min: 0.05, max: 12 });
+  const layer = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const aspect = size.w ? size.h / size.w : 1;
+  const H = 100 * aspect;
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [hover, setHover] = useState<MapPoint | null>(null);
+  const [measure, setMeasure] = useState<MapPoint[]>([]);
+  const { fit, setView } = pz;
+  const editing = gm && !!p.onChange;
+
+  useEffect(() => {
+    if (size.w) fit(size.w, size.h);
+  }, [size, fit]);
+  useEffect(() => {
+    if (size.w) p.onAspect?.(aspect);
+  }, [aspect, size.w, p.onAspect]);
+  // Centre on something picked in the side list.
+  useEffect(() => {
+    const f = p.focus;
+    const r = pz.box.current?.getBoundingClientRect();
+    if (!f || !r || !size.w) return;
+    setView((v) => ({ ...v, x: r.width / 2 - (f.x / 100) * size.w * v.s, y: r.height / 2 - (f.y / 100) * size.h * v.s }));
+  }, [p.focus, size, setView, pz.box]);
+  useEffect(() => {
+    if (tool !== "measure") setMeasure([]);
+  }, [tool]);
+
+  const at = (clientX: number, clientY: number): MapPoint => {
+    const r = layer.current!.getBoundingClientRect();
+    return [round2(Math.min(100, Math.max(0, ((clientX - r.left) / r.width) * 100))), round2(Math.min(100, Math.max(0, ((clientY - r.top) / r.height) * 100)))];
+  };
+  /** Screen pixels to drawing units (% of width), for handles that keep their size when zooming. */
+  const unit = (px: number) => (size.w ? (px / (size.w * pz.view.s)) * 100 : 1);
+  // Only the GM can see through (switch off) the fog.
+  const fogged = map.fog.on && (layers.fog || !gm);
+  const hiddenByFog = (x: number, y: number) => !gm && map.fog.on && !inFogClear(x, y, map.fog.strokes, aspect);
+  const setMap = (patch: Partial<MapData>) => p.onChange?.({ map: { ...map, ...patch } });
+
+  // ---------- pointer work on the picture ----------
+
+  const down = (e: ReactPointerEvent) => {
+    if (!editing || (tool !== "reveal" && tool !== "cover")) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const [x, y] = at(e.clientX, e.clientY);
+    setDrag({ kind: "fog", strokes: [{ op: tool, x, y, r: p.brush }] });
+  };
+  const move = (e: ReactPointerEvent) => {
+    const pt = at(e.clientX, e.clientY);
+    if (tool === "measure" || tool === "region" || tool === "route" || tool === "reveal" || tool === "cover") setHover(pt);
+    if (!drag) return;
+    if (drag.kind === "fog") {
+      const last = drag.strokes[drag.strokes.length - 1];
+      if (Math.hypot(pt[0] - last.x, (pt[1] - last.y) * aspect) > p.brush / 3) setDrag({ kind: "fog", strokes: [...drag.strokes, { op: last.op, x: pt[0], y: pt[1], r: p.brush }] });
+      return;
+    }
+    const moved = drag.moved || Math.abs(pt[0] - drag.x) + Math.abs(pt[1] - drag.y) > 0.3;
+    setDrag({ ...drag, x: pt[0], y: pt[1], moved });
+  };
+  const up = () => {
+    if (!drag) return;
+    const d = drag;
+    setDrag(null);
+    if (d.kind === "fog") return setMap({ fog: { ...map.fog, on: true, strokes: compactFog([...map.fog.strokes, ...d.strokes], aspect) } });
+    if (!d.moved) {
+      if (d.kind === "vertex") return;
+      if (d.kind === "pin") {
+        const pin = entry.pins.find((x) => x.id === d.id);
+        if (pin && tool === "look") p.onOpenPin(pin);
+        else p.onSelect({ kind: "pin", id: d.id });
+        return;
+      }
+      return p.onSelect({ kind: d.kind, id: d.id });
+    }
+    if (d.kind === "pin") p.onChange?.({ pins: entry.pins.map((x) => (x.id === d.id ? { ...x, x: d.x, y: d.y } : x)) });
+    if (d.kind === "label") setMap({ labels: map.labels.map((l) => (l.id === d.id ? { ...l, x: d.x, y: d.y } : l)) });
+    if (d.kind === "token") {
+      const [x, y] = map.grid ? snapToGrid([d.x, d.y], map.grid, aspect) : [d.x, d.y];
+      p.onMoveToken?.(d.id, { x, y });
+    }
+    if (d.kind === "vertex") {
+      const list = d.shape === "region" ? map.regions : map.routes;
+      const next = list.map((s) => (s.id === d.id ? { ...s, points: s.points.map((q, i) => (i === d.index ? ([d.x, d.y] as MapPoint) : q)) } : s));
+      setMap(d.shape === "region" ? { regions: next as MapData["regions"] } : { routes: next as MapData["routes"] });
+    }
+  };
+  const click = (e: ReactMouseEvent) => {
+    if (pz.dragged.current) return;
+    const pt = at(e.clientX, e.clientY);
+    if (tool === "measure") return setMeasure((m) => (m.length >= 2 ? [pt] : [...m, pt]));
+    if (!editing) return;
+    if (tool === "select") return p.onSelect(undefined);
+    if (tool === "pin") return p.onAddPin?.(pt[0], pt[1]);
+    if (tool === "label") return p.onAddLabel?.(pt[0], pt[1]);
+    if (tool === "region" || tool === "route") return p.onDraft([...p.draft, pt]);
+  };
+  /** Starts dragging something movable (GM, select tool; tokens with any tool but drawing ones). */
+  const grab = (e: ReactPointerEvent, kind: "pin" | "label" | "token", id: string, x: number, y: number) => {
+    const canMove = editing && (tool === "select" || (kind === "token" && tool === "look"));
+    if (!canMove && !(kind === "pin" && tool === "look")) return;
+    e.stopPropagation();
+    if (canMove) e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({ kind, id, x, y, moved: false });
+  };
+  const pickShape = (e: ReactMouseEvent, kind: "region" | "route" | "label", id: string, entryId?: string) => {
+    if (tool === "select" && editing) {
+      e.stopPropagation();
+      p.onSelect({ kind, id });
+    } else if (tool === "look" && entryId) {
+      e.stopPropagation();
+      p.onOpenEntry(entryId);
+    }
+  };
+
+  const fogStrokes = drag?.kind === "fog" ? [...map.fog.strokes, ...drag.strokes] : map.fog.strokes;
+  const posOf = (kind: string, id: string, x: number, y: number) => (drag && drag.kind === kind && "id" in drag && drag.id === id ? { x: drag.x, y: drag.y } : { x, y });
+  const pointsOf = (shape: "region" | "route", id: string, pts: MapPoint[]) =>
+    drag?.kind === "vertex" && drag.shape === shape && drag.id === id ? pts.map((q, i) => (i === drag.index ? ([drag.x, drag.y] as MapPoint) : q)) : pts;
+  const svgPts = (pts: MapPoint[]) => pts.map(([x, y]) => `${x},${y * aspect}`).join(" ");
+  const sel = p.selected;
+  const cell = map.grid ? 100 / map.grid.cells : 0;
+  /** Tokens fill a grid cell (growing with the zoom) when there's a grid, else keep a fixed size on screen. */
+  const cellPx = map.grid && size.w ? (size.w * cell) / 100 : 0;
+  const lengthText = (pts: MapPoint[]) => {
+    if (!map.width || pts.length < 2) return "";
+    const d = describeLength(pathLength(pts, aspect, map.width), map);
+    return d.days !== undefined ? t("{length} · {days} days", { length: d.length, days: d.days }) : d.length;
+  };
+  const measuring = tool === "measure" && measure.length ? (measure.length === 1 && hover ? [measure[0], hover] : measure) : [];
+  const gridId = `grid-${entry.id}`;
+  const fogId = `fog-${entry.id}`;
+  const hexS = cell / Math.sqrt(3);
+  const hexPath = (cx: number, cy: number) =>
+    `M${cx},${cy - hexS} L${cx + cell / 2},${cy - hexS / 2} L${cx + cell / 2},${cy + hexS / 2} L${cx},${cy + hexS} L${cx - cell / 2},${cy + hexS / 2} L${cx - cell / 2},${cy - hexS / 2} Z`;
+
+  const visiblePins = entry.pins.filter((pin) => layers[pinKind(pin)] && !hiddenByFog(pin.x, pin.y));
+
+  return (
+    <div className={cx("relative overflow-hidden bg-sunken touch-none select-none", p.className)}>
+      <div
+        ref={pz.box}
+        className={cx("absolute inset-0", tool === "look" ? "cursor-grab active:cursor-grabbing" : tool === "select" ? "cursor-default" : "cursor-crosshair")}
+        {...pz.handlers}
+        onPointerLeave={() => setHover(null)}
+      >
+        {/* biome-ignore lint/a11y: drawing on a map is a pointer gesture by nature; everything placed is also listed in the side panel */}
+        <div
+          ref={layer}
+          className="absolute top-0 left-0 origin-top-left"
+          style={{ width: size.w || undefined, height: size.h || undefined, transform: `translate(${pz.view.x}px, ${pz.view.y}px) scale(${pz.view.s})` }}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onClick={click}
+          onDoubleClick={(e) => {
+            if ((tool === "region" || tool === "route") && p.draft.length) {
+              e.stopPropagation();
+              p.onFinishDraft();
+            }
+          }}
+        >
+          <img
+            src={entry.image}
+            alt={entry.name}
+            draggable={false}
+            className="block size-full max-w-none"
+            onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+          />
+          {size.w > 0 && (
+            <svg className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden>
+              <defs>
+                {map.grid && (
+                  <pattern id={gridId} patternUnits="userSpaceOnUse" x={map.grid.offsetX} y={map.grid.offsetY * aspect} width={cell} height={map.grid.kind === "square" ? cell : 3 * hexS}>
+                    {map.grid.kind === "square" ? (
+                      <path d={`M${cell},0 L0,0 L0,${cell}`} fill="none" stroke="var(--ink)" strokeOpacity={0.45} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+                    ) : (
+                      <path
+                        d={[hexPath(0, 0), hexPath(cell, 0), hexPath(cell / 2, 1.5 * hexS), hexPath(0, 3 * hexS), hexPath(cell, 3 * hexS)].join(" ")}
+                        fill="none"
+                        stroke="var(--ink)"
+                        strokeOpacity={0.45}
+                        strokeWidth={1}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    )}
+                  </pattern>
+                )}
+                {fogged && (
+                  <mask id={fogId} maskUnits="userSpaceOnUse" x={0} y={0} width={100} height={H}>
+                    <rect x={0} y={0} width={100} height={H} fill="white" />
+                    {fogStrokes.map((s, i) => (
+                      <circle key={i} cx={s.x} cy={s.y * aspect} r={s.r} fill={s.op === "reveal" ? "black" : "white"} />
+                    ))}
+                  </mask>
+                )}
+              </defs>
+
+              {layers.regions &&
+                map.regions.map((r) => {
+                  const pts = pointsOf("region", r.id, r.points);
+                  const [cx, cy] = centroid(pts);
+                  const on = sel?.kind === "region" && sel.id === r.id;
+                  return (
+                    // biome-ignore lint/a11y: regions are also listed (and selectable) in the side panel
+                    <g key={r.id} onClick={(e) => pickShape(e, "region", r.id, r.entryId)} className={cx_(tool, editing, !!r.entryId)}>
+                      <polygon points={svgPts(pts)} fill={TONE_VAR[r.tone]} fillOpacity={on ? 0.35 : 0.2} stroke={TONE_VAR[r.tone]} strokeWidth={on ? 3 : 2} vectorEffect="non-scaling-stroke" />
+                      {(r.label || r.entryId) && (
+                        <text
+                          x={cx}
+                          y={cy * aspect}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          fontSize={unit(15)}
+                          className="fill-ink font-serif font-bold"
+                          paintOrder="stroke"
+                          stroke="var(--surface)"
+                          strokeWidth={unit(4)}
+                        >
+                          {r.label || p.entries.find((x) => x.id === r.entryId)?.name}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              {layers.routes &&
+                map.routes.map((r) => {
+                  const pts = pointsOf("route", r.id, r.points);
+                  const on = sel?.kind === "route" && sel.id === r.id;
+                  const mid = pts[Math.floor(pts.length / 2)];
+                  return (
+                    // biome-ignore lint/a11y: routes are also listed (and selectable) in the side panel
+                    <g key={r.id} onClick={(e) => pickShape(e, "route", r.id)} className={cx_(tool, editing, false)}>
+                      <polyline points={svgPts(pts)} fill="none" stroke="transparent" strokeWidth={14} vectorEffect="non-scaling-stroke" />
+                      <polyline
+                        points={svgPts(pts)}
+                        fill="none"
+                        stroke={TONE_VAR[r.tone]}
+                        strokeWidth={on ? 5 : 3.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeDasharray={r.dashed ? "8 6" : undefined}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                      {(r.label || (on && map.width)) && mid && (
+                        <text
+                          x={mid[0]}
+                          y={mid[1] * aspect - unit(10)}
+                          textAnchor="middle"
+                          fontSize={unit(13)}
+                          className="fill-ink font-medium"
+                          paintOrder="stroke"
+                          stroke="var(--surface)"
+                          strokeWidth={unit(4)}
+                        >
+                          {[r.label, on ? lengthText(pts) : ""].filter(Boolean).join(" · ")}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              {layers.labels &&
+                map.labels.map((l) => {
+                  const pos = posOf("label", l.id, l.x, l.y);
+                  const on = sel?.kind === "label" && sel.id === l.id;
+                  return (
+                    // biome-ignore lint/a11y/noStaticElementInteractions: text on a map is dragged with the pointer; it's also listed and editable in the side panel
+                    <text
+                      key={l.id}
+                      x={pos.x}
+                      y={pos.y * aspect}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fontSize={l.size}
+                      transform={`rotate(${l.rotation} ${pos.x} ${pos.y * aspect})`}
+                      fill={TONE_VAR[l.tone]}
+                      className={cx("font-serif font-bold italic", editing && tool === "select" && "cursor-move")}
+                      paintOrder="stroke"
+                      stroke={on ? "var(--indigo-wash)" : "var(--surface)"}
+                      strokeOpacity={0.85}
+                      strokeWidth={l.size / 6}
+                      onPointerDown={(e) => grab(e as unknown as ReactPointerEvent, "label", l.id, l.x, l.y)}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {l.text}
+                    </text>
+                  );
+                })}
+              {map.grid?.show && layers.grid && <rect x={0} y={0} width={100} height={H} fill={`url(#${gridId})`} pointerEvents="none" />}
+              {fogged && <rect x={0} y={0} width={100} height={H} fill="var(--rail)" fillOpacity={gm ? 0.55 : 1} mask={`url(#${fogId})`} pointerEvents={gm ? "none" : "auto"} />}
+
+              {/* What's being drawn, the selected shape's corners, the measuring line, the brush. */}
+              {p.draft.length > 0 && (
+                <polyline
+                  points={svgPts(hover ? [...p.draft, hover] : p.draft)}
+                  fill={tool === "region" ? "var(--indigo)" : "none"}
+                  fillOpacity={0.15}
+                  stroke="var(--indigo)"
+                  strokeWidth={2}
+                  strokeDasharray="6 4"
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
+                />
+              )}
+              {editing &&
+                tool === "select" &&
+                (sel?.kind === "region" || sel?.kind === "route") &&
+                (() => {
+                  const shape = (sel.kind === "region" ? map.regions : map.routes).find((s) => s.id === sel.id);
+                  if (!shape) return null;
+                  return pointsOf(sel.kind, shape.id, shape.points).map(([x, y], i) => (
+                    <circle
+                      key={i}
+                      cx={x}
+                      cy={y * aspect}
+                      r={unit(6)}
+                      fill="var(--surface)"
+                      stroke="var(--indigo)"
+                      strokeWidth={2}
+                      vectorEffect="non-scaling-stroke"
+                      className="cursor-move"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+                        setDrag({ kind: "vertex", shape: sel.kind as "region" | "route", id: shape.id, index: i, x, y, moved: false });
+                      }}
+                    />
+                  ));
+                })()}
+              {measuring.length === 2 && (
+                <g pointerEvents="none">
+                  <line
+                    x1={measuring[0][0]}
+                    y1={measuring[0][1] * aspect}
+                    x2={measuring[1][0]}
+                    y2={measuring[1][1] * aspect}
+                    stroke="var(--madder)"
+                    strokeWidth={2.5}
+                    strokeDasharray="6 4"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <circle cx={measuring[0][0]} cy={measuring[0][1] * aspect} r={unit(4)} fill="var(--madder)" />
+                </g>
+              )}
+              {(tool === "reveal" || tool === "cover") && hover && (
+                <circle cx={hover[0]} cy={hover[1] * aspect} r={p.brush} fill="none" stroke="var(--gold-fill)" strokeWidth={2} vectorEffect="non-scaling-stroke" pointerEvents="none" />
+              )}
+            </svg>
+          )}
+
+          {visiblePins.map((pin) => {
+            const target = pin.entryId ? p.entries.find((x) => x.id === pin.entryId) : undefined;
+            const who = pin.characterId ? p.party.find((x) => x.id === pin.characterId)?.name : undefined;
+            const label = pin.label || who || target?.name;
+            const pos = posOf("pin", pin.id, pin.x, pin.y);
+            const anchor = pin.characterId || pin.icon ? "-translate-y-1/2" : "-translate-y-full";
+            return (
+              <button
+                key={pin.id}
+                type="button"
+                title={label}
+                aria-label={label || t("Pin")}
+                style={{ left: `${pos.x}%`, top: `${pos.y}%`, transform: `scale(${1 / pz.view.s})` }}
+                onPointerDown={(e) => grab(e, "pin", pin.id, pin.x, pin.y)}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (tool === "look" ? p.onOpenPin(pin) : p.onSelect({ kind: "pin", id: pin.id }))}
+                className={cx("absolute origin-top-left", editing && tool === "select" && "cursor-move")}
+              >
+                <span className={cx("absolute -translate-x-1/2", anchor)}>
+                  <PinMark pin={pin} target={target} partyName={who} selected={sel?.kind === "pin" && sel.id === pin.id} />
+                  {label && <span className="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded bg-surface/90 px-1.5 text-xs font-medium whitespace-nowrap text-ink shadow-xs">{label}</span>}
+                </span>
+              </button>
+            );
+          })}
+
+          {layers.tokens &&
+            p.tokens
+              .filter((x) => x.pos && (x.characterId || !hiddenByFog(x.pos.x, x.pos.y)))
+              .map((x) => {
+                const pos = posOf("token", x.id, x.pos!.x, x.pos!.y);
+                const now = x.id === p.currentToken;
+                const down = x.hp !== undefined && x.hp <= 0;
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    title={x.name}
+                    aria-label={x.name}
+                    onPointerDown={(e) => grab(e, "token", x.id, pos.x, pos.y)}
+                    onClick={(e) => e.stopPropagation()}
+                    style={
+                      cellPx
+                        ? { left: `${pos.x}%`, top: `${pos.y}%`, width: cellPx * 0.85, height: cellPx * 0.85, fontSize: cellPx * 0.3, transform: "translate(-50%, -50%)" }
+                        : { left: `${pos.x}%`, top: `${pos.y}%`, width: 32, height: 32, fontSize: 12, transform: `translate(-50%, -50%) scale(${1 / pz.view.s})` }
+                    }
+                    className={cx(
+                      "absolute grid place-items-center overflow-hidden rounded-full border-2 font-bold shadow-md",
+                      x.characterId ? "border-surface bg-gold-fill text-on-gold" : "border-surface bg-madder text-surface",
+                      now && "ring-4 ring-indigo",
+                      sel?.kind === "token" && sel.id === x.id && "outline-3 outline-offset-2 outline-indigo",
+                      down && "opacity-50 grayscale",
+                      editing && "cursor-move",
+                    )}
+                  >
+                    <span className="leading-none">{initials(x.name) || "?"}</span>
+                  </button>
+                );
+              })}
+        </div>
+      </div>
+
+      {measuring.length === 2 && (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-surface/95 px-3 py-1.5 text-sm font-semibold shadow-md">
+          {[map.width ? lengthText(measuring) : "", map.grid ? tn(Math.round(distance(measuring[0], measuring[1], aspect, map.grid.cells)), "{n} cell", "{n} cells") : ""]
+            .filter(Boolean)
+            .join(" · ") || t("Set the map's scale to measure distances.")}
+        </div>
+      )}
+
+      <div className="absolute right-3 bottom-3 flex flex-col gap-1">
+        <Button size="sm" className="size-9 p-0 shadow-md" aria-label={t("Zoom in")} onClick={() => pz.zoomBy(1.4)}>
+          <Plus />
+        </Button>
+        <Button size="sm" className="size-9 p-0 shadow-md" aria-label={t("Zoom out")} onClick={() => pz.zoomBy(1 / 1.4)}>
+          <Minus />
+        </Button>
+        <Button size="sm" className="size-9 p-0 shadow-md" aria-label={t("Show the whole map")} onClick={() => fit(size.w, size.h)}>
+          <Maximize />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Cursor for a clickable shape: a pointer when clicking does something with the tool in hand. */
+function cx_(tool: Tool, editing: boolean, opens: boolean) {
+  return (tool === "select" && editing) || (tool === "look" && opens) ? "cursor-pointer" : undefined;
+}
