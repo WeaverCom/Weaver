@@ -112,6 +112,27 @@
               }
             }
           }
+        },
+        "rulesetInfo": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "basedOn": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9.-]{1,40}$"
+            },
+            "abilityIncreases": {
+              "type": "string",
+              "enum": [
+                "background",
+                "species"
+              ]
+            }
+          }
         }
       },
       "required": [

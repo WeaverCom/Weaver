@@ -832,6 +832,18 @@ export const PackManifest = z.object({
       steps: z.array(z.string().min(1).max(500)).max(12).default([]),
     })
     .optional(),
+  /**
+   * The ruleset this pack defines (declare it in the pack whose id is the ruleset id): its name, the ruleset it
+   * builds on (every pack for that one works in this one too, so a variant only adds or replaces), and where
+   * creation-time ability increases come from.
+   */
+  rulesetInfo: z
+    .object({
+      name: z.string().min(1).max(120).optional(),
+      basedOn: Ruleset.optional(),
+      abilityIncreases: z.enum(["background", "species"]).optional(),
+    })
+    .optional(),
 });
 export type PackManifest = z.infer<typeof PackManifest>;
 

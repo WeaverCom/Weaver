@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { abilityGenOf, newCharacter, setAbilityGen, type Character } from "./core/character";
 import { ContentRegistry, RegistryError } from "./core/registry";
 import { Pack } from "./core/schema";
-import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetDef, rulesetShort } from "./core/rulesets";
+import { availableRulesets, DEFAULT_RULESET, defineRulesets, packFitsRuleset, rulesetDef, rulesetShort } from "./core/rulesets";
 import { db, type StoredPack } from "./storage/db";
 import type { ProviderSettings } from "./agent/types";
 import { CharacterScreen } from "./ui/CharacterScreen";
@@ -214,7 +214,11 @@ export default function App() {
   }, []);
 
   /** One content registry per ruleset: characters only see packs written for (or compatible with) their ruleset. */
-  const rulesets = useMemo(() => availableRulesets(packs.filter((p) => p.enabled).map((p) => p.pack.manifest)), [packs]);
+  const rulesets = useMemo(() => {
+    // Rulesets people made (variants of others, their own systems) come from the packs that define them.
+    defineRulesets(packs.map((p) => p.pack.manifest));
+    return availableRulesets(packs.filter((p) => p.enabled).map((p) => p.pack.manifest));
+  }, [packs]);
   const { registries, registryError } = useMemo(() => {
     const out = new Map<string, ContentRegistry>();
     const errors: string[] = [];

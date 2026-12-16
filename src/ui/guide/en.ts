@@ -344,6 +344,21 @@ const en: GuideText = {
       ],
     },
     {
+      id: "rules",
+      title: "Your own rules (Workshop)",
+      body: [
+        { p: "In the **Workshop**, **New ruleset** makes rules your characters can use." },
+        {
+          ol: [
+            "**Change a ruleset**: pick the one it builds on (5th Edition, or one of yours). All of its packs keep working; add your own subclasses, spells and items on top, and choose where ability increases come from.",
+            "**Your own game system**: start from a shape (six stats and a d20, 2d6, percentile skills, a dice pool, or blank) and change anything: stats and formulas, health and other tracks, rests, rolls and what results mean, skills, feature groups, levels, the steps of making a character and the pages of the sheet.",
+            "New characters can then pick it under **Rules for a new character**. Packs made for it are expansions anyone can write.",
+          ],
+        },
+        { tip: "Everything you type in the Workshop saves by itself after a moment. An entry with errors waits until they're fixed; **Undo changes** brings back how it was when you opened it." },
+      ],
+    },
+    {
       id: "devices",
       title: "Using Weaver on another computer or phone",
       body: [

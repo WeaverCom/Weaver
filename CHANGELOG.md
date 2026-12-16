@@ -6,6 +6,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- New rulesets from the Workshop ("New ruleset"): change a ruleset you have (it builds on it, so all of
+  its packs keep working, and you add your own content and choose where ability increases come from), or
+  make your own game system from a starting shape (six stats and a d20, 2d6 with outcomes, percentile
+  skills, a dice pool, or blank) and change every part of it. New characters can pick it right away, and
+  the pack that defines it has a card to rename it or change what it builds on.
+- The Workshop saves as you type: entries a moment after each change (once they have no errors), and the
+  pack's details too. "Undo changes" brings an entry back to how it was when you opened it.
 - In the combat tracker, clicking a fighter's name (or its info button) opens a pop-up with what it can
   do: its stat block's traits and actions, what you wrote about it in the world, and your notes for the
   fight. A foe added by name can be given a stat block from the compendium there. "Make an NPC" and the
