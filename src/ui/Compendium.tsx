@@ -9,7 +9,9 @@ import type { StoredPack } from "../storage/db";
 import { toast } from "sonner";
 import { SaveToPack, UseInCampaign } from "./Bridge";
 import { blurb, EntityDetail, summary } from "./EntityDetail";
-import { cx, inputClass, SelectBox, Intro } from "./kit";
+import { Button, cx, inputClass, SelectBox, Intro } from "./kit";
+import { Sparkles } from "lucide-react";
+import { spellsOfClass } from "../core/spellUsers";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useWide } from "@/hooks/use-media";
 import { msg, t, tn } from "@/i18n";
@@ -80,16 +82,29 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
   const [kind, setKind] = useState<EntityKind | "all">("all");
   const [query, setQuery] = useState("");
   const [pack, setPack] = useState("all");
+  /** Spells only: show those one class can use. */
+  const [cls, setCls] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
   const wide = useWide();
 
+  /** Classes that can use any spell, with the spells each can use (from the packs' lists and grants). */
+  const casters = useMemo(
+    () =>
+      registry
+        .all("class")
+        .map((c) => ({ ref: c.ref, name: txName(c), spells: spellsOfClass(c.ref, registry) }))
+        .filter((c) => c.spells.size > 0)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [registry],
+  );
+  const classSpells = kind === "spell" && cls !== "all" ? casters.find((c) => c.ref === cls)?.spells : undefined;
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     return groupTiers(
-      registry.search(q, kind === "all" ? undefined : kind, 20000).filter((e) => e.kind !== "lore" && (pack === "all" || e.packId === pack)),
+      registry.search(q, kind === "all" ? undefined : kind, 20000).filter((e) => e.kind !== "lore" && (pack === "all" || e.packId === pack) && (!classSpells || classSpells.has(e.ref))),
       q,
     );
-  }, [registry, query, kind, pack]);
+  }, [registry, query, kind, pack, classSpells]);
   const results = matches.slice(0, LIMIT);
   const entity = selected ? registry.get(selected) : undefined;
   const tiers = entity ? matches.find((r) => r.tiers.some((x) => x.ref === entity.ref))?.tiers : undefined;
@@ -135,6 +150,20 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
           {onSavePack && ruleset && <SaveToPack packs={packs} ruleset={ruleset} make={() => entityCopy(entity)} onSavePack={onSavePack} label={t("Save a copy to my pack")} />}
         </div>
       )}
+      {entity.kind === "class" && casters.some((c) => c.ref === entity.ref) && (
+        <Button
+          size="sm"
+          className="no-print mb-3"
+          onClick={() => {
+            setKind("spell");
+            setCls(entity.ref);
+            setQuery("");
+            setSelected(null);
+          }}
+        >
+          <Sparkles /> {t("See the spells it can use")}
+        </Button>
+      )}
       <EntityDetail e={entity} registry={registry} />
     </>
   );
@@ -169,6 +198,15 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
             onValueChange={setPack}
             options={[{ value: "all", label: t("All books") }, ...[...registry.manifests()].sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ value: m.id, label: m.name }))]}
           />
+          {kind === "spell" && casters.length > 0 && (
+            <SelectBox
+              className="w-auto"
+              aria-label={t("Class")}
+              value={cls}
+              onValueChange={setCls}
+              options={[{ value: "all", label: t("Any class") }, ...casters.map((c) => ({ value: c.ref, label: c.name }))]}
+            />
+          )}
           {rulesetPicker}
         </div>
         <div className="grid gap-4 lg:grid-cols-[minmax(16rem,22rem)_1fr]">
