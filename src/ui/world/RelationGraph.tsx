@@ -1,0 +1,195 @@
+/**
+ * The world as a web: entries are nodes, relations are labelled arrows, and (optionally) dashed lines
+ * show what sits inside what. Zoom and move around; drag a node to tidy up; click one to see it.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Maximize, Minus, Plus } from "lucide-react";
+import type { EntryType, LoreEntry } from "../../core/lore";
+import { graphSize, layoutGraph, type Point } from "../../core/graphLayout";
+import { Switch } from "@/components/ui/switch";
+import { Button, cx } from "../kit";
+import { iconOf } from "./icons";
+import { usePanZoom } from "./panZoom";
+import { useWide } from "@/hooks/use-media";
+import { t } from "@/i18n";
+
+export function RelationGraph({
+  entries,
+  types,
+  selected,
+  onSelect,
+  side,
+}: {
+  entries: LoreEntry[];
+  types: EntryType[];
+  selected?: string;
+  onSelect: (id: string) => void;
+  /** The panel beside the graph (the chosen entry). */
+  side?: ReactNode;
+}) {
+  const [nesting, setNesting] = useState(true);
+  const [onlyLinked, setOnlyLinked] = useState(false);
+  const pz = usePanZoom({ min: 0.15, max: 4 });
+  const wide = useWide();
+  const hasSide = !!side;
+  const layer = useRef<HTMLDivElement>(null);
+  const [moved, setMoved] = useState<Record<string, Point>>({});
+  const [drag, setDrag] = useState<{ id: string; moved: boolean } | null>(null);
+
+  const ids = new Set(entries.map((e) => e.id));
+  const links = entries.flatMap((e) => e.links.filter((l) => ids.has(l.to) && l.to !== e.id).map((l) => ({ id: l.id, from: e.id, to: l.to, label: l.label })));
+  const inside = nesting ? entries.filter((e) => e.parentId && ids.has(e.parentId) && e.parentId !== e.id).map((e) => ({ from: e.parentId!, to: e.id })) : [];
+  const connected = new Set([...links, ...inside].flatMap((l) => [l.from, l.to]));
+  const nodes = onlyLinked ? entries.filter((e) => connected.has(e.id)) : entries;
+  const edgeKey = [...links.map((l) => `${l.from}>${l.to}`), ...inside.map((l) => `${l.from}}${l.to}`)].join(",");
+  const nodeKey = nodes.map((n) => n.id).join(",");
+  const SIZE = graphSize(nodes.length);
+  // Layout only changes when who's there or who's linked changes, not on every edit of a name.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the ids and links, on purpose
+  const base = useMemo(
+    () =>
+      layoutGraph(
+        nodes.map((n) => n.id),
+        [...links, ...inside].map((l) => [l.from, l.to] as [string, string]),
+      ),
+    [nodeKey, edgeKey],
+  );
+  const pos = (id: string): Point => moved[id] ?? base[id] ?? { x: SIZE / 2, y: SIZE / 2 };
+  const { fit } = pz;
+  /** Zooms to where the nodes are (the layout rarely fills its whole square). */
+  const fitNodes = useCallback(() => {
+    const pts = Object.values(base);
+    if (!pts.length) return fit(SIZE, SIZE);
+    const pad = 70;
+    const x0 = Math.min(...pts.map((p) => p.x)) - pad;
+    const y0 = Math.min(...pts.map((p) => p.y)) - pad;
+    const x1 = Math.max(...pts.map((p) => p.x)) + pad;
+    const y1 = Math.max(...pts.map((p) => p.y)) + pad;
+    fit(x1 - x0, y1 - y0, x0, y0, 1.25, hasSide && wide ? 336 : 0);
+  }, [base, fit, SIZE, hasSide, wide]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fit once on arrival; later changes keep the reader's own zoom
+  useEffect(() => fitNodes(), []);
+
+  const at = (e: ReactPointerEvent) => {
+    const r = layer.current!.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * SIZE, y: ((e.clientY - r.top) / r.height) * SIZE };
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <label className="flex items-center gap-2">
+          <Switch checked={nesting} onCheckedChange={setNesting} /> {t("Show what's inside what")}
+        </label>
+        <label className="flex items-center gap-2">
+          <Switch checked={onlyLinked} onCheckedChange={setOnlyLinked} /> {t("Only linked entries")}
+        </label>
+      </div>
+      <div className="relative flex flex-col gap-2">
+        <div className="relative h-[max(18rem,calc(100dvh-23rem))] touch-none overflow-hidden rounded-lg border border-line bg-sunken select-none">
+          <div ref={pz.box} className="absolute inset-0 cursor-grab active:cursor-grabbing" {...pz.handlers}>
+            <div ref={layer} className="absolute top-0 left-0 origin-top-left" style={{ width: SIZE, height: SIZE, transform: `translate(${pz.view.x}px, ${pz.view.y}px) scale(${pz.view.s})` }}>
+              <svg className="absolute inset-0 overflow-visible" width={SIZE} height={SIZE} aria-hidden>
+                <defs>
+                  <marker id="weaver-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M0 0 L10 5 L0 10 z" className="fill-ink-soft" />
+                  </marker>
+                </defs>
+                {inside.map((l) => {
+                  const a = pos(l.from);
+                  const b = pos(l.to);
+                  return <line key={`n-${l.to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-line-strong" strokeWidth={1.5} strokeDasharray="5 5" />;
+                })}
+                {links.map((l) => {
+                  const a = pos(l.from);
+                  const b = pos(l.to);
+                  const d = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+                  // Stop the arrow short of the node it points at.
+                  const end = { x: b.x - ((b.x - a.x) / d) * 26, y: b.y - ((b.y - a.y) / d) * 26 };
+                  const hot = l.from === selected || l.to === selected;
+                  return (
+                    <g key={l.id}>
+                      <line x1={a.x} y1={a.y} x2={end.x} y2={end.y} className={hot ? "stroke-indigo" : "stroke-ink-soft"} strokeWidth={hot ? 2.5 : 1.5} markerEnd="url(#weaver-arrow)" />
+                      {l.label && (
+                        <text
+                          x={(a.x + b.x) / 2}
+                          y={(a.y + b.y) / 2 - 5}
+                          textAnchor="middle"
+                          className={cx("fill-ink text-[13px]", hot && "font-semibold")}
+                          paintOrder="stroke"
+                          stroke="var(--sunken)"
+                          strokeWidth={4}
+                        >
+                          {l.label}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+              {nodes.map((e) => {
+                const p = pos(e.id);
+                const Icon = iconOf(types.find((ty) => ty.id === e.typeId)?.icon);
+                return (
+                  <button
+                    key={e.id}
+                    type="button"
+                    style={{ left: p.x, top: p.y }}
+                    onPointerDown={(ev) => {
+                      ev.stopPropagation();
+                      ev.currentTarget.setPointerCapture(ev.pointerId);
+                      setDrag({ id: e.id, moved: false });
+                    }}
+                    onPointerMove={(ev) => {
+                      if (drag?.id !== e.id) return;
+                      setMoved((m) => ({ ...m, [e.id]: at(ev) }));
+                      if (!drag.moved) setDrag({ ...drag, moved: true });
+                    }}
+                    onPointerUp={() => {
+                      if (drag && !drag.moved) onSelect(e.id);
+                      setDrag(null);
+                    }}
+                    onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && onSelect(e.id)}
+                    aria-current={e.id === selected ? "true" : undefined}
+                    className={cx(
+                      "absolute flex max-w-[11rem] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium whitespace-nowrap shadow-xs",
+                      e.id === selected ? "border-indigo bg-indigo text-on-indigo" : "border-line bg-surface text-ink hover:border-indigo",
+                    )}
+                  >
+                    <Icon className="size-3.5 shrink-0" />
+                    <span className="truncate">{e.name || t("Untitled")}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {!nodes.length && <p className="absolute inset-0 grid place-items-center p-4 text-center text-ink-soft">{t("Relate entries to each other to see them here.")}</p>}
+          <div className="absolute right-2 bottom-2 flex flex-col gap-1">
+            <Button size="sm" className="size-8 p-0" aria-label={t("Zoom in")} onClick={() => pz.zoomBy(1.4)}>
+              <Plus />
+            </Button>
+            <Button size="sm" className="size-8 p-0" aria-label={t("Zoom out")} onClick={() => pz.zoomBy(1 / 1.4)}>
+              <Minus />
+            </Button>
+            <Button
+              size="sm"
+              className="size-8 p-0"
+              aria-label={t("Show everything")}
+              onClick={() => {
+                setMoved({});
+                fitNodes();
+              }}
+            >
+              <Maximize />
+            </Button>
+          </div>
+        </div>
+        {side && (
+          <aside className="flex flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-surface p-3 shadow-md lg:absolute lg:top-2 lg:right-2 lg:max-h-[calc(100%-1rem)] lg:w-80">
+            {side}
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
