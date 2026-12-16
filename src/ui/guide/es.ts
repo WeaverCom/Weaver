@@ -334,7 +334,7 @@ const es: GuideText = {
         { p: "En la pestaña **Mundo** de una campaña escribes las personas, lugares, facciones, mapas y notas de tu historia, y decides qué ven tus jugadores." },
         {
           ol: [
-            "Haz clic en **Empezar con tipos sugeridos** la primera vez. Puedes renombrarlos o crear los tuyos en **Tipos de entrada**.",
+            "Haz clic en **Empezar con tipos sugeridos** la primera vez. Puedes renombrarlos o crear los tuyos con el botón tras los tipos; un tipo puede ser subtipo de otro (los Distritos son un tipo de Lugares).",
             "Haz clic en **+ Nueva entrada…**, elige un tipo y rellena sus campos. Añade o quita campos libremente.",
             "Todas las entradas empiezan **ocultas**. Haz clic en el **ojo** junto al nombre para revelarla a todos.",
             "Cada campo tiene su propio ojo: revela el nombre y oficio de un PNJ pero mantén sus **Secretos** ocultos.",

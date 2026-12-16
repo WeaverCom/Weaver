@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { ancestors, canNest, childrenOf, incoming, newEntry, playerView, removeEntry, revealed, shareableLore, starterTypes, type Lore, type LoreEntry, type RevealContext } from "./lore";
+import {
+  ancestors,
+  canNest,
+  canNestKind,
+  childrenOf,
+  incoming,
+  kindFamily,
+  kindTree,
+  mergeKinds,
+  newEntry,
+  playerView,
+  removeEntry,
+  revealed,
+  shareableLore,
+  starterTypes,
+  topKinds,
+  type Lore,
+  type LoreEntry,
+  type RevealContext,
+} from "./lore";
 import { layoutGraph } from "./graphLayout";
 import { campaignFile, newCampaign, parseCampaignFile } from "./campaign";
 
@@ -164,5 +183,45 @@ describe("places inside places, and relations", () => {
     const dist = (x: string, y: string) => Math.hypot(one[x].x - one[y].x, one[x].y - one[y].y);
     expect(dist("a", "b")).toBeLessThan(dist("a", "c"));
     for (const p of Object.values(one)) expect(p.x).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("kinds and their sorts", () => {
+  const kinds = starterTypes([
+    { name: "Places", icon: "castle", fields: [], sorts: [{ name: "Cities", icon: "landmark", fields: [], sorts: [{ name: "Districts", icon: "building", fields: [] }] }] },
+    { name: "People", icon: "user", fields: [] },
+  ]);
+  const [places, cities, districts, people] = kinds;
+
+  it("nests sorts under their kind, and a filter on a kind takes in all its sorts", () => {
+    expect(cities.parentTypeId).toBe(places.id);
+    expect(districts.parentTypeId).toBe(cities.id);
+    expect(topKinds(kinds).map((k) => k.name)).toEqual(["Places", "People"]);
+    expect([...kindFamily(kinds, places.id)].sort()).toEqual([places.id, cities.id, districts.id].sort());
+    expect(kindTree(kinds).map((k) => [k.type.name, k.depth])).toEqual([
+      ["Places", 0],
+      ["Cities", 1],
+      ["Districts", 2],
+      ["People", 0],
+    ]);
+    expect(canNestKind(kinds, places.id, districts.id)).toBe(false);
+    expect(canNestKind(kinds, people.id, districts.id)).toBe(true);
+  });
+
+  it("adds missing suggested kinds without touching the GM's own", () => {
+    const mine = starterTypes([{ name: "places", icon: "map", fields: ["Mine"] }]);
+    const merged = mergeKinds(mine, [
+      { name: "Places", icon: "castle", fields: [], sorts: [{ name: "Regions", icon: "mountain", fields: [] }] },
+      { name: "Items", icon: "gem", fields: [] },
+    ]);
+    expect(merged.map((k) => k.name)).toEqual(["places", "Regions", "Items"]);
+    expect(merged[0]).toEqual(mine[0]);
+    expect(merged[1].parentTypeId).toBe(mine[0].id);
+  });
+
+  it("players get the broader kind of a sort they can see", () => {
+    const tavern = { ...newEntry(districts, "Dock Ward"), reveal: { mode: "everyone" as const } };
+    const seen = playerView({ types: kinds, entries: [tavern], flags: [] }, ctx({ entries: [tavern] }));
+    expect(seen.types.map((k) => k.name).sort()).toEqual(["Cities", "Districts", "Places"]);
   });
 });

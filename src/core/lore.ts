@@ -91,8 +91,51 @@ export const EntryType = z.object({
   icon: z.string().max(40).default("bookmark"),
   /** Field labels a new entry of this type starts with. */
   fields: z.array(z.string().max(120)).default([]),
+  /** The broader kind this one is a sort of (Districts and Regions are sorts of Places). */
+  parentTypeId: z.string().optional(),
 });
 export type EntryType = z.infer<typeof EntryType>;
+
+/** Kinds that aren't a sort of another kind (or whose broader kind is gone). */
+export function topKinds(types: EntryType[]): EntryType[] {
+  const ids = new Set(types.map((t) => t.id));
+  return types.filter((t) => !t.parentTypeId || !ids.has(t.parentTypeId) || t.parentTypeId === t.id);
+}
+
+/** The sorts of a kind, directly under it. */
+export const subKinds = (types: EntryType[], id: string): EntryType[] => types.filter((t) => t.parentTypeId === id && t.id !== id);
+
+/** A kind and every sort of it, however deep (a filter on Places also shows Districts). */
+export function kindFamily(types: EntryType[], id: string): Set<string> {
+  const out = new Set([id]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const t of types)
+      if (t.parentTypeId && out.has(t.parentTypeId) && !out.has(t.id)) {
+        out.add(t.id);
+        grew = true;
+      }
+  }
+  return out;
+}
+
+/** Can kind `id` become a sort of `parentId`? Not of itself or of one of its own sorts. */
+export const canNestKind = (types: EntryType[], id: string, parentId: string | undefined): boolean => !parentId || !kindFamily(types, id).has(parentId);
+
+/** Kinds in tree order with their depth, for lists and dropdowns. */
+export function kindTree(types: EntryType[]): { type: EntryType; depth: number }[] {
+  const out: { type: EntryType; depth: number }[] = [];
+  const seen = new Set<string>();
+  const walk = (t: EntryType, depth: number) => {
+    if (seen.has(t.id)) return;
+    seen.add(t.id);
+    out.push({ type: t, depth });
+    for (const s of subKinds(types, t.id)) walk(s, depth + 1);
+  };
+  for (const t of topKinds(types)) walk(t, 0);
+  for (const t of types) walk(t, 0); // kinds caught in a loop
+  return out;
+}
 
 /** A story switch the GM flips ("The party met the Baron"). Shared without its name, so it spoils nothing. */
 export const Flag = z.object({ id: z.string(), name: z.string().max(200).default(""), on: z.boolean().default(false) });
@@ -118,9 +161,35 @@ export type Lore = z.infer<typeof Lore>;
 
 export const newId = () => crypto.randomUUID().slice(0, 13);
 
+/** A starting kind, possibly with sorts of it (Places: Regions, Cities, Districts...). */
+export interface StarterKind {
+  name: string;
+  icon: string;
+  fields: string[];
+  sorts?: StarterKind[];
+}
+
 /** Starting entry types, from labels in the GM's language. The GM can rename, change or delete all of them. */
-export function starterTypes(labels: { name: string; icon: string; fields: string[] }[]): EntryType[] {
-  return labels.map((l) => ({ id: newId(), name: l.name, icon: l.icon, fields: l.fields }));
+export function starterTypes(labels: StarterKind[], parentTypeId?: string): EntryType[] {
+  return labels.flatMap((l) => {
+    const type: EntryType = { id: newId(), name: l.name, icon: l.icon, fields: l.fields, ...(parentTypeId ? { parentTypeId } : {}) };
+    return [type, ...starterTypes(l.sorts ?? [], type.id)];
+  });
+}
+
+/**
+ * Adds the starting kinds a world doesn't have yet (matched by name, case aside), keeping everything the GM
+ * made. A starting sort whose broader kind exists by name goes under it.
+ */
+export function mergeKinds(types: EntryType[], labels: StarterKind[], parentTypeId?: string): EntryType[] {
+  let out = types;
+  for (const l of labels) {
+    const existing = out.find((t) => t.name.trim().toLowerCase() === l.name.trim().toLowerCase());
+    const type: EntryType = existing ?? { id: newId(), name: l.name, icon: l.icon, fields: l.fields, ...(parentTypeId ? { parentTypeId } : {}) };
+    if (!existing) out = [...out, type];
+    out = mergeKinds(out, l.sorts ?? [], type.id);
+  }
+  return out;
 }
 
 export function newEntry(type: EntryType, name: string): LoreEntry {
@@ -267,7 +336,17 @@ export function playerView(lore: Lore, ctx: RevealContext): Lore {
       ...mapFor(e, (r) => revealed(r as Reveal, ctx), visible),
     }));
   const entries = regroup(lore.entries, kept);
-  return { types: lore.types.filter((t) => entries.some((e) => e.typeId === t.id)), entries, flags: [] };
+  // Kinds in use, and the broader kinds they're sorts of.
+  const used = new Set(entries.map((e) => e.typeId));
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const t of lore.types)
+      if (used.has(t.id) && t.parentTypeId && !used.has(t.parentTypeId)) {
+        used.add(t.parentTypeId);
+        grew = true;
+      }
+  }
+  return { types: lore.types.filter((t) => used.has(t.id)), entries, flags: [] };
 }
 
 /**

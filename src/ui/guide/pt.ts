@@ -330,7 +330,7 @@ const pt: GuideText = {
         { p: "No separador **Mundo** de uma campanha escreve as pessoas, lugares, fações, mapas e notas da história, e decide o que os jogadores veem." },
         {
           ol: [
-            "Clique em **Começar com tipos sugeridos** da primeira vez. Pode mudar-lhes o nome ou criar os seus em **Tipos de entrada**.",
+            "Clique em **Começar com tipos sugeridos** da primeira vez. Pode mudar-lhes o nome ou criar os seus com o botão a seguir aos tipos; um tipo pode ser subtipo de outro (Bairros são um tipo de Lugares).",
             "Clique em **+ Nova entrada…**, escolha um tipo e preencha os campos. Adicione ou remova campos à vontade.",
             "Todas as entradas começam **escondidas**. Clique no **olho** ao lado do nome para a revelar a todos.",
             "Cada campo tem o seu próprio olho: revele o nome e o ofício de um NPC mas mantenha os **Segredos** escondidos.",

@@ -1,5 +1,27 @@
 /** Icons a GM can give an entry type or a map marker, by name (stored in the data), and marker colours. */
-import { Bookmark, Castle, Crown, Flame, Gem, Home, Map as MapIcon, MapPin, Mountain, ScrollText, Shield, Ship, Skull, Swords, Tent, Trees, User, Users, type LucideIcon } from "lucide-react";
+import {
+  Bookmark,
+  Building2,
+  Castle,
+  Crown,
+  Flame,
+  Gem,
+  Home,
+  Landmark,
+  Map as MapIcon,
+  MapPin,
+  Mountain,
+  ScrollText,
+  Shield,
+  Ship,
+  Skull,
+  Swords,
+  Tent,
+  Trees,
+  User,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import type { PinTone } from "../../core/lore";
 
 export const TYPE_ICONS: Record<string, LucideIcon> = {
@@ -8,6 +30,8 @@ export const TYPE_ICONS: Record<string, LucideIcon> = {
   "map-pin": MapPin,
   castle: Castle,
   home: Home,
+  landmark: Landmark,
+  building: Building2,
   map: MapIcon,
   mountain: Mountain,
   tent: Tent,

@@ -24,6 +24,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   the fight's tokens, which the GM moves and players see. Maps can have levels (floors of a tower, depths
   of a dungeon). A side panel lists everything on the map (searchable) and switches layers on and off.
   Every pin, region, route and text has its own visibility.
+- Kinds of world entry can have sorts: Places can hold Regions, Cities, Districts, Locations and Dungeons,
+  People can hold Creatures. Filtering on a kind shows its sorts too, and the GM manages kinds (and adds
+  the suggested ones to an existing world) from a button next to the kind filters.
 - "Show players": the GM shows a map, and each player's app opens it full screen and follows the GM's
   changes every few seconds while it's open.
 - "Hide all" in the World tab keeps the whole world and every handout from players while the GM prepares.
@@ -40,6 +43,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   week without a check.
 
 ### Changed
+- Story flags are now called story milestones, with their own icon, so "Flag" only means reporting a
+  problem with an entry.
 - A woven look: the character's header is an indigo banner with a gold thread, carrying the name, coat of
   arms and main numbers. The start screen uses the same banner. The page background is a faint linen weave.
 - Build steps are joined by a gold thread through the steps that are done, and loose stitches where they
