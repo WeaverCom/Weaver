@@ -9,7 +9,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { BookOpen, ChevronRight, Eye, EyeOff, Flag as FlagIcon, ImagePlus, Map as MapIcon, Network, Plus, Sparkles, Swords, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { ancestors, canNest, childrenOf, newEntry, newId, playerView, removeEntry, starterTypes, type EntryType, type Lore, type LoreEntry, type RevealContext } from "../../core/lore";
-import { touch, type Campaign } from "../../core/campaign";
+import { sharedCombat, touch, type Campaign, type Combat } from "../../core/campaign";
 import { totalLevel, type Character } from "../../core/character";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -18,7 +18,8 @@ import { ask } from "../confirm";
 import type { ContentRegistry } from "../../core/registry";
 import type { Pack } from "../../core/schema";
 import type { StoredPack } from "../../storage/db";
-import { addCombatant, addEncounterMember, newEncounter } from "../../core/campaignTools";
+import { addCombatant, addEncounterMember, moveToken, newEncounter, placeTokens, setBattleMap, showMap } from "../../core/campaignTools";
+import { emptyMap } from "../../core/mapData";
 import { creatureToNpc, loreEntryToHandout, npcToCombatant, npcToCreature } from "../../core/bridge";
 import { LookupPanel } from "../Lookup";
 import { SaveToPack } from "../Bridge";
@@ -131,7 +132,22 @@ function Picture({ entry, onOpenMap }: { entry: LoreEntry; onOpenMap: () => void
 
 // ---------- reading (players, and the GM's preview) ----------
 
-export function WorldReader({ lore, description, empty, party = [] }: { lore: Lore; description?: string; empty?: ReactNode; party?: { id: string; name: string }[] }) {
+export function WorldReader({
+  lore,
+  description,
+  empty,
+  party = [],
+  combat,
+  showingId,
+}: {
+  lore: Lore;
+  description?: string;
+  empty?: ReactNode;
+  party?: { id: string; name: string }[];
+  /** The fight, for tokens on its map. */
+  combat?: Combat;
+  showingId?: string;
+}) {
   const [mode, setMode] = useState<WorldMode>("entries");
   const [typeId, setTypeId] = useState<string>("all");
   const [open, setOpen] = useState<string | null>(null);
@@ -155,7 +171,7 @@ export function WorldReader({ lore, description, empty, party = [] }: { lore: Lo
       ) : (
         <>
           <Tabs label={t("World view")} value={mode} onChange={setMode} options={modeTabs()} className="w-fit" />
-          {mode === "map" && <MapView key={mapStart} entries={lore.entries} party={party} startId={mapStart} onOpenEntry={openEntry} />}
+          {mode === "map" && <MapView key={mapStart} entries={lore.entries} party={party} startId={mapStart} onOpenEntry={openEntry} combat={combat} showingId={showingId} />}
           {mode === "graph" && (
             <RelationGraph
               entries={lore.entries}
@@ -317,7 +333,7 @@ export function WorldEditor({
             </Button>
           </span>
         </Note>
-        <WorldReader lore={view} description={c.description} party={people} />
+        <WorldReader lore={view} description={c.description} party={people} combat={c.combat ? sharedCombat(c.combat) : undefined} showingId={c.showing?.entryId} />
       </div>
     );
   }
@@ -383,9 +399,30 @@ export function WorldEditor({
           party={people}
           startId={mapStart}
           opts={{ ...opts, entries: lore.entries }}
-          onChange={(id, pins) => updateEntry(id, { pins })}
+          onChangeEntry={updateEntry}
           onOpenEntry={openEntry}
           newMap={newMap}
+          newLevel={(parentId) => (
+            <ImagePicker
+              label={t("New level")}
+              onPick={(image) => {
+                const parent = lore.entries.find((e) => e.id === parentId);
+                const level = { ...newEntry(mapType, t("New level")), parentId, image, reveal: parent?.reveal ?? { mode: "hidden" as const } };
+                const levels = [...(parent?.map?.levels ?? []), level.id];
+                setLore({ entries: [...lore.entries.map((e) => (e.id === parentId ? { ...e, map: { ...(e.map ?? emptyMap()), levels } } : e)), level] });
+                toast.success(t("Added a level to {name}.", { name: parent?.name ?? "" }));
+              }}
+            />
+          )}
+          replacePicture={(id) => <ImagePicker label={t("Replace picture")} onPick={(image) => updateEntry(id, { image })} />}
+          combat={c.combat}
+          onMoveToken={(id, pos) => onSave(moveToken(c, id, pos))}
+          onBattle={(id) => onSave(setBattleMap(c, id))}
+          onPlaceTokens={() => onSave(placeTokens(c))}
+          showingId={c.showing?.entryId}
+          onShow={(id, reveal) =>
+            onSave(showMap(reveal && id ? touch({ ...c, lore: { ...lore, entries: lore.entries.map((e) => (e.id === id ? { ...e, reveal: { mode: "everyone" as const } } : e)) } }) : c, id))
+          }
         />
       )}
 

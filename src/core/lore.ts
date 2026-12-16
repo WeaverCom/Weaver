@@ -21,25 +21,11 @@
  */
 import { z } from "zod";
 import { isSafeImageUrl } from "./packSecurity";
+import { type Condition, FieldReveal, PIN_TONES, Reveal } from "./reveal";
+import { MapData } from "./mapData";
 
-export const Condition = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("flag"), flagId: z.string() }),
-  z.object({ kind: z.literal("role"), roleId: z.string(), value: z.string().max(200) }),
-  z.object({ kind: z.literal("level"), min: z.number().int().min(1).max(30) }),
-  z.object({ kind: z.literal("session"), min: z.number().int().min(1).max(1000) }),
-  z.object({ kind: z.literal("entry"), entryId: z.string() }),
-]);
-export type Condition = z.infer<typeof Condition>;
-
-export const Reveal = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("hidden") }),
-  z.object({ mode: z.literal("everyone") }),
-  z.object({ mode: z.literal("characters"), ids: z.array(z.string()).default([]) }),
-  z.object({ mode: z.literal("when"), all: z.array(Condition).default([]) }),
-]);
-export type Reveal = z.infer<typeof Reveal>;
-export const FieldReveal = z.union([z.object({ mode: z.literal("inherit") }), Reveal]);
-export type FieldReveal = z.infer<typeof FieldReveal>;
+export { Condition, FieldReveal, PIN_TONES, Reveal } from "./reveal";
+export type { PinTone } from "./reveal";
 
 export const LoreField = z.object({
   id: z.string(),
@@ -48,10 +34,6 @@ export const LoreField = z.object({
   reveal: FieldReveal.default({ mode: "inherit" }),
 });
 export type LoreField = z.infer<typeof LoreField>;
-
-/** Colours a map marker can have: tokens every palette defines. */
-export const PIN_TONES = ["indigo", "gold", "madder", "moss", "ink"] as const;
-export type PinTone = (typeof PIN_TONES)[number];
 
 export const Pin = z.object({
   id: z.string(),
@@ -92,6 +74,8 @@ export const LoreEntry = z.object({
   parentId: z.string().optional(),
   /** Links to other entries. */
   links: z.array(Relation).default([]),
+  /** Drawings, scale, grid, fog and levels, for an entry whose picture is a map. */
+  map: MapData.optional(),
   reveal: Reveal.default({ mode: "hidden" }),
   /** The compendium entry this came from (a creature's stat block), when it did. */
   ref: z.string().max(300).optional(),
@@ -230,6 +214,7 @@ export function removeEntry(lore: Lore, id: string): Lore {
       ...(e.parentId === id ? { parentId: gone.parentId } : {}),
       links: e.links.filter((l) => l.to !== id),
       pins: e.pins.map((p) => (p.entryId === id ? { ...p, entryId: undefined } : p)),
+      ...(e.map ? { map: { ...e.map, levels: e.map.levels.filter((x) => x !== id), regions: e.map.regions.map((r) => (r.entryId === id ? { ...r, entryId: undefined } : r)) } } : {}),
     }));
   return { ...lore, entries };
 }
@@ -252,6 +237,22 @@ function regroup(all: LoreEntry[], kept: LoreEntry[]): LoreEntry[] {
   });
 }
 
+/** A map's drawings, levels and links, keeping only what `keep` allows and entries that are `there`. */
+function mapFor(e: LoreEntry, keep: (r: FieldReveal) => boolean, there: Set<string>): Pick<LoreEntry, "map"> {
+  if (!e.map) return {};
+  const m = e.map;
+  const ok = (r: FieldReveal) => keep(r.mode === "inherit" ? e.reveal : r);
+  return {
+    map: {
+      ...m,
+      regions: m.regions.filter((r) => ok(r.reveal)).map((r) => (r.entryId && !there.has(r.entryId) ? { ...r, entryId: undefined } : r)),
+      routes: m.routes.filter((r) => ok(r.reveal)),
+      labels: m.labels.filter((l) => ok(l.reveal)),
+      levels: m.levels.filter((id) => there.has(id)),
+    },
+  };
+}
+
 /** The world as this player sees it: only revealed entries, fields, pins and relations, without the GM's notes. */
 export function playerView(lore: Lore, ctx: RevealContext): Lore {
   const visible = new Set(lore.entries.filter((e) => revealed(e.reveal, ctx)).map((e) => e.id));
@@ -263,6 +264,7 @@ export function playerView(lore: Lore, ctx: RevealContext): Lore {
       fields: e.fields.filter((f) => f.value.trim() && revealed(effective(f.reveal, e), ctx)),
       pins: e.pins.filter((p) => revealed(effective(p.reveal, e), ctx) && (!p.entryId || visible.has(p.entryId))),
       links: e.links.filter((l) => visible.has(l.to) && revealed(effective(l.reveal, e), ctx)),
+      ...mapFor(e, (r) => revealed(r as Reveal, ctx), visible),
     }));
   const entries = regroup(lore.entries, kept);
   return { types: lore.types.filter((t) => entries.some((e) => e.typeId === t.id)), entries, flags: [] };
@@ -282,6 +284,7 @@ export function shareableLore(lore: Lore): Lore {
       fields: e.fields.filter((f) => effective(f.reveal, e).mode !== "hidden"),
       pins: e.pins.filter((p) => effective(p.reveal, e).mode !== "hidden" && (!p.entryId || shared.has(p.entryId))),
       links: e.links.filter((l) => shared.has(l.to) && effective(l.reveal, e).mode !== "hidden"),
+      ...mapFor(e, (r) => r.mode !== "hidden", shared),
     }));
   return { types: lore.types, entries: regroup(lore.entries, kept), flags: lore.flags.map((f) => ({ id: f.id, name: "", on: f.on })) };
 }

@@ -131,6 +131,8 @@ export const Combatant = z.object({
   conditionEnds: z.record(z.string(), z.number().int().min(1)).default({}),
   /** GM only: a spell cast on it, an effect to remember... */
   notes: z.string().max(500).default(""),
+  /** Where its token stands on the battle map, in % of the picture. */
+  pos: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).optional(),
 });
 export type Combatant = z.infer<typeof Combatant>;
 
@@ -141,6 +143,8 @@ export const Combat = z.object({
   /** Index into the initiative order of whoever's turn it is. */
   turn: z.number().int().min(0).default(0),
   combatants: z.array(Combatant).default([]),
+  /** The world map entry the fight happens on, when it has one: tokens show there. */
+  mapId: z.string().optional(),
 });
 export type Combat = z.infer<typeof Combat>;
 
@@ -206,6 +210,8 @@ export const Campaign = z.object({
   combat: Combat.optional(),
   /** GM only: fights prepared ahead of time. Never shared. */
   encounters: z.array(Encounter).default([]),
+  /** The map the GM is showing the players right now; their apps offer to open it. */
+  showing: z.object({ entryId: z.string(), since: z.string() }).optional(),
   /** Hide the whole world and every handout from players for now (preparing between sessions). */
   veiled: z.boolean().default(false),
   /** GM only: compendium entries (conditions, rules) pinned above the combat tracker. */
@@ -344,6 +350,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     gifts: incoming.gifts,
     handouts: incoming.handouts,
     combat: incoming.combat,
+    showing: incoming.showing,
     sessionsHeld: incoming.sessionsHeld,
     // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
     updatedAt: incoming.updatedAt > existing.updatedAt ? incoming.updatedAt : existing.updatedAt,

@@ -64,6 +64,22 @@ export const setCampaignPageOpen = (open: boolean) => {
   if (open) void syncCampaignsNow();
 };
 
+/** While a map is open full screen or shown to the table, look for changes every few seconds. */
+let live = 0;
+let liveTimer: ReturnType<typeof setInterval> | undefined;
+export function setLiveSync(on: boolean) {
+  live = Math.max(0, live + (on ? 1 : -1));
+  if (live && !liveTimer) {
+    void syncCampaignsNow();
+    liveTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && !running) void syncCampaignsNow();
+    }, 5000);
+  } else if (!live && liveTimer) {
+    clearInterval(liveTimer);
+    liveTimer = undefined;
+  }
+}
+
 const folderKey = (id: string) => `campaign:${id}`;
 const cursorKey = (id: string) => `weaver.campaignCursor.${id}`;
 const nameKey = (id: string) => `weaver.campaignName.${id}`;

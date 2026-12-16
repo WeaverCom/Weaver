@@ -216,6 +216,38 @@ export function encounterFromCombat(c: Campaign, name: string): { campaign: Camp
   return { campaign: next, id: made.id };
 }
 
+// ---------- maps at the table ----------
+
+/** Shows a map to the players (or stops, with undefined). */
+export const showMap = (c: Campaign, entryId: string | undefined): Campaign => touch({ ...c, showing: entryId ? { entryId, since: new Date().toISOString() } : undefined });
+
+/** Sets the map the fight happens on. */
+export function setBattleMap(c: Campaign, mapId: string | undefined): Campaign {
+  const combat: Combat = c.combat ?? { active: false, round: 0, turn: 0, combatants: [] };
+  return withCombat(c, { ...combat, mapId });
+}
+
+/** Moves a fighter's token (or takes it off the map, with undefined). */
+export const moveToken = (c: Campaign, id: string, pos: { x: number; y: number } | undefined): Campaign => updateCombatant(c, id, { pos });
+
+/** Puts fighters without a place in two lines facing each other across the middle: party on the left, foes on the right. */
+export function placeTokens(c: Campaign): Campaign {
+  if (!c.combat) return c;
+  const unplaced = c.combat.combatants.filter((x) => !x.pos);
+  const party = unplaced.filter((x) => x.characterId);
+  const foes = unplaced.filter((x) => !x.characterId);
+  const step = (n: number) => Math.min(6, 60 / Math.max(1, n));
+  const y = (i: number, n: number) => 50 + (i - (n - 1) / 2) * step(n);
+  let next = c;
+  party.forEach((x, i) => {
+    next = moveToken(next, x.id, { x: 40, y: y(i, party.length) });
+  });
+  foes.forEach((x, i) => {
+    next = moveToken(next, x.id, { x: 60, y: y(i, foes.length) });
+  });
+  return next;
+}
+
 /** Whose turn it is, for the banner players see. */
 export const currentCombatant = (combat: Combat | undefined): Combatant | undefined => (combat?.active ? turnOrder(combat)[combat.turn] : undefined);
 

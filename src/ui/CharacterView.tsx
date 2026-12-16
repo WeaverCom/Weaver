@@ -18,6 +18,7 @@ import { RuleNote } from "./rules";
 import { isFrozen, setStatus } from "../core/progress";
 import { quickStart, randomName } from "../core/quickstart";
 import { CombatBanner, Gifts } from "./TableTools";
+import { ShownMapNotice } from "./world/ShownMap";
 import { Advancement } from "./Advancement";
 import { levelUpAllowed } from "../core/progress";
 import { LevelCompare } from "./LevelCompare";
@@ -721,6 +722,7 @@ export function CharacterView({
       ) : mode === "play" ? (
         <>
           <CombatBanner campaign={campaign} characterId={c.id} />
+          <ShownMapNotice campaign={campaign} characters={[c]} />
           {isFrozen(c) && (
             <Note tone="warn">
               <span className="flex flex-wrap items-center gap-3">

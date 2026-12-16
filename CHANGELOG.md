@@ -18,6 +18,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A Maps view: zoom and move around any entry's picture, drag pins, and open a pin's entry; a pin whose
   entry has its own map opens that map. Pins can also show where a party member is, or be a coloured
   marker with an icon.
+- Maps fill the whole window with one button, with their tools floating over them: draw regions
+  (linked to world entries) and routes, write text on the map, paint fog of war that players can't see
+  through, and measure. A map's scale gives distances and travel days; a square or hex battle grid holds
+  the fight's tokens, which the GM moves and players see. Maps can have levels (floors of a tower, depths
+  of a dungeon). A side panel lists everything on the map (searchable) and switches layers on and off.
+  Every pin, region, route and text has its own visibility.
+- "Show players": the GM shows a map, and each player's app opens it full screen and follows the GM's
+  changes every few seconds while it's open.
 - "Hide all" in the World tab keeps the whole world and every handout from players while the GM prepares.
   Handouts have their own eye, and new ones start hidden. The world's entry list can show only hidden
   entries, or only those shown to players.

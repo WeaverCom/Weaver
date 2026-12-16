@@ -336,7 +336,7 @@ const pt: GuideText = {
             "Cada campo tem o seu próprio olho: revele o nome e o ofício de um NPC mas mantenha os **Segredos** escondidos.",
             "Para mais controlo, clique no rótulo ao lado do olho: revele só a **algumas personagens**, ou **Quando…** algo acontecer: um **marco da história** que liga, um número de sessão, o nível ou o papel de uma personagem.",
             'Ponha entradas dentro de outras com **Dentro de** (uma taberna numa cidade numa região) e ligue-as em **Relações** ("trabalha para", "aliado de"). A vista **Relações** desenha a teia toda.',
-            "Dê uma imagem a uma entrada e abra-a em **Mapas**. Ative **Editar marcadores** e clique no mapa: um marcador pode abrir outra entrada (uma com mapa próprio abre esse mapa), mostrar onde está um membro do grupo, ou ser um símbolo. Cada marcador pode ser escondido à parte.",
+            "Dê uma imagem a uma entrada e abra-a em **Mapas** (o botão de ecrã inteiro ocupa a janela toda). As ferramentas à esquerda põem marcadores, desenham regiões e rotas, escrevem texto, pintam o nevoeiro de guerra e medem; **Definições** no painel lateral define a escala, uma grelha de combate, níveis (pisos) e o mapa onde decorre o combate. Cada marcador, região, rota e texto pode ser escondido à parte, e **Mostrar aos jogadores** abre o mapa nos dispositivos deles.",
             "Use **Ver como** para confirmar exatamente o que o jogador de uma personagem vê.",
             "**Esconder tudo** esconde o mundo inteiro e todos os documentos dos jogadores enquanto prepara.",
           ],
