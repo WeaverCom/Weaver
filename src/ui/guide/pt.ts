@@ -360,6 +360,9 @@ const pt: GuideText = {
           ],
         },
         { tip: "Tudo o que escreve na Oficina guarda-se sozinho ao fim de um momento. Uma entrada com erros espera até estarem corrigidos; **Desfazer alterações** repõe como estava quando a abriu." },
+        {
+          tip: "O botão **Assistente** na Oficina pode desenhar pacotes, regras e entradas consigo. Propõe cada alteração num cartão; nada muda até a aplicar, e só pode alterar os seus próprios pacotes da Oficina.",
+        },
       ],
     },
     {

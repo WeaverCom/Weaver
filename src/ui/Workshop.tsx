@@ -6,8 +6,10 @@ import { type Pack, Slug, type Entity, type EntityKind, type PackManifest } from
 import { saveTextFile } from "../platform/files";
 import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetBases, rulesetName, type RulesetDef } from "../core/rulesets";
 import { toast } from "sonner";
-import { Scale } from "lucide-react";
+import { Scale, Sparkles } from "lucide-react";
 import { NewRuleset } from "./NewRuleset";
+import { WorkshopAssistant } from "./AssistantPanel";
+import type { ProviderSettings } from "../agent/types";
 import { db, type StoredPack } from "../storage/db";
 import { EntityDetail } from "./EntityDetail";
 import { Button, cx, Field, inputClass, Note, SelectBox, Intro } from "./kit";
@@ -18,6 +20,8 @@ import { tr } from "@/i18n/rich";
 interface Props {
   packs: StoredPack[];
   onChange: (packs: StoredPack[]) => void;
+  /** The assistant's provider settings (it's optional; absent until a key is set). */
+  assistant?: ProviderSettings;
 }
 
 const LICENSES = ["CC-BY-4.0", "CC-BY-SA-4.0", "CC0-1.0", "MIT", msg("All rights reserved")];
@@ -78,7 +82,9 @@ function AutoText({
 }
 
 /** Create and edit your own packs. Entries are edited as JSON with live schema checks and a preview. */
-export function Workshop({ packs, onChange }: Props) {
+export function Workshop({ packs, onChange, assistant }: Props) {
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const emptyRegistry = useMemo(() => ContentRegistry.from([]), []);
   const authored = packs.filter((p) => p.source === "authored");
   const [selectedId, setSelectedId] = useState<string | null>(authored[0]?.pack.manifest.id ?? null);
   const [newId, setNewId] = useState("");
@@ -115,7 +121,12 @@ export function Workshop({ packs, onChange }: Props) {
   return (
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
       <header className="selvedge">
-        <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Workshop")}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="flex-1 font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Workshop")}</h2>
+          <Button variant="gold" onClick={() => setAssistantOpen(true)} title={t("The assistant can design packs and rulesets with you and propose them; you apply each change.")}>
+            <Sparkles /> {t("Assistant")}
+          </Button>
+        </div>
         <Intro>
           {tr(
             "Make your own content pack: a subclass, a species, magic items, anything. Each entry is filled in on a form (or as JSON, if you prefer), checked as you type, and previewed exactly as players will see it. Your packs work like any other pack, and you can export one to share it (see {doc}).",
@@ -158,6 +169,7 @@ export function Workshop({ packs, onChange }: Props) {
           </div>
           <NewRuleset open={makingRuleset} onOpenChange={setMakingRuleset} rulesets={rulesets} takenIds={packs.map((p) => p.pack.manifest.id)} onCreate={createRuleset} />
         </section>
+        {assistantOpen && <WorkshopAssistant packs={packs} registry={emptyRegistry} settings={assistant} onSave={save} onClose={() => setAssistantOpen(false)} />}
         {current ? (
           <PackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} rulesets={rulesets} />
         ) : (

@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Eraser, SendHorizontal, Square, X } from "lucide-react";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
-import { applyProposal, describeProposal, proposalKey, proposalPreview, type Proposal } from "../agent/apply";
+import type { Pack } from "../core/schema";
+import { applyProposal, describeProposal, Proposal, proposalKey, proposalPreview } from "../agent/apply";
+import { applyPackChange, describePackChange, PackChange, packChangeKey, packChangePreview, WORKSHOP_PROMPT, workshopTools } from "../agent/workshop";
 import { providers } from "../agent/providers";
-import type { AssistantSession, ProviderSettings } from "../agent/types";
-import { db, type StoredChat } from "../storage/db";
+import type { AssistantContext, AssistantSession, ProviderSettings } from "../agent/types";
+import { db, type StoredChat, type StoredPack } from "../storage/db";
 import { Button, cx, inputClass, Note } from "./kit";
 import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
@@ -13,37 +15,186 @@ import { tr } from "@/i18n/rich";
 import { Companion } from "./Companion";
 import { Markdown } from "./Markdown";
 
-interface Props {
+type Line = StoredChat["transcript"][number];
+
+/**
+ * What one assistant is about: where its conversation is saved, what it says before the first message,
+ * its tools and instructions, and how its proposals are shown and applied. The chat itself is shared.
+ */
+export interface ChatScope<P> {
+  chatId: string;
+  /** Under the title: "Helping with Tess", "Helping in the Workshop". */
+  subtitle: string;
+  /** Before an API key is set: what it does. */
+  intro: ReactNode;
+  /** Above the first suggestions. */
+  welcome: string;
+  suggestions: string[];
+  placeholder: string;
+  context: Omit<AssistantContext, "propose" | "pendingPacks">;
+  /** Proposals of this assistant (anything else the model sends is ignored). */
+  accepts: (p: unknown) => p is P;
+  key: (p: P) => string;
+  /** The card's title; `all` is every proposal waiting, for names of things proposed but not made yet. */
+  title: (p: P, all: P[]) => string;
+  reason: (p: P) => string;
+  preview: (p: P) => string | undefined;
+  /** Applies one; throws with a plain reason when it can't. */
+  apply: (p: P) => void | Promise<void>;
+  applyLabel: string;
+  /** Workshop: packs as they'd be with these proposals applied, so later proposals can build on earlier ones. */
+  pending?: (ps: P[]) => Pack[];
+  /** What to show while a tool runs. */
+  toolStatus: (name: string) => string;
+}
+
+const SUGGESTIONS = [msg("What should I decide next, and what do you recommend?"), msg("Explain my class features in simple terms."), msg("Which subclass fits my story best?")];
+const WORKSHOP_SUGGESTIONS = [msg("Help me make a new subclass for a 5e class."), msg("Set up a ruleset of my own from a simple game system."), msg("Check my pack and fix its problems.")];
+
+const DISCLAIMER = msg(
+  "Replies come from the AI model you chose, not from Weaver or a person. They can be wrong or unsuitable, so check the rulebook when it matters. Weaver doesn't filter them; your provider's terms apply.",
+);
+
+/** The character assistant. */
+export function AssistantPanel({
+  character,
+  registry,
+  settings,
+  onChange,
+  onClose,
+}: {
   character: Character;
   registry: ContentRegistry;
   settings: ProviderSettings | undefined;
   /** Saves the character (used when the player applies a proposal). */
   onChange: (c: Character) => void;
   onClose: () => void;
+}) {
+  const characterRef = useRef(character);
+  characterRef.current = character;
+  const scope = useMemo<ChatScope<Proposal>>(
+    () => ({
+      chatId: character.id,
+      subtitle: t("Helping with {name}", { name: character.name }),
+      intro: tr(
+        "The assistant explains rules and recommends choices for {name}, based on the character's mechanics and story. It can also propose changes, like leveling up, editing story notes or adding items, but nothing changes until you review and apply each one.",
+        { name: <strong>{character.name}</strong> },
+      ),
+      welcome: t("Ask anything about this character, or start with one of these:"),
+      suggestions: SUGGESTIONS,
+      placeholder: t("Ask about this character…"),
+      context: { getCharacter: () => characterRef.current, registry },
+      accepts: (p): p is Proposal => Proposal.safeParse(p).success,
+      key: proposalKey,
+      title: (p) => describeProposal(p, registry, characterRef.current),
+      reason: (p) => p.reason,
+      preview: proposalPreview,
+      apply: (p) => onChange(applyProposal(characterRef.current, registry, p)),
+      applyLabel: t("Apply to character"),
+      toolStatus: (name) => (name === "propose_choice" ? t("Preparing a change for you to review…") : t("Looking up: {what}", { what: name })),
+    }),
+    [character.id, character.name, registry, onChange],
+  );
+  return <ChatPanel scope={scope} settings={settings} onClose={onClose} />;
 }
 
-type Line = StoredChat["transcript"][number];
+/** The packs with one replaced (or added) as the person's own. */
+function overlay(list: StoredPack[], pack: Pack): StoredPack[] {
+  const old = list.find((x) => x.pack.manifest.id === pack.manifest.id);
+  const stored: StoredPack = { pack, sha256: "authored", enabled: old?.enabled ?? true, source: "authored", importedAt: new Date().toISOString() };
+  return [...list.filter((x) => x.pack.manifest.id !== pack.manifest.id), stored];
+}
 
-const SUGGESTIONS = [msg("What should I decide next, and what do you recommend?"), msg("Explain my class features in simple terms."), msg("Which subclass fits my story best?")];
+/** The Workshop assistant: helps write packs and rulesets, and proposes changes to the person's own packs. */
+export function WorkshopAssistant({
+  packs,
+  registry,
+  settings,
+  onSave,
+  onClose,
+}: {
+  packs: StoredPack[];
+  registry: ContentRegistry;
+  settings: ProviderSettings | undefined;
+  onSave: (p: Pack) => Promise<void>;
+  onClose: () => void;
+}) {
+  // The packs as of the last change applied here (the app's copy catches up a moment later).
+  const packsRef = useRef(packs);
+  packsRef.current = packs;
+  const scope = useMemo<ChatScope<PackChange>>(
+    () => ({
+      chatId: "workshop",
+      subtitle: t("Helping in the Workshop"),
+      intro: t(
+        "The assistant helps you design packs and rulesets: it reads your packs, knows the exact format of every kind of entry, and proposes new packs, rulesets and entries. Nothing changes until you review and apply each one, and only your own Workshop packs can be changed.",
+      ),
+      welcome: t("Tell it what you want to make, or start with one of these:"),
+      suggestions: WORKSHOP_SUGGESTIONS,
+      placeholder: t("Describe what you want to make…"),
+      context: { registry, workshop: { getPacks: () => packsRef.current }, tools: workshopTools, system: WORKSHOP_PROMPT },
+      accepts: (p): p is PackChange => PackChange.safeParse(p).success && typeof (p as { packId?: unknown }).packId === "string",
+      key: packChangeKey,
+      title: (p, all) => {
+        // A pack proposed earlier in the chat (not made yet) is named by its proposal.
+        const made = new Set(packsRef.current.map((x) => x.pack.manifest.id));
+        const proposed = all
+          .filter((x) => (x.kind === "create-pack" || x.kind === "create-ruleset") && !made.has(x.packId))
+          .flatMap((x) => {
+            try {
+              return [applyPackChange(packsRef.current, x)];
+            } catch {
+              return [];
+            }
+          });
+        return describePackChange(p, proposed.reduce(overlay, packsRef.current));
+      },
+      reason: (p) => p.reason,
+      preview: packChangePreview,
+      apply: async (p) => {
+        const next = applyPackChange(packsRef.current, p);
+        await onSave(next);
+        packsRef.current = overlay(packsRef.current, next);
+      },
+      applyLabel: t("Apply"),
+      pending: (ps) => {
+        let list = packsRef.current;
+        const out = new Map<string, Pack>();
+        for (const p of ps) {
+          try {
+            const next = applyPackChange(list, p);
+            list = overlay(list, next);
+            out.set(next.manifest.id, next);
+          } catch {
+            // a proposal that no longer applies is skipped
+          }
+        }
+        return [...out.values()];
+      },
+      toolStatus: (name) => (name === "propose_pack_change" ? t("Preparing a change for you to review…") : t("Looking up: {what}", { what: name })),
+    }),
+    [registry, onSave],
+  );
+  return <ChatPanel scope={scope} settings={settings} onClose={onClose} />;
+}
 
-export function AssistantPanel({ character, registry, settings, onChange, onClose }: Props) {
-  const characterRef = useRef(character);
-  useEffect(() => {
-    characterRef.current = character;
-  }, [character]);
-
+function ChatPanel<P>({ scope, settings, onClose }: { scope: ChatScope<P>; settings: ProviderSettings | undefined; onClose: () => void }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [saved, setSaved] = useState<StoredChat | null | undefined>(undefined);
-  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [proposals, setProposals] = useState<P[]>([]);
+  const proposalsRef = useRef(proposals);
+  proposalsRef.current = proposals;
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // Load this character's saved conversation.
+  // Load this assistant's saved conversation.
   useEffect(() => {
     let live = true;
-    db.getChat(character.id).then((chat) => {
+    db.getChat(scope.chatId).then((chat) => {
       if (!live) return;
       setSaved(chat ?? null);
       setLines(chat?.transcript ?? []);
@@ -51,22 +202,30 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
     return () => {
       live = false;
     };
-  }, [character.id]);
+  }, [scope.chatId]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recreate only when the provider settings or the character change; history is restored from storage
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recreate only when the provider settings or the subject change; history is restored from storage
   const session = useMemo<AssistantSession | null>(() => {
     if (!settings?.apiKey || !settings.model || saved === undefined) return null;
     const native = saved && saved.provider === settings.provider ? saved.native : undefined;
+    const s = scopeRef.current;
     return providers[settings.provider].createSession(
       settings,
-      { getCharacter: () => characterRef.current, registry, propose: (p) => setProposals((ps) => [...ps.filter((x) => proposalKey(x) !== proposalKey(p)), p]) },
+      {
+        ...s.context,
+        propose: (p) => {
+          const sc = scopeRef.current;
+          if (sc.accepts(p)) setProposals((ps) => [...ps.filter((x) => sc.key(x) !== sc.key(p)), p]);
+        },
+        ...(s.pending ? { pendingPacks: () => scopeRef.current.pending?.(proposalsRef.current) ?? [] } : {}),
+      },
       native,
     );
-  }, [settings, registry, character.id, saved === undefined]);
+  }, [settings, scope.chatId, saved === undefined]);
 
   async function persist(transcript: Line[]) {
     if (!session || !settings) return;
-    await db.saveChat(character.id, { provider: settings.provider, native: session.history(), transcript });
+    await db.saveChat(scope.chatId, { provider: settings.provider, native: session.history(), transcript });
   }
 
   async function send(text: string) {
@@ -98,7 +257,7 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
           } else if (e.type === "turn-end") {
             streaming = false;
           } else if (e.type === "tool") {
-            push({ role: "status", text: e.name === "propose_choice" ? t("Preparing a change for you to review…") : t("Looking up: {what}", { what: e.name }) });
+            push({ role: "status", text: scopeRef.current.toolStatus(e.name) });
           }
         },
         abortRef.current.signal,
@@ -114,13 +273,13 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
     }
   }
 
-  async function apply(p: Proposal) {
-    const label = describeProposal(p, registry, characterRef.current);
-    const preview = proposalPreview(p);
-    const body = [p.reason, preview].filter(Boolean).join("\n\n");
+  async function apply(p: P) {
+    const label = scope.title(p, proposalsRef.current);
+    const preview = scope.preview(p);
+    const body = [scope.reason(p), preview].filter(Boolean).join("\n\n");
     if (!(await ask({ title: `${label}?`, body, action: t("Apply change") }))) return;
     try {
-      onChange(applyProposal(characterRef.current, registry, p));
+      await scope.apply(p);
       setProposals((ps) => ps.filter((x) => x !== p));
       setApplyError(null);
     } catch (e) {
@@ -128,9 +287,25 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
     }
   }
 
+  /** Applies every waiting proposal, in order, after one confirmation. Stops at the first that can't apply. */
+  async function applyAll() {
+    const list = proposalsRef.current;
+    if (!(await ask({ title: t("Apply all {n} changes?", { n: list.length }), body: list.map((p) => `• ${scope.title(p, proposalsRef.current)}`).join("\n"), action: t("Apply all") }))) return;
+    for (const p of list) {
+      try {
+        await scope.apply(p);
+        setProposals((ps) => ps.filter((x) => x !== p));
+      } catch (e) {
+        setApplyError(`${scope.title(p, proposalsRef.current)}: ${e instanceof Error ? e.message : String(e)}`);
+        return;
+      }
+    }
+    setApplyError(null);
+  }
+
   async function clear() {
     if (!(await ask({ title: t("Clear this conversation?"), body: t("The assistant forgets everything said about this character so far."), action: t("Clear conversation"), danger: true }))) return;
-    await db.deleteChat(character.id);
+    await db.deleteChat(scope.chatId);
     setSaved(null);
     setLines([]);
     setProposals([]);
@@ -171,7 +346,7 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
           <Companion talking={busy} className="size-11" />
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-xl leading-tight font-bold">{t("Assistant")}</h2>
-            <p className="truncate text-sm text-ink-soft">{busy ? (talking ? t("Talking…") : t("Thinking…")) : t("Helping with {name}", { name: character.name })}</p>
+            <p className="truncate text-sm text-ink-soft">{busy ? (talking ? t("Talking…") : t("Thinking…")) : scope.subtitle}</p>
           </div>
           {lines.length > 0 && (
             <Button size="sm" variant="quiet" onClick={clear} disabled={busy}>
@@ -197,24 +372,13 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
             <div className="flex flex-col items-center gap-5 py-10 text-center">
               <Companion className="size-32" />
               <SpeechBubble className="max-w-xl text-left">
-                <p>
-                  {tr(
-                    "The assistant explains rules and recommends choices for {name}, based on the character's mechanics and story. It can also propose changes, like leveling up, editing story notes or adding items, but nothing changes until you review and apply each one.",
-                    {
-                      name: <strong>{character.name}</strong>,
-                    },
-                  )}
-                </p>
+                <p>{scope.intro}</p>
                 <p className="mt-2 text-ink-soft">
                   {settings?.provider === "openai" && !settings.model
                     ? t("It's optional and uses your own API key and a model name. Add them in Settings.")
                     : t("It's optional and uses your own API key. Add it in Settings.")}
                 </p>
-                <p className="mt-2 text-sm text-ink-soft">
-                  {t(
-                    "Replies come from the AI model you chose, not from Weaver or a person. They can be wrong or unsuitable, so check the rulebook when it matters. Weaver doesn't filter them; your provider's terms apply.",
-                  )}
-                </p>
+                <p className="mt-2 text-sm text-ink-soft">{t(DISCLAIMER)}</p>
               </SpeechBubble>
             </div>
           ) : (
@@ -223,15 +387,11 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
                 <div className="flex flex-col items-center gap-5 py-8">
                   <Companion className="size-32" />
                   <SpeechBubble className="max-w-xl">
-                    <p>{t("Ask anything about this character, or start with one of these:")}</p>
-                    <p className="mt-2 text-sm text-ink-soft">
-                      {t(
-                        "Replies come from the AI model you chose, not from Weaver or a person. They can be wrong or unsuitable, so check the rulebook when it matters. Weaver doesn't filter them; your provider's terms apply.",
-                      )}
-                    </p>
+                    <p>{scope.welcome}</p>
+                    <p className="mt-2 text-sm text-ink-soft">{t(DISCLAIMER)}</p>
                   </SpeechBubble>
                   <div className="flex max-w-xl flex-wrap justify-center gap-2">
-                    {SUGGESTIONS.map((s) => (
+                    {scope.suggestions.map((s) => (
                       <button
                         key={s}
                         type="button"
@@ -300,14 +460,21 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
                 )}
               {proposals.length > 0 && (
                 <div className="ml-14 flex flex-col gap-2">
+                  {proposals.length > 1 && (
+                    <div className="flex justify-end">
+                      <Button size="sm" variant="primary" onClick={applyAll}>
+                        {t("Apply all {n}", { n: proposals.length })}
+                      </Button>
+                    </div>
+                  )}
                   {proposals.map((p) => (
-                    <div key={proposalKey(p)} className="rounded-xl border border-gold/60 bg-gold-wash p-3">
-                      <p className="font-bold">{describeProposal(p, registry, character)}</p>
-                      {p.reason && <p className="mt-1 text-sm">{p.reason}</p>}
-                      {proposalPreview(p) && <p className="mt-2 max-h-40 overflow-y-auto rounded border border-line bg-surface px-2 py-1 text-sm whitespace-pre-wrap">{proposalPreview(p)}</p>}
+                    <div key={scope.key(p)} className="rounded-xl border border-gold/60 bg-gold-wash p-3">
+                      <p className="font-bold">{scope.title(p, proposalsRef.current)}</p>
+                      {scope.reason(p) && <p className="mt-1 text-sm">{scope.reason(p)}</p>}
+                      {scope.preview(p) && <p className="mt-2 max-h-40 overflow-y-auto rounded border border-line bg-surface px-2 py-1 text-sm whitespace-pre-wrap">{scope.preview(p)}</p>}
                       <div className="mt-2 flex gap-2">
                         <Button size="sm" variant="primary" onClick={() => apply(p)}>
-                          {t("Apply to character")}
+                          {scope.applyLabel}
                         </Button>
                         <Button size="sm" variant="quiet" onClick={() => setProposals((ps) => ps.filter((x) => x !== p))}>
                           {t("Dismiss")}
@@ -339,7 +506,7 @@ export function AssistantPanel({ character, registry, settings, onChange, onClos
               className={cx(inputClass, "max-h-[200px] min-h-10 resize-none py-2 leading-normal")}
               value={input}
               aria-label={t("Message")}
-              placeholder={t("Ask about this character…")}
+              placeholder={scope.placeholder}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 // Enter sends, Shift+Enter adds a line. Not mid-composition (accents, IMEs).

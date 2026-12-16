@@ -69,7 +69,7 @@ describe("Claude adapter (scripted API)", () => {
     const events: AssistantEvent[] = [];
     const s = anthropicProvider.createSession(
       { provider: "anthropic", apiKey: "test", model: "claude-opus-5-5" },
-      { getCharacter: () => character, registry: reg, propose: (p) => proposals.push(p.ref) },
+      { getCharacter: () => character, registry: reg, propose: (p) => proposals.push((p as { ref: string }).ref) },
       undefined,
       fetchImpl,
     );
@@ -130,7 +130,7 @@ describe("Gemini adapter (scripted API)", () => {
     const events: AssistantEvent[] = [];
     const s = geminiProvider.createSession(
       { provider: "gemini", apiKey: "k", model: "gemini-flash-latest" },
-      { getCharacter: () => character, registry: reg, propose: (p) => proposals.push(`${p.kind}:${p.ref}`) },
+      { getCharacter: () => character, registry: reg, propose: (p) => proposals.push(`${p.kind}:${(p as { ref: string }).ref}`) },
       undefined,
       fetchImpl,
     );
@@ -144,5 +144,27 @@ describe("Gemini adapter (scripted API)", () => {
     expect(second.contents[1].parts[0].thoughtSignature).toBe("sig");
     expect((second.contents[2].parts[0].functionResponse as { response: { proposed: boolean } }).response.proposed).toBe(true);
     expect((s.history() as unknown[]).length).toBe(4);
+  });
+});
+
+import { WORKSHOP_PROMPT, workshopTools } from "../workshop";
+describe("the Workshop assistant", () => {
+  it("sends its own tools and instructions, and runs them", async () => {
+    const { fetchImpl, bodies } = scripted([
+      () => sse(antMessage([{ type: "tool_use", id: "t1", name: "list_packs", input: {} }], "tool_use")),
+      () => sse(antMessage([{ type: "text", text: "You have the core rules." }], "end_turn")),
+    ]);
+    const s = anthropicProvider.createSession(
+      { provider: "anthropic", apiKey: "test", model: "claude-opus-5-5" },
+      { registry: reg, workshop: { getPacks: () => [{ pack: Pack.parse(srd), sha256: "x", enabled: true, source: "bundled", importedAt: "" }] }, tools: workshopTools, system: WORKSHOP_PROMPT },
+      undefined,
+      fetchImpl,
+    );
+    expect(await s.ask("What packs do I have?")).toBe("You have the core rules.");
+    const first = bodies[0] as { system: unknown; tools: { name: string }[] };
+    expect(JSON.stringify(first.system)).toContain("Workshop");
+    expect(first.tools.map((x) => x.name)).toContain("propose_pack_change");
+    expect(first.tools.map((x) => x.name)).not.toContain("get_character");
+    expect(JSON.stringify(bodies[1])).toContain("srd-5-2");
   });
 });

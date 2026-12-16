@@ -2740,5 +2740,17 @@
   "Not saved": "Não guardado",
   "Saving…": "A guardar…",
   "Saved": "Guardado",
-  "Back to how it was when you opened it": "Voltar ao que estava quando o abriu"
+  "Back to how it was when you opened it": "Voltar ao que estava quando o abriu",
+  "Help me make a new subclass for a 5e class.": "Ajude-me a criar uma nova subclasse para uma classe de 5e.",
+  "Set up a ruleset of my own from a simple game system.": "Prepare umas regras minhas a partir de um sistema simples.",
+  "Check my pack and fix its problems.": "Verifique o meu pacote e corrija os problemas.",
+  "Helping in the Workshop": "A ajudar na Oficina",
+  "The assistant helps you design packs and rulesets: it reads your packs, knows the exact format of every kind of entry, and proposes new packs, rulesets and entries. Nothing changes until you review and apply each one, and only your own Workshop packs can be changed.": "O assistente ajuda a desenhar pacotes e regras: lê os seus pacotes, conhece o formato exato de cada tipo de entrada e propõe novos pacotes, regras e entradas. Nada muda até rever e aplicar cada uma, e só os seus pacotes da Oficina podem ser alterados.",
+  "Tell it what you want to make, or start with one of these:": "Diga-lhe o que quer criar, ou comece por um destes:",
+  "Describe what you want to make…": "Descreva o que quer criar…",
+  "Apply": "Aplicar",
+  "Apply all {n} changes?": "Aplicar as {n} alterações?",
+  "Apply all": "Aplicar tudo",
+  "Apply all {n}": "Aplicar as {n}",
+  "The assistant can design packs and rulesets with you and propose them; you apply each change.": "O assistente pode desenhar pacotes e regras consigo e propô-los; é o utilizador que aplica cada alteração."
 }

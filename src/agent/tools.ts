@@ -14,7 +14,13 @@ import { deriveSheet } from "../core/sheet";
 import { allPendingChoices } from "../core/choices";
 import { expertiseAllowed } from "../core/skills";
 import { passivePerception, skillRows } from "../core/skills";
-import type { AssistantTool } from "./types";
+import type { AssistantContext, AssistantTool } from "./types";
+
+/** The character, for the character assistant's tools. */
+const characterOf = (ctx: AssistantContext) => {
+  if (!ctx.getCharacter) throw new Error("No character is open.");
+  return ctx.getCharacter();
+};
 import { applyProposal, Proposal } from "./apply";
 
 const summarize = (e: IndexedEntity) => ({ ref: e.ref, kind: e.kind, name: e.name, pack: e.packId });
@@ -41,7 +47,7 @@ export const assistantTools = [
     inputSchema: Proposal,
     run: (input, ctx) => {
       try {
-        applyProposal(ctx.getCharacter(), ctx.registry, input);
+        applyProposal(characterOf(ctx), ctx.registry, input);
       } catch (e) {
         return JSON.stringify({ applied: false, error: e instanceof Error ? e.message : String(e) });
       }
@@ -54,8 +60,9 @@ export const assistantTools = [
     description:
       "Get the current character: classes and levels, species, background, ability scores and modifiers, and the player's story notes (backstory, personality, goals, campaign notes). Call this first.",
     inputSchema: z.object({}),
-    run: (_input, { getCharacter, registry }) => {
-      const c = getCharacter();
+    run: (_input, ctx) => {
+      const { registry } = ctx;
+      const c = characterOf(ctx);
       const level = totalLevel(c);
       return JSON.stringify({
         name: c.name,
@@ -108,8 +115,9 @@ export const assistantTools = [
     description:
       "List decisions the player still has to make (picking a subclass, or invocations, metamagic, maneuvers and similar options owed at this level), with the refs of every option the character qualifies for in the enabled packs.",
     inputSchema: z.object({}),
-    run: (_input, { getCharacter, registry }) => {
-      const c = getCharacter();
+    run: (_input, ctx) => {
+      const { registry } = ctx;
+      const c = characterOf(ctx);
       const feats = featSlots(c, registry)
         .filter((s) => !s.chosen)
         .map((s) => ({

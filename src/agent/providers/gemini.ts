@@ -28,7 +28,7 @@ function errorMessage(err: unknown): string {
 
 /** Runs one shared tool; invalid arguments go back to the model as an error it can fix. */
 function runTool(call: FunctionCall, ctx: AssistantContext): Record<string, unknown> {
-  const tool = assistantTools.find((t) => t.name === call.name);
+  const tool = (ctx.tools ?? assistantTools).find((t) => t.name === call.name);
   if (!tool) return { error: `unknown tool ${call.name}` };
   const parsed = tool.inputSchema.safeParse(call.args ?? {});
   if (!parsed.success) return { error: `invalid arguments: ${parsed.error.message}` };
@@ -61,7 +61,7 @@ class GeminiSession implements AssistantSession {
   }
 
   async ask(text: string, onEvent?: Parameters<AssistantSession["ask"]>[1], signal?: AbortSignal): Promise<string> {
-    const functionDeclarations = assistantTools.map((t) => ({
+    const functionDeclarations = (this.ctx.tools ?? assistantTools).map((t) => ({
       name: t.name,
       description: t.description,
       // Drop the "$schema" header; the rest is plain JSON Schema the API accepts.
@@ -75,7 +75,7 @@ class GeminiSession implements AssistantSession {
         const stream = await this.client.models.generateContentStream({
           model: this.settings.model,
           contents,
-          config: { systemInstruction: SYSTEM_PROMPT, tools: [{ functionDeclarations }], abortSignal: signal },
+          config: { systemInstruction: this.ctx.system ?? SYSTEM_PROMPT, tools: [{ functionDeclarations }], abortSignal: signal },
         });
         // Keep every part exactly as returned (thought signatures must go back unchanged).
         const parts: Part[] = [];

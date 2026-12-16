@@ -47,7 +47,7 @@ class OpenAISession implements AssistantSession {
   }
 
   async ask(text: string, onEvent?: Parameters<AssistantSession["ask"]>[1], signal?: AbortSignal): Promise<string> {
-    const tools = assistantTools.map((t) => ({
+    const tools = (this.ctx.tools ?? assistantTools).map((t) => ({
       type: "function" as const,
       function: {
         name: t.name,
@@ -63,7 +63,7 @@ class OpenAISession implements AssistantSession {
         model: this.settings.model,
         stream: true,
         tools,
-        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...this.messages, { role: "user", content: text }],
+        messages: [{ role: "system", content: this.ctx.system ?? SYSTEM_PROMPT }, ...this.messages, { role: "user", content: text }],
       },
       { signal, maxChatCompletions: MAX_TOOL_ROUNDS },
     );
