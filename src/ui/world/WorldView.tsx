@@ -9,6 +9,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { BookOpen, ChevronRight, Eye, EyeOff, ImagePlus, Map as MapIcon, Milestone, Network, Plus, Settings2, Sparkles, Swords, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
+  allTags,
   ancestors,
   canNest,
   canNestKind,
@@ -49,6 +50,7 @@ import { RelationGraph } from "./RelationGraph";
 import { RelationsEditor, RelationsList } from "./Relations";
 import { iconOf, TYPE_ICONS } from "./icons";
 import { KindMenu } from "./KindMenu";
+import { ColorPicker, TagsInput } from "./EntryLook";
 import { shrinkImage } from "../image";
 import { t, tn } from "@/i18n";
 
@@ -342,7 +344,8 @@ export function WorldReader({
 
 // ---------- writing (the GM) ----------
 
-type Visibility = "all" | "hidden" | "shown";
+/** The list's "Show" filter: by visibility, or by one of the GM's tags ("tag:villain"). */
+type Visibility = "all" | "hidden" | "shown" | `tag:${string}`;
 
 export function WorldEditor({
   campaign: c,
@@ -438,10 +441,11 @@ export function WorldEditor({
   const matches = lore.entries.filter(
     (e) =>
       (!kindFilter || kindFilter.has(e.typeId)) &&
-      (visibility === "all" || (visibility === "hidden" ? e.reveal.mode === "hidden" : e.reveal.mode !== "hidden")) &&
+      (visibility === "all" || (visibility.startsWith("tag:") ? e.tags.includes(visibility.slice(4)) : visibility === "hidden" ? e.reveal.mode === "hidden" : e.reveal.mode !== "hidden")) &&
       (!q || e.name.toLowerCase().includes(q)),
   );
   const hiddenCount = lore.entries.filter((e) => e.reveal.mode === "hidden").length;
+  const tags = allTags(lore.entries);
   const addEntry = (type: EntryType, parentId?: string, patch: Partial<LoreEntry> = {}) => {
     const e = { ...newEntry(type, t("New entry")), ...(parentId ? { parentId } : {}), ...patch };
     setLore({ entries: [...lore.entries, e] });
@@ -545,6 +549,12 @@ export function WorldEditor({
           types={lore.types}
           selected={entry?.id}
           onSelect={setSelected}
+          onLink={(from, to, label) => {
+            const src = lore.entries.find((e) => e.id === from);
+            if (!src) return;
+            updateEntry(from, { links: [...src.links, { id: newId(), to, label, reveal: { mode: "inherit" } }] });
+            setSelected(from);
+          }}
           side={
             entry && (
               <>
@@ -594,6 +604,7 @@ export function WorldEditor({
                   { value: "hidden", label: t("Hidden ({n})", { n: hiddenCount }) },
                   { value: "shown", label: t("Shown to players") },
                 ]}
+                groups={tags.length ? [{ label: t("Tags"), options: tags.map((tag) => ({ value: `tag:${tag}`, label: `#${tag}` })) }] : undefined}
               />
             </div>
             <div className="flex gap-1.5">
@@ -792,6 +803,10 @@ function EntryEditor({
           >
             <Trash2 />
           </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ColorPicker value={entry.color} onChange={(color) => updateEntry({ color })} />
+          <TagsInput tags={entry.tags} known={allTags(lore.entries)} onChange={(tags) => updateEntry({ tags })} />
         </div>
         {entry.reveal.mode === "hidden" && (
           <p className="inline-flex items-center gap-1.5 text-xs text-ink-soft">

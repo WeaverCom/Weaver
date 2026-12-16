@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, ChevronRight, Dices, Eye, EyeOff, Heart, Pin, Plus, Trash2, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, Dices, Eye, EyeOff, Heart, Info, Pin, Plus, Trash2, X } from "lucide-react";
 import { handoutsFor, type Campaign, type Handout } from "../core/campaign";
 import {
   addCombatant,
@@ -26,7 +26,7 @@ import {
 import type { Character } from "../core/character";
 import type { Combatant } from "../core/campaign";
 import { findSystem, initiativeFor, systemCombat } from "../core/system";
-import { stashItemToItem, handoutToLoreEntry, creatureToNpc } from "../core/bridge";
+import { stashItemToItem, handoutToLoreEntry } from "../core/bridge";
 import type { Pack } from "../core/schema";
 import type { StoredPack } from "../storage/db";
 import { SaveToPack } from "./Bridge";
@@ -42,6 +42,7 @@ import { txName } from "@/i18n/content";
 import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
 import { ask } from "./confirm";
 import { partyCombatant, PreparedFights } from "./Encounters";
+import { FighterSheet } from "./FighterSheet";
 import { t, tn } from "@/i18n";
 
 type Save = (c: Campaign) => void;
@@ -381,6 +382,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
   const [length, setLength] = useState("");
   const [reading, setReading] = useState<IndexedEntity | null>(null);
   const [amount, setAmount] = useState<Record<string, string>>({});
+  const [openFighter, setOpenFighter] = useState<string | null>(null);
   const combat = c.combat;
   const order = combat ? turnOrder(combat) : [];
   const now = currentCombatant(combat);
@@ -551,9 +553,22 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                     <Dices className="size-4" />
                   </button>
                 </span>
-                <span className="min-w-[8rem] flex-1 font-serif text-lg font-bold leading-snug [overflow-wrap:anywhere]">
-                  {x.name} {isNow && <Badge tone="official">{t("acting now")}</Badge>}
-                  {x.characterId && <span className="ml-2 text-xs font-normal text-ink-soft">{t("player")}</span>}
+                <span className="flex min-w-[8rem] flex-1 flex-wrap items-center gap-x-2 leading-snug">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFighter(x.id)}
+                    title={t("What {name} can do", { name: x.name })}
+                    className="text-left font-serif text-lg font-bold [overflow-wrap:anywhere] hover:text-indigo hover:underline"
+                  >
+                    {x.name}
+                  </button>
+                  {isNow && <Badge tone="official">{t("acting now")}</Badge>}
+                  {x.characterId && <span className="text-xs font-normal text-ink-soft">{t("player")}</span>}
+                  {x.notes && (
+                    <span className="max-w-full truncate text-xs text-ink-soft" title={x.notes}>
+                      {x.notes}
+                    </span>
+                  )}
                 </span>
                 {x.hp !== undefined && (
                   <span className="flex items-center gap-1.5">
@@ -597,18 +612,16 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                     {t("AC")} {x.ac}
                   </span>
                 )}
-                {x.creatureRef && registry.getKind(x.creatureRef, "creature") && (
-                  <Button
-                    size="sm"
-                    variant="quiet"
-                    onClick={() => {
-                      onSave(creatureToNpc(c, registry.getKind(x.creatureRef!, "creature")!).campaign);
-                      toast.success(t("Added {name} to the world of {campaign}.", { name: x.name, campaign: c.name }));
-                    }}
-                  >
-                    {t("Make an NPC")}
-                  </Button>
-                )}
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  className="px-2"
+                  aria-label={t("What {name} can do", { name: x.name })}
+                  title={t("What {name} can do", { name: x.name })}
+                  onClick={() => setOpenFighter(x.id)}
+                >
+                  <Info />
+                </Button>
                 <ConditionsInput label={t("Conditions of {name}", { name: x.name })} conditions={x.conditions} onCommit={(list) => onSave(setConditions(c, x.id, list))} />
                 <button
                   type="button"
@@ -642,18 +655,12 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                     })}
                   </span>
                 )}
-                <input
-                  aria-label={t("Notes on {name}", { name: x.name })}
-                  placeholder={t("Notes (only you see them)")}
-                  className={cx(inputClass, "min-w-[10rem] flex-1 basis-full text-sm")}
-                  value={x.notes}
-                  onChange={(e) => onSave(updateCombatant(c, x.id, { notes: e.target.value }))}
-                />
               </li>
             );
           })}
         </ol>
       )}
+      <FighterSheet campaign={c} fighter={combat?.combatants.find((x) => x.id === openFighter)} registry={registry} onSave={onSave} onClose={() => setOpenFighter(null)} />
       <Dialog open={!!reading} onOpenChange={(o) => !o && setReading(null)}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           <DialogTitle className="sr-only">{reading && txName(reading)}</DialogTitle>

@@ -74,6 +74,10 @@ export const LoreEntry = z.object({
   parentId: z.string().optional(),
   /** Links to other entries. */
   links: z.array(Relation).default([]),
+  /** A colour to tell it apart: one of the palette's tones, or any "#rrggbb". */
+  color: z.union([z.enum(PIN_TONES), z.string().regex(/^#[0-9a-fA-F]{6}$/)]).optional(),
+  /** The GM's own labels for sorting ("villain", "act 2"). Never shared. */
+  tags: z.array(z.string().min(1).max(40)).max(20).default([]),
   /** Drawings, scale, grid, fog and levels, for an entry whose picture is a map. */
   map: MapData.optional(),
   reveal: Reveal.default({ mode: "hidden" }),
@@ -95,6 +99,9 @@ export const EntryType = z.object({
   parentTypeId: z.string().optional(),
 });
 export type EntryType = z.infer<typeof EntryType>;
+
+/** Every tag used in the world, sorted, for suggestions and filters. */
+export const allTags = (entries: LoreEntry[]): string[] => [...new Set(entries.flatMap((e) => e.tags))].sort((a, b) => a.localeCompare(b));
 
 /** Kinds that aren't a sort of another kind (or whose broader kind is gone). */
 export function topKinds(types: EntryType[]): EntryType[] {
@@ -333,6 +340,7 @@ export function playerView(lore: Lore, ctx: RevealContext): Lore {
       fields: e.fields.filter((f) => f.value.trim() && revealed(effective(f.reveal, e), ctx)),
       pins: e.pins.filter((p) => revealed(effective(p.reveal, e), ctx) && (!p.entryId || visible.has(p.entryId))),
       links: e.links.filter((l) => visible.has(l.to) && revealed(effective(l.reveal, e), ctx)),
+      tags: [],
       ...mapFor(e, (r) => revealed(r as Reveal, ctx), visible),
     }));
   const entries = regroup(lore.entries, kept);
@@ -363,6 +371,7 @@ export function shareableLore(lore: Lore): Lore {
       fields: e.fields.filter((f) => effective(f.reveal, e).mode !== "hidden"),
       pins: e.pins.filter((p) => effective(p.reveal, e).mode !== "hidden" && (!p.entryId || shared.has(p.entryId))),
       links: e.links.filter((l) => shared.has(l.to) && effective(l.reveal, e).mode !== "hidden"),
+      tags: [],
       ...mapFor(e, (r) => r.mode !== "hidden", shared),
     }));
   return { types: lore.types, entries: regroup(lore.entries, kept), flags: lore.flags.map((f) => ({ id: f.id, name: "", on: f.on })) };

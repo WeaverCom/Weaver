@@ -61,3 +61,7 @@ export const TONE_CLASS: Record<PinTone, string> = {
   moss: "bg-moss text-surface",
   ink: "bg-ink text-surface",
 };
+
+/** The CSS colour for an entry's colour: a palette tone (follows the theme) or a "#rrggbb" of the GM's. */
+export const colorValue = (c: string | undefined): string | undefined =>
+  !c ? undefined : c.startsWith("#") ? c : ({ indigo: "var(--indigo)", gold: "var(--gold-fill)", madder: "var(--madder)", moss: "var(--moss)", ink: "var(--ink)" } as Record<string, string>)[c];

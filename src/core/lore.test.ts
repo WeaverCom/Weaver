@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  allTags,
   ancestors,
   canNest,
   canNestKind,
@@ -223,5 +224,19 @@ describe("kinds and their sorts", () => {
     const tavern = { ...newEntry(districts, "Dock Ward"), reveal: { mode: "everyone" as const } };
     const seen = playerView({ types: kinds, entries: [tavern], flags: [] }, ctx({ entries: [tavern] }));
     expect(seen.types.map((k) => k.name).sort()).toEqual(["Cities", "Districts", "Places"]);
+  });
+});
+
+describe("colours and tags", () => {
+  it("colours travel with an entry, the GM's tags never do", () => {
+    const [kind] = starterTypes([{ name: "People", icon: "user", fields: [] }]);
+    const baron = { ...newEntry(kind, "Baron"), reveal: { mode: "everyone" as const }, color: "#a93a46" as const, tags: ["villain", "act 2"] };
+    const lore: Lore = { types: [kind], entries: [baron], flags: [] };
+    for (const seen of [shareableLore(lore), playerView(lore, ctx({ entries: lore.entries }))]) {
+      expect(seen.entries[0].color).toBe("#a93a46");
+      expect(seen.entries[0].tags).toEqual([]);
+    }
+    expect(JSON.stringify(shareableLore(lore))).not.toContain("villain");
+    expect(allTags([baron, { ...baron, tags: ["act 2", "ally"] }])).toEqual(["act 2", "ally", "villain"]);
   });
 });

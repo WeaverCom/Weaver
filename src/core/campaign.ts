@@ -123,6 +123,8 @@ export const Combatant = z.object({
   /** Party member, when it is one. */
   characterId: z.string().optional(),
   creatureRef: z.string().max(300).optional(),
+  /** GM only: the world entry it came from (an NPC), for its notes in the fight. */
+  entryId: z.string().optional(),
   hpMax: z.number().int().min(0).max(100_000).optional(),
   hp: z.number().int().min(0).max(100_000).optional(),
   ac: z.number().int().min(0).max(40).optional(),
@@ -371,7 +373,10 @@ export function characterLocked(campaign: (Pick<Campaign, "rules"> & Partial<Pic
 export function sharedCombat(c: Combat): Combat {
   // A fight being set up stays with the GM until it starts.
   if (!c.active) return { ...c, combatants: [] };
-  return { ...c, combatants: c.combatants.map((x) => (x.characterId ? { ...x, notes: "" } : { ...x, hp: undefined, hpMax: undefined, ac: undefined, creatureRef: undefined, notes: "" })) };
+  return {
+    ...c,
+    combatants: c.combatants.map((x) => (x.characterId ? { ...x, notes: "" } : { ...x, hp: undefined, hpMax: undefined, ac: undefined, creatureRef: undefined, entryId: undefined, notes: "" })),
+  };
 }
 
 /** Handouts a character may read. */

@@ -178,6 +178,7 @@ export function encounterCombatants(enc: Encounter): NewCombatant[] {
     Array.from({ length: m.count }, (_, i) => ({
       name: m.count > 1 ? `${m.name} ${i + 1}` : m.name,
       ...(m.creatureRef ? { creatureRef: m.creatureRef } : {}),
+      ...(m.entryId ? { entryId: m.entryId } : {}),
       ...(m.hpMax !== undefined ? { hp: m.hpMax, hpMax: m.hpMax } : {}),
       ...(m.ac !== undefined ? { ac: m.ac } : {}),
       ...(m.notes ? { notes: m.notes } : {}),

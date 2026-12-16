@@ -7,8 +7,9 @@ import { Maximize, Minus, Plus } from "lucide-react";
 import type { EntryType, LoreEntry } from "../../core/lore";
 import { graphSize, layoutGraph, type Point } from "../../core/graphLayout";
 import { Switch } from "@/components/ui/switch";
-import { Button, cx } from "../kit";
-import { iconOf } from "./icons";
+import { Button, cx, inputClass } from "../kit";
+import { colorValue, iconOf } from "./icons";
+import { suggestions } from "./Relations";
 import { usePanZoom } from "./panZoom";
 import { useWide } from "@/hooks/use-media";
 import { t } from "@/i18n";
@@ -19,6 +20,7 @@ export function RelationGraph({
   selected,
   onSelect,
   side,
+  onLink,
 }: {
   entries: LoreEntry[];
   types: EntryType[];
@@ -26,6 +28,8 @@ export function RelationGraph({
   onSelect: (id: string) => void;
   /** The panel beside the graph (the chosen entry). */
   side?: ReactNode;
+  /** GM: relates two entries (double-click one, click the other, name the relation). */
+  onLink?: (from: string, to: string, label: string) => void;
 }) {
   const [nesting, setNesting] = useState(true);
   const [onlyLinked, setOnlyLinked] = useState(false);
@@ -35,6 +39,32 @@ export function RelationGraph({
   const layer = useRef<HTMLDivElement>(null);
   const [moved, setMoved] = useState<Record<string, Point>>({});
   const [drag, setDrag] = useState<{ id: string; moved: boolean } | null>(null);
+  /** Relating by double-click: the entry it starts from, the one picked, the words, and the pointer. */
+  const [linkFrom, setLinkFrom] = useState<string | null>(null);
+  const [linkTo, setLinkTo] = useState<string | null>(null);
+  const [linkLabel, setLinkLabel] = useState("");
+  const [cursor, setCursor] = useState<Point | null>(null);
+  const cancelLink = () => {
+    setLinkFrom(null);
+    setLinkTo(null);
+    setLinkLabel("");
+  };
+  const commitLink = () => {
+    if (linkFrom && linkTo) onLink?.(linkFrom, linkTo, linkLabel.trim());
+    cancelLink();
+  };
+  useEffect(() => {
+    if (!linkFrom) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setLinkFrom(null);
+      setLinkTo(null);
+      setLinkLabel("");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [linkFrom]);
+  const nameOf = (id: string | null) => entries.find((e) => e.id === id)?.name || t("Untitled");
 
   const ids = new Set(entries.map((e) => e.id));
   const links = entries.flatMap((e) => e.links.filter((l) => ids.has(l.to) && l.to !== e.id).map((l) => ({ id: l.id, from: e.id, to: l.to, label: l.label })));
@@ -84,10 +114,19 @@ export function RelationGraph({
         <label className="flex items-center gap-2">
           <Switch checked={onlyLinked} onCheckedChange={setOnlyLinked} /> {t("Only linked entries")}
         </label>
+        {onLink && <span className="text-xs text-ink-soft">{t("Double-click an entry to relate it to another.")}</span>}
       </div>
       <div className="relative flex flex-col gap-2">
         <div className="relative h-[max(18rem,calc(100dvh-23rem))] touch-none overflow-hidden rounded-lg border border-line bg-sunken select-none">
-          <div ref={pz.box} className="absolute inset-0 cursor-grab active:cursor-grabbing" {...pz.handlers}>
+          <div
+            ref={pz.box}
+            className={cx("absolute inset-0", linkFrom && !linkTo ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
+            {...pz.handlers}
+            onPointerMove={(ev) => {
+              pz.handlers.onPointerMove(ev);
+              if (linkFrom && !linkTo && layer.current) setCursor(at(ev));
+            }}
+          >
             <div ref={layer} className="absolute top-0 left-0 origin-top-left" style={{ width: SIZE, height: SIZE, transform: `translate(${pz.view.x}px, ${pz.view.y}px) scale(${pz.view.s})` }}>
               <svg className="absolute inset-0 overflow-visible" width={SIZE} height={SIZE} aria-hidden>
                 <defs>
@@ -95,6 +134,18 @@ export function RelationGraph({
                     <path d="M0 0 L10 5 L0 10 z" className="fill-ink-soft" />
                   </marker>
                 </defs>
+                {linkFrom && (linkTo || cursor) && (
+                  <line
+                    x1={pos(linkFrom).x}
+                    y1={pos(linkFrom).y}
+                    x2={(linkTo ? pos(linkTo) : cursor!).x}
+                    y2={(linkTo ? pos(linkTo) : cursor!).y}
+                    stroke="var(--gold-fill)"
+                    strokeWidth={2.5}
+                    strokeDasharray="6 4"
+                    markerEnd="url(#weaver-arrow)"
+                  />
+                )}
                 {inside.map((l) => {
                   const a = pos(l.from);
                   const b = pos(l.to);
@@ -134,7 +185,6 @@ export function RelationGraph({
                   <button
                     key={e.id}
                     type="button"
-                    style={{ left: p.x, top: p.y }}
                     onPointerDown={(ev) => {
                       ev.stopPropagation();
                       ev.currentTarget.setPointerCapture(ev.pointerId);
@@ -146,23 +196,67 @@ export function RelationGraph({
                       if (!drag.moved) setDrag({ ...drag, moved: true });
                     }}
                     onPointerUp={() => {
-                      if (drag && !drag.moved) onSelect(e.id);
+                      if (drag && !drag.moved) {
+                        if (linkFrom && !linkTo && e.id !== linkFrom) setLinkTo(e.id);
+                        else if (!linkFrom) onSelect(e.id);
+                      }
                       setDrag(null);
+                    }}
+                    onDoubleClick={() => {
+                      if (!onLink) return;
+                      setLinkFrom(e.id);
+                      setLinkTo(null);
+                      setLinkLabel("");
                     }}
                     onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && onSelect(e.id)}
                     aria-current={e.id === selected ? "true" : undefined}
+                    style={{ left: p.x, top: p.y, ...(colorValue(e.color) && e.id !== selected ? { borderColor: colorValue(e.color), borderWidth: 2 } : {}) }}
                     className={cx(
                       "absolute flex max-w-[11rem] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium whitespace-nowrap shadow-xs",
                       e.id === selected ? "border-indigo bg-indigo text-on-indigo" : "border-line bg-surface text-ink hover:border-indigo",
+                      (e.id === linkFrom || e.id === linkTo) && "ring-3 ring-gold-fill",
                     )}
                   >
-                    <Icon className="size-3.5 shrink-0" />
+                    <Icon className="size-3.5 shrink-0" style={colorValue(e.color) && e.id !== selected ? { color: colorValue(e.color) } : undefined} />
                     <span className="truncate">{e.name || t("Untitled")}</span>
                   </button>
                 );
               })}
             </div>
           </div>
+          {linkFrom && (
+            <div className="absolute top-3 left-1/2 z-10 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line bg-surface/95 p-2 text-sm shadow-md">
+              {linkTo ? (
+                <>
+                  <span className="font-medium">{nameOf(linkFrom)}</span>
+                  <input
+                    autoFocus
+                    list="weaver-relation-words"
+                    className={cx(inputClass, "h-8 w-36 flex-1")}
+                    aria-label={t("Relation")}
+                    placeholder={t("ally of…")}
+                    value={linkLabel}
+                    onChange={(ev) => setLinkLabel(ev.target.value)}
+                    onKeyDown={(ev) => ev.key === "Enter" && commitLink()}
+                  />
+                  <span className="font-medium">{nameOf(linkTo)}</span>
+                  <datalist id="weaver-relation-words">
+                    {suggestions().map((w) => (
+                      <option key={w} value={w} />
+                    ))}
+                  </datalist>
+                  <Button size="sm" variant="primary" onClick={commitLink}>
+                    {t("Relate")}
+                  </Button>
+                </>
+              ) : (
+                <span className="flex-1 text-ink-soft">{t("Click the entry to relate {name} to.", { name: nameOf(linkFrom) })}</span>
+              )}
+              <Button size="sm" variant="quiet" onClick={cancelLink}>
+                {t("Cancel")}
+              </Button>
+            </div>
+          )}
           {!nodes.length && <p className="absolute inset-0 grid place-items-center p-4 text-center text-ink-soft">{t("Relate entries to each other to see them here.")}</p>}
           <div className="absolute right-2 bottom-2 flex flex-col gap-1">
             <Button size="sm" className="size-8 p-0" aria-label={t("Zoom in")} onClick={() => pz.zoomBy(1.4)}>

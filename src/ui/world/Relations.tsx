@@ -10,7 +10,7 @@ import { RevealControl, type RevealOptions } from "./RevealControl";
 import { t } from "@/i18n";
 
 /** Suggested words for a relation; the GM can type anything. */
-const suggestions = () => [t("ally of"), t("enemy of"), t("works for"), t("member of"), t("family of"), t("rival of"), t("owes"), t("loves"), t("knows")];
+export const suggestions = () => [t("ally of"), t("enemy of"), t("works for"), t("member of"), t("family of"), t("rival of"), t("owes"), t("loves"), t("knows")];
 
 /** Relations from and to an entry, each opening the other entry. */
 export function RelationsList({ entry, entries, onOpen }: { entry: LoreEntry; entries: LoreEntry[]; onOpen: (id: string) => void }) {
