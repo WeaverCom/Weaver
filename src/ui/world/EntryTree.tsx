@@ -1,12 +1,14 @@
 /**
  * The world's entries as a tree: what sits inside what (regions, cities, districts, rooms). With a search
- * or a filter on, a flat list of the matches instead.
+ * or a filter on, a flat list of the matches instead. For the GM, each row has a + to make an entry
+ * inside it, and rows can be dragged onto each other to put one inside another.
  */
-import { useState, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
-import { ancestors, childrenOf, type EntryType, type LoreEntry } from "../../core/lore";
+import { useState, type DragEvent, type ReactNode } from "react";
+import { ChevronRight, Plus } from "lucide-react";
+import { ancestors, canNest, childrenOf, type EntryType, type LoreEntry } from "../../core/lore";
 import { cx } from "../kit";
 import { iconOf } from "./icons";
+import { KindMenu } from "./KindMenu";
 import { t } from "@/i18n";
 
 export function EntryTree({
@@ -17,7 +19,13 @@ export function EntryTree({
   matches,
   badge,
   className,
+  onAddInside,
+  onMove,
 }: {
+  /** GM: makes an entry of a kind inside this one. */
+  onAddInside?: (parentId: string, typeId: string) => void;
+  /** GM: puts an entry inside another (or at the top, with undefined). */
+  onMove?: (id: string, parentId: string | undefined) => void;
   entries: LoreEntry[];
   types: EntryType[];
   selected?: string;
@@ -31,12 +39,36 @@ export function EntryTree({
   /** Entries folded shut. Everything starts open, and the path to the chosen entry always is. */
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const path = new Set(selected ? ancestors(entries, selected).map((e) => e.id) : []);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const canDrop = (target: string | undefined) => !!dragging && dragging !== target && canNest(entries, dragging, target);
+  const dropProps = (target: string | undefined) =>
+    onMove
+      ? {
+          onDragOver: (ev: DragEvent) => {
+            if (!canDrop(target)) return;
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = "move";
+            setOver(target ?? "top");
+          },
+          onDragLeave: () => setOver((o) => (o === (target ?? "top") ? null : o)),
+          onDrop: (ev: DragEvent) => {
+            ev.preventDefault();
+            if (dragging && canDrop(target)) {
+              onMove(dragging, target);
+              if (target) setClosed((s) => new Set([...s].filter((x) => x !== target)));
+            }
+            setDragging(null);
+            setOver(null);
+          },
+        }
+      : {};
 
   const row = (e: LoreEntry, depth: number, kids: number) => {
     const Icon = iconOf(types.find((ty) => ty.id === e.typeId)?.icon);
     const open = !closed.has(e.id) || path.has(e.id);
     return (
-      <div className="flex items-center" style={{ paddingLeft: `${depth * 0.9}rem` }}>
+      <div className={cx("group flex items-center rounded-lg", over === e.id && "bg-indigo-wash ring-2 ring-indigo")} style={{ paddingLeft: `${depth * 0.9}rem` }} {...dropProps(e.id)}>
         {kids > 0 ? (
           <button
             type="button"
@@ -52,6 +84,16 @@ export function EntryTree({
         )}
         <button
           type="button"
+          draggable={!!onMove}
+          onDragStart={(ev) => {
+            ev.dataTransfer.effectAllowed = "move";
+            ev.dataTransfer.setData("text/plain", e.id);
+            setDragging(e.id);
+          }}
+          onDragEnd={() => {
+            setDragging(null);
+            setOver(null);
+          }}
           onClick={() => onSelect(e.id)}
           aria-current={e.id === selected ? "true" : undefined}
           className={cx(
@@ -64,6 +106,18 @@ export function EntryTree({
           {kids > 0 && <span className="text-xs text-ink-soft">{kids}</span>}
           {badge?.(e)}
         </button>
+        {onAddInside && (
+          <KindMenu types={types} title={t("Add inside {name}", { name: e.name || t("Untitled") })} onPick={(typeId) => onAddInside(e.id, typeId)}>
+            <button
+              type="button"
+              aria-label={t("Add inside {name}", { name: e.name || t("Untitled") })}
+              title={t("Add inside {name}", { name: e.name || t("Untitled") })}
+              className="ml-0.5 grid size-7 shrink-0 place-items-center rounded-md text-ink-soft opacity-60 hover:bg-sunken hover:text-indigo hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+            >
+              <Plus className="size-4" />
+            </button>
+          </KindMenu>
+        )}
       </div>
     );
   };
@@ -94,6 +148,15 @@ export function EntryTree({
   return (
     <ul className={cx("flex flex-col gap-0.5", className)}>
       {items}
+      {/* At the end, so it doesn't push the rows down as a drag starts. */}
+      {dragging && onMove && (
+        <li
+          {...dropProps(undefined)}
+          className={cx("rounded-lg border border-dashed px-2 py-1.5 text-center text-xs text-ink-soft", over === "top" ? "border-indigo bg-indigo-wash text-indigo" : "border-line")}
+        >
+          {t("Drop here to take it out to the top level")}
+        </li>
+      )}
       {!entries.length && <li className="px-2 text-sm text-ink-soft">{t("No entries here yet.")}</li>}
     </ul>
   );

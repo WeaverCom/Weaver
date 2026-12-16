@@ -6,6 +6,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Making entries inside entries is quicker: a + beside each entry in the World list (and on the entry
+  itself) makes one of the kind picked inside it, entries can be dragged onto each other, and a map pin
+  or region can make its own new entry, placed inside the map's entry.
+- More suggested kinds for a new world: NPCs, Bosses, Allies and Creatures under People; World maps and
+  Battle maps under Maps; Quests; Magic items under Items; History and lore. Existing worlds can add the
+  ones they're missing from the kinds button next to the filters.
 - Prepared fights: in a campaign's Combat tab, GMs set up fights ahead of time (foes from the compendium,
   the world, or just a name, with how many, hit points and AC) and load one into the tracker when it
   begins, with or without the party. During a fight, a prepared fight joins as reinforcements. The

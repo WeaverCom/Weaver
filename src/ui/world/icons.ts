@@ -1,5 +1,6 @@
 /** Icons a GM can give an entry type or a map marker, by name (stored in the data), and marker colours. */
 import {
+  BookOpen,
   Bookmark,
   Building2,
   Castle,
@@ -16,6 +17,7 @@ import {
   Ship,
   Skull,
   Swords,
+  Target,
   Tent,
   Trees,
   User,
@@ -44,6 +46,8 @@ export const TYPE_ICONS: Record<string, LucideIcon> = {
   trees: Trees,
   ship: Ship,
   scroll: ScrollText,
+  target: Target,
+  book: BookOpen,
   bookmark: Bookmark,
 };
 
