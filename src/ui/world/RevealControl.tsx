@@ -39,10 +39,10 @@ function ConditionRow({ c, opts, onChange, onRemove }: { c: Condition; opts: Rev
     body = (
       <SelectBox
         className="min-w-0 flex-1"
-        aria-label={t("Story flag")}
+        aria-label={t("Story milestone")}
         value={c.flagId}
         onValueChange={(flagId) => onChange({ ...c, flagId })}
-        options={opts.flags.map((f) => ({ value: f.id, label: f.name || t("Unnamed flag") }))}
+        options={opts.flags.map((f) => ({ value: f.id, label: f.name || t("Unnamed milestone") }))}
       />
     );
   if (c.kind === "entry")
@@ -85,7 +85,7 @@ function ConditionRow({ c, opts, onChange, onRemove }: { c: Condition; opts: Rev
       </div>
     );
   }
-  const label = { flag: t("Story flag is on"), entry: t("Entry is revealed"), level: t("Character level at least"), session: t("From session"), role: t("Character has") }[c.kind];
+  const label = { flag: t("Milestone reached"), entry: t("Entry is revealed"), level: t("Character level at least"), session: t("From session"), role: t("Character has") }[c.kind];
   return (
     <li className="flex flex-col gap-1 rounded-md border border-line p-2">
       <div className="flex items-center gap-2">
@@ -190,7 +190,7 @@ export function RevealControl({ value, onChange, opts, inherit, compact }: { val
                 value=""
                 onValueChange={(k) => add(k as Condition["kind"])}
                 options={[
-                  { value: "flag", label: t("A story flag is on"), disabled: !opts.flags.length },
+                  { value: "flag", label: t("A milestone is reached"), disabled: !opts.flags.length },
                   { value: "session", label: t("From a session number") },
                   { value: "role", label: t("A character has a role"), disabled: !opts.roles.length },
                   { value: "level", label: t("A character reaches a level") },

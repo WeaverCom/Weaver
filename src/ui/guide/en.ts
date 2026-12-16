@@ -328,11 +328,11 @@ const en: GuideText = {
         { p: "In a campaign's **World** tab you write down the people, places, factions, maps and notes of your story, and decide what your players see." },
         {
           ol: [
-            "Click **Start with suggested types** the first time. You can rename them or make your own in **Kinds of entry**.",
+            "Click **Start with suggested types** the first time. You can rename them or make your own with the button after the kinds; a kind can be a sort of another (Districts are a sort of Places).",
             "Click **+ New entry…**, pick a kind, and fill in its fields. Add or remove fields freely.",
             "Every entry starts **hidden**. Click the **eye** next to its name to reveal it to everyone.",
             "Each field has its own eye too: reveal an NPC's name and job but keep their **Secrets** hidden.",
-            "For more control, click the label next to the eye: reveal to **some characters** only, or **When…** something happens: a **story flag** you switch on, a session number, a character's level or role.",
+            "For more control, click the label next to the eye: reveal to **some characters** only, or **When…** something happens: a **story milestone** you tick off, a session number, a character's level or role.",
             'Put entries inside others with **Inside** (a tavern in a city in a region), and link them under **Relations** ("works for", "ally of"). The **Relations** view draws the whole web.',
             "Give an entry a picture and open it in **Maps** (the full-screen button fills the window). The tools down the left drop pins, draw regions and routes, write text, paint fog of war and measure; **Settings** in the side panel sets the scale, a battle grid, levels (floors) and the map the fight is on. Every pin, region, route and text can be hidden on its own, and **Show players** opens the map on their devices.",
             "Use **See as** to check exactly what one character's player sees.",

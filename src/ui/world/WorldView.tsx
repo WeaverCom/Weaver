@@ -6,9 +6,28 @@
  * can look through any character's eyes.
  */
 import { useMemo, useState, type ReactNode } from "react";
-import { BookOpen, ChevronRight, Eye, EyeOff, Flag as FlagIcon, ImagePlus, Map as MapIcon, Network, Plus, Sparkles, Swords, Trash2, X } from "lucide-react";
+import { BookOpen, ChevronRight, Eye, EyeOff, ImagePlus, Map as MapIcon, Milestone, Network, Plus, Settings2, Sparkles, Swords, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { ancestors, canNest, childrenOf, newEntry, newId, playerView, removeEntry, starterTypes, type EntryType, type Lore, type LoreEntry, type RevealContext } from "../../core/lore";
+import {
+  ancestors,
+  canNest,
+  canNestKind,
+  childrenOf,
+  kindFamily,
+  kindTree,
+  mergeKinds,
+  newEntry,
+  newId,
+  playerView,
+  removeEntry,
+  starterTypes,
+  topKinds,
+  type EntryType,
+  type Lore,
+  type LoreEntry,
+  type RevealContext,
+  type StarterKind,
+} from "../../core/lore";
 import { sharedCombat, touch, type Campaign, type Combat } from "../../core/campaign";
 import { totalLevel, type Character } from "../../core/character";
 import { Switch } from "@/components/ui/switch";
@@ -32,17 +51,87 @@ import { iconOf, TYPE_ICONS } from "./icons";
 import { shrinkImage } from "../image";
 import { t, tn } from "@/i18n";
 
-/** The suggested starting types, in the GM's language. Only a starting point: all editable. */
-export function suggestedTypes(): EntryType[] {
-  return starterTypes([
-    { name: t("People"), icon: "user", fields: [t("Who they are"), t("Where to find them"), t("What they want"), t("Secrets")] },
-    { name: t("Regions"), icon: "mountain", fields: [t("Description"), t("Secrets")] },
-    { name: t("Places"), icon: "castle", fields: [t("Description"), t("Who's there"), t("Secrets")] },
-    { name: t("Factions"), icon: "shield", fields: [t("Goals"), t("Leaders"), t("Secrets")] },
-    { name: t("Items"), icon: "gem", fields: [t("Description"), t("What it does")] },
-    { name: t("Maps"), icon: "map", fields: [t("Notes")] },
-    { name: t("Notes"), icon: "scroll", fields: [t("Text")] },
-  ]);
+/** The suggested starting kinds, in the GM's language, with sorts of some (Places: Regions, Cities...). Only a starting point: all editable. */
+export const suggestedKinds = (): StarterKind[] => [
+  {
+    name: t("People"),
+    icon: "user",
+    fields: [t("Who they are"), t("Where to find them"), t("What they want"), t("Secrets")],
+    sorts: [{ name: t("Creatures"), icon: "skull", fields: [t("What it is"), t("Where it lairs"), t("Secrets")] }],
+  },
+  {
+    name: t("Places"),
+    icon: "castle",
+    fields: [t("Description"), t("Who's there"), t("Secrets")],
+    sorts: [
+      { name: t("Regions"), icon: "mountain", fields: [t("Description"), t("Who rules it"), t("Secrets")] },
+      { name: t("Cities"), icon: "landmark", fields: [t("Description"), t("Who rules it"), t("Secrets")] },
+      { name: t("Districts"), icon: "building", fields: [t("Description"), t("Who's there"), t("Secrets")] },
+      { name: t("Locations"), icon: "home", fields: [t("Description"), t("Who's there"), t("Secrets")] },
+      { name: t("Dungeons"), icon: "skull", fields: [t("Description"), t("Dangers"), t("Treasure"), t("Secrets")] },
+    ],
+  },
+  { name: t("Factions"), icon: "shield", fields: [t("Goals"), t("Leaders"), t("Secrets")] },
+  { name: t("Items"), icon: "gem", fields: [t("Description"), t("What it does")] },
+  { name: t("Maps"), icon: "map", fields: [t("Notes")] },
+  { name: t("Notes"), icon: "scroll", fields: [t("Text")] },
+];
+export const suggestedTypes = (): EntryType[] => starterTypes(suggestedKinds());
+
+/** Kinds as dropdown options, sorts indented under their kind. */
+export const kindOptions = (types: EntryType[]) =>
+  kindTree(types).map(({ type, depth }) => {
+    const Icon = iconOf(type.icon);
+    return {
+      value: type.id,
+      label: (
+        <span className="inline-flex items-center gap-1.5" style={{ paddingLeft: `${depth * 0.9}rem` }}>
+          <Icon className="size-3.5 text-ink-soft" /> {type.name}
+        </span>
+      ),
+    };
+  });
+
+/** Filter chips: the main kinds, and under the chosen one, its sorts. */
+function KindChips({ types, value, onChange, allLabel, extra }: { types: EntryType[]; value: string; onChange: (id: string) => void; allLabel: string; extra?: ReactNode }) {
+  const byId = new Map(types.map((ty) => [ty.id, ty]));
+  // The main kind the chosen one belongs to.
+  let top = byId.get(value);
+  for (let i = 0; top?.parentTypeId && byId.has(top.parentTypeId) && i < 20; i++) top = byId.get(top.parentTypeId);
+  const sorts = top ? kindTree(types).filter((k) => k.depth > 0 && kindFamily(types, top.id).has(k.type.id)) : [];
+  const chip = (id: string, label: string, icon: string, on: boolean, small?: boolean) => {
+    const Icon = icon ? iconOf(icon) : null;
+    return (
+      <button
+        key={id}
+        type="button"
+        aria-pressed={on}
+        onClick={() => onChange(id)}
+        className={cx(
+          "inline-flex items-center gap-1.5 rounded-full border",
+          small ? "px-2 py-0.5 text-xs" : "px-2.5 py-0.5 text-sm",
+          on ? "border-indigo bg-indigo text-on-indigo" : "border-line hover:bg-sunken",
+        )}
+      >
+        {Icon && <Icon className="size-3.5" />} {label}
+      </button>
+    );
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {chip("all", allLabel, "", value === "all")}
+        {topKinds(types).map((ty) => chip(ty.id, ty.name, ty.icon, top?.id === ty.id))}
+        {extra}
+      </div>
+      {top && sorts.length > 0 && (
+        <div className="flex flex-wrap gap-1 border-l-2 border-indigo/40 pl-2" role="group" aria-label={t("Sorts of {name}", { name: top.name })}>
+          {chip(top.id, t("All {name}", { name: top.name.toLowerCase() }), "", value === top.id, true)}
+          {sorts.map(({ type }) => chip(type.id, type.name, type.icon, value === type.id, true))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** What a set of characters can see in this campaign. */
@@ -152,7 +241,8 @@ export function WorldReader({
   const [typeId, setTypeId] = useState<string>("all");
   const [open, setOpen] = useState<string | null>(null);
   const [mapStart, setMapStart] = useState<string | undefined>();
-  const shown = lore.entries.filter((e) => typeId === "all" || e.typeId === typeId);
+  const family = typeId === "all" ? undefined : kindFamily(lore.types, typeId);
+  const shown = lore.entries.filter((e) => !family || family.has(e.typeId));
   const entry = lore.entries.find((e) => e.id === open) ?? shown[0];
   const openEntry = (id: string) => {
     setOpen(id);
@@ -193,25 +283,7 @@ export function WorldReader({
           )}
           {mode === "entries" && (
             <>
-              <div className="flex flex-wrap gap-1.5">
-                {[{ id: "all", name: t("Everything"), icon: "" }, ...lore.types].map((ty) => {
-                  const Icon = ty.icon ? iconOf(ty.icon) : null;
-                  return (
-                    <button
-                      key={ty.id}
-                      type="button"
-                      aria-pressed={typeId === ty.id}
-                      onClick={() => setTypeId(ty.id)}
-                      className={cx(
-                        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm",
-                        typeId === ty.id ? "border-indigo bg-indigo text-on-indigo" : "border-line hover:bg-sunken",
-                      )}
-                    >
-                      {Icon && <Icon className="size-3.5" />} {ty.name}
-                    </button>
-                  );
-                })}
-              </div>
+              <KindChips types={lore.types} value={typeId} onChange={setTypeId} allLabel={t("Everything")} />
               <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
                 <EntryTree
                   className="max-h-[min(60dvh,36rem)] overflow-y-auto"
@@ -276,6 +348,7 @@ export function WorldEditor({
   const [previewAs, setPreviewAs] = useState("dm");
   const [mapStart, setMapStart] = useState<string | undefined>();
   const [fromCompendium, setFromCompendium] = useState(false);
+  const [manageKinds, setManageKinds] = useState(false);
   const entry = lore.entries.find((e) => e.id === selected);
   const people = useMemo(() => party.map((p) => ({ id: p.id, name: p.name })), [party]);
   const opts: RevealOptions = useMemo(() => ({ characters: people, flags: lore.flags, roles: c.roles, entries: lore.entries.filter((e) => e.id !== selected) }), [people, lore, c.roles, selected]);
@@ -305,7 +378,7 @@ export function WorldEditor({
           <Button variant="primary" onClick={() => setLore({ types: suggestedTypes() })}>
             <Sparkles /> {t("Start with suggested types")}
           </Button>
-          <Button onClick={() => setLore({ types: starterTypes([{ name: t("Entries"), icon: "bookmark", fields: [] }]) })}>{t("Start from scratch")}</Button>
+          <Button onClick={() => setLore({ types: starterTypes([{ name: t("Notes"), icon: "scroll", fields: [t("Text")] }]) })}>{t("Start from scratch")}</Button>
         </div>
       </div>
     );
@@ -340,15 +413,16 @@ export function WorldEditor({
 
   const q = query.trim().toLowerCase();
   const filtering = typeFilter !== "all" || visibility !== "all" || !!q;
+  const kindFilter = typeFilter === "all" ? undefined : kindFamily(lore.types, typeFilter);
   const matches = lore.entries.filter(
     (e) =>
-      (typeFilter === "all" || e.typeId === typeFilter) &&
+      (!kindFilter || kindFilter.has(e.typeId)) &&
       (visibility === "all" || (visibility === "hidden" ? e.reveal.mode === "hidden" : e.reveal.mode !== "hidden")) &&
       (!q || e.name.toLowerCase().includes(q)),
   );
   const hiddenCount = lore.entries.filter((e) => e.reveal.mode === "hidden").length;
   const addEntry = (type: EntryType, parentId?: string, patch: Partial<LoreEntry> = {}) => {
-    const e = { ...newEntry(type, t("New {type}", { type: type.name.toLowerCase() })), ...(parentId ? { parentId } : {}), ...patch };
+    const e = { ...newEntry(type, t("New entry")), ...(parentId ? { parentId } : {}), ...patch };
     setLore({ entries: [...lore.entries, e] });
     setSelected(e.id);
     return e;
@@ -452,19 +526,23 @@ export function WorldEditor({
       {mode === "entries" && (
         <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
           <aside className="flex flex-col gap-2.5">
-            <div className="flex flex-wrap gap-1.5">
-              {[{ id: "all", name: t("All"), icon: "" }, ...lore.types].map((ty) => (
+            <KindChips
+              types={lore.types}
+              value={typeFilter}
+              onChange={setTypeFilter}
+              allLabel={t("All")}
+              extra={
                 <button
-                  key={ty.id}
                   type="button"
-                  aria-pressed={typeFilter === ty.id}
-                  onClick={() => setTypeFilter(ty.id)}
-                  className={cx("rounded-full border px-2.5 py-0.5 text-sm", typeFilter === ty.id ? "border-indigo bg-indigo text-on-indigo" : "border-line hover:bg-sunken")}
+                  onClick={() => setManageKinds(true)}
+                  title={t("Kinds of entry")}
+                  aria-label={t("Kinds of entry")}
+                  className="grid size-7 place-items-center rounded-full border border-dashed border-line text-ink-soft hover:bg-sunken hover:text-ink"
                 >
-                  {ty.name}
+                  <Settings2 className="size-3.5" />
                 </button>
-              ))}
-            </div>
+              }
+            />
             <div className="flex gap-1.5">
               <input className={inputClass} aria-label={t("Search entries")} placeholder={t("Search entries…")} value={query} onChange={(e) => setQuery(e.target.value)} />
               <SelectBox
@@ -489,7 +567,7 @@ export function WorldEditor({
                   const ty = lore.types.find((x) => x.id === id);
                   if (ty) addEntry(ty);
                 }}
-                options={lore.types.map((ty) => ({ value: ty.id, label: ty.name }))}
+                options={kindOptions(lore.types)}
               />
               {registry && (
                 <Button className="shrink-0 px-2.5" aria-label={t("From the compendium")} title={t("Add an NPC or monster from the compendium")} onClick={() => setFromCompendium(true)}>
@@ -515,7 +593,6 @@ export function WorldEditor({
               }
             />
             <FlagsPanel lore={lore} setLore={setLore} />
-            <TypesPanel lore={lore} setLore={setLore} />
           </aside>
 
           {entry ? (
@@ -543,6 +620,13 @@ export function WorldEditor({
         </div>
       )}
 
+      <Dialog open={manageKinds} onOpenChange={setManageKinds}>
+        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
+          <DialogTitle>{t("Kinds of entry")}</DialogTitle>
+          <DialogDescription>{t("Kinds sort your world. A kind can be a sort of another (Districts are a sort of Places): filtering on Places shows them too.")}</DialogDescription>
+          <KindsManager lore={lore} setLore={setLore} />
+        </DialogContent>
+      </Dialog>
       {registry && (
         <Dialog open={fromCompendium} onOpenChange={setFromCompendium}>
           <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
@@ -627,13 +711,7 @@ function EntryEditor({
         <Breadcrumb entries={lore.entries} id={entry.id} onOpen={onOpen} />
         <div className="flex flex-wrap items-start gap-2">
           <input aria-label={t("Name")} className={cx(inputClass, "min-w-[12rem] flex-1 font-serif text-xl font-bold")} value={entry.name} onChange={(e) => updateEntry({ name: e.target.value })} />
-          <SelectBox
-            className="w-auto"
-            aria-label={t("Kind of entry")}
-            value={entry.typeId}
-            onValueChange={(typeId) => updateEntry({ typeId })}
-            options={lore.types.map((ty) => ({ value: ty.id, label: ty.name }))}
-          />
+          <SelectBox className="w-auto" aria-label={t("Kind of entry")} value={entry.typeId} onValueChange={(typeId) => updateEntry({ typeId })} options={kindOptions(lore.types)} />
           <RevealControl value={entry.reveal} onChange={(r) => r.mode !== "inherit" && updateEntry({ reveal: r })} opts={opts} />
           <Button
             aria-label={t("Delete entry")}
@@ -771,7 +849,7 @@ function EntryEditor({
             const ty = lore.types.find((x) => x.id === id);
             if (ty) onAddInside(ty);
           }}
-          options={lore.types.map((ty) => ({ value: ty.id, label: ty.name }))}
+          options={kindOptions(lore.types)}
         />
       </Contents>
 
@@ -814,25 +892,27 @@ function FlagsPanel({ lore, setLore }: { lore: Lore; setLore: (l: Partial<Lore>)
     <Disclosure
       summary={
         <span className="inline-flex items-center gap-1.5 font-medium">
-          <FlagIcon className="size-4" /> {t("Story flags")} ({lore.flags.length})
+          <Milestone className="size-4" /> {t("Story milestones")} ({lore.flags.length})
         </span>
       }
     >
       <div className="flex flex-col gap-2">
-        <p className="text-xs text-ink-soft">{t('Switches you flip as the story moves on ("Met the Baron"). Entries can be revealed when a flag is on. Players never see their names.')}</p>
+        <p className="text-xs text-ink-soft">
+          {t('Moments you tick off as the story moves on ("Met the Baron"). Entries can be revealed once a milestone is reached. Players never see their names.')}
+        </p>
         <ul className="flex flex-col gap-1.5">
           {lore.flags.map((f) => (
             <li key={f.id} className="flex items-center gap-2">
               <Switch checked={f.on} onCheckedChange={(on) => setLore({ flags: lore.flags.map((x) => (x.id === f.id ? { ...x, on } : x)) })} aria-label={f.name} />
               <input
                 className={cx(inputClass, "h-8 min-w-0 flex-1 text-sm")}
-                aria-label={t("Flag name")}
+                aria-label={t("Milestone name")}
                 value={f.name}
                 onChange={(e) => setLore({ flags: lore.flags.map((x) => (x.id === f.id ? { ...x, name: e.target.value } : x)) })}
               />
               <button
                 type="button"
-                aria-label={t("Delete flag")}
+                aria-label={t("Delete milestone")}
                 onClick={() => setLore({ flags: lore.flags.filter((x) => x.id !== f.id) })}
                 className="grid size-7 place-items-center rounded text-ink-soft hover:bg-sunken"
               >
@@ -841,64 +921,105 @@ function FlagsPanel({ lore, setLore }: { lore: Lore; setLore: (l: Partial<Lore>)
             </li>
           ))}
         </ul>
-        <Button size="sm" className="w-fit" onClick={() => setLore({ flags: [...lore.flags, { id: newId(), name: t("New flag"), on: false }] })}>
-          <Plus /> {t("Add a flag")}
+        <Button size="sm" className="w-fit" onClick={() => setLore({ flags: [...lore.flags, { id: newId(), name: t("New milestone"), on: false }] })}>
+          <Plus /> {t("Add a milestone")}
         </Button>
       </div>
     </Disclosure>
   );
 }
 
-function TypesPanel({ lore, setLore }: { lore: Lore; setLore: (l: Partial<Lore>) => void }) {
+function KindsManager({ lore, setLore }: { lore: Lore; setLore: (l: Partial<Lore>) => void }) {
   const update = (id: string, patch: Partial<EntryType>) => setLore({ types: lore.types.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+  const add = (parentTypeId?: string) =>
+    setLore({
+      types: [
+        ...lore.types,
+        {
+          id: newId(),
+          name: parentTypeId ? t("New sort") : t("New kind"),
+          icon: lore.types.find((x) => x.id === parentTypeId)?.icon ?? "bookmark",
+          fields: [],
+          ...(parentTypeId ? { parentTypeId } : {}),
+        },
+      ],
+    });
+  const missing = mergeKinds(lore.types, suggestedKinds()).length - lore.types.length;
   return (
-    <Disclosure
-      summary={
-        <span className="font-medium">
-          {t("Kinds of entry")} ({lore.types.length})
-        </span>
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <p className="text-xs text-ink-soft">{t("Each kind has an icon and the fields its new entries start with (one per line).")}</p>
-        {lore.types.map((ty) => {
-          const used = lore.entries.filter((e) => e.typeId === ty.id).length;
-          return (
-            <div key={ty.id} className="flex flex-col gap-1.5 rounded-md border border-line p-2">
-              <div className="flex items-center gap-1.5">
-                <SelectBox
-                  className="w-auto"
-                  aria-label={t("Icon")}
-                  value={ty.icon}
-                  onValueChange={(icon) => update(ty.id, { icon })}
-                  options={Object.entries(TYPE_ICONS).map(([k, Icon]) => ({ value: k, label: <Icon className="size-4" /> }))}
-                />
-                <input className={cx(inputClass, "h-8 min-w-0 flex-1 text-sm font-semibold")} aria-label={t("Kind name")} value={ty.name} onChange={(e) => update(ty.id, { name: e.target.value })} />
-                <button
-                  type="button"
-                  aria-label={t("Delete kind")}
-                  disabled={used > 0}
-                  title={used ? tn(used, "Used by {n} entry", "Used by {n} entries") : undefined}
-                  onClick={() => setLore({ types: lore.types.filter((x) => x.id !== ty.id) })}
-                  className="grid size-7 place-items-center rounded text-ink-soft hover:bg-sunken disabled:opacity-40"
-                >
-                  <Trash2 className="size-4" />
-                </button>
-              </div>
-              <textarea
-                rows={3}
-                className={cx(inputClass, "text-sm")}
-                aria-label={t("Starting fields")}
-                value={ty.fields.join("\n")}
-                onChange={(e) => update(ty.id, { fields: e.target.value.split("\n") })}
+    <div className="flex flex-col gap-3">
+      <p className="text-xs text-ink-soft">{t("Each kind has an icon and the fields its new entries start with (one per line).")}</p>
+      {kindTree(lore.types).map(({ type: ty, depth }) => {
+        const used = lore.entries.filter((e) => e.typeId === ty.id).length;
+        return (
+          <div key={ty.id} className="flex flex-col gap-1.5 rounded-md border border-line p-2" style={{ marginLeft: `${depth * 1.5}rem` }}>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <SelectBox
+                className="w-auto"
+                aria-label={t("Icon")}
+                value={ty.icon}
+                onValueChange={(icon) => update(ty.id, { icon })}
+                options={Object.entries(TYPE_ICONS).map(([k, Icon]) => ({ value: k, label: <Icon className="size-4" /> }))}
               />
+              <input
+                className={cx(inputClass, "h-8 min-w-[8rem] flex-1 text-sm font-semibold")}
+                aria-label={t("Kind name")}
+                value={ty.name}
+                onChange={(e) => update(ty.id, { name: e.target.value })}
+              />
+              <SelectBox
+                className="w-auto min-w-[9rem]"
+                size="sm"
+                aria-label={t("A sort of")}
+                value={ty.parentTypeId ?? ""}
+                onValueChange={(v) => update(ty.id, { parentTypeId: v || undefined })}
+                options={[
+                  { value: "", label: t("Its own kind") },
+                  ...lore.types.filter((x) => x.id !== ty.id && canNestKind(lore.types, ty.id, x.id)).map((x) => ({ value: x.id, label: t("A sort of {name}", { name: x.name }) })),
+                ]}
+              />
+              <button
+                type="button"
+                aria-label={t("Add a sort of {name}", { name: ty.name })}
+                title={t("Add a sort of {name}", { name: ty.name })}
+                onClick={() => add(ty.id)}
+                className="grid size-7 place-items-center rounded text-ink-soft hover:bg-sunken"
+              >
+                <Plus className="size-4" />
+              </button>
+              <button
+                type="button"
+                aria-label={t("Delete kind")}
+                disabled={used > 0}
+                title={used ? tn(used, "Used by {n} entry", "Used by {n} entries") : undefined}
+                onClick={() =>
+                  // Its sorts move up to where it was.
+                  setLore({ types: lore.types.filter((x) => x.id !== ty.id).map((x) => (x.parentTypeId === ty.id ? { ...x, parentTypeId: ty.parentTypeId } : x)) })
+                }
+                className="grid size-7 place-items-center rounded text-ink-soft hover:bg-sunken disabled:opacity-40"
+              >
+                <Trash2 className="size-4" />
+              </button>
             </div>
-          );
-        })}
-        <Button size="sm" className="w-fit" onClick={() => setLore({ types: [...lore.types, { id: newId(), name: t("New kind"), icon: "bookmark", fields: [] }] })}>
+            <textarea
+              rows={2}
+              className={cx(inputClass, "text-sm")}
+              aria-label={t("Starting fields")}
+              value={ty.fields.join("\n")}
+              onChange={(e) => update(ty.id, { fields: e.target.value.split("\n") })}
+            />
+          </div>
+        );
+      })}
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={() => add()}>
           <Plus /> {t("Add a kind")}
         </Button>
+        {missing > 0 && (
+          <Button size="sm" onClick={() => setLore({ types: mergeKinds(lore.types, suggestedKinds()) })}>
+            <Sparkles /> {tn(missing, "Add {n} suggested kind", "Add {n} suggested kinds")}
+          </Button>
+        )}
       </div>
-    </Disclosure>
+    </div>
   );
 }
