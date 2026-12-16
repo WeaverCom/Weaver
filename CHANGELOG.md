@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The assistant helps in the Workshop too (the Assistant button there). It reads your packs and rulesets,
+  knows the exact format of every kind of entry, and can set up new packs, new rulesets (variants or
+  your own game systems), entries and pack details. Every change is a card you apply (or "Apply all");
+  nothing changes before that, only your own Workshop packs can be changed, and private packs are never
+  read. Each proposal is checked first, and the assistant gets the problems back to fix them.
 - New rulesets from the Workshop ("New ruleset"): change a ruleset you have (it builds on it, so all of
   its packs keep working, and you add your own content and choose where ability increases come from), or
   make your own game system from a starting shape (six stats and a d20, 2d6 with outcomes, percentile

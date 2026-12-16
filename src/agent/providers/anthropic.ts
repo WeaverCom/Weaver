@@ -43,7 +43,7 @@ class AnthropicSession implements AssistantSession {
 
   async ask(text: string, onEvent?: Parameters<AssistantSession["ask"]>[1], signal?: AbortSignal): Promise<string> {
     // The Zod tool runner validates each (eagerly streamed) tool input before running it.
-    const tools = assistantTools.map((t) =>
+    const tools = (this.ctx.tools ?? assistantTools).map((t) =>
       betaZodTool({
         name: t.name,
         description: t.description,
@@ -63,7 +63,7 @@ class AnthropicSession implements AssistantSession {
         // Server-side refusal fallback: on a policy decline the API re-runs the turn on a fallback model.
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
-        system: SYSTEM_PROMPT,
+        system: this.ctx.system ?? SYSTEM_PROMPT,
         tools,
         messages: [...this.messages, { role: "user", content: text }],
         stream: true,

@@ -356,6 +356,9 @@ const en: GuideText = {
           ],
         },
         { tip: "Everything you type in the Workshop saves by itself after a moment. An entry with errors waits until they're fixed; **Undo changes** brings back how it was when you opened it." },
+        {
+          tip: "The **Assistant** button in the Workshop can design packs, rulesets and entries with you. It proposes each change on a card; nothing changes until you apply it, and it can only change your own Workshop packs.",
+        },
       ],
     },
     {

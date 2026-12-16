@@ -2740,5 +2740,17 @@
   "Not saved": "Sin guardar",
   "Saving…": "Guardando…",
   "Saved": "Guardado",
-  "Back to how it was when you opened it": "Volver a como estaba al abrirlo"
+  "Back to how it was when you opened it": "Volver a como estaba al abrirlo",
+  "Help me make a new subclass for a 5e class.": "Ayúdame a crear una nueva subclase para una clase de 5e.",
+  "Set up a ruleset of my own from a simple game system.": "Prepara unas reglas mías a partir de un sistema simple.",
+  "Check my pack and fix its problems.": "Revisa mi paquete y corrige sus problemas.",
+  "Helping in the Workshop": "Ayudando en el Taller",
+  "The assistant helps you design packs and rulesets: it reads your packs, knows the exact format of every kind of entry, and proposes new packs, rulesets and entries. Nothing changes until you review and apply each one, and only your own Workshop packs can be changed.": "El asistente te ayuda a diseñar paquetes y reglas: lee tus paquetes, conoce el formato exacto de cada tipo de entrada y propone nuevos paquetes, reglas y entradas. Nada cambia hasta que revisas y aplicas cada uno, y solo se pueden cambiar tus propios paquetes del Taller.",
+  "Tell it what you want to make, or start with one of these:": "Dile qué quieres crear, o empieza con uno de estos:",
+  "Describe what you want to make…": "Describe lo que quieres crear…",
+  "Apply": "Aplicar",
+  "Apply all {n} changes?": "¿Aplicar los {n} cambios?",
+  "Apply all": "Aplicar todo",
+  "Apply all {n}": "Aplicar los {n}",
+  "The assistant can design packs and rulesets with you and propose them; you apply each change.": "El asistente puede diseñar paquetes y reglas contigo y proponerlos; tú aplicas cada cambio."
 }

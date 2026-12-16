@@ -364,6 +364,9 @@ const es: GuideText = {
           ],
         },
         { tip: "Todo lo que escribes en el Taller se guarda solo al cabo de un momento. Una entrada con errores espera a que estén corregidos; **Deshacer cambios** devuelve cómo estaba al abrirla." },
+        {
+          tip: "El botón **Asistente** del Taller puede diseñar paquetes, reglas y entradas contigo. Propone cada cambio en una tarjeta; nada cambia hasta que lo aplicas, y solo puede cambiar tus propios paquetes del Taller.",
+        },
       ],
     },
     {

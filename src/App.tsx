@@ -807,7 +807,7 @@ export default function App() {
                 />
               )}
               {tab === "packs" && <PacksView packs={packs} onChange={updatePacks} />}
-              {tab === "workshop" && <Workshop packs={packs} onChange={updatePacks} />}
+              {tab === "workshop" && <Workshop packs={packs} onChange={updatePacks} assistant={assistant} />}
               {tab === "help" && <HelpView />}
               {tab === "campaigns" && (
                 <CampaignsView

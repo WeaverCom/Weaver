@@ -10,13 +10,22 @@ import type { z } from "zod";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import type { Proposal } from "./apply";
+import type { Pack } from "../core/schema";
+import type { PackChange, WorkshopAccess } from "./workshop";
 
 export interface AssistantContext {
-  /** Latest character state. A getter so tools always read fresh data. */
-  getCharacter: () => Character;
+  /** Latest character state (the character assistant). A getter so tools always read fresh data. */
+  getCharacter?: () => Character;
   registry: ContentRegistry;
-  /** Called when the model proposes a choice; the UI shows it with an Apply button. */
-  propose?: (p: Proposal) => void;
+  /** Called when the model proposes a change; the UI shows it with an Apply button. */
+  propose?: (p: Proposal | PackChange) => void;
+  /** The Workshop assistant: the person's packs. */
+  workshop?: WorkshopAccess;
+  /** Workshop: packs as they'd be once the proposals still waiting are applied. */
+  pendingPacks?: () => Pack[];
+  /** The tools and instructions of this assistant; the character assistant's when left out. */
+  tools?: AssistantTool[];
+  system?: string;
 }
 
 export interface AssistantTool<S extends z.ZodType = z.ZodType> {
