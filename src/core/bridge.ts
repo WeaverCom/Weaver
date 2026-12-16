@@ -96,7 +96,13 @@ export function npcStats(entry: LoreEntry, reg: ContentRegistry): { name: string
 
 export function npcToCombatant(entry: LoreEntry, reg: ContentRegistry): Omit<Combatant, "id" | "conditions" | "conditionEnds" | "notes"> {
   const s = npcStats(entry, reg);
-  return { name: s.name, ...(s.creatureRef ? { creatureRef: s.creatureRef } : {}), ...(s.hp !== undefined ? { hp: s.hp, hpMax: s.hp } : {}), ...(s.ac !== undefined ? { ac: s.ac } : {}) };
+  return {
+    name: s.name,
+    entryId: entry.id,
+    ...(s.creatureRef ? { creatureRef: s.creatureRef } : {}),
+    ...(s.hp !== undefined ? { hp: s.hp, hpMax: s.hp } : {}),
+    ...(s.ac !== undefined ? { ac: s.ac } : {}),
+  };
 }
 
 /** An NPC saved as a creature for the compendium: a copy of its stat block when it has one, else built from its text. */

@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- In the combat tracker, clicking a fighter's name (or its info button) opens a pop-up with what it can
+  do: its stat block's traits and actions, what you wrote about it in the world, and your notes for the
+  fight. A foe added by name can be given a stat block from the compendium there. "Make an NPC" and the
+  notes moved into the pop-up, so each row is shorter.
+- In the Relations view, double-click an entry and then click another to relate them, naming the
+  relation in place.
+- World entries can have a colour (the theme's or any) and your own tags. The colour shows in the list
+  and the Relations view; tags filter the list from the "Show" menu and are never shared with players.
 - Making entries inside entries is quicker: a + beside each entry in the World list (and on the entry
   itself) makes one of the kind picked inside it, entries can be dragged onto each other, and a map pin
   or region can make its own new entry, placed inside the map's entry.

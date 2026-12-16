@@ -644,3 +644,13 @@ describe("prepared fights", () => {
     ]);
   });
 });
+
+describe("fighters from the world", () => {
+  it("remember their entry for the GM, never for players", () => {
+    const made = newEncounter(newCampaign("K", "5e-2024"), "Ambush");
+    let c = addEncounterMember(made.campaign, made.id, { name: "Baron", entryId: "baron" });
+    c = loadEncounter(c, made.id, []);
+    expect(c.combat?.combatants[0].entryId).toBe("baron");
+    expect(sharedCombat({ ...c.combat!, active: true }).combatants[0].entryId).toBeUndefined();
+  });
+});
