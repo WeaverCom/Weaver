@@ -8,7 +8,7 @@ import type { EntryType, LoreEntry } from "../../core/lore";
 import { graphSize, layoutGraph, type Point } from "../../core/graphLayout";
 import { Switch } from "@/components/ui/switch";
 import { Button, cx, inputClass } from "../kit";
-import { colorValue, iconOf } from "./icons";
+import { colorValue, entryButtonStyle, iconOf } from "./icons";
 import { suggestions } from "./Relations";
 import { usePanZoom } from "./panZoom";
 import { useWide } from "@/hooks/use-media";
@@ -133,6 +133,9 @@ export function RelationGraph({
                   <marker id="weaver-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                     <path d="M0 0 L10 5 L0 10 z" className="fill-ink-soft" />
                   </marker>
+                  <marker id="weaver-arrow-in" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M0 1 L9 5 L0 9" fill="none" className="stroke-line-strong" strokeWidth={1.5} />
+                  </marker>
                 </defs>
                 {linkFrom && (linkTo || cursor) && (
                   <line
@@ -147,9 +150,27 @@ export function RelationGraph({
                   />
                 )}
                 {inside.map((l) => {
-                  const a = pos(l.from);
-                  const b = pos(l.to);
-                  return <line key={`n-${l.to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-line-strong" strokeWidth={1.5} strokeDasharray="5 5" />;
+                  // Drawn from what's inside to what holds it, labelled, so "Loja is inside Reg" reads at a glance.
+                  const child = pos(l.to);
+                  const parent = pos(l.from);
+                  const d = Math.max(1, Math.hypot(parent.x - child.x, parent.y - child.y));
+                  const end = { x: parent.x - ((parent.x - child.x) / d) * 26, y: parent.y - ((parent.y - child.y) / d) * 26 };
+                  return (
+                    <g key={`n-${l.to}`}>
+                      <line x1={child.x} y1={child.y} x2={end.x} y2={end.y} className="stroke-line-strong" strokeWidth={1.5} strokeDasharray="5 5" markerEnd="url(#weaver-arrow-in)" />
+                      <text
+                        x={(child.x + parent.x) / 2}
+                        y={(child.y + parent.y) / 2 - 5}
+                        textAnchor="middle"
+                        className="fill-ink-soft text-[12px] italic"
+                        paintOrder="stroke"
+                        stroke="var(--sunken)"
+                        strokeWidth={4}
+                      >
+                        {t("inside")}
+                      </text>
+                    </g>
+                  );
                 })}
                 {links.map((l) => {
                   const a = pos(l.from);
@@ -210,14 +231,14 @@ export function RelationGraph({
                     }}
                     onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && onSelect(e.id)}
                     aria-current={e.id === selected ? "true" : undefined}
-                    style={{ left: p.x, top: p.y, ...(colorValue(e.color) && e.id !== selected ? { borderColor: colorValue(e.color), borderWidth: 2 } : {}) }}
+                    style={{ left: p.x, top: p.y, ...(e.color && e.id !== selected ? { borderWidth: 2 } : {}), ...entryButtonStyle(e, e.id === selected) }}
                     className={cx(
                       "absolute flex max-w-[11rem] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium whitespace-nowrap shadow-xs",
                       e.id === selected ? "border-indigo bg-indigo text-on-indigo" : "border-line bg-surface text-ink hover:border-indigo",
                       (e.id === linkFrom || e.id === linkTo) && "ring-3 ring-gold-fill",
                     )}
                   >
-                    <Icon className="size-3.5 shrink-0" style={colorValue(e.color) && e.id !== selected ? { color: colorValue(e.color) } : undefined} />
+                    <Icon className="size-3.5 shrink-0" style={e.color && !e.colorFill && e.id !== selected ? { color: colorValue(e.color) } : undefined} />
                     <span className="truncate">{e.name || t("Untitled")}</span>
                   </button>
                 );

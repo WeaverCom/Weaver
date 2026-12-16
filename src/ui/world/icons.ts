@@ -24,6 +24,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { PinTone } from "../../core/lore";
 
 export const TYPE_ICONS: Record<string, LucideIcon> = {
@@ -65,3 +66,21 @@ export const TONE_CLASS: Record<PinTone, string> = {
 /** The CSS colour for an entry's colour: a palette tone (follows the theme) or a "#rrggbb" of the GM's. */
 export const colorValue = (c: string | undefined): string | undefined =>
   !c ? undefined : c.startsWith("#") ? c : ({ indigo: "var(--indigo)", gold: "var(--gold-fill)", madder: "var(--madder)", moss: "var(--moss)", ink: "var(--ink)" } as Record<string, string>)[c];
+
+/** Text that reads on a colour: the theme's "on" colours for its tones, black or white for the GM's own. */
+export function onColorValue(c: string | undefined): string | undefined {
+  if (!c) return undefined;
+  if (!c.startsWith("#")) return ({ indigo: "var(--on-indigo)", gold: "var(--on-gold)" } as Record<string, string>)[c] ?? "var(--surface)";
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? "#1e2246" : "#ffffff";
+}
+
+/**
+ * How an entry's button looks with its colour: filled (background, readable text) when the GM asked for
+ * it, else a coloured edge. Nothing when it has no colour or is the chosen one (that look wins).
+ */
+export function entryButtonStyle(e: { color?: string; colorFill?: boolean }, chosen = false): CSSProperties | undefined {
+  const c = colorValue(e.color);
+  if (!c || chosen) return undefined;
+  return e.colorFill ? { background: c, borderColor: c, color: onColorValue(e.color) } : { borderColor: c };
+}

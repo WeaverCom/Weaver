@@ -12,6 +12,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   notes moved into the pop-up, so each row is shorter.
 - In the Relations view, double-click an entry and then click another to relate them, naming the
   relation in place.
+- An entry's colour can fill its whole button, in the World list and the Relations view ("Fill the button"
+  in the colour menu), with text that stays readable on it.
+- In the Relations view, the "inside" lines now point from an entry to the one that holds it and say
+  "inside", so a district inside a city inside a region reads at a glance.
 - World entries can have a colour (the theme's or any) and your own tags. The colour shows in the list
   and the Relations view; tags filter the list from the "Show" menu and are never shared with players.
 - Making entries inside entries is quicker: a + beside each entry in the World list (and on the entry
