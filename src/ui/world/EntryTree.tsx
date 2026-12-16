@@ -7,7 +7,7 @@ import { useState, type DragEvent, type ReactNode } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { ancestors, canNest, childrenOf, type EntryType, type LoreEntry } from "../../core/lore";
 import { cx } from "../kit";
-import { colorValue, iconOf } from "./icons";
+import { colorValue, entryButtonStyle, iconOf } from "./icons";
 import { KindMenu } from "./KindMenu";
 import { t } from "@/i18n";
 
@@ -95,16 +95,20 @@ export function EntryTree({
             setOver(null);
           }}
           onClick={() => onSelect(e.id)}
+          style={e.colorFill ? entryButtonStyle(e, e.id === selected) : undefined}
           aria-current={e.id === selected ? "true" : undefined}
           className={cx(
             "flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-left",
             e.id === selected ? "border-indigo bg-indigo-wash" : "border-transparent hover:border-line hover:bg-sunken",
           )}
         >
-          <Icon className="size-4 shrink-0 text-ink-soft" style={e.color ? { color: colorValue(e.color) } : undefined} />
+          <Icon className={cx("size-4 shrink-0", !e.colorFill && "text-ink-soft")} style={e.color && !e.colorFill ? { color: colorValue(e.color) } : undefined} />
           <span className="min-w-0 flex-1 truncate font-medium">{e.name || t("Untitled")}</span>
-          {kids > 0 && <span className="text-xs text-ink-soft">{kids}</span>}
-          {badge?.(e)}
+          {/* On a filled row, the count and icons take the row's own text colour so they stay readable. */}
+          <span className={cx("contents", e.colorFill && e.color && e.id !== selected && "[&_*]:!text-current [&>*]:opacity-75")}>
+            {kids > 0 && <span className="text-xs text-ink-soft">{kids}</span>}
+            {badge?.(e)}
+          </span>
         </button>
         {onAddInside && (
           <KindMenu types={types} title={t("Add inside {name}", { name: e.name || t("Untitled") })} onPick={(typeId) => onAddInside(e.id, typeId)}>

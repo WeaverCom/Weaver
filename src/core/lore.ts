@@ -76,6 +76,8 @@ export const LoreEntry = z.object({
   links: z.array(Relation).default([]),
   /** A colour to tell it apart: one of the palette's tones, or any "#rrggbb". */
   color: z.union([z.enum(PIN_TONES), z.string().regex(/^#[0-9a-fA-F]{6}$/)]).optional(),
+  /** Fill its button with the colour, instead of only tinting its icon and edge. */
+  colorFill: z.boolean().optional(),
   /** The GM's own labels for sorting ("villain", "act 2"). Never shared. */
   tags: z.array(z.string().min(1).max(40)).max(20).default([]),
   /** Drawings, scale, grid, fog and levels, for an entry whose picture is a map. */

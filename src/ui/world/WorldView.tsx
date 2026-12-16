@@ -805,7 +805,7 @@ function EntryEditor({
           </Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ColorPicker value={entry.color} onChange={(color) => updateEntry({ color })} />
+          <ColorPicker value={entry.color} onChange={(color) => updateEntry({ color })} fill={entry.colorFill} onFill={(colorFill) => updateEntry({ colorFill })} />
           <TagsInput tags={entry.tags} known={allTags(lore.entries)} onChange={(tags) => updateEntry({ tags })} />
         </div>
         {entry.reveal.mode === "hidden" && (

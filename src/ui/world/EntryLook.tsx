@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { Palette, Plus, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
 import { PIN_TONES, type LoreEntry } from "../../core/lore";
 import { cx, inputClass } from "../kit";
 import { colorValue } from "./icons";
@@ -12,7 +13,18 @@ import { t } from "@/i18n";
 
 const toneName = () => ({ indigo: t("Blue"), gold: t("Gold"), madder: t("Red"), moss: t("Green"), ink: t("Black") });
 
-export function ColorPicker({ value, onChange }: { value: LoreEntry["color"]; onChange: (c: LoreEntry["color"]) => void }) {
+export function ColorPicker({
+  value,
+  onChange,
+  fill,
+  onFill,
+}: {
+  value: LoreEntry["color"];
+  onChange: (c: LoreEntry["color"]) => void;
+  /** Fill the entry's button with the colour. */
+  fill?: boolean;
+  onFill?: (fill: boolean) => void;
+}) {
   const css = colorValue(value);
   return (
     <Popover>
@@ -46,6 +58,11 @@ export function ColorPicker({ value, onChange }: { value: LoreEntry["color"]; on
             <Plus className="pointer-events-none absolute inset-0 m-auto size-3.5 text-ink-soft" />
           </label>
         </div>
+        {value && onFill && (
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={!!fill} onCheckedChange={onFill} /> {t("Fill the button")}
+          </label>
+        )}
         {value && (
           <button type="button" onClick={() => onChange(undefined)} className="text-left text-xs text-ink-soft hover:text-ink">
             {t("No colour")}

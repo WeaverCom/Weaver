@@ -2664,5 +2664,7 @@
   "Add a tag": "Adicionar etiqueta",
   "+ tag": "+ etiqueta",
   "Double-click an entry to relate it to another.": "Duplo clique numa entrada para a relacionar com outra.",
-  "Click the entry to relate {name} to.": "Clique na entrada a relacionar com {name}."
+  "Click the entry to relate {name} to.": "Clique na entrada a relacionar com {name}.",
+  "inside": "dentro de",
+  "Fill the button": "Preencher o botão"
 }
