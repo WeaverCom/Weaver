@@ -48,6 +48,7 @@ import { MapView } from "./MapView";
 import { RelationGraph } from "./RelationGraph";
 import { RelationsEditor, RelationsList } from "./Relations";
 import { iconOf, TYPE_ICONS } from "./icons";
+import { KindMenu } from "./KindMenu";
 import { shrinkImage } from "../image";
 import { t, tn } from "@/i18n";
 
@@ -57,7 +58,12 @@ export const suggestedKinds = (): StarterKind[] => [
     name: t("People"),
     icon: "user",
     fields: [t("Who they are"), t("Where to find them"), t("What they want"), t("Secrets")],
-    sorts: [{ name: t("Creatures"), icon: "skull", fields: [t("What it is"), t("Where it lairs"), t("Secrets")] }],
+    sorts: [
+      { name: t("NPCs"), icon: "user", fields: [t("Who they are"), t("Where to find them"), t("What they want"), t("How they talk"), t("Secrets")] },
+      { name: t("Bosses"), icon: "crown", fields: [t("Who they are"), t("What they want"), t("Lair"), t("Tactics"), t("Weaknesses"), t("Secrets")] },
+      { name: t("Allies"), icon: "users", fields: [t("Who they are"), t("How they help"), t("What they ask in return"), t("Secrets")] },
+      { name: t("Creatures"), icon: "skull", fields: [t("What it is"), t("Where it lairs"), t("Secrets")] },
+    ],
   },
   {
     name: t("Places"),
@@ -71,9 +77,24 @@ export const suggestedKinds = (): StarterKind[] => [
       { name: t("Dungeons"), icon: "skull", fields: [t("Description"), t("Dangers"), t("Treasure"), t("Secrets")] },
     ],
   },
-  { name: t("Factions"), icon: "shield", fields: [t("Goals"), t("Leaders"), t("Secrets")] },
-  { name: t("Items"), icon: "gem", fields: [t("Description"), t("What it does")] },
-  { name: t("Maps"), icon: "map", fields: [t("Notes")] },
+  {
+    name: t("Maps"),
+    icon: "map",
+    fields: [t("Notes")],
+    sorts: [
+      { name: t("World maps"), icon: "map", fields: [t("Notes")] },
+      { name: t("Battle maps"), icon: "swords", fields: [t("Terrain"), t("Notes")] },
+    ],
+  },
+  { name: t("Quests"), icon: "target", fields: [t("Goal"), t("Who gave it"), t("Reward"), t("Where it leads"), t("Secrets")] },
+  { name: t("Factions"), icon: "shield", fields: [t("Goals"), t("Leaders"), t("Allies and enemies"), t("Secrets")] },
+  {
+    name: t("Items"),
+    icon: "gem",
+    fields: [t("Description"), t("What it does")],
+    sorts: [{ name: t("Magic items"), icon: "flame", fields: [t("Description"), t("What it does"), t("Who made it")] }],
+  },
+  { name: t("History and lore"), icon: "book", fields: [t("What happened"), t("Who knows"), t("Secrets")] },
   { name: t("Notes"), icon: "scroll", fields: [t("Text")] },
 ];
 export const suggestedTypes = (): EntryType[] => starterTypes(suggestedKinds());
@@ -476,6 +497,24 @@ export function WorldEditor({
           onChangeEntry={updateEntry}
           onOpenEntry={openEntry}
           newMap={newMap}
+          types={lore.types}
+          onCreateLinked={(mapId, target, typeId) => {
+            // One save: the new entry (inside the map's entry) and the pin or region pointing at it.
+            const ty = lore.types.find((x) => x.id === typeId);
+            if (!ty) return;
+            const host = lore.entries.find((e) => e.id === mapId);
+            const label = target.kind === "pin" ? host?.pins.find((p) => p.id === target.id)?.label : host?.map?.regions.find((r) => r.id === target.id)?.label;
+            const made = { ...newEntry(ty, label?.trim() || t("New entry")), parentId: mapId };
+            const entries = lore.entries.map((e) => {
+              if (e.id !== mapId) return e;
+              if (target.kind === "pin") return { ...e, pins: e.pins.map((p) => (p.id === target.id ? { ...p, entryId: made.id } : p)) };
+              return e.map ? { ...e, map: { ...e.map, regions: e.map.regions.map((r) => (r.id === target.id ? { ...r, entryId: made.id } : r)) } } : e;
+            });
+            setLore({ entries: [...entries, made] });
+            toast.success(t("Made {name} inside {map}.", { name: made.name, map: host?.name ?? "" }), {
+              action: { label: t("Open"), onClick: () => openEntry(made.id) },
+            });
+          }}
           newLevel={(parentId) => (
             <ImagePicker
               label={t("New level")}
@@ -582,6 +621,11 @@ export function WorldEditor({
               selected={selected ?? undefined}
               onSelect={setSelected}
               matches={filtering ? matches : undefined}
+              onAddInside={(parentId, typeId) => {
+                const ty = lore.types.find((x) => x.id === typeId);
+                if (ty) addEntry(ty, parentId);
+              }}
+              onMove={(id, parentId) => updateEntry(id, { parentId })}
               badge={(e) =>
                 e.reveal.mode === "hidden" ? (
                   <EyeOff className="size-3.5 shrink-0 text-ink-soft" aria-label={t("Hidden")} />
@@ -712,6 +756,18 @@ function EntryEditor({
         <div className="flex flex-wrap items-start gap-2">
           <input aria-label={t("Name")} className={cx(inputClass, "min-w-[12rem] flex-1 font-serif text-xl font-bold")} value={entry.name} onChange={(e) => updateEntry({ name: e.target.value })} />
           <SelectBox className="w-auto" aria-label={t("Kind of entry")} value={entry.typeId} onValueChange={(typeId) => updateEntry({ typeId })} options={kindOptions(lore.types)} />
+          <KindMenu
+            types={lore.types}
+            title={t("Add inside {name}", { name: entry.name || t("Untitled") })}
+            onPick={(typeId) => {
+              const ty = lore.types.find((x) => x.id === typeId);
+              if (ty) onAddInside(ty);
+            }}
+          >
+            <Button title={t("Add inside {name}", { name: entry.name || t("Untitled") })}>
+              <Plus /> {t("Inside")}
+            </Button>
+          </KindMenu>
           <RevealControl value={entry.reveal} onChange={(r) => r.mode !== "inherit" && updateEntry({ reveal: r })} opts={opts} />
           <Button
             aria-label={t("Delete entry")}
@@ -839,18 +895,19 @@ function EntryEditor({
       </div>
 
       <Contents entries={lore.entries} types={lore.types} id={entry.id} onOpen={onOpen}>
-        <SelectBox
-          className="w-auto"
-          size="sm"
-          aria-label={t("Add inside")}
-          placeholder={t("+ Add inside…")}
-          value=""
-          onValueChange={(id) => {
-            const ty = lore.types.find((x) => x.id === id);
+        <KindMenu
+          types={lore.types}
+          align="start"
+          title={t("Add inside {name}", { name: entry.name || t("Untitled") })}
+          onPick={(typeId) => {
+            const ty = lore.types.find((x) => x.id === typeId);
             if (ty) onAddInside(ty);
           }}
-          options={kindOptions(lore.types)}
-        />
+        >
+          <button type="button" className="inline-flex items-center gap-1 rounded-full border border-dashed border-line px-2.5 py-0.5 text-sm text-ink-soft hover:border-indigo hover:text-indigo">
+            <Plus className="size-3.5" /> {t("Add inside")}
+          </button>
+        </KindMenu>
       </Contents>
 
       <RelationsEditor entry={entry} entries={lore.entries} opts={opts} onChange={(links) => updateEntry({ links })} onOpen={onOpen} />

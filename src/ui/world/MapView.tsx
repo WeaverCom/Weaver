@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { ChevronRight, Cloud, Eye, Hand, Map as MapIcon, MapPin, Maximize2, Minimize2, MousePointer2, PanelRight, Presentation, Route as RouteIcon, Ruler, Shapes, Type, X } from "lucide-react";
 import type { Combat } from "../../core/campaign";
 import { currentCombatant } from "../../core/campaignTools";
-import { ancestors, newId, type LoreEntry, type Pin } from "../../core/lore";
+import { ancestors, newId, type EntryType, type LoreEntry, type Pin } from "../../core/lore";
 import { emptyMap, type MapData, type MapPoint } from "../../core/mapData";
 import { Button, cx, SelectBox, Tabs } from "../kit";
 import { ask } from "../confirm";
@@ -29,6 +29,10 @@ export interface MapViewProps {
   opts?: RevealOptions;
   /** Opens an entry in the Entries view. */
   onOpenEntry: (id: string) => void;
+  /** The world's kinds, for making an entry for a pin or region (GM). */
+  types?: EntryType[];
+  /** GM: makes an entry of a kind inside this map's entry and points the pin or region at it. */
+  onCreateLinked?: (mapId: string, target: { kind: "pin" | "region"; id: string }, typeId: string) => void;
   /** GM: a button that makes a new map entry from a picture. */
   newMap?: ReactNode;
   /** GM: a picker that makes a new level (a map entry inside this one) from a picture. */
@@ -377,6 +381,12 @@ export function MapView(props: MapViewProps) {
                 onMoveToken={gm ? onMoveToken : undefined}
                 onOpenEntry={openEntry}
                 onClose={() => setSel(undefined)}
+                types={props.types}
+                onCreateLinked={
+                  props.onCreateLinked && (sel.kind === "pin" || sel.kind === "region")
+                    ? (typeId) => props.onCreateLinked?.(current.id, { kind: sel.kind as "pin" | "region", id: sel.id }, typeId)
+                    : undefined
+                }
               />
             </div>
           )}

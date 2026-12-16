@@ -4,9 +4,10 @@
  * levels, the fight).
  */
 import { useState, type ReactNode } from "react";
-import { ArrowUpRight, Eye, EyeOff, MapPin, PenLine, Route as RouteIcon, Search, Shapes, Swords, Trash2, Type, X } from "lucide-react";
+import { ArrowUpRight, Eye, EyeOff, MapPin, PenLine, Plus, Route as RouteIcon, Search, Shapes, Swords, Trash2, Type, X } from "lucide-react";
 import type { Combatant } from "../../core/campaign";
-import { PIN_TONES, type FieldReveal, type LoreEntry, type Pin, type PinTone } from "../../core/lore";
+import { PIN_TONES, type EntryType, type FieldReveal, type LoreEntry, type Pin, type PinTone } from "../../core/lore";
+import { KindMenu } from "./KindMenu";
 import { centroid, describeLength, pathLength, type MapData, type MapLabel, type Region, type Route } from "../../core/mapData";
 import { Switch } from "@/components/ui/switch";
 import { Button, Chip, cx, inputClass, SelectBox } from "../kit";
@@ -75,6 +76,18 @@ const Slider = ({ label, value, min, max, step, onChange }: { label: string; val
 type PinKind = "entry" | "character" | "marker";
 const kindOf = (p: Pin): PinKind => (p.characterId ? "character" : p.icon ? "marker" : "entry");
 
+/** "New entry here": makes an entry of the kind picked, inside this map's entry, for a pin or region. */
+function NewHere({ types, onPick }: { types?: EntryType[]; onPick?: (typeId: string) => void }) {
+  if (!types?.length || !onPick) return null;
+  return (
+    <KindMenu types={types} align="start" title={t("New entry here")} onPick={onPick}>
+      <Button size="sm" className="w-fit">
+        <Plus /> {t("New entry here")}
+      </Button>
+    </KindMenu>
+  );
+}
+
 // ---------- editors for the chosen thing ----------
 
 export interface EditorProps {
@@ -90,6 +103,9 @@ export interface EditorProps {
   onMoveToken?: (id: string, pos: { x: number; y: number } | undefined) => void;
   onOpenEntry: (id: string) => void;
   onClose: () => void;
+  types?: EntryType[];
+  /** Makes a new entry (of the kind picked) for the chosen pin or region. */
+  onCreateLinked?: (typeId: string) => void;
 }
 
 export function SelectedEditor(p: EditorProps) {
@@ -142,6 +158,7 @@ export function SelectedEditor(p: EditorProps) {
                 options={[{ value: "", label: t("Nothing") }, ...others.map((e) => ({ value: e.id, label: e.name || t("Untitled") }))]}
               />
             )}
+            {kind === "entry" && !pin.entryId && <NewHere types={p.types} onPick={p.onCreateLinked} />}
             {kind === "character" && (
               <SelectBox
                 aria-label={t("Party member")}
@@ -205,6 +222,7 @@ export function SelectedEditor(p: EditorProps) {
               onValueChange={(v) => set({ ...r, entryId: v || undefined })}
               options={[{ value: "", label: t("Nothing") }, ...others.map((e) => ({ value: e.id, label: e.name || t("Untitled") }))]}
             />
+            {!r.entryId && <NewHere types={p.types} onPick={p.onCreateLinked} />}
             <Tones value={r.tone} onChange={(tone) => set({ ...r, tone })} />
             <p className="text-xs text-ink-soft">{t("Drag its corners to change its shape.")}</p>
           </>
