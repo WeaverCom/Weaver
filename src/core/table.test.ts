@@ -379,12 +379,15 @@ describe("handouts and the character check", () => {
     const k = {
       ...newCampaign("K", "5e-2024"),
       handouts: [
-        { id: "1", kind: "quest" as const, title: "All", body: "", to: [], status: "open" as const, updatedAt: "" },
-        { id: "2", kind: "npc" as const, title: "Only Tess", body: "", to: ["t"], status: "open" as const, updatedAt: "" },
+        { id: "1", kind: "quest" as const, title: "All", body: "", to: [], status: "open" as const, hidden: false, updatedAt: "" },
+        { id: "2", kind: "npc" as const, title: "Only Tess", body: "", to: ["t"], status: "open" as const, hidden: false, updatedAt: "" },
+        { id: "3", kind: "handout" as const, title: "Draft", body: "", to: [], status: "open" as const, hidden: true, updatedAt: "" },
       ],
     };
     expect(handoutsFor(k, ["t"]).map((h) => h.title)).toEqual(["All", "Only Tess"]);
     expect(handoutsFor(k, ["x"]).map((h) => h.title)).toEqual(["All"]);
+    expect(sharedCampaign(k).handouts.map((h) => h.title)).toEqual(["All", "Only Tess"]);
+    expect(sharedCampaign({ ...k, veiled: true }).handouts).toEqual([]);
   });
   it("flags unfinished characters and own items waiting for the GM", () => {
     const k = newCampaign("K", "5e-2024");
@@ -603,5 +606,41 @@ describe("rulesets and expansions", () => {
     const sysPack = Pack.parse({ manifest: { ...srd.manifest, id: "my-game", name: "My Game", ruleset: "my-game", dependencies: {} }, content: [{ kind: "system", id: "my-game", name: "My Game" }] });
     expect(packRole(sysPack)).toBe("ruleset");
     expect(describeRole(sysPack).summary).toMatch(/game system/);
+  });
+});
+
+import { addEncounterMember, encounterFromCombat, loadEncounter, newEncounter } from "./campaignTools";
+import { sharedCombat } from "./campaign";
+describe("prepared fights", () => {
+  it("are kept by the GM, load into the tracker without rolling, and join a fight in progress", () => {
+    const made = newEncounter(newCampaign("K", "5e-2024"), "Goblin ambush");
+    let c = addEncounterMember(made.campaign, made.id, { name: "Goblin", creatureRef: "srd:goblin", hpMax: 7, ac: 15, count: 2 });
+    c = addEncounterMember(c, made.id, { name: "Goblin", creatureRef: "srd:goblin", hpMax: 7, ac: 15 });
+    c = addEncounterMember(c, made.id, { name: "Boss" });
+    expect(c.encounters[0].members.map((m) => [m.name, m.count])).toEqual([
+      ["Goblin", 3],
+      ["Boss", 1],
+    ]);
+    expect(sharedCampaign(c).encounters).toEqual([]);
+    expect(campaignFile(c)).not.toContain("Goblin ambush");
+
+    const loaded = loadEncounter(c, made.id, [{ name: "Tess", characterId: "t" }]);
+    expect(loaded.combat?.active).toBe(false);
+    expect(loaded.combat?.combatants.map((x) => x.name)).toEqual(["Tess", "Goblin 1", "Goblin 2", "Goblin 3", "Boss"]);
+    expect(loaded.combat?.combatants.every((x) => x.initiative === undefined)).toBe(true);
+    expect(loaded.combat?.combatants[1]).toMatchObject({ hp: 7, hpMax: 7, ac: 15, creatureRef: "srd:goblin" });
+    // Not started yet: players see nobody.
+    expect(sharedCombat(loaded.combat!).combatants).toEqual([]);
+
+    const fighting = { ...loaded, combat: { ...loaded.combat!, active: true, round: 1 } };
+    const more = loadEncounter(fighting, made.id, []);
+    expect(more.combat?.combatants).toHaveLength(9);
+    expect(sharedCombat(more.combat!).combatants).toHaveLength(9);
+
+    const back = encounterFromCombat(loaded, "Again");
+    expect(back.campaign.encounters[1].members.map((m) => [m.name, m.count])).toEqual([
+      ["Goblin", 3],
+      ["Boss", 1],
+    ]);
   });
 });

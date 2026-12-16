@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { newEntry, playerView, revealed, shareableLore, starterTypes, type Lore, type RevealContext } from "./lore";
+import { ancestors, canNest, childrenOf, incoming, newEntry, playerView, removeEntry, revealed, shareableLore, starterTypes, type Lore, type LoreEntry, type RevealContext } from "./lore";
+import { layoutGraph } from "./graphLayout";
 import { campaignFile, newCampaign, parseCampaignFile } from "./campaign";
 
 const [npc] = starterTypes([{ name: "Person", icon: "user", fields: ["Role", "Secret"] }]);
@@ -73,5 +74,95 @@ describe("revealing the world", () => {
     expect(text).not.toContain("Villain unmasked");
     expect(parseCampaignFile(text).lore.flags).toEqual([{ id: "f", name: "", on: true }]);
     expect(shareableLore(c.lore).entries.map((e) => e.name)).toEqual(["Innkeeper"]);
+  });
+
+  it("a whole world can be hidden for a while", () => {
+    const c = newCampaign("T", "5e-2024");
+    c.lore = { types: [npc], entries: [{ ...newEntry(npc, "Innkeeper"), reveal: { mode: "everyone" as const } }], flags: [] };
+    expect(campaignFile({ ...c, veiled: true })).not.toContain("Innkeeper");
+    expect(campaignFile(c)).toContain("Innkeeper");
+  });
+});
+
+describe("places inside places, and relations", () => {
+  const shown = { mode: "everyone" as const };
+  const make = (name: string, parentId?: string, reveal: LoreEntry["reveal"] = shown): LoreEntry => ({ ...newEntry(npc, name), reveal, ...(parentId ? { parentId } : {}) });
+  const region = make("Sword Coast");
+  const city = make("Waterdeep", region.id, { mode: "hidden" });
+  const tavern = make("Yawning Portal", city.id);
+  const all = [region, city, tavern];
+
+  it("walks up and down the nesting, and refuses loops", () => {
+    expect(ancestors(all, tavern.id).map((e) => e.name)).toEqual(["Sword Coast", "Waterdeep"]);
+    expect(childrenOf(all, undefined).map((e) => e.name)).toEqual(["Sword Coast"]);
+    expect(childrenOf(all, city.id).map((e) => e.name)).toEqual(["Yawning Portal"]);
+    expect(canNest(all, region.id, tavern.id)).toBe(false);
+    expect(canNest(all, region.id, region.id)).toBe(false);
+    expect(canNest(all, tavern.id, region.id)).toBe(true);
+    const loop = [
+      { ...region, parentId: tavern.id },
+      { ...city, parentId: region.id },
+      { ...tavern, parentId: city.id },
+    ];
+    expect(ancestors(loop, tavern.id)).toHaveLength(2);
+  });
+
+  it("deleting an entry moves what was inside it up, and lets go of links and pins", () => {
+    const baron = {
+      ...make("Baron"),
+      links: [{ id: "l", to: city.id, label: "rules", reveal: { mode: "inherit" as const } }],
+      pins: [{ id: "p", x: 1, y: 1, label: "", entryId: city.id, reveal: { mode: "inherit" as const } }],
+    };
+    const lore = removeEntry({ types: [npc], entries: [...all, baron], flags: [] }, city.id);
+    expect(lore.entries.find((e) => e.id === tavern.id)?.parentId).toBe(region.id);
+    const b = lore.entries.find((e) => e.id === baron.id)!;
+    expect(b.links).toEqual([]);
+    expect(b.pins[0].entryId).toBeUndefined();
+  });
+
+  it("players see a revealed place inside its nearest revealed parent, and only relations between revealed entries", () => {
+    const baron = {
+      ...make("Baron"),
+      links: [
+        { id: "a", to: tavern.id, label: "owns", reveal: { mode: "inherit" as const } },
+        { id: "b", to: city.id, label: "rules", reveal: { mode: "inherit" as const } },
+        { id: "c", to: region.id, label: "spies on", reveal: { mode: "hidden" as const } },
+      ],
+    };
+    const lore: Lore = { types: [npc], entries: [...all, baron], flags: [] };
+    const seen = playerView(lore, ctx({ entries: lore.entries }));
+    expect(seen.entries.find((e) => e.id === tavern.id)?.parentId).toBe(region.id);
+    expect(seen.entries.find((e) => e.id === baron.id)?.links.map((l) => l.label)).toEqual(["owns"]);
+    const shared = shareableLore(lore);
+    expect(shared.entries.find((e) => e.id === tavern.id)?.parentId).toBe(region.id);
+    expect(shared.entries.find((e) => e.id === baron.id)?.links.map((l) => l.label)).toEqual(["owns"]);
+    expect(JSON.stringify(shared)).not.toContain("spies on");
+    expect(incoming(lore.entries, tavern.id).map((x) => x.from.name)).toEqual(["Baron"]);
+  });
+
+  it("party tokens and markers follow their own visibility", () => {
+    const map = {
+      ...make("Map"),
+      pins: [
+        { id: "t", x: 5, y: 5, label: "", characterId: "mira", reveal: { mode: "inherit" as const } },
+        { id: "m", x: 9, y: 9, label: "Ambush", icon: "skull", tone: "madder" as const, reveal: { mode: "hidden" as const } },
+      ],
+    };
+    const lore: Lore = { types: [npc], entries: [map], flags: [] };
+    expect(playerView(lore, ctx({ entries: lore.entries })).entries[0].pins.map((p) => p.id)).toEqual(["t"]);
+    expect(JSON.stringify(shareableLore(lore))).not.toContain("Ambush");
+  });
+
+  it("lays out a graph the same way every time, linked entries closer than strangers", () => {
+    const ids = ["a", "b", "c", "d", "e"];
+    const edges: [string, string][] = [
+      ["a", "b"],
+      ["c", "d"],
+    ];
+    const one = layoutGraph(ids, edges);
+    expect(layoutGraph(ids, edges)).toEqual(one);
+    const dist = (x: string, y: string) => Math.hypot(one[x].x - one[y].x, one[x].y - one[y].y);
+    expect(dist("a", "b")).toBeLessThan(dist("a", "c"));
+    for (const p of Object.values(one)) expect(p.x).toBeGreaterThanOrEqual(0);
   });
 });

@@ -339,13 +339,16 @@ const es: GuideText = {
             "Todas las entradas empiezan **ocultas**. Haz clic en el **ojo** junto al nombre para revelarla a todos.",
             "Cada campo tiene su propio ojo: revela el nombre y oficio de un PNJ pero mantén sus **Secretos** ocultos.",
             "Para más control, haz clic en la etiqueta junto al ojo: revela solo a **algunos personajes**, o **Cuando…** pase algo: un **hito de la historia** que activas, un número de sesión, el nivel o el rol de un personaje.",
-            "Añade una imagen a cualquier entrada. En los mapas, activa **Colocar marcadores** y haz clic en la imagen; cada marcador puede abrir otra entrada y ocultarse por separado.",
-            "Usa **Verlo como** para comprobar exactamente qué ve el jugador de un personaje.",
+            'Pon entradas dentro de otras con **Dentro de** (una taberna en una ciudad en una región) y relaciónalas en **Relaciones** ("trabaja para", "aliado de"). La vista **Relaciones** dibuja toda la red.',
+            "Dale una imagen a una entrada y ábrela en **Mapas**. Activa **Editar marcadores** y haz clic en el mapa: un marcador puede abrir otra entrada (una con su propio mapa abre ese mapa), mostrar dónde está un miembro del grupo, o ser un símbolo. Cada marcador puede ocultarse por separado.",
+            "Usa **Ver como** para comprobar exactamente qué ve el jugador de un personaje.",
+            "**Ocultar todo** oculta el mundo entero y todos los documentos a los jugadores mientras preparas.",
           ],
         },
         {
           tip: "Los **roles de los personajes** (en la pestaña **Reglas**) son cosas como lugar de origen o facción. Los jugadores eligen los suyos, o los defines tú, y puedes revelar entradas solo, por ejemplo, a miembros de un culto.",
         },
+        { tip: "En **Combate**, **Nuevo combate** prepara un combate con antelación; el botón de reproducir lo carga cuando empieza. Los jugadores no ven nada de él hasta que empiezas el combate." },
       ],
     },
     {

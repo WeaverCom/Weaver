@@ -9,7 +9,11 @@
  * - characters:  only the players of these characters.
  * - when:        once every condition holds: a story flag is on, a character has a role value or a
  *                level, the campaign reached a session, another entry is revealed.
- * Fields and pins can also "inherit" the entry's rule.
+ * Fields, pins and relations can also "inherit" the entry's rule.
+ *
+ * Entries can sit inside other entries (a district inside a city inside a region), and be related to
+ * each other with the GM's own words ("works for", "allied with"). Maps are entries with a picture:
+ * their pins point at entries, mark where party members are, or are free markers.
  *
  * Players' apps work out what applies to them from the shared campaign. Entries kept for some
  * characters or behind conditions travel in the shared campaign (encrypted, but readable by anyone in
@@ -45,6 +49,10 @@ export const LoreField = z.object({
 });
 export type LoreField = z.infer<typeof LoreField>;
 
+/** Colours a map marker can have: tokens every palette defines. */
+export const PIN_TONES = ["indigo", "gold", "madder", "moss", "ink"] as const;
+export type PinTone = (typeof PIN_TONES)[number];
+
 export const Pin = z.object({
   id: z.string(),
   /** Position on the picture, 0–100 % from the left / top. */
@@ -53,9 +61,23 @@ export const Pin = z.object({
   label: z.string().max(120).default(""),
   /** The entry this pin points to, if any. */
   entryId: z.string().optional(),
+  /** A party member's token: where they are. */
+  characterId: z.string().optional(),
+  /** A free marker's look: an icon name from the GM's list, and a colour. */
+  icon: z.string().max(40).optional(),
+  tone: z.enum(PIN_TONES).optional(),
   reveal: FieldReveal.default({ mode: "inherit" }),
 });
 export type Pin = z.infer<typeof Pin>;
+
+/** A link from one entry to another, in the GM's words ("works for", "allied with"). */
+export const Relation = z.object({
+  id: z.string(),
+  to: z.string(),
+  label: z.string().max(120).default(""),
+  reveal: FieldReveal.default({ mode: "inherit" }),
+});
+export type Relation = z.infer<typeof Relation>;
 
 export const LoreEntry = z.object({
   id: z.string(),
@@ -66,6 +88,10 @@ export const LoreEntry = z.object({
   fields: z.array(LoreField).default([]),
   /** Places on the image (maps). */
   pins: z.array(Pin).default([]),
+  /** The entry this one sits inside (a tavern in a city, a city in a region). */
+  parentId: z.string().optional(),
+  /** Links to other entries. */
+  links: z.array(Relation).default([]),
   reveal: Reveal.default({ mode: "hidden" }),
   /** The compendium entry this came from (a creature's stat block), when it did. */
   ref: z.string().max(300).optional(),
@@ -163,31 +189,102 @@ export function revealed(rule: Reveal, ctx: RevealContext, depth = 0): boolean {
 
 const effective = (rule: FieldReveal, entry: LoreEntry): Reveal => (rule.mode === "inherit" ? entry.reveal : rule);
 
-/** The world as this player sees it: only revealed entries, fields and pins, without the GM's notes. */
-export function playerView(lore: Lore, ctx: RevealContext): Lore {
+/** The entries around this one, from the outermost down to its parent. Stops at loops and missing parents. */
+export function ancestors(entries: LoreEntry[], id: string): LoreEntry[] {
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const out: LoreEntry[] = [];
+  const seen = new Set([id]);
+  let p = byId.get(id)?.parentId;
+  while (p && !seen.has(p)) {
+    const e = byId.get(p);
+    if (!e) break;
+    out.unshift(e);
+    seen.add(p);
+    p = e.parentId;
+  }
+  return out;
+}
+
+/** The entries directly inside this one (or at the top, for undefined). An entry whose parent is gone counts as top level. */
+export function childrenOf(entries: LoreEntry[], id: string | undefined): LoreEntry[] {
+  if (id) return entries.filter((e) => e.parentId === id);
+  const ids = new Set(entries.map((e) => e.id));
+  return entries.filter((e) => !e.parentId || !ids.has(e.parentId) || e.parentId === e.id);
+}
+
+/** Can `childId` go inside `parentId`? Not inside itself or anything inside it. */
+export function canNest(entries: LoreEntry[], childId: string, parentId: string | undefined): boolean {
+  if (!parentId) return true;
+  if (parentId === childId) return false;
+  return !ancestors(entries, parentId).some((e) => e.id === childId);
+}
+
+/** Deletes an entry: what was inside it moves up a level, and links, pins and parents pointing at it let go. */
+export function removeEntry(lore: Lore, id: string): Lore {
+  const gone = lore.entries.find((e) => e.id === id);
+  if (!gone) return lore;
   const entries = lore.entries
-    .filter((e) => revealed(e.reveal, ctx))
+    .filter((e) => e.id !== id)
+    .map((e) => ({
+      ...e,
+      ...(e.parentId === id ? { parentId: gone.parentId } : {}),
+      links: e.links.filter((l) => l.to !== id),
+      pins: e.pins.map((p) => (p.entryId === id ? { ...p, entryId: undefined } : p)),
+    }));
+  return { ...lore, entries };
+}
+
+/** Relations pointing at an entry, with the entry they come from. */
+export function incoming(entries: LoreEntry[], id: string): { from: LoreEntry; link: Relation }[] {
+  return entries.flatMap((from) => from.links.filter((l) => l.to === id).map((link) => ({ from, link })));
+}
+
+/** With some entries left out, each kept entry sits inside its nearest kept ancestor (or at the top). */
+function regroup(all: LoreEntry[], kept: LoreEntry[]): LoreEntry[] {
+  const keep = new Set(kept.map((e) => e.id));
+  return kept.map((e) => {
+    if (!e.parentId || keep.has(e.parentId)) return e;
+    const up = ancestors(all, e.id)
+      .reverse()
+      .find((a) => keep.has(a.id));
+    const { parentId: _drop, ...rest } = e;
+    return up ? { ...rest, parentId: up.id } : rest;
+  });
+}
+
+/** The world as this player sees it: only revealed entries, fields, pins and relations, without the GM's notes. */
+export function playerView(lore: Lore, ctx: RevealContext): Lore {
+  const visible = new Set(lore.entries.filter((e) => revealed(e.reveal, ctx)).map((e) => e.id));
+  const kept = lore.entries
+    .filter((e) => visible.has(e.id))
     .map((e) => ({
       ...e,
       dmNote: "",
       fields: e.fields.filter((f) => f.value.trim() && revealed(effective(f.reveal, e), ctx)),
-      pins: e.pins.filter((p) => revealed(effective(p.reveal, e), ctx) && (!p.entryId || lore.entries.some((x) => x.id === p.entryId && revealed(x.reveal, ctx)))),
+      pins: e.pins.filter((p) => revealed(effective(p.reveal, e), ctx) && (!p.entryId || visible.has(p.entryId))),
+      links: e.links.filter((l) => visible.has(l.to) && revealed(effective(l.reveal, e), ctx)),
     }));
+  const entries = regroup(lore.entries, kept);
   return { types: lore.types.filter((t) => entries.some((e) => e.typeId === t.id)), entries, flags: [] };
 }
 
 /**
  * What goes to the players' devices: everything that could ever be revealed to someone, with rules
- * intact so each app decides; never hidden entries/fields/pins, the GM's notes, or flag names.
+ * intact so each app decides; never hidden entries/fields/pins/relations, the GM's notes, or flag names.
  */
 export function shareableLore(lore: Lore): Lore {
-  const entries = lore.entries
-    .filter((e) => e.reveal.mode !== "hidden")
+  const shared = new Set(lore.entries.filter((e) => e.reveal.mode !== "hidden").map((e) => e.id));
+  const kept = lore.entries
+    .filter((e) => shared.has(e.id))
     .map((e) => ({
       ...e,
       dmNote: "",
       fields: e.fields.filter((f) => effective(f.reveal, e).mode !== "hidden"),
-      pins: e.pins.filter((p) => effective(p.reveal, e).mode !== "hidden"),
+      pins: e.pins.filter((p) => effective(p.reveal, e).mode !== "hidden" && (!p.entryId || shared.has(p.entryId))),
+      links: e.links.filter((l) => shared.has(l.to) && effective(l.reveal, e).mode !== "hidden"),
     }));
-  return { types: lore.types, entries, flags: lore.flags.map((f) => ({ id: f.id, name: "", on: f.on })) };
+  return { types: lore.types, entries: regroup(lore.entries, kept), flags: lore.flags.map((f) => ({ id: f.id, name: "", on: f.on })) };
 }
+
+/** Nothing of the world at all: what players get while the GM hides it. */
+export const emptyLore = (lore: Lore): Lore => ({ types: [], entries: [], flags: lore.flags.map((f) => ({ id: f.id, name: "", on: f.on })) });

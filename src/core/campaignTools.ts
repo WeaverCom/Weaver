@@ -5,7 +5,7 @@
  */
 import { allPendingChoices } from "./choices";
 import { totalLevel, type Character } from "./character";
-import { touch, type Campaign, type Combat, type Combatant, type Gift, type StashItem } from "./campaign";
+import { touch, type Campaign, type Combat, type Combatant, type Encounter, type EncounterMember, type Gift, type StashItem } from "./campaign";
 import { findSystem, systemProblems } from "./system";
 import { itemByName } from "./equipment";
 import { customItemKey, customItems, mixedEntries, mixStatus } from "./mixing";
@@ -143,6 +143,77 @@ export function hurtCombatant(c: Campaign, id: string, amount: number): Campaign
   const x = c.combat?.combatants.find((m) => m.id === id);
   if (!x || x.hp === undefined) return c;
   return updateCombatant(c, id, { hp: Math.max(0, Math.min(x.hpMax ?? x.hp, x.hp - amount)) });
+}
+
+// ---------- prepared fights ----------
+
+type NewCombatant = Omit<Combatant, "id" | "conditions" | "conditionEnds" | "notes"> & Partial<Pick<Combatant, "notes">>;
+
+export function newEncounter(c: Campaign, name: string): { campaign: Campaign; id: string } {
+  const e: Encounter = { id: crypto.randomUUID(), name, notes: "", members: [], party: true };
+  return { campaign: touch({ ...c, encounters: [...c.encounters, e] }), id: e.id };
+}
+
+export function updateEncounter(c: Campaign, id: string, patch: Partial<Omit<Encounter, "id">>): Campaign {
+  return touch({ ...c, encounters: c.encounters.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+}
+
+export const removeEncounter = (c: Campaign, id: string): Campaign => touch({ ...c, encounters: c.encounters.filter((e) => e.id !== id) });
+
+/** Adds a foe to a prepared fight; the same stat block or name again just counts one more. */
+export function addEncounterMember(c: Campaign, id: string, m: Omit<EncounterMember, "id" | "count" | "notes"> & Partial<Pick<EncounterMember, "count" | "notes">>): Campaign {
+  const enc = c.encounters.find((e) => e.id === id);
+  if (!enc) return c;
+  const same = enc.members.find((x) => x.name === m.name && x.creatureRef === m.creatureRef && x.entryId === m.entryId);
+  const count = m.count ?? 1;
+  const members = same
+    ? enc.members.map((x) => (x === same ? { ...x, count: Math.min(50, x.count + count) } : x))
+    : [...enc.members, { notes: "", ...m, count: Math.min(50, count), id: crypto.randomUUID() }];
+  return updateEncounter(c, id, { members });
+}
+
+/** The combatants a prepared fight brings: each foe `count` times, numbered when there's more than one. */
+export function encounterCombatants(enc: Encounter): NewCombatant[] {
+  return enc.members.flatMap((m) =>
+    Array.from({ length: m.count }, (_, i) => ({
+      name: m.count > 1 ? `${m.name} ${i + 1}` : m.name,
+      ...(m.creatureRef ? { creatureRef: m.creatureRef } : {}),
+      ...(m.hpMax !== undefined ? { hp: m.hpMax, hpMax: m.hpMax } : {}),
+      ...(m.ac !== undefined ? { ac: m.ac } : {}),
+      ...(m.notes ? { notes: m.notes } : {}),
+    })),
+  );
+}
+
+/**
+ * Puts a prepared fight in the tracker. With no fight going on it replaces the tracker's list (the party
+ * joins when the fight says so; `party` are their combatants); during a fight its foes join as reinforcements.
+ * Nobody rolls: initiative stays empty until the GM rolls or types it.
+ */
+export function loadEncounter(c: Campaign, id: string, party: NewCombatant[]): Campaign {
+  const enc = c.encounters.find((e) => e.id === id);
+  if (!enc) return c;
+  const foes = encounterCombatants(enc);
+  if (c.combat?.active) return foes.reduce((next, x) => addCombatant(next, x), c);
+  const empty: Campaign = { ...c, combat: { active: false, round: 0, turn: 0, combatants: [] } };
+  return [...(enc.party ? party : []), ...foes].reduce((next, x) => addCombatant(next, x), empty);
+}
+
+/** Saves the tracker's foes (not the party) as a prepared fight, grouping copies of the same stat block. */
+export function encounterFromCombat(c: Campaign, name: string): { campaign: Campaign; id: string } {
+  const made = newEncounter(c, name);
+  let next = made.campaign;
+  for (const x of c.combat?.combatants ?? []) {
+    if (x.characterId) continue;
+    const base = x.creatureRef ? x.name.replace(/\s+\d+$/, "") : x.name;
+    next = addEncounterMember(next, made.id, {
+      name: base,
+      ...(x.creatureRef ? { creatureRef: x.creatureRef } : {}),
+      ...(x.hpMax !== undefined ? { hpMax: x.hpMax } : {}),
+      ...(x.ac !== undefined ? { ac: x.ac } : {}),
+    });
+  }
+  return { campaign: next, id: made.id };
 }
 
 /** Whose turn it is, for the banner players see. */

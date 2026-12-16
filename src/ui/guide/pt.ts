@@ -335,13 +335,16 @@ const pt: GuideText = {
             "Todas as entradas começam **escondidas**. Clique no **olho** ao lado do nome para a revelar a todos.",
             "Cada campo tem o seu próprio olho: revele o nome e o ofício de um NPC mas mantenha os **Segredos** escondidos.",
             "Para mais controlo, clique no rótulo ao lado do olho: revele só a **algumas personagens**, ou **Quando…** algo acontecer: um **marco da história** que liga, um número de sessão, o nível ou o papel de uma personagem.",
-            "Adicione uma imagem a qualquer entrada. Nos mapas, ative **Colocar marcadores** e clique na imagem; cada marcador pode abrir outra entrada e ser escondido à parte.",
+            'Ponha entradas dentro de outras com **Dentro de** (uma taberna numa cidade numa região) e ligue-as em **Relações** ("trabalha para", "aliado de"). A vista **Relações** desenha a teia toda.',
+            "Dê uma imagem a uma entrada e abra-a em **Mapas**. Ative **Editar marcadores** e clique no mapa: um marcador pode abrir outra entrada (uma com mapa próprio abre esse mapa), mostrar onde está um membro do grupo, ou ser um símbolo. Cada marcador pode ser escondido à parte.",
             "Use **Ver como** para confirmar exatamente o que o jogador de uma personagem vê.",
+            "**Esconder tudo** esconde o mundo inteiro e todos os documentos dos jogadores enquanto prepara.",
           ],
         },
         {
           tip: "Os **papéis das personagens** (no separador **Regras**) são coisas como terra natal ou fação. Os jogadores escolhem os seus, ou o Mestre define-os, e pode revelar entradas só, por exemplo, a membros de um culto.",
         },
+        { tip: "Em **Combate**, **Novo combate** prepara um combate com antecedência; o botão de reproduzir carrega-o quando começa. Os jogadores não veem nada dele até começar o combate." },
       ],
     },
     {

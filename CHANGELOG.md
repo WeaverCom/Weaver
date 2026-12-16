@@ -6,6 +6,21 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Prepared fights: in a campaign's Combat tab, GMs set up fights ahead of time (foes from the compendium,
+  the world, or just a name, with how many, hit points and AC) and load one into the tracker when it
+  begins, with or without the party. During a fight, a prepared fight joins as reinforcements. The
+  tracker's list can be saved as a prepared fight. Prepared fights never leave the GM's device.
+- World entries can sit inside each other (a district in a city in a region): the entry list is a tree,
+  each entry shows where it is and what's inside it, and players see a revealed entry inside its nearest
+  revealed parent.
+- Relations between world entries ("works for", "ally of"), each with its own visibility, and a
+  Relations view that draws the entries and their links as a web you can zoom, move and rearrange.
+- A Maps view: zoom and move around any entry's picture, drag pins, and open a pin's entry; a pin whose
+  entry has its own map opens that map. Pins can also show where a party member is, or be a coloured
+  marker with an icon.
+- "Hide all" in the World tab keeps the whole world and every handout from players while the GM prepares.
+  Handouts have their own eye, and new ones start hidden. The world's entry list can show only hidden
+  entries, or only those shown to players.
 - The desktop app updates itself: it finds a new version, downloads it in the background and installs it
   when you restart. Your characters, campaigns, packs and settings stay where they are. The portable file
   says when a new version is out. Settings → Updates has a "Check for updates" button and a switch to turn
@@ -47,6 +62,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   rest. Columns of actions and spell cards follow the space they get, not the window.
 
 ### Fixed
+- Foes added to the combat tracker before the fight starts are no longer sent to players; they see the
+  fight once the GM starts it.
 - Play no longer makes the whole page scroll sideways on a phone.
 - The floating Undo no longer covers the last button on a page.
 - Settings → Appearance: "Follow system", "Always light" and "Always dark" are no longer cut off on phones.
