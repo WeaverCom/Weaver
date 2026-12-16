@@ -1,10 +1,13 @@
 import { EntryForm } from "./SchemaForm";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
 import { type Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
 import { saveTextFile } from "../platform/files";
-import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetName } from "../core/rulesets";
+import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetBases, rulesetName, type RulesetDef } from "../core/rulesets";
+import { toast } from "sonner";
+import { Scale } from "lucide-react";
+import { NewRuleset } from "./NewRuleset";
 import { db, type StoredPack } from "../storage/db";
 import { EntityDetail } from "./EntityDetail";
 import { Button, cx, Field, inputClass, Note, SelectBox, Intro } from "./kit";
@@ -24,6 +27,56 @@ async function sha256(text: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Saves `value` a moment after it stops changing (and right away when the editor closes), so nothing
+ * typed in the Workshop is lost. `save` is read at the moment it runs, so it always sees the latest pack.
+ */
+function useAutosave<T>(value: T, save: (v: T) => void, enabled: boolean, delay = 500) {
+  const latest = useRef({ value, save, enabled });
+  latest.current = { value, save, enabled };
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flush = useCallback(() => {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = null;
+    if (latest.current.enabled) latest.current.save(latest.current.value);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the value changes; what to save is read from the ref
+  useEffect(() => {
+    if (!enabled) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      if (latest.current.enabled) latest.current.save(latest.current.value);
+    }, delay);
+  }, [value, enabled]);
+  useEffect(() => flush, [flush]);
+  return flush;
+}
+
+/** A text field (or box) that saves as you type. */
+function AutoText({
+  value,
+  onSave,
+  multiline,
+  rows = 2,
+  className,
+  ...aria
+}: {
+  value: string;
+  onSave: (v: string) => void;
+  multiline?: boolean;
+  rows?: number;
+  className?: string;
+  "aria-label"?: string;
+  placeholder?: string;
+}) {
+  const [text, setText] = useState(value);
+  const flush = useAutosave(text, onSave, text !== value);
+  const props = { className: cx(inputClass, className), value: text, onBlur: flush, ...aria };
+  return multiline ? <textarea {...props} rows={rows} onChange={(e) => setText(e.target.value)} /> : <input {...props} onChange={(e) => setText(e.target.value)} />;
+}
+
 /** Create and edit your own packs. Entries are edited as JSON with live schema checks and a preview. */
 export function Workshop({ packs, onChange }: Props) {
   const authored = packs.filter((p) => p.source === "authored");
@@ -41,6 +94,15 @@ export function Workshop({ packs, onChange }: Props) {
     const stored: StoredPack = { pack, sha256: "authored", enabled: existing?.enabled ?? true, source: "authored", importedAt: new Date().toISOString() };
     await db.savePack(stored);
     onChange([...packs.filter((p) => p.pack.manifest.id !== pack.manifest.id), stored]);
+  }
+
+  const [makingRuleset, setMakingRuleset] = useState(false);
+
+  async function createRuleset(pack: Pack) {
+    await save(pack);
+    setSelectedId(pack.manifest.id);
+    setMakingRuleset(false);
+    toast.success(t("{name} is ready. New characters can pick it as their rules.", { name: pack.manifest.name }));
   }
 
   async function create() {
@@ -88,9 +150,16 @@ export function Workshop({ packs, onChange }: Props) {
               {t("New pack")}
             </Button>
           </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            <span className="text-sm text-ink-soft">{t("Or make rules of your own:")}</span>
+            <Button size="sm" onClick={() => setMakingRuleset(true)}>
+              <Scale /> {t("New ruleset")}
+            </Button>
+          </div>
+          <NewRuleset open={makingRuleset} onOpenChange={setMakingRuleset} rulesets={rulesets} takenIds={packs.map((p) => p.pack.manifest.id)} onCreate={createRuleset} />
         </section>
         {current ? (
-          <PackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} />
+          <PackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} rulesets={rulesets} />
         ) : (
           <p className="text-ink-soft">{authored.length ? t("Choose one of your packs above.") : t("Fill in an id and a name above to start your first pack.")}</p>
         )}
@@ -99,7 +168,7 @@ export function Workshop({ packs, onChange }: Props) {
   );
 }
 
-function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: StoredPack[]; onSave: (p: Pack) => Promise<void> }) {
+function PackEditor({ stored, packs, onSave, rulesets }: { stored: StoredPack; packs: StoredPack[]; onSave: (p: Pack) => Promise<void>; rulesets: RulesetDef[] }) {
   const pack = stored.pack;
   const m = pack.manifest;
   const [selected, setSelected] = useState<string | null>(pack.content[0]?.id ?? null);
@@ -163,14 +232,13 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
             </span>
           </Field>
           <Field label={t("Authors")} hint={t("Separate names with commas.")}>
-            <input
-              className={inputClass}
-              defaultValue={m.authors.join(", ")}
-              onBlur={(e) =>
+            <AutoText
+              value={m.authors.join(", ")}
+              onSave={(v) =>
                 setManifest({
-                  authors: e.target.value
+                  authors: v
                     .split(",")
-                    .map((s) => s.trim())
+                    .map((x) => x.trim())
                     .filter(Boolean),
                 })
               }
@@ -184,17 +252,16 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
             />
           </Field>
           <Field label={t("Rules edition")} hint='Any id works, such as a future "5e-2026" or your own system.'>
-            <input className={inputClass} defaultValue={m.ruleset} onBlur={(e) => e.target.value.trim() && setManifest({ ruleset: e.target.value.trim().toLowerCase() })} />
+            <AutoText value={m.ruleset} onSave={(v) => v.trim() && setManifest({ ruleset: v.trim().toLowerCase() })} />
           </Field>
           <Field label={t("Also works with")} hint={t("Other edition ids this pack fits, separated by commas.")}>
-            <input
-              className={inputClass}
-              defaultValue={m.compatibleWith.join(", ")}
-              onBlur={(e) =>
+            <AutoText
+              value={m.compatibleWith.join(", ")}
+              onSave={(v) =>
                 setManifest({
-                  compatibleWith: e.target.value
+                  compatibleWith: v
                     .split(",")
-                    .map((s) => s.trim().toLowerCase())
+                    .map((x) => x.trim().toLowerCase())
                     .filter(Boolean),
                 })
               }
@@ -202,10 +269,10 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
           </Field>
         </div>
         <Field label={t("Description")} hint={t("Shown in the Packs list: say what's inside and who it's for.")}>
-          <textarea className={inputClass} rows={2} defaultValue={m.description} onBlur={(e) => setManifest({ description: e.target.value })} />
+          <AutoText multiline value={m.description} onSave={(description) => setManifest({ description })} />
         </Field>
         <Field label={t("Attribution")} hint={t("Required by some licenses, for example when you copy SRD text.")}>
-          <textarea className={inputClass} rows={2} defaultValue={m.attribution ?? ""} onBlur={(e) => setManifest({ attribution: e.target.value || undefined })} />
+          <AutoText multiline value={m.attribution ?? ""} onSave={(v) => setManifest({ attribution: v || undefined })} />
         </Field>
         <fieldset>
           <legend className="text-sm font-medium">{t("Builds on")}</legend>
@@ -234,6 +301,16 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
           </div>
         </fieldset>
       </section>
+
+      {m.id === m.ruleset && (
+        <RulesetCard
+          manifest={m}
+          rulesets={rulesets}
+          system={pack.content.find((e) => e.kind === "system")}
+          onChange={(rulesetInfo) => setManifest({ rulesetInfo })}
+          onEditSystem={(id) => setSelected(id)}
+        />
+      )}
 
       <section className={card}>
         <h3 className="font-serif text-xl font-bold">{t("How to expand {ruleset}", { ruleset: rulesetName(m.ruleset) })}</h3>
@@ -271,15 +348,15 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
               })}
             </div>
             <Field label={t("Steps to write an expansion")} hint={t("One step per line.")}>
-              <textarea
-                className={inputClass}
+              <AutoText
+                multiline
                 rows={4}
-                defaultValue={(m.authoring?.steps ?? []).join("\n")}
-                onBlur={(e) =>
+                value={(m.authoring?.steps ?? []).join("\n")}
+                onSave={(v) =>
                   setManifest({
                     authoring: {
                       ...m.authoring,
-                      steps: e.target.value
+                      steps: v
                         .split("\n")
                         .map((x) => x.trim())
                         .filter(Boolean),
@@ -413,6 +490,70 @@ function PackEditor({ stored, packs, onSave }: { stored: StoredPack; packs: Stor
   );
 }
 
+/** The ruleset a pack defines: its name, what it builds on, and its rules. Everything saves as you go. */
+function RulesetCard({
+  manifest: m,
+  rulesets,
+  system,
+  onChange,
+  onEditSystem,
+}: {
+  manifest: PackManifest;
+  rulesets: RulesetDef[];
+  system?: Entity;
+  onChange: (info: NonNullable<PackManifest["rulesetInfo"]>) => void;
+  onEditSystem: (entryId: string) => void;
+}) {
+  const info = m.rulesetInfo ?? {};
+  const set = (patch: Partial<NonNullable<PackManifest["rulesetInfo"]>>) => {
+    const next = { ...info, ...patch };
+    for (const k of Object.keys(next) as (keyof typeof next)[]) if (next[k] === undefined || next[k] === "") delete next[k];
+    onChange(next);
+  };
+  // It can build on any other ruleset, except one that already builds on it (that would go round in circles).
+  const bases = rulesets.filter((r) => r.id !== m.id && !rulesetBases(r.id).includes(m.id));
+  return (
+    <section className="flex flex-col gap-3 rounded-md border border-indigo/40 bg-surface p-4">
+      <h3 className="inline-flex items-center gap-2 font-serif text-xl font-bold">
+        <Scale className="size-5 text-indigo" /> {t("This pack defines a ruleset")}
+      </h3>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={t("Ruleset name")} hint={t("What players pick for their characters.")}>
+          <AutoText value={info.name ?? m.name} onSave={(name) => set({ name: name.trim() || undefined })} />
+        </Field>
+        <Field label={t("Builds on")} hint={t("Its packs work in this ruleset too.")}>
+          <SelectBox
+            value={info.basedOn ?? ""}
+            onValueChange={(v) => set({ basedOn: v || undefined })}
+            options={[{ value: "", label: t("Nothing: it stands alone") }, ...bases.map((r) => ({ value: r.id, label: t(r.name) }))]}
+          />
+        </Field>
+        <Field label={t("Ability increases at creation")}>
+          <SelectBox
+            value={info.abilityIncreases ?? ""}
+            onValueChange={(v) => set({ abilityIncreases: (v || undefined) as "background" | "species" | undefined })}
+            options={[
+              { value: "", label: info.basedOn ? t("Like the ruleset it builds on") : t("From the background") },
+              { value: "background", label: t("From the background") },
+              { value: "species", label: t("From the species") },
+            ]}
+          />
+        </Field>
+      </div>
+      {system ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+          {t("Its game system (stats, dice, health, skills, steps and sheet) is the entry {name}.", { name: system.name })}
+          <Button size="sm" onClick={() => onEditSystem(system.id)}>
+            {t("Edit the game system")}
+          </Button>
+        </p>
+      ) : (
+        !info.basedOn && <p className="text-sm text-ink-soft">{t("It has no game system yet: add a Game system entry below, or make it build on another ruleset.")}</p>
+      )}
+    </section>
+  );
+}
+
 function EntryEditor({
   entry,
   packId,
@@ -461,6 +602,12 @@ function EntryEditor({
   const preview = livePreview ?? lastPreview.current;
   const dirty = JSON.stringify(parsed.entity ?? draft) !== JSON.stringify(entry);
   const errors = jsonError ? [jsonError, ...parsed.errors] : parsed.errors;
+  // Saves by itself a moment after each change, whenever the entry is valid.
+  const valid = !!parsed.entity && !jsonError;
+  useAutosave(parsed.entity, (e) => e && onApply(e), valid && dirty);
+  /** How the entry was when it was opened, for "Undo changes". */
+  const [opened] = useState(entry);
+  const changedSinceOpen = JSON.stringify(parsed.entity ?? draft) !== JSON.stringify(opened);
 
   function show(next: "form" | "json") {
     if (next === "json") {
@@ -514,7 +661,7 @@ function EntryEditor({
           </>
         )}
         {errors.length > 0 && (
-          <Note tone="error" title={t("Fix these to save")}>
+          <Note tone="error" title={t("Not saved yet: fix these")}>
             <ul className="list-disc pl-5 text-sm">
               {errors.map((e) => (
                 <li key={e}>{e}</li>
@@ -522,17 +669,18 @@ function EntryEditor({
             </ul>
           </Note>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" disabled={!parsed.entity || !dirty || !!jsonError} onClick={() => parsed.entity && onApply(parsed.entity)}>
-            {t("Save changes")}
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-ink-soft" role="status">
+            {!valid ? t("Not saved") : dirty ? t("Saving…") : t("Saved")}
+          </span>
           <Button
             onClick={() => {
-              setDraft(structuredClone(entry) as unknown as Record<string, unknown>);
-              setText(JSON.stringify(entry, null, 2));
+              setDraft(structuredClone(opened) as unknown as Record<string, unknown>);
+              setText(JSON.stringify(opened, null, 2));
               setJsonError(null);
             }}
-            disabled={!dirty}
+            disabled={!changedSinceOpen}
+            title={t("Back to how it was when you opened it")}
           >
             {t("Undo changes")}
           </Button>

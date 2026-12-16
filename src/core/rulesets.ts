@@ -18,6 +18,8 @@ export interface RulesetDef {
   dataFiles?: { edition: "2014" | "2024" };
   /** How to expand this ruleset: what an expansion pack may add and the steps to write one. */
   authoring?: Authoring;
+  /** The ruleset this one builds on: every pack for that one also works in this one. */
+  basedOn?: string;
 }
 
 /** What the Workshop offers for a ruleset: the kinds of entry that make sense in it, and a short how-to. */
@@ -69,16 +71,55 @@ export const RULESETS: RulesetDef[] = [
 /** The ruleset new characters start with. */
 export const DEFAULT_RULESET = "5e-2024";
 
+/** What a pack can say about the ruleset it defines (see `rulesetInfo` in the pack manifest). */
+interface DefiningManifest {
+  id: string;
+  name: string;
+  ruleset: string;
+  rulesetInfo?: { name?: string; basedOn?: string; abilityIncreases?: "background" | "species" };
+}
+
+/** Rulesets people made, from the packs that define them. Set by the app whenever the packs change. */
+let custom = new Map<string, DefiningManifest>();
+
+/** Reads the rulesets the user's packs define (a pack whose id is its ruleset id, with `rulesetInfo`). */
+export function defineRulesets(manifests: { id: string; name: string; ruleset: string; rulesetInfo?: DefiningManifest["rulesetInfo"] }[]): void {
+  custom = new Map(manifests.filter((m) => m.id === m.ruleset && m.rulesetInfo && !RULESETS.some((r) => r.id === m.id)).map((m) => [m.id, m]));
+}
+
 /** Known definition, or defaults for an id only packs know about (newest rules, its id as name). */
-export function rulesetDef(id: string): RulesetDef {
-  return RULESETS.find((r) => r.id === id) ?? { id, name: id, abilityIncreases: "background" };
+export function rulesetDef(id: string, depth = 0): RulesetDef {
+  const known = RULESETS.find((r) => r.id === id);
+  if (known) return known;
+  const m = custom.get(id);
+  if (!m?.rulesetInfo) return { id, name: id, abilityIncreases: "background" };
+  const info = m.rulesetInfo;
+  // A variant takes what it doesn't say from the ruleset it builds on: its core pack, data files, how to expand it.
+  const base = info.basedOn && info.basedOn !== id && depth < 8 ? rulesetDef(info.basedOn, depth + 1) : undefined;
+  return {
+    id,
+    name: info.name ?? m.name,
+    abilityIncreases: info.abilityIncreases ?? base?.abilityIncreases ?? "background",
+    ...(base?.corePackId ? { corePackId: base.corePackId } : {}),
+    ...(base?.dataFiles ? { dataFiles: base.dataFiles } : {}),
+    ...(base?.authoring ? { authoring: base.authoring } : {}),
+    ...(info.basedOn ? { basedOn: info.basedOn } : {}),
+  };
+}
+
+/** The rulesets this one builds on, nearest first (a variant of a variant of 5e: the variant, then 5e). */
+export function rulesetBases(id: string): string[] {
+  const out: string[] = [];
+  for (let b = rulesetDef(id).basedOn; b && b !== id && !out.includes(b) && out.length < 8; b = rulesetDef(b).basedOn) out.push(b);
+  return out;
 }
 
 /** Every ruleset that has at least one pack, known ones first. */
 export function availableRulesets(manifests: { id?: string; ruleset: string; compatibleWith?: string[]; name?: string }[]): RulesetDef[] {
   const ids = new Set(manifests.flatMap((m) => [m.ruleset, ...(m.compatibleWith ?? [])]));
   // A homebrew system has no entry above: name it after the pack that defines it.
-  const named = (id: string): RulesetDef => ({ ...rulesetDef(id), name: (manifests.find((m) => m.ruleset === id && m.id === id) ?? manifests.find((m) => m.ruleset === id && m.name))?.name ?? id });
+  const named = (id: string): RulesetDef =>
+    custom.has(id) ? rulesetDef(id) : { ...rulesetDef(id), name: (manifests.find((m) => m.ruleset === id && m.id === id) ?? manifests.find((m) => m.ruleset === id && m.name))?.name ?? id };
   return [
     ...RULESETS.filter((r) => ids.has(r.id)),
     ...[...ids]
@@ -89,7 +130,11 @@ export function availableRulesets(manifests: { id?: string; ruleset: string; com
 }
 
 /** Does a pack apply to characters of this ruleset? */
-export const packFitsRuleset = (m: { ruleset: string; compatibleWith?: string[] }, ruleset: string) => m.ruleset === ruleset || (m.compatibleWith ?? []).includes(ruleset);
+export function packFitsRuleset(m: { ruleset: string; compatibleWith?: string[] }, ruleset: string): boolean {
+  const fits = (r: string) => m.ruleset === r || (m.compatibleWith ?? []).includes(r);
+  // Packs for the ruleset a variant builds on work in the variant too.
+  return fits(ruleset) || rulesetBases(ruleset).some(fits);
+}
 
 /** The ruleset's name in the interface language ("5th Edition (2024 rules)"). */
 export const rulesetName = (id: string) => t(rulesetDef(id).name);

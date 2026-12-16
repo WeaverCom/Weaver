@@ -352,6 +352,21 @@ const es: GuideText = {
       ],
     },
     {
+      id: "rules",
+      title: "Tus propias reglas (Taller)",
+      body: [
+        { p: "En el **Taller**, **Nuevas reglas** crea reglas que tus personajes pueden usar." },
+        {
+          ol: [
+            "**Cambiar unas reglas**: elige las reglas de base (5.ª Edición, o unas tuyas). Todos sus paquetes siguen funcionando; añade tus subclases, conjuros y objetos encima, y elige de dónde vienen los aumentos de característica.",
+            "**Tu propio sistema**: empieza de una forma (seis atributos y un d20, 2d6, habilidades porcentuales, reserva de dados, o en blanco) y cambia lo que quieras: atributos y fórmulas, vida y otros contadores, descansos, tiradas y qué significan los resultados, habilidades, grupos de rasgos, niveles, los pasos de crear un personaje y las páginas de la hoja.",
+            "Los nuevos personajes pueden elegirlas en **Reglas para un personaje nuevo**. Los paquetes hechos para ellas son expansiones que cualquiera puede escribir.",
+          ],
+        },
+        { tip: "Todo lo que escribes en el Taller se guarda solo al cabo de un momento. Una entrada con errores espera a que estén corregidos; **Deshacer cambios** devuelve cómo estaba al abrirla." },
+      ],
+    },
+    {
       id: "devices",
       title: "Usar Weaver en otro ordenador o móvil",
       body: [

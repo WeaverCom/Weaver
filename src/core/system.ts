@@ -5,6 +5,7 @@
  * the changes players make (setting stats, spending a track, resting, picking features).
  */
 import type { Character } from "./character";
+import { rulesetBases } from "./rulesets";
 import { evalFormula, formulaNames } from "./formula";
 import type { SystemEffect, SystemUse } from "./schema";
 import { performRoll, type ResolvedRoll, type Roller } from "./systemRoll";
@@ -15,7 +16,9 @@ export type SystemEntry = IndexedEntity<"system">;
 /** The game system the registry's packs define, if any (the first one). */
 export function findSystem(reg: ContentRegistry, ruleset?: string): SystemEntry | undefined {
   // Only the system of the ruleset being played: other editions' packs can be on screen too ("show other editions").
-  return reg.all("system").find((x) => !ruleset || reg.rulesetOf(x.packId) === ruleset);
+  // A variant of a system uses the system of the ruleset it builds on.
+  const fits = (r: string | undefined) => !ruleset || r === ruleset || (!!r && rulesetBases(ruleset).includes(r));
+  return reg.all("system").find((x) => fits(reg.rulesetOf(x.packId)));
 }
 
 export const statValue = (c: Character, sys: SystemEntry, id: string): number => c.sys.stats[id] ?? sys.stats.find((s) => s.id === id)?.default ?? 0;
