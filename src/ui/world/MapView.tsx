@@ -10,13 +10,15 @@ import { ChevronRight, Cloud, Eye, Hand, Map as MapIcon, MapPin, Maximize2, Mini
 import type { Combat } from "../../core/campaign";
 import { currentCombatant } from "../../core/campaignTools";
 import { ancestors, newId, type EntryType, type LoreEntry, type Pin } from "../../core/lore";
-import { emptyMap, type MapData, type MapPoint } from "../../core/mapData";
+import { centroid, emptyMap, type MapData, type MapPoint } from "../../core/mapData";
 import { Button, cx, SelectBox, Tabs } from "../kit";
 import { ask } from "../confirm";
 import { setLiveSync } from "../campaignSync";
 import type { RevealOptions } from "./RevealControl";
 import { ALL_LAYERS, inFogClear, MapStage, type Layers, type Selection, type Tool } from "./MapStage";
 import { ItemsList, LayersList, MapSettings, SelectedEditor } from "./MapPanel";
+import { FindBox } from "./FindBox";
+import { iconOf } from "./icons";
 import { t } from "@/i18n";
 
 export interface MapViewProps {
@@ -47,6 +49,8 @@ export interface MapViewProps {
   showingId?: string;
   /** `reveal`: the map was hidden, and the GM agreed to reveal it to everyone to show it. */
   onShow?: (entryId: string | undefined, reveal?: boolean) => void;
+  /** An entry to find on the map at once: its pin picked and the view brought close to it. */
+  focusEntry?: string;
   /** Open straight in full screen; `onExitFull` runs when it's closed (a map opened from a notice). */
   startFull?: boolean;
   onExitFull?: () => void;
@@ -84,7 +88,10 @@ export function MapView(props: MapViewProps) {
   });
   const [full, setFull] = useState(!!props.startFull);
   const [tool, setTool] = useState<Tool>("look");
-  const [sel, setSel] = useState<Selection | undefined>();
+  const [sel, setSel] = useState<Selection | undefined>(() => {
+    const pin = props.focusEntry ? maps.find((m) => m.id === props.startId)?.pins.find((p) => p.entryId === props.focusEntry) : undefined;
+    return pin ? { kind: "pin", id: pin.id } : undefined;
+  });
   const [draft, setDraft] = useState<MapPoint[]>([]);
   const [layers, setLayers] = useState<Layers>(ALL_LAYERS);
   const [brush, setBrush] = useState(4);
@@ -93,7 +100,10 @@ export function MapView(props: MapViewProps) {
   const [panel, setPanel] = useState(() => !!props.startFull && wideWindow());
   const [tab, setTab] = useState<"items" | "layers" | "settings">("items");
   const [aspect, setAspect] = useState(1);
-  const [focus, setFocus] = useState<{ x: number; y: number; n: number } | undefined>();
+  const [focus, setFocus] = useState<{ x: number; y: number; n: number; zoom?: boolean } | undefined>(() => {
+    const pin = props.focusEntry ? maps.find((m) => m.id === props.startId)?.pins.find((p) => p.entryId === props.focusEntry) : undefined;
+    return pin ? { x: pin.x, y: pin.y, n: 1, zoom: true } : undefined;
+  });
 
   const current = maps.find((m) => m.id === path[path.length - 1]) ?? maps[0];
   const map: MapData = current?.map ?? emptyMap();
@@ -122,7 +132,7 @@ export function MapView(props: MapViewProps) {
     const pts = draft.filter((q, i) => i === 0 || Math.hypot(q[0] - draft[i - 1][0], q[1] - draft[i - 1][1]) > 0.4);
     if (tool === "region" && pts.length >= 3) {
       const id = newId();
-      change({ map: { ...map, regions: [...map.regions, { id, points: pts, label: "", tone: "indigo", reveal: { mode: "inherit" } }] } });
+      change({ map: { ...map, regions: [...map.regions, { id, points: pts, label: "", tone: "indigo", onPick: true, reveal: { mode: "inherit" } }] } });
       setSel({ kind: "region", id });
     } else if (tool === "route" && pts.length >= 2) {
       const id = newId();
@@ -174,6 +184,35 @@ export function MapView(props: MapViewProps) {
   const floors = [root, ...(root.map?.levels ?? []).map((id) => maps.find((m) => m.id === id)).filter((m): m is LoreEntry => !!m)];
   const crumbs = path.map((id) => maps.find((m) => m.id === id)).filter((m): m is LoreEntry => !!m);
   const tokens = combat?.mapId === current.id ? combat.combatants : [];
+  /** What the search box on the map finds: the places pinned on it, and areas with no pin of their own. */
+  const clearOfFog = (x: number, y: number) => gm || !map.fog.on || inFogClear(x, y, map.fog.strokes, aspect);
+  const findable = [
+    ...current.pins.flatMap((pin) => {
+      const e = pin.entryId ? entries.find((x) => x.id === pin.entryId) : undefined;
+      const name = pin.label || e?.name || party.find((x) => x.id === pin.characterId)?.name;
+      if (!name || !clearOfFog(pin.x, pin.y)) return [];
+      const up = e ? ancestors(entries, e.id) : [];
+      const Icon = iconOf(props.types?.find((k) => k.id === e?.typeId)?.icon ?? "map-pin");
+      return [{ id: `pin:${pin.id}`, name, hint: up.at(-1)?.name, icon: <Icon className="size-4 shrink-0 text-ink-soft" />, sel: { kind: "pin" as const, id: pin.id }, at: { x: pin.x, y: pin.y } }];
+    }),
+    ...map.regions.flatMap((r) => {
+      const e = r.entryId ? entries.find((x) => x.id === r.entryId) : undefined;
+      const name = r.label || e?.name;
+      const [x, y] = centroid(r.points);
+      if (!name || (e && current.pins.some((p) => p.entryId === e.id)) || !clearOfFog(x, y)) return [];
+      return [
+        {
+          id: `region:${r.id}`,
+          name,
+          hint: e ? ancestors(entries, e.id).at(-1)?.name : undefined,
+          icon: <Shapes className="size-4 shrink-0 text-ink-soft" />,
+          sel: { kind: "region" as const, id: r.id },
+          at: { x, y },
+        },
+      ];
+    }),
+  ];
+  const zoomInKinds = new Set((props.types ?? []).filter((k) => k.zoomIn).map((k) => k.id));
   const showing = props.showingId === current.id;
   const openEntry = (id: string) => {
     const target = entries.find((e) => e.id === id);
@@ -259,6 +298,7 @@ export function MapView(props: MapViewProps) {
         onOpenEntry={openEntry}
         focus={focus}
         onAspect={setAspect}
+        zoomInKinds={zoomInKinds}
       />
 
       {/* Top left: which map, where it sits, its levels, and the tools down the side. */}
@@ -283,6 +323,15 @@ export function MapView(props: MapViewProps) {
               const up = ancestors(entries, m.id);
               return { value: m.id, label: up.length ? `${m.name} · ${up[up.length - 1].name}` : m.name };
             })}
+          />
+          <FindBox
+            className="w-44 sm:w-56"
+            items={findable}
+            placeholder={t("Find on this map…")}
+            onPick={(f) => {
+              setSel(f.sel);
+              setFocus({ ...f.at, n: Date.now(), zoom: true });
+            }}
           />
           {crumbs.slice(1).map((m, i) => (
             <span key={m.id} className="inline-flex items-center gap-1 text-sm">

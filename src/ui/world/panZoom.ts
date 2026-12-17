@@ -15,6 +15,8 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 export function usePanZoom({ min = 0.2, max = 8 }: { min?: number; max?: number } = {}) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ s: 1, x: 0, y: 0 });
+  /** The scale that last showed the whole content (from `fit`): how far in the view is, compared to it. */
+  const [whole, setWhole] = useState(1);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const start = useRef<{ x: number; y: number } | null>(null);
   /** True once the current press has moved far enough to be a drag; clicks check it to tell the two apart. */
@@ -103,10 +105,11 @@ export function usePanZoom({ min = 0.2, max = 8 }: { min?: number; max?: number 
       if (!r || !w || !h) return;
       const room = Math.max(r.width / 2, r.width - right);
       const s = clamp(Math.min(room / w, r.height / h) * 0.95, min, Math.min(max, most));
+      setWhole(s);
       setView({ s, x: (room - w * s) / 2 - ox * s, y: (r.height - h * s) / 2 - oy * s });
     },
     [min, max],
   );
 
-  return { box, view, setView, dragged, zoomBy, fit, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp } };
+  return { box, view, whole, setView, dragged, zoomBy, fit, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp } };
 }

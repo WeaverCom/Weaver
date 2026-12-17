@@ -5,8 +5,8 @@
  * the maps, and the web of relations. Players see only what's been revealed to their characters; the GM
  * can look through any character's eyes.
  */
-import { useMemo, useState, type ReactNode } from "react";
-import { BookOpen, ChevronRight, Eye, EyeOff, ImagePlus, Map as MapIcon, Milestone, Network, Plus, Settings2, Sparkles, Swords, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Eye, EyeOff, ImagePlus, Map as MapIcon, MapPin, Milestone, Network, Plus, Settings2, Sparkles, Swords, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   allTags,
@@ -21,6 +21,7 @@ import {
   newId,
   playerView,
   removeEntry,
+  searchKey,
   starterTypes,
   topKinds,
   type EntryType,
@@ -190,11 +191,12 @@ const modeTabs = (): [WorldMode, ReactNode][] => [
 ];
 
 /** Where an entry sits: its parents, outermost first, each one a link. */
-function Breadcrumb({ entries, id, onOpen }: { entries: LoreEntry[]; id: string; onOpen: (id: string) => void }) {
+function Breadcrumb({ entries, id, onOpen, before, after }: { entries: LoreEntry[]; id: string; onOpen: (id: string) => void; before?: ReactNode; after?: ReactNode }) {
   const up = ancestors(entries, id);
-  if (!up.length) return null;
+  if (!up.length && !before && !after) return null;
   return (
     <nav aria-label={t("Inside")} className="flex flex-wrap items-center gap-1 text-sm text-ink-soft">
+      {before}
       {up.map((e, i) => (
         <span key={e.id} className="inline-flex items-center gap-1">
           {i > 0 && <ChevronRight className="size-3.5" />}
@@ -203,9 +205,76 @@ function Breadcrumb({ entries, id, onOpen }: { entries: LoreEntry[]; id: string;
           </button>
         </span>
       ))}
-      <ChevronRight className="size-3.5" />
+      {up.length > 0 && <ChevronRight className="size-3.5" />}
+      {after && <span className="ml-auto">{after}</span>}
     </nav>
   );
+}
+
+/** Back and forward through the entries opened, like a browser. */
+function useTrail(selected: string | null, setSelected: (id: string) => void, exists: (id: string) => boolean) {
+  const [trail, setTrail] = useState<{ list: string[]; at: number }>(() => ({ list: selected ? [selected] : [], at: 0 }));
+  const stepping = useRef(false);
+  useEffect(() => {
+    if (!selected) return;
+    if (stepping.current) {
+      stepping.current = false;
+      return;
+    }
+    setTrail((tr) => {
+      if (tr.list[tr.at] === selected) return tr;
+      const list = [...tr.list.slice(0, tr.at + 1), selected].slice(-50);
+      return { list, at: list.length - 1 };
+    });
+  }, [selected]);
+  const target = (d: -1 | 1) => {
+    for (let at = trail.at + d; at >= 0 && at < trail.list.length; at += d) if (exists(trail.list[at])) return at;
+    return undefined;
+  };
+  const step = (d: -1 | 1) => {
+    const at = target(d);
+    if (at === undefined) return;
+    stepping.current = true;
+    setTrail({ ...trail, at });
+    setSelected(trail.list[at]);
+  };
+  const back = target(-1) !== undefined;
+  const forward = target(1) !== undefined;
+  // Alt + arrow keys, as in a browser.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      e.preventDefault();
+      step(e.key === "ArrowLeft" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  const buttons = (
+    <span className="mr-1 inline-flex items-center gap-0.5">
+      <button
+        type="button"
+        disabled={!back}
+        onClick={() => step(-1)}
+        aria-label={t("Back")}
+        title={t("Back (Alt+←)")}
+        className="grid size-7 place-items-center rounded-md hover:bg-sunken hover:text-ink disabled:opacity-35"
+      >
+        <ArrowLeft className="size-4" />
+      </button>
+      <button
+        type="button"
+        disabled={!forward}
+        onClick={() => step(1)}
+        aria-label={t("Forward")}
+        title={t("Forward (Alt+→)")}
+        className="grid size-7 place-items-center rounded-md hover:bg-sunken hover:text-ink disabled:opacity-35"
+      >
+        <ArrowRight className="size-4" />
+      </button>
+    </span>
+  );
+  return buttons;
 }
 
 /** What's inside an entry, as links. */
@@ -384,10 +453,15 @@ export function WorldEditor({
     setTypeFilter("all");
     setVisibility("all");
   };
-  const openMap = (id: string) => {
+  const openMap = (id: string, focusEntry?: string) => {
     setMapStart(id);
+    setMapFocus(focusEntry);
     setMode("map");
   };
+  const [mapFocus, setMapFocus] = useState<string | undefined>();
+  const trail = useTrail(selected, setSelected, (id) => lore.entries.some((e) => e.id === id));
+  /** The map with a pin for this entry, if any (the entry opens there, its pin picked). */
+  const mapOf = (id: string) => lore.entries.find((m) => m.image && m.id !== id && m.pins.some((p) => p.entryId === id));
 
   if (!lore.types.length)
     return (
@@ -435,14 +509,14 @@ export function WorldEditor({
     );
   }
 
-  const q = query.trim().toLowerCase();
+  const q = searchKey(query.trim());
   const filtering = typeFilter !== "all" || visibility !== "all" || !!q;
   const kindFilter = typeFilter === "all" ? undefined : kindFamily(lore.types, typeFilter);
   const matches = lore.entries.filter(
     (e) =>
       (!kindFilter || kindFilter.has(e.typeId)) &&
       (visibility === "all" || (visibility.startsWith("tag:") ? e.tags.includes(visibility.slice(4)) : visibility === "hidden" ? e.reveal.mode === "hidden" : e.reveal.mode !== "hidden")) &&
-      (!q || e.name.toLowerCase().includes(q)),
+      (!q || q.split(/\s+/).every((w) => searchKey(e.name).includes(w))),
   );
   const hiddenCount = lore.entries.filter((e) => e.reveal.mode === "hidden").length;
   const tags = allTags(lore.entries);
@@ -493,7 +567,8 @@ export function WorldEditor({
 
       {mode === "map" && (
         <MapView
-          key={mapStart}
+          key={`${mapStart}:${mapFocus ?? ""}`}
+          focusEntry={mapFocus}
           entries={lore.entries}
           party={people}
           startId={mapStart}
@@ -663,6 +738,8 @@ export function WorldEditor({
               updateEntry={(patch) => updateEntry(entry.id, patch)}
               onOpen={setSelected}
               onOpenMap={() => openMap(entry.id)}
+              nav={trail}
+              onFindOnMap={mapOf(entry.id) ? () => openMap(mapOf(entry.id)!.id, entry.id) : undefined}
               onAddInside={(ty) => addEntry(ty, entry.id)}
               onDelete={() => {
                 setLore(removeEntry(lore, entry.id));
@@ -722,6 +799,8 @@ function EntryEditor({
   updateEntry,
   onOpen,
   onOpenMap,
+  nav,
+  onFindOnMap,
   onAddInside,
   onDelete,
 }: {
@@ -735,6 +814,10 @@ function EntryEditor({
   updateEntry: (patch: Partial<LoreEntry>) => void;
   onOpen: (id: string) => void;
   onOpenMap: () => void;
+  /** Back and forward buttons. */
+  nav?: ReactNode;
+  /** Opens the map that has a pin for this entry, with the pin picked. */
+  onFindOnMap?: () => void;
   onAddInside: (type: EntryType) => void;
   onDelete: () => void;
 }) {
@@ -763,7 +846,19 @@ function EntryEditor({
   return (
     <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-col gap-1">
-        <Breadcrumb entries={lore.entries} id={entry.id} onOpen={onOpen} />
+        <Breadcrumb
+          entries={lore.entries}
+          id={entry.id}
+          onOpen={onOpen}
+          before={nav}
+          after={
+            onFindOnMap && (
+              <Button size="sm" variant="quiet" onClick={onFindOnMap} title={t("Show it on the map")}>
+                <MapPin /> {t("On the map")}
+              </Button>
+            )
+          }
+        />
         <div className="flex flex-wrap items-start gap-2">
           <input aria-label={t("Name")} className={cx(inputClass, "min-w-[12rem] flex-1 font-serif text-xl font-bold")} value={entry.name} onChange={(e) => updateEntry({ name: e.target.value })} />
           <SelectBox className="w-auto" aria-label={t("Kind of entry")} value={entry.typeId} onValueChange={(typeId) => updateEntry({ typeId })} options={kindOptions(lore.types)} />
@@ -1012,6 +1107,7 @@ function KindsManager({ lore, setLore }: { lore: Lore; setLore: (l: Partial<Lore
           name: parentTypeId ? t("New sort") : t("New kind"),
           icon: lore.types.find((x) => x.id === parentTypeId)?.icon ?? "bookmark",
           fields: [],
+          zoomIn: !!lore.types.find((x) => x.id === parentTypeId)?.zoomIn,
           ...(parentTypeId ? { parentTypeId } : {}),
         },
       ],
@@ -1079,6 +1175,10 @@ function KindsManager({ lore, setLore }: { lore: Lore; setLore: (l: Partial<Lore
               value={ty.fields.join("\n")}
               onChange={(e) => update(ty.id, { fields: e.target.value.split("\n") })}
             />
+            <label className="flex items-center gap-2 text-sm text-ink-soft">
+              <input type="checkbox" className="size-4" checked={ty.zoomIn} onChange={(e) => update(ty.id, { zoomIn: e.target.checked })} />
+              {t("On maps, show only when zoomed in")}
+            </label>
           </div>
         );
       })}

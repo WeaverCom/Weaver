@@ -8,9 +8,9 @@ import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { openFlag } from "./flags";
 import { AppearanceEditor } from "./Appearance";
-import { declinedChoices, declinedCustomItems, mixedEntries, mixStatus, type MixedEntry } from "../core/mixing";
+import { choicesToMake, mixedEntries, mixStatus, type MixedEntry } from "../core/mixing";
 import { Switch } from "@/components/ui/switch";
-import { applyCampaignRules, campaignAbilityMethods, characterLocked, LOCKED_SECTIONS, type Campaign } from "../core/campaign";
+import { applyCampaignRules, campaignAbilityMethods, LOCKED_SECTIONS, lockedSections, lockViolations, type Campaign } from "../core/campaign";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -57,7 +57,7 @@ import { PlayView } from "./PlayView";
 import { tx, txName } from "@/i18n/content";
 import { useMedia } from "@/hooks/use-media";
 import { Sigil } from "./Sigil";
-import { allPendingChoices, type ChoiceSection } from "../core/choices";
+import type { ChoiceSection } from "../core/choices";
 import { castingSources, grantedSpells, spellChoiceSlots } from "../core/spellcasting";
 import { t, tn } from "@/i18n";
 import { STORY_FIELDS } from "./fields";
@@ -129,6 +129,26 @@ export function CharacterView({
   };
   const undo = () => {
     const prev = history.current.states.at(-1);
+    // Undo only takes back changes the GM's lock allowed. A change from before the lock (or a lock that
+    // came later) can't be undone, and neither can anything older.
+    if (
+      prev &&
+      lockViolations(
+        prev,
+        c,
+        lockedSections(
+          campaign,
+          c.id,
+          totalLevel(prev),
+          choicesToMake(prev, registry, campaign).map((x) => x.section),
+        ),
+        campaign,
+      ).length
+    ) {
+      remember([]);
+      setError(t("Your GM locked these choices, so Undo can't go back any further."));
+      return;
+    }
     remember(history.current.states.slice(0, -1));
     if (prev) save({ ...prev, updatedAt: new Date().toISOString() });
   };
@@ -161,7 +181,7 @@ export function CharacterView({
   }
 
   // Choices still open, plus anything from another edition the campaign's GM declined.
-  const todo = [...allPendingChoices(c, registry), ...(campaign ? [...declinedChoices(c, registry, campaign.mixes), ...declinedCustomItems(c, campaign.mixes)] : [])];
+  const todo = choicesToMake(c, registry, campaign);
   /** What each ability is for, from the packs: skill entries name their ability, classes their main abilities. */
   const abilityUses = Object.fromEntries(
     (["str", "dex", "con", "int", "wis", "cha"] as const).map((a) => [
@@ -476,13 +496,14 @@ export function CharacterView({
       ),
     },
   ];
-  const locked = characterLocked(campaign, todo.length, level, c.id) || isFrozen(c);
+  /** Sections the GM's lock holds: decisions already made, except where a choice is still open. A retired or dead character keeps them all. */
+  const locked: ReadonlySet<string> = isFrozen(c) ? new Set<string>(LOCKED_SECTIONS) : lockedSections(campaign, c.id, level, todoSections);
   /** A locked section is shown read-only. Classes keep a way to level up. */
   const lockedNode = (s: (typeof sections)[number]) => (
     <div className="flex flex-col gap-4">
       <div role="note" className="flex items-center gap-2 rounded-md border border-gold/60 bg-gold-wash/40 px-3 py-2 text-sm">
         <Lock aria-hidden className="size-4" />{" "}
-        {isFrozen(c) ? t("This character is retired or dead. Bring them back to change anything.") : t("Your GM locked finished characters. This can't be changed here.")}
+        {isFrozen(c) ? t("This character is retired or dead. Bring them back to change anything.") : t("Your GM locked the choices already made. Ask them to unlock this character to change them.")}
       </div>
       {s.id === "classes" && level < 20 && !isFrozen(c) && (
         <div className="flex flex-col gap-3">
@@ -501,7 +522,7 @@ export function CharacterView({
       </div>
     </div>
   );
-  const visible = sections.filter((s) => !s.hidden).map((s) => (locked && (LOCKED_SECTIONS as readonly string[]).includes(s.id) ? { ...s, node: lockedNode(s) } : s));
+  const visible = sections.filter((s) => !s.hidden).map((s) => (locked.has(s.id) ? { ...s, node: lockedNode(s) } : s));
   const current: SectionId = step && visible.some((s) => s.id === step) ? step : ((todo[0]?.section as SectionId | undefined) ?? "basics");
   // Stay on the step the player is on: finishing a choice must not skip ahead to the next open choice
   // (e.g. from Background past Ability scores, which has nothing "to do" by default).
@@ -518,7 +539,6 @@ export function CharacterView({
     const from = order.indexOf("classes");
     const next = todo.find((t) => order.indexOf(t.section as SectionId) >= from) ?? todo[0];
     if (next) setStep(next.section);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: todo and visible are rebuilt every render; the effect returns at once unless a level up is pending
   }, [jumpAt, level, todo, visible]);
   const nameOf = (ref: string) => {
     const e = registry.get(ref);

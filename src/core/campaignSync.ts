@@ -18,7 +18,7 @@
  */
 import { trustedRulesSigner } from "./handover";
 import { Character } from "./character";
-import { Campaign, joinCampaign, mergeParty, sharedCampaign } from "./campaign";
+import { Campaign, joinCampaign, mergeParty, sharedCampaign, type LockedSection } from "./campaign";
 import { seal, unseal, type Signer } from "./seal";
 import type { SyncStore } from "./sync";
 
@@ -48,7 +48,12 @@ export interface CampaignCursor {
   sent: Record<string, string>;
 }
 
-export type Notice = { kind: "rejected-rules" } | { kind: "rejected-character"; character: Character; signer?: string } | { kind: "blocked"; characterId: string; name: string };
+export type Notice =
+  | { kind: "rejected-rules" }
+  | { kind: "rejected-character"; character: Character; signer?: string }
+  | { kind: "blocked"; characterId: string; name: string }
+  /** GM: a player's update changed decisions the GM locked; the GM's copy of those was kept. */
+  | { kind: "lock-kept"; characterId: string; name: string; sections: LockedSection[] };
 
 export interface CampaignSyncResult {
   /** The campaign to save on this device when something changed. */
@@ -59,7 +64,11 @@ export interface CampaignSyncResult {
   notices: Notice[];
 }
 
-export async function syncCampaign(t: CampaignTransport, c: Campaign, opts: { signer: Signer; cursor?: CampaignCursor; mine?: Character[]; gone?: string[] }): Promise<CampaignSyncResult> {
+export async function syncCampaign(
+  t: CampaignTransport,
+  c: Campaign,
+  opts: { signer: Signer; cursor?: CampaignCursor; mine?: Character[]; gone?: string[]; openSections?: (ch: Character) => Iterable<string> },
+): Promise<CampaignSyncResult> {
   const cursor: CampaignCursor = { sent: {}, ...opts.cursor };
   cursor.sent = { ...cursor.sent };
   const out: CampaignSyncResult = { cursor, sent: 0, received: 0, notices: [] };
@@ -93,7 +102,9 @@ export async function syncCampaign(t: CampaignTransport, c: Campaign, opts: { si
       if (!pinned && opened!.signer) keys[ch.data.id] = opened!.signer;
       accepted.push(ch.data);
     }
-    let merged = mergeParty(c, accepted).campaign;
+    const m = mergeParty(c, accepted, opts.openSections);
+    for (const k of m.kept) out.notices.push({ kind: "lock-kept", characterId: k.id, name: k.name, sections: k.sections });
+    let merged = m.campaign;
     out.received = merged === c ? 0 : accepted.length;
     if (removedIds.length) {
       merged = { ...merged, party: merged.party.filter((p) => !removedIds.includes(p.id)), updatedAt: new Date().toISOString() };

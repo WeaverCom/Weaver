@@ -6,7 +6,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { FolderSync, RefreshCw, Unplug, UserCheck, UserX } from "lucide-react";
 import { toast } from "sonner";
-import { mergeParty, touch, type Campaign } from "../core/campaign";
+import { mergeParty, touch, type Campaign, type LockedSection } from "../core/campaign";
 import type { Character } from "../core/character";
 import { folderTransport, NotApprovedError, syncCampaign, type CampaignCursor, type CampaignTransport, type Notice } from "../core/campaignSync";
 import { newCampaignKey } from "../core/seal";
@@ -51,6 +51,8 @@ interface Handlers {
   getCharacters: () => Promise<Character[]>;
   /** Save a campaign that a sync round changed (no new round is scheduled for it). */
   applyCampaign: (c: Campaign) => Promise<void>;
+  /** GM: the builder steps where a party member still has a choice open (the lock leaves those open). */
+  openSections?: (c: Campaign, ch: Character) => Iterable<string>;
 }
 let handlers: Handlers | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -119,11 +121,16 @@ async function syncOne(c: Campaign, characters: Character[]) {
     const cursor = store.get<CampaignCursor>(cursorKey(c.id));
     const mine = c.role === "player" ? characters.filter((x) => x.campaignId === c.id) : [];
     const gone = Object.keys(cursor?.sent ?? {}).filter((id) => !mine.some((x) => x.id === id));
-    const r = await syncCampaign(tr, c, { signer: me.signing, cursor, mine, gone });
+    const openSections = handlers?.openSections && ((ch: Character) => handlers!.openSections!(c, ch));
+    const r = await syncCampaign(tr, c, { signer: me.signing, cursor, mine, gone, openSections });
     store.set(cursorKey(c.id), r.cursor);
     if (r.campaign) await handlers?.applyCampaign(r.campaign);
     const requests = c.role === "dm" && c.link?.kind === "firebase" ? await (tr as FirebaseTransport).pendingMembers() : [];
-    patch(c.id, { status: "ready", lastSync: new Date(), notices: r.notices, requests });
+    // Kept locked decisions stay on screen until the GM dismisses them; other notices are this round's.
+    // One per character: a newer one replaces the old.
+    const fresh = new Set(r.notices.flatMap((n) => (n.kind === "lock-kept" ? [n.characterId] : [])));
+    const kept = (states[c.id]?.notices ?? []).filter((n) => n.kind === "lock-kept" && !fresh.has(n.characterId));
+    patch(c.id, { status: "ready", lastSync: new Date(), notices: [...r.notices, ...kept], requests });
   } catch (e) {
     if (e instanceof NotApprovedError && c.link?.kind === "firebase") {
       const ft = tr as FirebaseTransport;
@@ -189,6 +196,20 @@ export async function releaseCharacter(c: Campaign, characterId: string, onSave:
   patch(c.id, { notices: (states[c.id]?.notices ?? []).filter((n) => !(n.kind === "rejected-character" && n.character.id === characterId)) });
   void syncCampaignsNow(c.id);
 }
+
+/** The builder steps a lock covers, named as the builder names them. */
+const LOCKED_SECTION_NAMES: Record<LockedSection, () => string> = {
+  basics: () => t("Species"),
+  background: () => t("Background"),
+  abilities: () => t("Ability scores"),
+  classes: () => t("Class"),
+  options: () => t("Class options"),
+  feats: () => t("Feats"),
+  skills: () => t("Skills"),
+  hp: () => t("Hit points"),
+  customize: () => t("Adjustments"),
+};
+export const lockedSectionNames = (sections: readonly LockedSection[]) => sections.map((x) => LOCKED_SECTION_NAMES[x]()).join(", ");
 
 /** On the campaign page: connect the party (GM), connect this device (player), approvals and notices. */
 export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: Campaign; onSave: (c: Campaign) => Promise<void> | void; onShare: () => Promise<void> }) {
@@ -283,7 +304,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
       }))
     )
       return;
-    const merged = mergeParty({ ...c, keys: { ...c.keys, [n.character.id]: n.signer ?? "" } }, [n.character]).campaign;
+    const merged = mergeParty({ ...c, keys: { ...c.keys, [n.character.id]: n.signer ?? "" } }, [n.character], handlers?.openSections && ((ch) => handlers!.openSections!(c, ch))).campaign;
     await onSave(touch({ ...merged, keys: { ...c.keys, [n.character.id]: n.signer ?? "" } }));
     patch(c.id, { notices: (s?.notices ?? []).filter((x) => x !== n) });
   }
@@ -342,6 +363,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
   const via = c.link.kind === "firebase" ? t("Firebase project {name}", { name: c.link.projectId }) : t("the shared folder “{name}”", { name: c.link.name });
   const rejected = (s?.notices ?? []).filter((n): n is Extract<Notice, { kind: "rejected-character" }> => n.kind === "rejected-character");
   const blocked = (s?.notices ?? []).filter((n): n is Extract<Notice, { kind: "blocked" }> => n.kind === "blocked");
+  const kept = (s?.notices ?? []).filter((n): n is Extract<Notice, { kind: "lock-kept" }> => n.kind === "lock-kept");
   return (
     <>
       <section className="flex flex-col gap-2 rounded-lg border border-line bg-sunken/40 p-3">
@@ -436,6 +458,12 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
               {t("{name} was first sent from another device. Ask your GM to unlock it (Party tab, the key icon on its row), or copy your transfer code from your other device (Settings).", {
                 name: n.name,
               })}
+            </Note>
+          ))}
+        {dm &&
+          kept.map((n) => (
+            <Note key={`kept:${n.characterId}`} tone="warn" onDismiss={() => patch(c.id, { notices: (states[c.id]?.notices ?? []).filter((x) => x !== n) })}>
+              {t("{name} changed choices you locked ({what}). Weaver kept your copy of those.", { name: n.name, what: lockedSectionNames(n.sections) })}
             </Note>
           ))}
         {!dm && s?.notices.some((n) => n.kind === "rejected-rules") && <Note tone="error">{t("The rules in the shared storage weren't from your GM, so Weaver ignored them.")}</Note>}

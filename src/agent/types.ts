@@ -17,6 +17,8 @@ export interface AssistantContext {
   /** Latest character state (the character assistant). A getter so tools always read fresh data. */
   getCharacter?: () => Character;
   registry: ContentRegistry;
+  /** Why the campaign forbids a proposal (the GM's lock, a level-up waiting for approval), if it does. */
+  blocked?: (p: Proposal) => "locked" | "level-up" | undefined;
   /** Called when the model proposes a change; the UI shows it with an Apply button. */
   propose?: (p: Proposal | PackChange) => void;
   /** The Workshop assistant: the person's packs. */

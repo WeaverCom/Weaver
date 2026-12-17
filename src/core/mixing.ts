@@ -8,7 +8,7 @@
 import type { Character } from "./character";
 import type { ContentRegistry } from "./registry";
 import { packFitsRuleset } from "./rulesets";
-import type { ChoiceSection, PendingItem } from "./choices";
+import { allPendingChoices, type ChoiceSection, type PendingItem } from "./choices";
 import { t } from "../i18n";
 
 const REF = /^([a-z0-9][a-z0-9-]*):[a-z0-9][a-z0-9-]*$/;
@@ -87,4 +87,9 @@ export function declinedCustomItems(c: Character, mixes: Record<string, Record<s
   return customItems(c)
     .filter((e) => customItemStatus(mixes, c.id, e.id, true) === "declined")
     .map((e) => ({ id: `declined-item:${e.id}`, section: "inventory" as const, label: t("Your GM declined {name}: choose something else", { name: e.name || t("your own item") }) }));
+}
+
+/** Every choice still open: the character's own, plus anything from another edition the campaign's GM declined. */
+export function choicesToMake(c: Character, reg: ContentRegistry, campaign: { mixes: Record<string, Record<string, MixDecision>> } | undefined): PendingItem[] {
+  return [...allPendingChoices(c, reg), ...(campaign ? [...declinedChoices(c, reg, campaign.mixes), ...declinedCustomItems(c, campaign.mixes)] : [])];
 }

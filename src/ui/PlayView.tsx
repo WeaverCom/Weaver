@@ -612,22 +612,33 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
   );
 }
 
-/** Spend a spell slot to get a use of a counter back (Font of Inspiration): pick which slot level pays. */
+/**
+ * Spend a spell slot to get a use of a counter back (Font of Inspiration): pick which slot level pays. The slots
+ * always show, with how many are left; while the counter is full they wait, greyed out.
+ */
 function RegainWithSlot({ r, c, registry, onChange }: { r: ResourceState; c: Character; registry: ContentRegistry; onChange: (c: Character) => void }) {
   const { slots } = spellSlots(c, registry);
-  const options = slots.flatMap((max, i) => (max - (c.play.slotsUsed[i] ?? 0) > 0 ? [i + 1] : []));
+  const levels = slots.flatMap((max, i) => (max > 0 ? [{ level: i + 1, left: max - (c.play.slotsUsed[i] ?? 0) }] : []));
+  const full = r.used === 0;
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
       <span className="text-ink-soft">{t("{name}: {left} of {max} left. Expend a slot to get one back:", { name: r.name, left: r.max - r.used, max: r.max })}</span>
-      {options.length === 0 || r.used === 0 ? (
-        <span className="text-xs text-ink-soft">{r.used === 0 ? t("Nothing to get back.") : t("No spell slots left.")}</span>
+      {levels.length === 0 ? (
+        <span className="text-xs text-ink-soft">{t("No spell slots.")}</span>
       ) : (
-        options.map((lvl) => (
-          <Button key={lvl} size="sm" onClick={() => onChange(regainWithSlot(c, lvl, r.id, registry))}>
-            {t("Level {n}", { n: lvl })}
+        levels.map(({ level, left }) => (
+          <Button
+            key={level}
+            size="sm"
+            disabled={full || left === 0}
+            title={full ? t("{name} is full: nothing to get back.", { name: r.name }) : left === 0 ? t("No level {n} slots left.", { n: level }) : undefined}
+            onClick={() => onChange(regainWithSlot(c, level, r.id, registry))}
+          >
+            {t("Level {n}", { n: level })} <span className="text-xs opacity-70">({left})</span>
           </Button>
         ))
       )}
+      {full && levels.length > 0 && <span className="text-xs text-ink-soft">{t("Full: nothing to get back.")}</span>}
     </div>
   );
 }

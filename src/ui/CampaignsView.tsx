@@ -35,6 +35,7 @@ import { findSystem, tableSummary } from "../core/system";
 import { acceptTransfer } from "../core/handover";
 import { partyRecap } from "../core/recap";
 import { isFrozen } from "../core/progress";
+import { choicesToMake } from "../core/mixing";
 import { HandoverPanel, MyPublicKey } from "./Handover";
 import { creatureToCombatant, creatureToNpc } from "../core/bridge";
 import { addCombatant } from "../core/campaignTools";
@@ -62,7 +63,7 @@ import { CharacterRoles, PartyRoles, RolesEditor } from "./world/Roles";
 import { playerView } from "../core/lore";
 import { ActivityFeed, describe as describeEvent } from "./activity";
 import { CustomItemReview, LevelReview, MixReview, pendingCustomItems, pendingLevelRequests, pendingMixes } from "./MixReview";
-import { CampaignLinkPanel, releaseCharacter, setCampaignPageOpen, syncCampaignsNow } from "./campaignSync";
+import { CampaignLinkPanel, lockedSectionNames, releaseCharacter, setCampaignPageOpen, syncCampaignsNow } from "./campaignSync";
 import { txName } from "@/i18n/content";
 import { msg, t, tn } from "@/i18n";
 
@@ -688,6 +689,8 @@ function Party({ campaign: c, characters, packs, registry, onSave }: { campaign:
     [c.party, registry],
   );
   const own = characters.filter((x) => x.ruleset === c.ruleset && !c.party.some((m) => m.id === x.id));
+  /** Steps where a party member still has a choice open: the lock leaves those open. */
+  const openSections = (ch: Character) => choicesToMake(ch, registry, c).map((x) => x.section);
 
   async function addFiles(list: FileList) {
     const incoming: Character[] = [];
@@ -707,7 +710,9 @@ function Party({ campaign: c, characters, packs, registry, onSave }: { campaign:
     const r = mergeParty(
       c,
       incoming.filter((x) => x.ruleset === c.ruleset),
+      openSections,
     );
+    for (const k of r.kept) toast.warning(t("{name} changed choices you locked ({what}). Weaver kept your copy of those.", { name: k.name, what: lockedSectionNames(k.sections) }));
     if (r.added || r.updated) onSave(r.campaign);
     const parts = [
       r.added && tn(r.added, "{n} added", "{n} added"),
@@ -748,7 +753,7 @@ function Party({ campaign: c, characters, packs, registry, onSave }: { campaign:
             value=""
             onValueChange={(id) => {
               const x = characters.find((ch) => ch.id === id);
-              if (x) onSave(mergeParty(c, [x]).campaign);
+              if (x) onSave(mergeParty(c, [x], openSections).campaign);
             }}
             options={own.map((x) => ({ value: x.id, label: x.name }))}
           />
@@ -846,7 +851,7 @@ function Party({ campaign: c, characters, packs, registry, onSave }: { campaign:
                     )}
                     <td className="px-2 py-1.5 text-right whitespace-nowrap">
                       {(() => {
-                        const locked = characterLocked(c, 0, 1, ch.id);
+                        const locked = characterLocked(c, ch.id);
                         const next = locked ? "unlocked" : "locked";
                         return (
                           <button
@@ -1071,7 +1076,7 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
           <span className="font-medium">{t("Lock finished characters")}</span>
           <span className="block text-sm text-ink-soft">
             {t(
-              "Off by default. Players can't change decisions already made (species, background, class, feats, skills, expertise, hit points) while they have nothing left to choose. Slots, hit points, rests and items stay free, and a new level opens its own choices.",
+              "Off by default. Players can't change decisions already made (species, background, class, feats, skills, expertise, hit points). A new level opens only its own choices. Slots, hit points, rests and items stay free.",
             )}
           </span>
         </span>

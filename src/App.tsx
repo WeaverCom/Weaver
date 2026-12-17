@@ -32,7 +32,7 @@ import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
 import { announceToDm } from "./ui/activity";
 import { newEvents } from "./core/activity";
-import { mixedEntries, mixStatus } from "./core/mixing";
+import { choicesToMake, mixedEntries, mixStatus } from "./core/mixing";
 import { campaignAbilityMethods, campaignAllowsPack, type Campaign } from "./core/campaign";
 import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
@@ -203,6 +203,7 @@ export default function App() {
             setCampaigns((cs) => (cs.some((x) => x.id === camp.id) ? cs.map((x) => (x.id === camp.id ? camp : x)) : [...cs, camp]));
             scheduleSync();
           },
+          openSections: (camp, ch) => choicesToMake(ch, fullRegistryRef.current ?? registryForRef.current(camp.ruleset), camp).map((x) => x.section),
         });
       } catch (e) {
         console.error("Weaver failed to start", e);
@@ -831,7 +832,15 @@ export default function App() {
         </main>
 
         {showAssistant && (
-          <AssistantPanel key={selected.id} character={selected} registry={characterRegistry(selected)} settings={assistant} onChange={saveCharacter} onClose={() => setAssistantOpen(false)} />
+          <AssistantPanel
+            key={selected.id}
+            character={selected}
+            campaign={campaignOf(selected)}
+            registry={characterRegistry(selected)}
+            settings={assistant}
+            onChange={saveCharacter}
+            onClose={() => setAssistantOpen(false)}
+          />
         )}
       </div>
 

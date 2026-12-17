@@ -21,7 +21,7 @@ const characterOf = (ctx: AssistantContext) => {
   if (!ctx.getCharacter) throw new Error("No character is open.");
   return ctx.getCharacter();
 };
-import { applyProposal, Proposal } from "./apply";
+import { applyProposal, CAMPAIGN_BLOCK_NOTE, Proposal } from "./apply";
 
 const summarize = (e: IndexedEntity) => ({ ref: e.ref, kind: e.kind, name: e.name, pack: e.packId });
 
@@ -47,6 +47,8 @@ export const assistantTools = [
     inputSchema: Proposal,
     run: (input, ctx) => {
       try {
+        const blocked = ctx.blocked?.(input);
+        if (blocked) throw new Error(CAMPAIGN_BLOCK_NOTE[blocked]);
         applyProposal(characterOf(ctx), ctx.registry, input);
       } catch (e) {
         return JSON.stringify({ applied: false, error: e instanceof Error ? e.message : String(e) });
