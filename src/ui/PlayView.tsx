@@ -48,7 +48,7 @@ import { rollDie } from "./dice";
 import { DiceTray, FloatingUndo, UndoButton, onRoll, rollDice, rollTest } from "./DiceTray";
 import { newEvents, switchEvents, withEvents } from "../core/activity";
 import { announceToPlayer } from "./activity";
-import { Dices, Star } from "lucide-react";
+import { Dices, Lock, Star } from "lucide-react";
 import { toast } from "sonner";
 import { msg, t } from "@/i18n";
 import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, RulesText, Tabs, SelectBox, spellLevelName, Pager } from "./kit";
@@ -1044,6 +1044,13 @@ function FeaturesTab({ c, registry, onChange }: TabProps) {
                   </li>
                 );
               })}
+              {g.later?.map((x) => (
+                <li key={`later-${x.name}`} className="flex flex-wrap items-baseline gap-x-2 py-3 text-ink-soft opacity-70" title={t("Not yet: it unlocks at level {n}.", { n: x.level })}>
+                  <Lock aria-hidden className="size-3.5 self-center" />
+                  <span className="font-medium">{x.name}</span>
+                  <span className="text-sm">{t("From level {n}", { n: x.level })}</span>
+                </li>
+              ))}
             </ul>
           </section>
         ))}

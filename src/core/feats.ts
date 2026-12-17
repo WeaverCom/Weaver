@@ -1,3 +1,4 @@
+import { traitLevel } from "./schema";
 /**
  * Feats at Ability Score Improvement and Epic Boon levels (2024 rules).
  * - ASI slot: any General feat you qualify for (Ability Score Improvement itself is one, and repeatable).
@@ -40,9 +41,9 @@ export function featSlots(c: Character, reg: ContentRegistry): FeatSlot[] {
     const variant = species.variants.find((v) => v.id === c.speciesVariantId);
     const replaced = new Set(variant?.replaces ?? []);
     for (const t of [...species.traits.filter((x) => !replaced.has(x.name)), ...(variant?.traits ?? [])]) {
-      if (!ORIGIN_FEAT_TEXT.test(t.description) || (t.level ?? 1) > totalLevel(c)) continue;
+      if (!ORIGIN_FEAT_TEXT.test(t.description) || traitLevel(t) > totalLevel(c)) continue;
       const id = `${species.ref}@origin:${t.name}`;
-      out.push({ id, classRef: species.ref, className: species.name, level: t.level ?? 1, type: "origin", chosen: c.feats.find((f) => f.slot === id) });
+      out.push({ id, classRef: species.ref, className: species.name, level: traitLevel(t), type: "origin", chosen: c.feats.find((f) => f.slot === id) });
     }
   }
   return out;

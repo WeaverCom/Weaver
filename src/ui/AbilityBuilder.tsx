@@ -44,7 +44,9 @@ const METHODS: [AbilityMethod, string][] = [
 ];
 
 const METHOD_HELP: Record<AbilityMethod, string> = {
-  "point-buy": msg("Every score starts at 8 and you spend {budget} points to raise them, up to 15. Higher scores cost more points."),
+  "point-buy": msg(
+    "Every score starts at 8 and you spend {budget} points to raise them, up to 15. Higher scores cost more points. Your background (and species) bonuses then go on top, so a score can end above 15.",
+  ),
   "standard-array": msg("Assign the fixed set {array}, one value per ability. Picking a value that's already used swaps the two."),
   manual: msg("Type the scores you rolled (for example 4d6, drop the lowest) or the ones your table agreed on, from 3 to 18."),
 };
@@ -170,7 +172,11 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
                     <Button size="sm" aria-label={t("Lower {ability}", { ability: t(ABILITY_NAMES[a]) })} disabled={gen.base[a] <= 8} onClick={() => setBase(a, gen.base[a] - 1)}>
                       −
                     </Button>
-                    <span className="text-sm whitespace-nowrap">base {gen.base[a]}</span>
+                    <span className="text-center text-sm leading-tight whitespace-nowrap">
+                      base {gen.base[a]}
+                      {/* Said on the card, not only in a tooltip: point buy stops at 15, bonuses go on top. */}
+                      {step === null && <span className="block text-xs text-ink-soft">{t("Highest you can buy")}</span>}
+                    </span>
                     <Button
                       size="sm"
                       aria-label={t("Raise {ability}", { ability: t(ABILITY_NAMES[a]) })}

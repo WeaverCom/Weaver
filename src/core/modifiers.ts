@@ -1,3 +1,4 @@
+import { traitLevel } from "./schema";
 /**
  * The modifier engine. Collects every Modifier that currently applies to a character, from any
  * source, and sums them for a given target and situation. Rules code never asks "is this the
@@ -59,7 +60,7 @@ export function collectModifiers(c: Character, reg: ContentRegistry): AppliedMod
   if (species) {
     const variant = species.variants.find((v) => v.id === c.speciesVariantId);
     const replaced = new Set(variant?.replaces ?? []);
-    for (const t of [...species.traits.filter((x) => !replaced.has(x.name)), ...(variant?.traits ?? [])]) if ((t.level ?? 1) <= level) add(t.modifiers, t.name);
+    for (const t of [...species.traits.filter((x) => !replaced.has(x.name)), ...(variant?.traits ?? [])]) if (traitLevel(t) <= level) add(t.modifiers, t.name);
   }
   const feat = (ref: string) => reg.getKind(ref, "feat");
   const bg = c.backgroundRef ? reg.getKind(c.backgroundRef, "background") : undefined;

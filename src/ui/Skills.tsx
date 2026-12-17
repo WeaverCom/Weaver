@@ -1,9 +1,10 @@
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { Button, Chip, Count, cx, fmtMod } from "./kit";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import { expertiseAllowed, removeStalePicks, stalePicks, passivePerception, skillProblems, skillRows, skillSlots, toggleExpertise, toggleSkillPick } from "../core/skills";
-import { t } from "@/i18n";
+import { t, tn } from "@/i18n";
 
 interface Props {
   character: Character;
@@ -44,19 +45,26 @@ export function Skills({ character: c, registry, onChange }: Props) {
               {slot.from.map((skill) => {
                 const on = slot.picked.includes(skill);
                 const already = !on && rows.find((r) => r.skill === skill)?.proficient;
+                // When the picks are full, another skill swaps out the last one picked, so nothing feels stuck.
+                const last = slot.picked.at(-1);
+                const pick = () => {
+                  if (on || !full || !last) return onChange(toggleSkillPick(c, skill, slot.source));
+                  onChange(toggleSkillPick(toggleSkillPick(c, last, slot.source), skill, slot.source));
+                };
                 return (
-                  <Chip
-                    key={skill}
-                    on={on}
-                    disabled={!on && (full || !!already)}
-                    title={already ? t("You're already trained in this from somewhere else") : aboutOf(skill)}
-                    onClick={() => onChange(toggleSkillPick(c, skill, slot.source))}
-                  >
+                  <Chip key={skill} on={on} disabled={!!already} title={already ? t("You're already trained in this from somewhere else") : aboutOf(skill)} onClick={pick}>
+                    {on && <Check aria-hidden className="size-3.5" />}
                     {t(skill)}
+                    {already && <span className="text-xs">({t("trained")})</span>}
                   </Chip>
                 );
               })}
             </div>
+            <p className="mt-2 text-sm text-ink-soft">
+              {full
+                ? t("Tap a chosen skill to drop it, or another to swap it for {skill}.", { skill: t(slot.picked.at(-1) ?? "") })
+                : tn(slot.count - slot.picked.length, "Tap {n} more skill.", "Tap {n} more skills.")}
+            </p>
           </div>
         );
       })}
