@@ -15,7 +15,11 @@ campaign tools for the game master and an optional assistant that uses your own 
 > ⚠️ **Built with heavy use of AI coding tools.** See [Made with a lot of AI help](#made-with-a-lot-of-ai-help) for what that
 > means for you.
 
-**[Open Weaver in your browser](https://weavercom.github.io/)** · [Download the desktop app](https://github.com/WeaverCom/Weaver/releases) · [Discussions](https://github.com/WeaverCom/Weaver/discussions) · [Support Weaver on Ko-fi](https://ko-fi.com/superbgpr)
+**[Open Weaver in your browser](https://weavercom.github.io/)** · [Download the desktop app](https://github.com/WeaverCom/Weaver/releases) · [Discussions](https://github.com/WeaverCom/Weaver/discussions)
+
+<p align="center">
+  <a href="https://ko-fi.com/superbgpr"><img src="https://img.shields.io/badge/Buy_me_a_Dice_Set-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Buy me a Dice Set on Ko-fi" height="56"></a>
+</p>
 
 <p align="center">
   <img src="docs/screenshots/character-builder.png" alt="Building a character: step-by-step choices with the rules shown next to each option" width="49%">
