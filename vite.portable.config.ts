@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
@@ -29,6 +29,23 @@ const inlinePublicFiles = (): Plugin => ({
     const left = out.match(/(?:src|href)="\/(?!\/)[^"]*"/g);
     if (left) throw new Error(`Portable build: files from public/ not inlined: ${left.join(", ")}`);
     return out;
+  },
+});
+
+// The licenses of the bundled libraries must travel with every copy, and the portable app is shipped as one
+// file: move licenses.md (from build.license) into the page, as a comment at the end of it.
+const licensesInPage = (): Plugin => ({
+  name: "weaver-licenses-in-page",
+  apply: "build",
+  enforce: "post",
+  writeBundle({ dir }) {
+    if (!dir) return;
+    const md = join(dir, "licenses.md");
+    const page = join(dir, "index.html");
+    // An HTML comment can't contain "-->" or "<!--"; break them up so the text can't end it early.
+    const text = readFileSync(md, "utf8").replaceAll("-->", "-- >").replaceAll("<!--", "< !--");
+    writeFileSync(page, `${readFileSync(page, "utf8")}\n<!--\n${text}\n-->\n`);
+    rmSync(md);
   },
 });
 
@@ -67,10 +84,10 @@ const extraPacks = (dir: string | undefined): Plugin => ({
 const extra = process.env.WEAVER_EXTRA_PACKS;
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), inlinePublicFiles(), extraPacks(extra), viteSingleFile({ removeViteModuleLoader: true })],
+  plugins: [react(), tailwindcss(), inlinePublicFiles(), extraPacks(extra), viteSingleFile({ removeViteModuleLoader: true }), licensesInPage()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   base: "./",
   define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version) },
   publicDir: false,
-  build: { outDir: extra ? "dist-full" : "dist-portable", emptyOutDir: true, assetsInlineLimit: () => true, chunkSizeWarningLimit: 100000 },
+  build: { outDir: extra ? "dist-full" : "dist-portable", emptyOutDir: true, license: { fileName: "licenses.md" }, assetsInlineLimit: () => true, chunkSizeWarningLimit: 100000 },
 });

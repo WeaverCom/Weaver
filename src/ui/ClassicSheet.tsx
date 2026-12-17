@@ -7,8 +7,8 @@ import { PrintFrame } from "./PrintFrame";
 const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
 /**
- * A plain paper layout that follows the familiar 5e sheet: ability boxes down the left, combat in the
- * middle, features and story on the right, spells and the long feature text on the next page.
+ * A traditional paper layout: abilities on the left, combat in the middle, features and story on the
+ * right, spells and the long feature text on the next page.
  * It only exists while printing.
  */
 export function ClassicSheet({ model: m, featureText = "full", onDone }: { model: SheetModel; featureText?: "full" | "names"; onDone: () => void }) {

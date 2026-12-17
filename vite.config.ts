@@ -119,6 +119,8 @@ export default defineConfig(() => ({
   test: { exclude: ["**/node_modules/**", "e2e/**", "private-scripts/**"] },
   define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version) },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  // The licenses of every library bundled into the app, as licenses.md next to index.html (their notices must ship with each copy).
+  build: { license: { fileName: "licenses.md" } },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
