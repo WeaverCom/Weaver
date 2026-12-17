@@ -10,7 +10,7 @@ import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import { txName } from "@/i18n/content";
 import { getLocale, t } from "@/i18n";
-import { cx } from "./kit";
+import { cx, Paged } from "./kit";
 
 /** The event's subject in the reader's packs when the ref resolves, else the name the player saw. */
 function nameIn(e: ActivityEvent, reg: ContentRegistry | undefined): string {
@@ -102,25 +102,29 @@ export function ActivityFeed({ party, registry, limit = 40, onOpenCharacter }: {
   );
   if (!rows.length) return <p className="text-sm text-ink-soft">{t("Nothing yet. When your players use Play (spells, abilities, hit points, rests, rolls), it shows up here.")}</p>;
   return (
-    <ol className="flex max-h-80 flex-col overflow-y-auto rounded-lg border border-line bg-surface">
-      {rows.map(({ c, e }) => (
-        <li
-          key={`${c.id}-${e.id}`}
-          className={cx("flex flex-wrap items-baseline gap-x-2 border-b border-line px-3 py-1.5 text-sm last:border-0", (e.kind === "damage" || e.kind === "death-save") && "bg-madder/5")}
-        >
-          {onOpenCharacter ? (
-            <button type="button" className="font-semibold hover:text-indigo hover:underline" onClick={() => onOpenCharacter(c.id)}>
-              {c.name}
-            </button>
-          ) : (
-            <span className="font-semibold">{c.name}</span>
-          )}
-          <span className="min-w-0 flex-1">{describe(e, registry)}</span>
-          <time dateTime={e.at} title={new Date(e.at).toLocaleString()} className="text-xs text-ink-soft">
-            {ago(e.at)}
-          </time>
-        </li>
-      ))}
-    </ol>
+    <Paged items={rows} size={10}>
+      {(shown) => (
+        <ol className="flex flex-col rounded-lg border border-line bg-surface">
+          {shown.map(({ c, e }) => (
+            <li
+              key={`${c.id}-${e.id}`}
+              className={cx("flex flex-wrap items-baseline gap-x-2 border-b border-line px-3 py-1.5 text-sm last:border-0", (e.kind === "damage" || e.kind === "death-save") && "bg-madder/5")}
+            >
+              {onOpenCharacter ? (
+                <button type="button" className="font-semibold hover:text-indigo hover:underline" onClick={() => onOpenCharacter(c.id)}>
+                  {c.name}
+                </button>
+              ) : (
+                <span className="font-semibold">{c.name}</span>
+              )}
+              <span className="min-w-0 flex-1">{describe(e, registry)}</span>
+              <time dateTime={e.at} title={new Date(e.at).toLocaleString()} className="text-xs text-ink-soft">
+                {ago(e.at)}
+              </time>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Paged>
   );
 }

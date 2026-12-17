@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Plus } from "lucide-react";
 import { ancestors, canNest, childrenOf, type EntryType, type LoreEntry } from "../../core/lore";
-import { cx } from "../kit";
+import { cx, usePaged } from "../kit";
 import { colorValue, entryButtonStyle, iconOf } from "./icons";
 import { KindMenu } from "./KindMenu";
 import { t } from "@/i18n";
@@ -142,30 +142,38 @@ export function EntryTree({
     );
   };
 
-  if (matches)
-    return (
-      <ul ref={list} className={cx("flex flex-col gap-0.5", className)}>
-        {matches.map((e) => (
-          // Where each match sits, so two places with one name can be told apart.
-          <li key={e.id}>{row(e, 0, 0, ancestors(entries, e.id).at(-1)?.name)}</li>
-        ))}
-        {!matches.length && <li className="px-2 text-sm text-ink-soft">{t("No entries here yet.")}</li>}
-      </ul>
-    );
-
   const seen = new Set<string>();
-  const branch = (list: LoreEntry[], depth: number): ReactNode[] =>
+  const branch = (list: LoreEntry[], depth: number): { id: string; node: ReactNode }[] =>
     list.flatMap((e) => {
       if (seen.has(e.id)) return [];
       seen.add(e.id);
       const kids = childrenOf(entries, e.id).filter((k) => k.id !== e.id);
       const open = !closed.has(e.id) || path.has(e.id);
       const inside = branch(kids, depth + 1); // walked even when folded, so the loop check below knows they have a place
-      return [<li key={e.id}>{row(e, depth, kids.length)}</li>, ...(open ? inside : [])];
+      return [{ id: e.id, node: <li key={e.id}>{row(e, depth, kids.length)}</li> }, ...(open ? inside : [])];
     });
-  const items = branch(childrenOf(entries, undefined), 0);
+  const rows = matches ? [] : branch(childrenOf(entries, undefined), 0);
   // Entries caught in a loop of parents (from a damaged file) still show, at the top.
-  for (const e of entries) if (!seen.has(e.id)) items.push(...branch([e], 0));
+  if (!matches) for (const e of entries) if (!seen.has(e.id)) rows.push(...branch([e], 0));
+  // A long list comes in pages of rows as shown (folded branches take one row), turned to the chosen entry.
+  const matchPage = usePaged(matches ?? [], ROWS_PER_PAGE, { selected: matches?.findIndex((e) => e.id === selected) });
+  const rowPage = usePaged(rows, ROWS_PER_PAGE, { selected: rows.findIndex((r) => r.id === selected) });
+
+  if (matches)
+    return (
+      <div className={cx("flex flex-col", className)}>
+        <ul ref={list} className="flex flex-col gap-0.5">
+          {matchPage.shown.map((e) => (
+            // Where each match sits, so two places with one name can be told apart.
+            <li key={e.id}>{row(e, 0, 0, ancestors(entries, e.id).at(-1)?.name)}</li>
+          ))}
+          {!matches.length && <li className="px-2 text-sm text-ink-soft">{t("No entries here yet.")}</li>}
+        </ul>
+        {matchPage.pager}
+      </div>
+    );
+
+  const items = rowPage.shown.map((r) => r.node);
   const foldable = parents();
   return (
     <ul ref={list} className={cx("flex flex-col gap-0.5", className)}>
@@ -202,6 +210,10 @@ export function EntryTree({
         </li>
       )}
       {!entries.length && <li className="px-2 text-sm text-ink-soft">{t("No entries here yet.")}</li>}
+      {rowPage.pages > 1 && <li>{rowPage.pager}</li>}
     </ul>
   );
 }
+
+/** Rows of the entry list shown at once. */
+const ROWS_PER_PAGE = 12;

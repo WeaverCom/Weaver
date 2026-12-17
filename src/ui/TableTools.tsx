@@ -34,7 +34,7 @@ import { toast } from "sonner";
 import { deriveSheet } from "../core/sheet";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { rollDie } from "./dice";
-import { Badge, Button, cx, Disclosure, Field, inputClass, Note, SelectBox } from "./kit";
+import { Badge, Button, cx, Disclosure, Field, inputClass, Note, Paged, SelectBox } from "./kit";
 import { entityToHandout, itemToStash } from "../core/bridge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { EntityDetail } from "./EntityDetail";
@@ -108,45 +108,49 @@ export function LootStash({
           <Plus /> {t("Add to the stash")}
         </Button>
       </div>
-      <ul className="divide-y divide-line rounded-md border border-line">
-        {c.stash.items.map((x) => (
-          <li key={x.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-            <span className="min-w-0 flex-1">
-              <span className="font-medium">{x.name}</span> <span className="text-ink-soft">× {x.quantity}</span>
-            </span>
-            {c.party.length > 0 && (
-              <>
-                <SelectBox
-                  size="sm"
-                  className="w-auto"
-                  aria-label={t("Give to")}
-                  value={target(x.id)}
-                  onValueChange={(v) => setWho({ ...who, [x.id]: v })}
-                  options={c.party.map((p) => ({ value: p.id, label: p.name }))}
-                />
-                <Button size="sm" onClick={() => onSave(giveItem(c, x.id, target(x.id), 1))}>
-                  {t("Give one")}
-                </Button>
-                {x.quantity > 1 && (
-                  <Button size="sm" onClick={() => onSave(giveItem(c, x.id, target(x.id), x.quantity))}>
-                    {t("Give all")}
-                  </Button>
+      <Paged items={c.stash.items} size={10}>
+        {(shown) => (
+          <ul className="divide-y divide-line rounded-md border border-line">
+            {shown.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium">{x.name}</span> <span className="text-ink-soft">× {x.quantity}</span>
+                </span>
+                {c.party.length > 0 && (
+                  <>
+                    <SelectBox
+                      size="sm"
+                      className="w-auto"
+                      aria-label={t("Give to")}
+                      value={target(x.id)}
+                      onValueChange={(v) => setWho({ ...who, [x.id]: v })}
+                      options={c.party.map((p) => ({ value: p.id, label: p.name }))}
+                    />
+                    <Button size="sm" onClick={() => onSave(giveItem(c, x.id, target(x.id), 1))}>
+                      {t("Give one")}
+                    </Button>
+                    {x.quantity > 1 && (
+                      <Button size="sm" onClick={() => onSave(giveItem(c, x.id, target(x.id), x.quantity))}>
+                        {t("Give all")}
+                      </Button>
+                    )}
+                  </>
                 )}
-              </>
-            )}
-            <SaveToPack packs={packs} ruleset={c.ruleset} make={() => stashItemToItem(x, registry)} onSavePack={onSavePack} label={t("Save to my pack")} />
-            <button
-              type="button"
-              aria-label={t("Remove {name}", { name: x.name })}
-              className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
-              onClick={() => onSave(removeStashItem(c, x.id))}
-            >
-              <Trash2 className="size-4" />
-            </button>
-          </li>
-        ))}
-        {c.stash.items.length === 0 && <li className="px-3 py-3 text-sm text-ink-soft">{t("The stash is empty.")}</li>}
-      </ul>
+                <SaveToPack packs={packs} ruleset={c.ruleset} make={() => stashItemToItem(x, registry)} onSavePack={onSavePack} label={t("Save to my pack")} />
+                <button
+                  type="button"
+                  aria-label={t("Remove {name}", { name: x.name })}
+                  className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+                  onClick={() => onSave(removeStashItem(c, x.id))}
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </li>
+            ))}
+            {c.stash.items.length === 0 && <li className="px-3 py-3 text-sm text-ink-soft">{t("The stash is empty.")}</li>}
+          </ul>
+        )}
+      </Paged>
       <div className="flex flex-wrap items-end gap-2 rounded-md border border-line p-3">
         <Field label={t("Party gold (gp)")}>
           <input type="number" min={0} className={cx(inputClass, "w-28")} value={c.stash.gp} onChange={(e) => onSave(setStashGold(c, Number(e.target.value) || 0))} />
@@ -170,19 +174,23 @@ export function LootStash({
       {c.gifts.length > 0 && (
         <details>
           <summary className="cursor-pointer text-sm font-medium text-indigo">{t("Handed out ({n})", { n: c.gifts.length })}</summary>
-          <ul className="mt-2 flex flex-col gap-1 text-sm">
-            {[...c.gifts].reverse().map((g) => {
-              const ch = c.party.find((p) => p.id === g.characterId);
-              const taken = !!ch?.claimedGifts.includes(g.id);
-              return (
-                <li key={g.id} className="flex flex-wrap items-center gap-2">
-                  <span>{g.gp ? `${g.gp} gp` : `${g.name} × ${g.quantity}`}</span>
-                  <span className="text-ink-soft">→ {ch?.name ?? t("someone who left")}</span>
-                  <Badge tone={taken ? "official" : "neutral"}>{taken ? t("taken") : t("waiting")}</Badge>
-                </li>
-              );
-            })}
-          </ul>
+          <Paged items={[...c.gifts].reverse()} size={10}>
+            {(shown) => (
+              <ul className="mt-2 flex flex-col gap-1 text-sm">
+                {shown.map((g) => {
+                  const ch = c.party.find((p) => p.id === g.characterId);
+                  const taken = !!ch?.claimedGifts.includes(g.id);
+                  return (
+                    <li key={g.id} className="flex flex-wrap items-center gap-2">
+                      <span>{g.gp ? `${g.gp} gp` : `${g.name} × ${g.quantity}`}</span>
+                      <span className="text-ink-soft">→ {ch?.name ?? t("someone who left")}</span>
+                      <Badge tone={taken ? "official" : "neutral"}>{taken ? t("taken") : t("waiting")}</Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Paged>
         </details>
       )}
     </div>
@@ -256,85 +264,89 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
         ))}
       </div>
       {c.handouts.length === 0 && <p className="text-ink-soft">{t("Nothing shared yet.")}</p>}
-      {c.handouts.map((h) => (
-        <article key={h.id} className="rounded-lg border border-line">
-          <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-            <button type="button" aria-expanded={openId === h.id} onClick={() => setOpenId(openId === h.id ? null : h.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-              <ChevronRight className={cx("size-4 shrink-0 transition-transform", openId === h.id && "rotate-90")} aria-hidden />
-              <span className="truncate font-serif text-lg font-bold">{h.title}</span>
-              <Badge>{t(KIND_LABEL[h.kind])}</Badge>
-              {h.kind === "quest" && <Badge tone={h.status === "done" ? "official" : "neutral"}>{t(h.status)}</Badge>}
-              <span className="text-xs text-ink-soft">{h.hidden ? t("hidden") : h.to.length ? tn(h.to.length, "{n} reader", "{n} readers") : t("everyone")}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={!h.hidden}
-              title={h.hidden ? t("Hidden from players: click to share") : t("Click to hide from players")}
-              onClick={() => update({ ...h, hidden: !h.hidden })}
-              className={cx("grid size-7 shrink-0 place-items-center rounded-md border", h.hidden ? "border-line text-ink-soft hover:bg-sunken" : "border-indigo/60 bg-indigo-wash text-indigo")}
-            >
-              {h.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-            <button
-              type="button"
-              aria-label={t("Delete {name}", { name: h.title })}
-              className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
-              onClick={async () => {
-                if (await ask({ title: t("Delete {name}?", { name: h.title }), action: t("Delete"), danger: true })) onSave({ ...c, handouts: c.handouts.filter((x) => x.id !== h.id) });
-              }}
-            >
-              <Trash2 className="size-4" />
-            </button>
-          </div>
-          {openId === h.id && (
-            <div className="flex flex-col gap-2 border-t border-line p-3">
-              <input aria-label={t("Title")} className={cx(inputClass, "font-serif font-bold")} value={h.title} onChange={(e) => update({ ...h, title: e.target.value || h.title })} />
-              <textarea aria-label={t("Text")} rows={6} className={cx(inputClass, "font-serif")} value={h.body} onChange={(e) => update({ ...h, body: e.target.value })} />
-              {h.kind === "quest" && (
-                <Field label={t("Status")} className="max-w-[10rem]">
-                  <SelectBox
-                    value={h.status}
-                    onValueChange={(v) => update({ ...h, status: v as Handout["status"] })}
-                    options={[
-                      { value: "open", label: t("open") },
-                      { value: "done", label: t("done") },
-                      { value: "failed", label: t("failed") },
-                    ]}
-                  />
-                </Field>
-              )}
-              <div>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    onSave(handoutToLoreEntry(c, h).campaign);
-                    toast.success(t("Added {name} to the world.", { name: h.title }));
+      <Paged items={c.handouts} size={10}>
+        {(shown) =>
+          shown.map((h) => (
+            <article key={h.id} className="rounded-lg border border-line">
+              <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <button type="button" aria-expanded={openId === h.id} onClick={() => setOpenId(openId === h.id ? null : h.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                  <ChevronRight className={cx("size-4 shrink-0 transition-transform", openId === h.id && "rotate-90")} aria-hidden />
+                  <span className="truncate font-serif text-lg font-bold">{h.title}</span>
+                  <Badge>{t(KIND_LABEL[h.kind])}</Badge>
+                  {h.kind === "quest" && <Badge tone={h.status === "done" ? "official" : "neutral"}>{t(h.status)}</Badge>}
+                  <span className="text-xs text-ink-soft">{h.hidden ? t("hidden") : h.to.length ? tn(h.to.length, "{n} reader", "{n} readers") : t("everyone")}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!h.hidden}
+                  title={h.hidden ? t("Hidden from players: click to share") : t("Click to hide from players")}
+                  onClick={() => update({ ...h, hidden: !h.hidden })}
+                  className={cx("grid size-7 shrink-0 place-items-center rounded-md border", h.hidden ? "border-line text-ink-soft hover:bg-sunken" : "border-indigo/60 bg-indigo-wash text-indigo")}
+                >
+                  {h.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("Delete {name}", { name: h.title })}
+                  className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+                  onClick={async () => {
+                    if (await ask({ title: t("Delete {name}?", { name: h.title }), action: t("Delete"), danger: true })) onSave({ ...c, handouts: c.handouts.filter((x) => x.id !== h.id) });
                   }}
                 >
-                  {t("Make a world entry")}
-                </Button>
+                  <Trash2 className="size-4" />
+                </button>
               </div>
-              <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <legend className="mb-1 text-sm font-medium">{t("Who reads it")}</legend>
-                <label className="flex items-center gap-1.5 text-sm">
-                  <input type="checkbox" className="size-4" checked={h.to.length === 0} onChange={() => update({ ...h, to: [] })} /> {t("Everyone")}
-                </label>
-                {c.party.map((p) => (
-                  <label key={p.id} className="flex items-center gap-1.5 text-sm">
-                    <input
-                      type="checkbox"
-                      className="size-4"
-                      checked={h.to.includes(p.id)}
-                      onChange={(e) => update({ ...h, to: e.target.checked ? [...h.to, p.id] : h.to.filter((id) => id !== p.id) })}
-                    />
-                    {p.name}
-                  </label>
-                ))}
-              </fieldset>
-            </div>
-          )}
-        </article>
-      ))}
+              {openId === h.id && (
+                <div className="flex flex-col gap-2 border-t border-line p-3">
+                  <input aria-label={t("Title")} className={cx(inputClass, "font-serif font-bold")} value={h.title} onChange={(e) => update({ ...h, title: e.target.value || h.title })} />
+                  <textarea aria-label={t("Text")} rows={6} className={cx(inputClass, "font-serif")} value={h.body} onChange={(e) => update({ ...h, body: e.target.value })} />
+                  {h.kind === "quest" && (
+                    <Field label={t("Status")} className="max-w-[10rem]">
+                      <SelectBox
+                        value={h.status}
+                        onValueChange={(v) => update({ ...h, status: v as Handout["status"] })}
+                        options={[
+                          { value: "open", label: t("open") },
+                          { value: "done", label: t("done") },
+                          { value: "failed", label: t("failed") },
+                        ]}
+                      />
+                    </Field>
+                  )}
+                  <div>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        onSave(handoutToLoreEntry(c, h).campaign);
+                        toast.success(t("Added {name} to the world.", { name: h.title }));
+                      }}
+                    >
+                      {t("Make a world entry")}
+                    </Button>
+                  </div>
+                  <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <legend className="mb-1 text-sm font-medium">{t("Who reads it")}</legend>
+                    <label className="flex items-center gap-1.5 text-sm">
+                      <input type="checkbox" className="size-4" checked={h.to.length === 0} onChange={() => update({ ...h, to: [] })} /> {t("Everyone")}
+                    </label>
+                    {c.party.map((p) => (
+                      <label key={p.id} className="flex items-center gap-1.5 text-sm">
+                        <input
+                          type="checkbox"
+                          className="size-4"
+                          checked={h.to.includes(p.id)}
+                          onChange={(e) => update({ ...h, to: e.target.checked ? [...h.to, p.id] : h.to.filter((id) => id !== p.id) })}
+                        />
+                        {p.name}
+                      </label>
+                    ))}
+                  </fieldset>
+                </div>
+              )}
+            </article>
+          ))
+        }
+      </Paged>
     </div>
   );
 }
@@ -356,15 +368,19 @@ export function HandoutsReader({ campaign: c, characterIds }: { campaign: Campai
         return (
           <section key={kind} className="flex flex-col gap-2">
             <h3 className="font-serif text-xl font-bold">{label}</h3>
-            {list.map((h) => (
-              <article key={h.id} className="rounded-lg border border-line p-3">
-                <p className="flex flex-wrap items-center gap-2 font-serif text-lg font-bold">
-                  {h.title}
-                  {h.kind === "quest" && <Badge tone={h.status === "done" ? "official" : "neutral"}>{t(h.status)}</Badge>}
-                </p>
-                <p className="mt-1 whitespace-pre-line font-serif">{h.body}</p>
-              </article>
-            ))}
+            <Paged items={list} size={10}>
+              {(shown) =>
+                shown.map((h) => (
+                  <article key={h.id} className="rounded-lg border border-line p-3">
+                    <p className="flex flex-wrap items-center gap-2 font-serif text-lg font-bold">
+                      {h.title}
+                      {h.kind === "quest" && <Badge tone={h.status === "done" ? "official" : "neutral"}>{t(h.status)}</Badge>}
+                    </p>
+                    <p className="mt-1 whitespace-pre-line font-serif">{h.body}</p>
+                  </article>
+                ))
+              }
+            </Paged>
           </section>
         );
       })}

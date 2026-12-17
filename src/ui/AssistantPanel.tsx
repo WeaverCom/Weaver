@@ -491,7 +491,7 @@ function ChatPanel<P>({ scope, settings, onClose }: { scope: ChatScope<P>; setti
                     <div key={scope.key(p)} className="rounded-xl border border-gold/60 bg-gold-wash p-3">
                       <p className="font-bold">{scope.title(p, proposalsRef.current)}</p>
                       {scope.reason(p) && <p className="mt-1 text-sm">{scope.reason(p)}</p>}
-                      {scope.preview(p) && <p className="mt-2 max-h-40 overflow-y-auto rounded border border-line bg-surface px-2 py-1 text-sm whitespace-pre-wrap">{scope.preview(p)}</p>}
+                      {scope.preview(p) && <PreviewText text={scope.preview(p)!} />}
                       <div className="mt-2 flex gap-2">
                         <Button size="sm" variant="primary" onClick={() => apply(p)}>
                           {scope.applyLabel}
@@ -558,6 +558,22 @@ function SpeechBubble({ tail, className, children, ...rest }: { tail?: boolean; 
   return (
     <div {...rest} className={cx("rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm", tail && "rounded-bl-sm", className)}>
       {children}
+    </div>
+  );
+}
+
+/** A proposal's text: its first lines, and the rest on demand (not a box that scrolls inside the panel). */
+function PreviewText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.split("\n").length > 6 || text.length > 480;
+  return (
+    <div className="mt-2 rounded border border-line bg-surface px-2 py-1 text-sm">
+      <p className={cx("whitespace-pre-wrap", long && !open && "line-clamp-6")}>{text}</p>
+      {long && (
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-sm font-medium text-indigo hover:underline">
+          {open ? t("Show less") : t("Read more")}
+        </button>
+      )}
     </div>
   );
 }

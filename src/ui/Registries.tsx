@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { availableUpdates, downloadPack, loadRegistry, RegistryFetchError, type LoadedRegistry, type RegistryEntry } from "../core/registryClient";
 import { db, type StoredPack } from "../storage/db";
 import { importPackFile } from "../platform/packs";
-import { Badge, Button, cx, inputClass, Note } from "./kit";
+import { Badge, Button, cx, inputClass, Note, Paged } from "./kit";
 import { t } from "@/i18n";
 
 interface Props {
@@ -150,39 +150,41 @@ export function Registries({ packs, onChange }: Props) {
               {reg.packs.length} packs{reg.skipped ? `, ${reg.skipped} unreadable` : ""}
             </span>
           </h4>
-          <ul className="mt-1 divide-y divide-line rounded-md border border-line">
-            {reg.packs
-              .filter((p) => !q || `${p.name} ${p.description}`.toLowerCase().includes(q))
-              .map((p) => {
-                const have = installed.get(p.id);
-                return (
-                  <li key={p.id} className="px-3 py-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <strong className="font-serif text-lg">{p.name}</strong>
-                      <Badge tone={p.signature ? "official" : "community"} title={p.signature ? t("Signed by its publisher") : t("Not signed: nobody has reviewed it")}>
-                        {p.signature ? t("Signed") : t("Community")}
-                      </Badge>
-                      <span className="ml-auto">
-                        {have ? (
-                          <span className="text-sm text-ink-soft">Installed (version {have.pack.manifest.version})</span>
-                        ) : (
-                          <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => install(p, reg)}>
-                            {busy === p.id ? t("Installing…") : t("Install")}
-                          </Button>
-                        )}
-                      </span>
-                    </div>
-                    <p className="text-sm text-ink-soft">
-                      {t("Version {version}, {rules}, {license}, by {authors}", { version: p.version, rules: t(p.ruleset), license: p.license, authors: p.authors.join(", ") || t("unknown") })}
-                    </p>
-                    {p.description && <p className="mt-1 max-w-[72ch] text-sm">{p.description}</p>}
-                    <p className="mt-1 truncate text-xs text-ink-soft" title={p.sha256}>
-                      SHA-256 {p.sha256}
-                    </p>
-                  </li>
-                );
-              })}
-          </ul>
+          <Paged items={reg.packs.filter((p) => !q || `${p.name} ${p.description}`.toLowerCase().includes(q))} size={10} pageKey={q}>
+            {(shown) => (
+              <ul className="mt-1 divide-y divide-line rounded-md border border-line">
+                {shown.map((p) => {
+                  const have = installed.get(p.id);
+                  return (
+                    <li key={p.id} className="px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="font-serif text-lg">{p.name}</strong>
+                        <Badge tone={p.signature ? "official" : "community"} title={p.signature ? t("Signed by its publisher") : t("Not signed: nobody has reviewed it")}>
+                          {p.signature ? t("Signed") : t("Community")}
+                        </Badge>
+                        <span className="ml-auto">
+                          {have ? (
+                            <span className="text-sm text-ink-soft">Installed (version {have.pack.manifest.version})</span>
+                          ) : (
+                            <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => install(p, reg)}>
+                              {busy === p.id ? t("Installing…") : t("Install")}
+                            </Button>
+                          )}
+                        </span>
+                      </div>
+                      <p className="text-sm text-ink-soft">
+                        {t("Version {version}, {rules}, {license}, by {authors}", { version: p.version, rules: t(p.ruleset), license: p.license, authors: p.authors.join(", ") || t("unknown") })}
+                      </p>
+                      {p.description && <p className="mt-1 max-w-[72ch] text-sm">{p.description}</p>}
+                      <p className="mt-1 truncate text-xs text-ink-soft" title={p.sha256}>
+                        SHA-256 {p.sha256}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Paged>
         </div>
       ))}
     </section>

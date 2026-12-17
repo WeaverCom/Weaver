@@ -76,7 +76,7 @@ function Slot({ slot, character: c, registry, onChange }: Props & { slot: Option
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
-          <OptionList empty={options.length === 0}>
+          <OptionList empty={options.length === 0} pageKey={filter}>
             {options.map((o) => (
               <OptionRow
                 key={o!.ref}

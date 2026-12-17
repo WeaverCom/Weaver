@@ -20,6 +20,8 @@ export const Region = z.object({
   tone: z.enum(PIN_TONES).default("indigo"),
   /** Drawn only while picked: its entry's pin is clicked, or the region is chosen in the list. Keeps a busy map clear. */
   onPick: z.boolean().default(false),
+  /** Locked in place: the GM can't move it by accident (it can still be picked and edited). */
+  locked: z.boolean().optional(),
   reveal: FieldReveal.default({ mode: "inherit" }),
 });
 export type Region = z.infer<typeof Region>;
@@ -42,6 +44,8 @@ export const Route = z.object({
   label: z.string().max(120).default(""),
   tone: z.enum(PIN_TONES).default("gold"),
   dashed: z.boolean().default(false),
+  /** Locked in place: the GM can't move it by accident (it can still be picked and edited). */
+  locked: z.boolean().optional(),
   reveal: FieldReveal.default({ mode: "inherit" }),
 });
 export type Route = z.infer<typeof Route>;
@@ -56,6 +60,8 @@ export const MapLabel = z.object({
   size: z.number().min(0.5).max(20).default(2.5),
   rotation: z.number().min(-180).max(180).default(0),
   tone: z.enum(PIN_TONES).default("ink"),
+  /** Locked in place: the GM can't move it by accident (it can still be picked and edited). */
+  locked: z.boolean().optional(),
   reveal: FieldReveal.default({ mode: "inherit" }),
 });
 export type MapLabel = z.infer<typeof MapLabel>;
@@ -144,6 +150,48 @@ export function polygonArea(pts: MapPoint[]): number {
   let a = 0;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += (pts[j][0] + pts[i][0]) * (pts[j][1] - pts[i][1]);
   return Math.abs(a / 2);
+}
+
+/** A pin in the map's list, with the pins that sit inside its zone. */
+export interface PinNode<P> {
+  pin: P;
+  children: PinNode<P>[];
+  /** Pins inside, at every depth. */
+  count: number;
+}
+
+/**
+ * The map's pins as a tree: a pin whose entry has a region drawn (a zone) holds the pins that sit inside
+ * that region, the smallest zone around each pin winning, so a town sits in its county, the county in its
+ * kingdom. Worked out from where things are: move a pin out of a zone and it's no longer inside.
+ */
+export function pinTree<P extends { id: string; x: number; y: number; entryId?: string }>(pins: P[], regions: Pick<Region, "points" | "entryId">[]): PinNode<P>[] {
+  const zones = new Map<string, MapPoint[][]>();
+  for (const r of regions) if (r.entryId) zones.set(r.entryId, [...(zones.get(r.entryId) ?? []), r.points]);
+  const area = (entryId: string) => Math.max(...(zones.get(entryId) ?? []).map(polygonArea));
+  // A zone's pin: the first pin pointing at the zone's entry.
+  const zonePin = new Map<string, P>();
+  for (const p of pins) if (p.entryId && zones.has(p.entryId) && !zonePin.has(p.entryId)) zonePin.set(p.entryId, p);
+  const parentOf = new Map<string, string>();
+  for (const p of pins) {
+    const own = p.entryId && zonePin.get(p.entryId) === p ? area(p.entryId) : 0;
+    let best: P | undefined;
+    let bestArea = Infinity;
+    for (const [entryId, polys] of zones) {
+      const host = zonePin.get(entryId);
+      if (!host || host === p || entryId === p.entryId) continue;
+      const a = area(entryId);
+      // Only a bigger zone can hold a zone, so two zones never hold each other.
+      if (a <= own || a >= bestArea || !polys.some((pts) => insidePolygon([p.x, p.y], pts))) continue;
+      [best, bestArea] = [host, a];
+    }
+    if (best) parentOf.set(p.id, best.id);
+  }
+  const build = (p: P): PinNode<P> => {
+    const children = pins.filter((c) => parentOf.get(c.id) === p.id).map(build);
+    return { pin: p, children, count: children.reduce((n, c) => n + 1 + c.count, 0) };
+  };
+  return pins.filter((p) => !parentOf.has(p.id)).map(build);
 }
 
 /** The region waiting to be picked that a click at `p` lands in: the smallest, so a city wins over its kingdom. */

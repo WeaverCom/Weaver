@@ -10,7 +10,7 @@ import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import type { EntityKind } from "../core/schema";
 import { findEntries } from "./CommandPalette";
 import { blurb, EntityDetail, KIND_NAMES } from "./EntityDetail";
-import { Button, cx, inputClass } from "./kit";
+import { Button, cx, inputClass, usePaged } from "./kit";
 import { t } from "@/i18n";
 import { txName } from "@/i18n/content";
 
@@ -42,7 +42,8 @@ export function LookupPanel({ registry, kinds, actionsFor, onDone, autoFocus }: 
   const [kind, setKind] = useState<EntityKind | "all">("all");
   const [reading, setReading] = useState<IndexedEntity | null>(null);
   const q = query.trim();
-  const results = useMemo(() => findEntries(registry, q, 40, kind === "all" ? kinds : [kind]), [registry, q, kind, kinds]);
+  const found = useMemo(() => findEntries(registry, q, 40, kind === "all" ? kinds : [kind]), [registry, q, kind, kinds]);
+  const { shown: results, pager } = usePaged(found, 6, { key: `${q}|${kind}` });
   const present = useMemo(() => kinds.filter((k) => registry.all(k).length > 0), [registry, kinds]);
   return (
     <div className="flex flex-col gap-3">
@@ -65,7 +66,7 @@ export function LookupPanel({ registry, kinds, actionsFor, onDone, autoFocus }: 
       ) : results.length === 0 ? (
         <p className="text-sm text-ink-soft">{t("Nothing in your packs is called “{query}”.", { query: q })}</p>
       ) : (
-        <ul aria-label={t("Results")} className="max-h-96 divide-y divide-line overflow-y-auto rounded-md border border-line">
+        <ul aria-label={t("Results")} className="divide-y divide-line rounded-md border border-line">
           {results.map((e) => (
             <li key={e.ref} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
               <button type="button" className="flex min-w-0 flex-1 flex-col text-left hover:text-indigo" onClick={() => setReading(e)}>
@@ -96,6 +97,7 @@ export function LookupPanel({ registry, kinds, actionsFor, onDone, autoFocus }: 
           ))}
         </ul>
       )}
+      {q.length >= 2 && pager}
       <Dialog open={!!reading} onOpenChange={(o) => !o && setReading(null)}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           <DialogTitle className="sr-only">{reading && txName(reading)}</DialogTitle>

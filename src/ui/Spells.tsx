@@ -151,7 +151,7 @@ function ChoiceView({ slot, character: c, registry, onChange }: Props & { slot: 
       {remaining > 0 && (
         <>
           <input className={cx(inputClass, "max-w-xs")} placeholder={t("Search spells…")} aria-label={t("Search spells")} value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <OptionList empty={options.length === 0}>
+          <OptionList empty={options.length === 0} pageKey={filter}>
             {options.map((sp) => (
               <OptionRow
                 key={sp.ref}
@@ -269,7 +269,7 @@ function SpellPicker({ kind, source: s, character: c, registry, onChange }: Prop
               />
             )}
           </div>
-          <OptionList empty={options.length === 0}>
+          <OptionList empty={options.length === 0} pageKey={filter}>
             {options.map((sp) => (
               <OptionRow
                 key={sp.ref}

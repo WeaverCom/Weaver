@@ -9,7 +9,7 @@ import type { StoredPack } from "../storage/db";
 import { toast } from "sonner";
 import { SaveToPack, UseInCampaign } from "./Bridge";
 import { blurb, EntityDetail, summary } from "./EntityDetail";
-import { Button, cx, inputClass, SelectBox, Intro } from "./kit";
+import { Button, cx, inputClass, SelectBox, Intro, usePaged } from "./kit";
 import { Sparkles } from "lucide-react";
 import { spellsOfClass } from "../core/spellUsers";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -46,7 +46,8 @@ const KINDS: [EntityKind | "all", string][] = [
   ["rule", msg("Rules")],
   ["system", msg("Game systems")],
 ];
-const LIMIT = 300;
+/** Results shown at once; the rest are a page away. */
+const PER_PAGE = 12;
 
 /** Items sold in bonus tiers ("+1 Moon Sickle", "+2 Moon Sickle"...) share one row with a tier picker. */
 const TIER = /^\+(\d+)\s+(.+)$/;
@@ -105,7 +106,11 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
       q,
     );
   }, [registry, query, kind, pack, classSpells]);
-  const results = matches.slice(0, LIMIT);
+  // A new search or filter starts on the first page; picking something (from a link) turns to its page.
+  const { shown: results, pager } = usePaged(matches, PER_PAGE, {
+    key: `${query}|${kind}|${pack}|${cls}`,
+    selected: selected ? matches.findIndex((r) => r.tiers.some((x) => x.ref === selected)) : undefined,
+  });
   const entity = selected ? registry.get(selected) : undefined;
   const tiers = entity ? matches.find((r) => r.tiers.some((x) => x.ref === entity.ref))?.tiers : undefined;
   const detail = entity && (
@@ -211,14 +216,8 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
         </div>
         <div className="grid gap-4 lg:grid-cols-[minmax(16rem,22rem)_1fr]">
           <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-            <p className="border-b border-line px-3 py-1.5 text-sm text-ink-soft">
-              {matches.length === 0
-                ? t("Nothing matches.")
-                : matches.length > LIMIT
-                  ? t("Showing {shown} of {n}. Narrow the search to see more.", { shown: LIMIT, n: matches.length })
-                  : tn(matches.length, "{n} entry", "{n} entries")}
-            </p>
-            <ul aria-label={t("Results")} className="max-h-[70vh] overflow-y-auto py-1">
+            <p className="border-b border-line px-3 py-1.5 text-sm text-ink-soft">{matches.length === 0 ? t("Nothing matches.") : tn(matches.length, "{n} entry", "{n} entries")}</p>
+            <ul aria-label={t("Results")} className="py-1">
               {results.map(({ tiers: [e, ...more], base }) => {
                 const current = selected !== null && [e, ...more].some((x) => x.ref === selected);
                 return (
@@ -240,6 +239,7 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
                 );
               })}
             </ul>
+            {pager}
           </div>
           {wide ? (
             <div className="min-w-0 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">

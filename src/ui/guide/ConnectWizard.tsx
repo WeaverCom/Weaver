@@ -112,7 +112,7 @@ export function ConnectWizard({ kind, onClose, onChooseFolder, onConnectFirebase
           </div>
           <details className="text-sm">
             <summary className="cursor-pointer text-ink-soft">{t("Show the rules")}</summary>
-            <pre className="mt-2 max-h-56 overflow-auto rounded-md bg-sunken p-2 text-xs">{FIRESTORE_RULES}</pre>
+            <pre className="mt-2 rounded-md bg-sunken p-2 text-xs whitespace-pre-wrap">{FIRESTORE_RULES}</pre>
           </details>
         </div>
       );

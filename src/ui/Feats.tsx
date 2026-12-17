@@ -138,7 +138,7 @@ function FeatSlotView({ slot, character: c, registry, onChange }: Props & { slot
           </label>
         )}
       </div>
-      <OptionList empty={options.length === 0}>
+      <OptionList empty={options.length === 0} pageKey={filter}>
         {options.map(({ feat, blockers }) => (
           <OptionRow
             key={feat.ref}

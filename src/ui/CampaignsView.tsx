@@ -52,7 +52,7 @@ import type { StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
 import { saveTextFile } from "../platform/files";
 import { useMedia } from "@/hooks/use-media";
-import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox } from "./kit";
+import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox, Paged } from "./kit";
 import { ask } from "./confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -65,6 +65,8 @@ import { ActivityFeed, describe as describeEvent } from "./activity";
 import { CustomItemReview, LevelReview, MixReview, pendingCustomItems, pendingLevelRequests, pendingMixes } from "./MixReview";
 import { CampaignLinkPanel, lockedSectionNames, releaseCharacter, setCampaignPageOpen, syncCampaignsNow } from "./campaignSync";
 import { txName } from "@/i18n/content";
+import { UndoRedo } from "./UndoRedo";
+import { useUndoHistory } from "./undoHistory";
 import { msg, t, tn } from "@/i18n";
 
 interface Props {
@@ -320,7 +322,13 @@ function CampaignPage({
   const [section, setSection] = useState<Section>("overview");
   const roomy = useMedia("(min-width: 48rem)");
   const mine = characters.filter((x) => x.campaignId === c.id);
-  const save = (next: Campaign) => onSave(touch(next));
+  // Every change made on this page can be undone (Ctrl+Z, or the Undo button) and redone (Ctrl+Shift+Z).
+  // Only the fields a change touched go back, so updates from the players that arrived meanwhile stay.
+  const history = useUndoHistory(c.id, c, (next) => void onSave(touch(next)), ["updatedAt", "syncedAt"]);
+  const save = (next: Campaign) => {
+    history.record(next);
+    return onSave(touch(next));
+  };
   const registry = registryFor(c);
 
   async function share() {
@@ -391,7 +399,8 @@ function CampaignPage({
             {dm ? t("You're the GM") : t("You're a player")} · {t(rulesetDef(c.ruleset).name)}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} hint={t("Takes back the last change to this campaign")} />
           {dm && (
             <Button variant="primary" onClick={share}>
               <Download /> {t("Share with players")}
@@ -992,17 +1001,21 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
             {fitting.length > 8 && (
               <input className={cx(inputClass, "max-w-sm")} aria-label={t("Filter books")} placeholder={t("Filter books…")} value={filter} onChange={(e) => setFilter(e.target.value)} />
             )}
-            <ul className="grid max-h-80 gap-1 overflow-y-auto rounded-md border border-line p-2 sm:grid-cols-2">
-              {shown.map((p) => (
-                <li key={p.pack.manifest.id}>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={r.allowedPacks.includes(p.pack.manifest.id)} onChange={() => togglePack(p)} />
-                    <span className="truncate">{p.pack.manifest.name}</span>
-                    {!p.enabled && <Badge>{t("off")}</Badge>}
-                  </label>
-                </li>
-              ))}
-            </ul>
+            <Paged items={shown} size={20} pageKey={filter}>
+              {(shown) => (
+                <ul className="grid gap-1 rounded-md border border-line p-2 sm:grid-cols-2">
+                  {shown.map((p) => (
+                    <li key={p.pack.manifest.id}>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={r.allowedPacks.includes(p.pack.manifest.id)} onChange={() => togglePack(p)} />
+                        <span className="truncate">{p.pack.manifest.name}</span>
+                        {!p.enabled && <Badge>{t("off")}</Badge>}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
           </>
         )}
       </div>
@@ -1123,39 +1136,46 @@ function Sessions({ campaign: c, registry, onSave }: { campaign: Campaign; regis
         </Button>
       </div>
       {sessions.length === 0 && <p className="text-ink-soft">{t("No sessions yet. Add one to keep notes: what happened, loot, names, what's next.")}</p>}
-      {sessions.map((s) => (
-        <article key={s.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <input type="date" aria-label={t("Date")} className={cx(inputClass, "w-auto")} value={s.date} onChange={(e) => update({ ...s, date: e.target.value })} />
-            <input aria-label={t("Title")} className={cx(inputClass, "min-w-[12rem] flex-1 font-serif font-bold")} value={s.title} onChange={(e) => update({ ...s, title: e.target.value })} />
-            <button
-              type="button"
-              aria-label={t("Delete session")}
-              title={t("Delete session")}
-              className="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
-              onClick={async () => {
-                if (await ask({ title: t("Delete {name}?", { name: s.title || t("this session") }), action: t("Delete session"), danger: true }))
-                  onSave({ ...c, sessions: c.sessions.filter((x) => x.id !== s.id) });
-              }}
-            >
-              <Trash2 className="size-4" />
-            </button>
-          </div>
-          <textarea rows={5} aria-label={t("Notes")} className={cx(inputClass, "font-serif")} value={s.notes} onChange={(e) => update({ ...s, notes: e.target.value })} />
-          {c.party.length > 0 && (
-            <div>
-              <Button
-                size="sm"
-                onClick={() =>
-                  update({ ...s, notes: `${s.notes.trim() ? `${s.notes.trimEnd()}\n\n` : ""}## ${t("Party recap")}\n\n${partyRecap(c.party, registry, (e) => describeEvent(e, registry), s.date)}\n` })
-                }
-              >
-                {t("Add the party's recap")}
-              </Button>
-            </div>
-          )}
-        </article>
-      ))}
+      <Paged items={sessions} size={10}>
+        {(shown) =>
+          shown.map((s) => (
+            <article key={s.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <input type="date" aria-label={t("Date")} className={cx(inputClass, "w-auto")} value={s.date} onChange={(e) => update({ ...s, date: e.target.value })} />
+                <input aria-label={t("Title")} className={cx(inputClass, "min-w-[12rem] flex-1 font-serif font-bold")} value={s.title} onChange={(e) => update({ ...s, title: e.target.value })} />
+                <button
+                  type="button"
+                  aria-label={t("Delete session")}
+                  title={t("Delete session")}
+                  className="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+                  onClick={async () => {
+                    if (await ask({ title: t("Delete {name}?", { name: s.title || t("this session") }), action: t("Delete session"), danger: true }))
+                      onSave({ ...c, sessions: c.sessions.filter((x) => x.id !== s.id) });
+                  }}
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
+              <textarea rows={5} aria-label={t("Notes")} className={cx(inputClass, "font-serif")} value={s.notes} onChange={(e) => update({ ...s, notes: e.target.value })} />
+              {c.party.length > 0 && (
+                <div>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      update({
+                        ...s,
+                        notes: `${s.notes.trim() ? `${s.notes.trimEnd()}\n\n` : ""}## ${t("Party recap")}\n\n${partyRecap(c.party, registry, (e) => describeEvent(e, registry), s.date)}\n`,
+                      })
+                    }
+                  >
+                    {t("Add the party's recap")}
+                  </Button>
+                </div>
+              )}
+            </article>
+          ))
+        }
+      </Paged>
     </div>
   );
 }

@@ -7,12 +7,12 @@ import { abilityModifier } from "../core/character";
 import { ABILITY_NAMES } from "../core/abilities";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import type { Ability, EntityKind } from "../core/schema";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { spellUses, type SpellUser, type SpellUses } from "../core/spellUsers";
 import { Languages } from "lucide-react";
 import { FlagButton } from "./flags";
 import { isFullyTranslated, isTranslated, tx } from "@/i18n/content";
-import { Badge, Clamp, fmtMod, RulesText, spellLevelName } from "./kit";
+import { Badge, Clamp, cx, fmtMod, RulesText, spellLevelName } from "./kit";
 import { list, msg, t } from "@/i18n";
 
 export const KIND_NAMES: Record<EntityKind, string> = {
@@ -133,8 +133,56 @@ const TOUGHNESS: Record<number, string> = { 6: msg("Low"), 8: msg("Moderate"), 1
  * The short version for choosing: the summary, a few plain facts, the key traits or early features
  * by name with their first sentence, and the lore. Everything else is one click away.
  */
-export function EntityBrief({ e: entry, registry }: { e: IndexedEntity; registry: ContentRegistry }) {
+/**
+ * `fit`: for a panel of its own height that never scrolls: it shows what fits whole (the name and `action`,
+ * e.g. Choose, always), leaves out what doesn't (never half a line), and tells `onClipped` so the panel can
+ * offer the rest in a pop-up. It follows the panel's size: a taller window shows more.
+ */
+export function EntityBrief({
+  e: entry,
+  registry,
+  fit,
+  action,
+  onClipped,
+}: {
+  e: IndexedEntity;
+  registry: ContentRegistry;
+  fit?: boolean;
+  action?: ReactNode;
+  onClipped?: (clipped: boolean) => void;
+}) {
   const [original, setOriginal] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  /** Parts of the overview from this one on don't fit (in reading order). */
+  const [cut, setCut] = useState<number | null>(null);
+  const clippedRef = useRef(onClipped);
+  clippedRef.current = onClipped;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new entry (or the original text) changes what fits, so measure again
+  useLayoutEffect(() => {
+    const box = body.current;
+    if (!fit || !box) return;
+    const measure = () => {
+      const parts = [...box.querySelectorAll<HTMLElement>("[data-fit]")];
+      const room = box.clientHeight;
+      let at = parts.findIndex((el) => el.offsetTop + el.offsetHeight > room);
+      // A heading with nothing of its own under it goes too.
+      while (at > 0 && parts[at - 1].dataset.fit === "head") at--;
+      const next = at < 0 ? null : at;
+      setCut(next);
+      clippedRef.current?.(next !== null);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [fit, entry, original]);
+  /** Props for one part: hidden (still taking its place, so measuring stays steady) once past the cut. */
+  let part = 0;
+  const fitPart = (head?: boolean) => {
+    const i = part++;
+    return fit ? { "data-fit": head ? "head" : "part", style: cut !== null && i >= cut ? { visibility: "hidden" as const } : undefined } : {};
+  };
   const e = original ? entry : tx(entry);
   const lore = loreOf(entry, registry, !original);
   const name = (x: IndexedEntity) => (original ? x.name : tx(x).name);
@@ -166,41 +214,58 @@ export function EntityBrief({ e: entry, registry }: { e: IndexedEntity; registry
     }
   }
   return (
-    <article className="flex min-w-0 flex-col gap-4">
-      <header>
-        <h3 className="font-serif text-3xl leading-tight font-bold">{e.name}</h3>
-        <p className="mt-1 text-sm text-ink-soft">{registry.packName(e.packId)}</p>
-        <TranslationNote entry={entry} original={original} onToggle={() => setOriginal(!original)} />
+    <article className={cx("flex min-w-0 flex-col gap-4", fit && "min-h-0 flex-1")}>
+      <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2", fit && "shrink-0 px-5 pt-5")}>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-serif text-3xl leading-tight font-bold">{e.name}</h3>
+          <p className="mt-1 text-sm text-ink-soft">{registry.packName(e.packId)}</p>
+          <TranslationNote entry={entry} original={original} onToggle={() => setOriginal(!original)} />
+        </div>
+        {action}
       </header>
-      <p className="max-w-[60ch] font-serif text-xl leading-snug">{blurb(entry, registry, !original)}</p>
-      {facts.length > 0 && (
-        <dl className="flex flex-wrap gap-x-6 gap-y-2">
-          {facts.map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-xs text-ink-soft">{k}</dt>
-              <dd className="font-medium">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {points.length > 0 && (
-        <div>
-          <h4 className="mb-1 text-sm font-bold text-ink-soft">{e.kind === "species" ? t("What you get") : e.kind === "background" ? t("Your feat") : t("First features")}</h4>
-          <ul className="flex flex-col gap-2">
-            {points.map((p) => (
-              <li key={p.name} className="max-w-[65ch]">
-                <span className="font-bold">{p.name}.</span> <span className="text-ink-soft">{p.text}</span>
-              </li>
+      <div ref={body} className={cx("flex flex-col gap-4", fit && "relative min-h-0 flex-1 overflow-hidden px-5")}>
+        <p {...fitPart()} className="max-w-[60ch] font-serif text-xl leading-snug">
+          {blurb(entry, registry, !original)}
+        </p>
+        {facts.length > 0 && (
+          <dl {...fitPart()} className="flex flex-wrap gap-x-6 gap-y-2">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-xs text-ink-soft">{k}</dt>
+                <dd className="font-medium">{v}</dd>
+              </div>
             ))}
-          </ul>
-        </div>
-      )}
-      {lore && (
-        <div>
-          <h4 className="mb-1 text-sm font-bold text-ink-soft">{t("About")}</h4>
-          <Clamp text={lore} lines={4} />
-        </div>
-      )}
+          </dl>
+        )}
+        {points.length > 0 && (
+          <div>
+            <h4 {...fitPart(true)} className="mb-1 text-sm font-bold text-ink-soft">
+              {e.kind === "species" ? t("What you get") : e.kind === "background" ? t("Your feat") : t("First features")}
+            </h4>
+            <ul className="flex flex-col gap-2">
+              {points.map((p) => (
+                <li key={p.name} {...fitPart()} className="max-w-[65ch]">
+                  <span className="font-bold">{p.name}.</span> <span className="text-ink-soft">{p.text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {lore && (
+          <div>
+            <h4 {...fitPart(true)} className="mb-1 text-sm font-bold text-ink-soft">
+              {t("About")}
+            </h4>
+            {fit ? (
+              <p {...fitPart()} className="line-clamp-4 max-w-[65ch] text-[0.95rem] whitespace-pre-line">
+                {lore}
+              </p>
+            ) : (
+              <Clamp text={lore} lines={4} />
+            )}
+          </div>
+        )}
+      </div>
     </article>
   );
 }

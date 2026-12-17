@@ -8,7 +8,7 @@ import { availableRulesets, DEFAULT_RULESET, RULESETS, rulesetDef } from "../cor
 import { describeRole, packRole } from "../core/packRole";
 import { db, type StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
-import { Badge, Button, cx, Disclosure, inputClass, Note, SelectBox, Intro } from "./kit";
+import { Badge, Button, cx, Disclosure, inputClass, Note, SelectBox, Intro, Paged } from "./kit";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
 import { getLocale, msg, msgn, t, tn } from "@/i18n";
@@ -392,24 +392,28 @@ export function PacksView({ packs, onChange }: Props) {
             })()}
             {batch.ok.some((p) => !p.private) && <p className="mt-2 text-sm text-madder">{t("Includes community packs nobody has reviewed. Import only if you trust where they came from.")}</p>}
             <Disclosure className="mt-2" summary={<span className="font-medium">{t("What each pack contains")}</span>}>
-              <ul className="max-h-80 divide-y divide-line overflow-y-auto rounded-md border border-line bg-surface text-sm">
-                {batch.ok.map((p) => (
-                  <li key={p.pack.manifest.id} className="px-3 py-1.5">
-                    <strong>{p.pack.manifest.name}</strong>{" "}
-                    <span className="text-ink-soft">
-                      v{p.pack.manifest.version}, {p.private ? t("private") : t("community")}, {packRole(p.pack) === "ruleset" ? t("ruleset") : t("expansion")}
-                    </span>
-                    <p className="text-ink-soft">
-                      {contentsOf(p.pack)
-                        .map(([k, n]) => plural(k, n))
-                        .join(", ") || t("empty")}
-                    </p>
-                    <p className="truncate text-xs text-ink-soft" title={p.sha256}>
-                      SHA-256 {p.sha256}
-                    </p>
-                  </li>
-                ))}
-              </ul>
+              <Paged items={batch.ok} size={10}>
+                {(shown) => (
+                  <ul className="divide-y divide-line rounded-md border border-line bg-surface text-sm">
+                    {shown.map((p) => (
+                      <li key={p.pack.manifest.id} className="px-3 py-1.5">
+                        <strong>{p.pack.manifest.name}</strong>{" "}
+                        <span className="text-ink-soft">
+                          v{p.pack.manifest.version}, {p.private ? t("private") : t("community")}, {packRole(p.pack) === "ruleset" ? t("ruleset") : t("expansion")}
+                        </span>
+                        <p className="text-ink-soft">
+                          {contentsOf(p.pack)
+                            .map(([k, n]) => plural(k, n))
+                            .join(", ") || t("empty")}
+                        </p>
+                        <p className="truncate text-xs text-ink-soft" title={p.sha256}>
+                          SHA-256 {p.sha256}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Paged>
             </Disclosure>
             <SafetyReport findings={batch.ok.flatMap((p) => p.findings)} />
             {batch.failed.length > 0 && (

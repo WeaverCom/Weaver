@@ -6,7 +6,7 @@ import { carryReport } from "../core/encumbrance";
 import { customItemStatus } from "../core/mixing";
 import type { ContentRegistry } from "../core/registry";
 import { ModifierEditor } from "./ModifierEditor";
-import { Button, cx, Field, inputClass, RulesText, SelectBox } from "./kit";
+import { Button, cx, Field, inputClass, RulesText, SelectBox, Paged } from "./kit";
 import { msg, t } from "@/i18n";
 import { tx } from "@/i18n/content";
 
@@ -204,28 +204,32 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
             <input className={inputClass} placeholder={t("Longsword, rope, potion…")} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("Search items")} />
           </Field>
           {matches.length > 0 && (
-            <ul className="mt-2 max-h-72 divide-y divide-line overflow-y-auto rounded-md border border-line bg-surface">
-              {matches.map((i) => (
-                <li key={i.ref} className="flex items-center gap-2 px-3 py-1.5">
-                  <span className="min-w-0 flex-1">
-                    {i.name}{" "}
-                    <span className="text-sm text-ink-soft">
-                      {i.itemType} · {registry.packName(i.packId)}
-                    </span>
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => {
-                      add({ ref: i.ref, equipped: !!(i.weapon || i.armor) });
-                      setQuery("");
-                    }}
-                  >
-                    {t("Add")}
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <Paged items={matches} size={8} pageKey={query}>
+              {(shown) => (
+                <ul className="mt-2 divide-y divide-line rounded-md border border-line bg-surface">
+                  {shown.map((i) => (
+                    <li key={i.ref} className="flex items-center gap-2 px-3 py-1.5">
+                      <span className="min-w-0 flex-1">
+                        {i.name}{" "}
+                        <span className="text-sm text-ink-soft">
+                          {i.itemType} · {registry.packName(i.packId)}
+                        </span>
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => {
+                          add({ ref: i.ref, equipped: !!(i.weapon || i.armor) });
+                          setQuery("");
+                        }}
+                      >
+                        {t("Add")}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Paged>
           )}
         </div>
         <Field label={t("Or add your own item")} hint={t("For things your packs don't have. Open it afterwards to add bonuses.")}>

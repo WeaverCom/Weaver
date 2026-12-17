@@ -6,7 +6,26 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, Cloud, Eye, Hand, Map as MapIcon, MapPin, Maximize2, Minimize2, MousePointer2, PanelRight, Presentation, Route as RouteIcon, Ruler, Shapes, Type, X } from "lucide-react";
+import {
+  ChevronRight,
+  Cloud,
+  Eye,
+  Hand,
+  Map as MapIcon,
+  MapPin,
+  Maximize2,
+  Minimize2,
+  MousePointer2,
+  PanelRight,
+  Presentation,
+  Redo2,
+  Route as RouteIcon,
+  Ruler,
+  Shapes,
+  Type,
+  Undo2,
+  X,
+} from "lucide-react";
 import type { Combat } from "../../core/campaign";
 import { currentCombatant } from "../../core/campaignTools";
 import { ancestors, newId, type EntryType, type LoreEntry, type Pin } from "../../core/lore";
@@ -18,6 +37,8 @@ import type { RevealOptions } from "./RevealControl";
 import { ALL_LAYERS, inFogClear, MapStage, type Layers, type Selection, type Tool } from "./MapStage";
 import { ItemsList, LayersList, MapSettings, SelectedEditor } from "./MapPanel";
 import { FindBox } from "./FindBox";
+import { EMPTY_HISTORY, redo, undo, record, type MapHistory } from "./mapHistory";
+import { useUndoKeys } from "../undoKeys";
 import { iconOf } from "./icons";
 import { t } from "@/i18n";
 
@@ -57,8 +78,8 @@ export interface MapViewProps {
 }
 
 const TOOLS: { id: Tool; icon: typeof Hand; label: () => string; gm: boolean }[] = [
-  { id: "look", icon: Hand, label: () => t("Look around (click pins to open them)"), gm: false },
-  { id: "select", icon: MousePointer2, label: () => t("Select and move"), gm: true },
+  { id: "look", icon: MousePointer2, label: () => t("Look around (click pins to open them)"), gm: false },
+  { id: "select", icon: Hand, label: () => t("Select and move"), gm: true },
   { id: "pin", icon: MapPin, label: () => t("Drop pins"), gm: true },
   { id: "region", icon: Shapes, label: () => t("Draw a region"), gm: true },
   { id: "route", icon: RouteIcon, label: () => t("Draw a route"), gm: true },
@@ -107,7 +128,33 @@ export function MapView(props: MapViewProps) {
 
   const current = maps.find((m) => m.id === path[path.length - 1]) ?? maps[0];
   const map: MapData = current?.map ?? emptyMap();
-  const change = useCallback((patch: Partial<Pick<LoreEntry, "pins" | "map">>) => current && onChangeEntry?.(current.id, patch), [current, onChangeEntry]);
+  // Every map edit goes through here, so each one can be undone (Ctrl+Z) and redone (Ctrl+Shift+Z or Ctrl+Y).
+  const [history, setHistory] = useState<MapHistory>(EMPTY_HISTORY);
+  const change = useCallback(
+    (patch: Partial<Pick<LoreEntry, "pins" | "map">>) => {
+      if (!current || !onChangeEntry) return;
+      setHistory((h) => record(h, current.id, { pins: current.pins, map: current.map }, Date.now()));
+      onChangeEntry(current.id, patch);
+    },
+    [current, onChangeEntry],
+  );
+  const travel = useCallback(
+    (back: boolean) => {
+      if (!onChangeEntry) return;
+      const now = (id: string) => {
+        const e = entries.find((x) => x.id === id);
+        return e && { pins: e.pins, map: e.map };
+      };
+      const r = (back ? undo : redo)(history, now);
+      setHistory(r.history);
+      if (!r.apply) return;
+      onChangeEntry(r.apply.entryId, r.apply.snapshot);
+      // The step was on another map (or level): go there, so the change can be seen.
+      if (r.apply.entryId !== current?.id) setPath([r.apply.entryId]);
+      setDraft([]);
+    },
+    [history, entries, onChangeEntry, current?.id],
+  );
   const go = (id: string, push = false) => {
     setPath((p) => (push ? [...p, id] : [...p.slice(0, -1), id]));
     setSel(undefined);
@@ -144,6 +191,15 @@ export function MapView(props: MapViewProps) {
     setPanel(true);
   }, [current, tool, draft, map, change]);
 
+  /** Is the selected thing locked in place? Then the Delete key leaves it alone too. */
+  const selLocked = (() => {
+    if (!sel || !current) return false;
+    if (sel.kind === "pin") return !!current.pins.find((x) => x.id === sel.id)?.locked;
+    if (sel.kind === "region") return !!map.regions.find((x) => x.id === sel.id)?.locked;
+    if (sel.kind === "route") return !!map.routes.find((x) => x.id === sel.id)?.locked;
+    if (sel.kind === "label") return !!map.labels.find((x) => x.id === sel.id)?.locked;
+    return false;
+  })();
   const removeSelected = useCallback(() => {
     if (!sel || !gm || !current) return;
     if (sel.kind === "pin") change({ pins: current.pins.filter((x) => x.id !== sel.id) });
@@ -164,11 +220,13 @@ export function MapView(props: MapViewProps) {
         else return;
         e.preventDefault();
       } else if (e.key === "Enter" && draft.length && !typing) finishDraft();
-      else if ((e.key === "Delete" || e.key === "Backspace") && sel && gm && !typing) removeSelected();
+      else if ((e.key === "Delete" || e.key === "Backspace") && sel && gm && !typing && !selLocked) removeSelected();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [draft, sel, full, gm, exitFull, finishDraft, removeSelected]);
+  }, [draft, sel, full, gm, exitFull, finishDraft, removeSelected, selLocked]);
+  // Ctrl+Z / Ctrl+Shift+Z on the map undo and redo the map's own edits (it sits inside the campaign, whose keys wait).
+  useUndoKeys(gm ? { undo: () => travel(true), canUndo: history.undo.length > 0, redo: () => travel(false), canRedo: history.redo.length > 0 } : undefined);
 
   if (!current)
     return (
@@ -257,7 +315,7 @@ export function MapView(props: MapViewProps) {
   );
 
   const body = (
-    <div className={cx("relative overflow-hidden", full ? "size-full" : "h-[max(20rem,calc(100dvh-20rem))] rounded-lg border border-line")}>
+    <div className={cx("relative overflow-hidden", full ? "size-full" : "h-[var(--world-map-h,max(20rem,calc(100dvh-20rem)))] rounded-lg border border-line")}>
       <MapStage
         key={current.id}
         className="absolute inset-0"
@@ -375,6 +433,24 @@ export function MapView(props: MapViewProps) {
               <Icon className="size-4" />
             </button>
           ))}
+          {gm && (
+            <>
+              <span className="mx-1 my-0.5 h-px bg-line" />
+              <button type="button" title={t("Undo (Ctrl+Z)")} aria-label={t("Undo")} disabled={!history.undo.length} onClick={() => travel(true)} className={cx(toolBtn, "disabled:opacity-40")}>
+                <Undo2 className="size-4" />
+              </button>
+              <button
+                type="button"
+                title={t("Redo (Ctrl+Shift+Z)")}
+                aria-label={t("Redo")}
+                disabled={!history.redo.length}
+                onClick={() => travel(false)}
+                className={cx(toolBtn, "disabled:opacity-40")}
+              >
+                <Redo2 className="size-4" />
+              </button>
+            </>
+          )}
         </div>
       </div>
 

@@ -3,11 +3,13 @@
  * grouped by the book they come from; the right side shows a short, plain overview first, with the
  * full rules one click away.
  */
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { rulesetDef, RULESETS } from "../core/rulesets";
 import { blurb, EntityBrief, EntityDetail } from "./EntityDetail";
-import { Button, cx, Disclosure, inputClass } from "./kit";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { BookOpen, ScrollText } from "lucide-react";
+import { Button, cx, Disclosure, inputClass, Pager, usePaged } from "./kit";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useWide } from "@/hooks/use-media";
 import { t } from "@/i18n";
@@ -63,6 +65,18 @@ export function BookHeading({ registry, packId, mixed }: { registry: ContentRegi
   );
 }
 
+/** Options listed at once: enough to compare, few enough to fit without scrolling. */
+const PICKS_PER_PAGE = 5;
+
+/** Consecutive options of one book, for its heading on the page. */
+const groupByPack = (list: IndexedEntity[]): [string, IndexedEntity[]][] =>
+  list.reduce<[string, IndexedEntity[]][]>((out, e) => {
+    const last = out.at(-1);
+    if (last && last[0] === e.packId) last[1].push(e);
+    else out.push([e.packId, [e]]);
+    return out;
+  }, []);
+
 export function Picker({ noun, items, value, registry, onChoose }: Props) {
   const chosen = value ? registry.get(value) : undefined;
   const [browsing, setBrowsing] = useState(!chosen);
@@ -71,6 +85,11 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
   /** Small screens: the overview opens in a panel from the bottom instead of beside the list. */
   const wide = useWide();
   const [sheetOpen, setSheetOpen] = useState(false);
+  /** The full rules, in a pop-up. */
+  const [reading, setReading] = useState(false);
+  /** The whole overview, in a pop-up, when the panel couldn't show all of it. */
+  const [more, setMore] = useState(false);
+  const [clipped, setClipped] = useState(false);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -79,6 +98,84 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
   }, [items, query, registry]);
   const preview = (focus && registry.get(focus)) || groups[0]?.[1][0];
   const editions = new Set(groups.map(([id]) => registry.rulesetOf(id))).size;
+  // The options in pages (books kept in order, each page heading its book again), turned to the one being read.
+  const flat = useMemo(() => groups.flatMap(([, list]) => list), [groups]);
+  const selectedIndex = preview ? flat.findIndex((e) => e.ref === preview.ref) : -1;
+  const headed = groups.length > 1;
+  // Narrow screens: a few options a page, the step scrolls as a whole.
+  const few = usePaged(flat, PICKS_PER_PAGE, { key: query, selected: selectedIndex });
+  // Wide screens: every option measured once (a hidden copy of the list), then the list split into pages that
+  // each fit whole above the pager. The pages stay the same while you turn them; a resize or search redoes them.
+  const listBox = useRef<HTMLDivElement>(null);
+  const measurer = useRef<HTMLDivElement>(null);
+  const listed = !(chosen && !browsing) && items.length > 0;
+  const [starts, setStarts] = useState<number[]>([0]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `listed` brings the list on screen (after "Change" it wasn't), so measure then
+  useLayoutEffect(() => {
+    const box = listBox.current;
+    const m = measurer.current;
+    if (!wide || !box || !m) return;
+    const split = () => {
+      // Exact (fractional) heights: rounded ones add up to a pixel more or less than what's drawn.
+      const room = box.getBoundingClientRect().height + 1;
+      // Each book's heading, since a long title takes two lines.
+      const heads = new Map([...m.querySelectorAll<HTMLElement>("[data-measure-head]")].map((h) => [h.dataset.measureHead, h.getBoundingClientRect().height]));
+      const head = (i: number) => (headed ? (heads.get(flat[i].packId) ?? 0) : 0);
+      const rows = [...m.querySelectorAll<HTMLElement>("[data-measure-row]")].map((r) => r.getBoundingClientRect().height);
+      const next = [0];
+      let used = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const start = next[next.length - 1];
+        const h = rows[i] + (i === start || flat[i].packId !== flat[i - 1].packId ? head(i) : 0);
+        if (i > start && used + h > room) {
+          next.push(i);
+          used = rows[i] + head(i);
+        } else used += h;
+      }
+      setStarts((old) => (old.length === next.length && old.every((x, k) => x === next[k]) ? old : next));
+    };
+    split();
+    // Again whenever the room or the options' own heights change: a resize, or the font arriving after the
+    // first measure (its letters are a little bigger than the fallback's, so pages measured before it overflow).
+    let gone = false;
+    void document.fonts?.ready.then(() => !gone && split());
+    if (typeof ResizeObserver === "undefined")
+      return () => {
+        gone = true;
+      };
+    const ro = new ResizeObserver(split);
+    ro.observe(box);
+    ro.observe(m);
+    return () => {
+      gone = true;
+      ro.disconnect();
+    };
+  }, [wide, flat, headed, listed]);
+  const pageOf = (i: number) => {
+    let p = 0;
+    while (p + 1 < starts.length && starts[p + 1] <= i) p++;
+    return p;
+  };
+  const [turn, setTurn] = useState<{ key: string; page: number; sel: number }>({ key: query, page: pageOf(selectedIndex), sel: selectedIndex });
+  let page = turn.key === query ? turn.page : 0;
+  if (selectedIndex >= 0 && selectedIndex !== turn.sel) page = pageOf(selectedIndex);
+  if (turn.key !== query || turn.page !== page || turn.sel !== selectedIndex) setTurn({ key: query, page, sel: selectedIndex });
+  page = Math.min(page, starts.length - 1);
+  const shown = wide ? flat.slice(starts[page], starts[page + 1] ?? flat.length) : few.shown;
+  // Last word: if this page still runs past the bottom (a height the measuring missed), break it before the
+  // first option that doesn't fit whole; the rest moves to the next page.
+  useLayoutEffect(() => {
+    const box = listBox.current;
+    if (!wide || !box) return;
+    const room = box.getBoundingClientRect().bottom;
+    const options = [...box.querySelectorAll<HTMLElement>("[role=option]")];
+    // A pixel of rounding isn't running past.
+    const k = options.findIndex((o) => o.getBoundingClientRect().bottom > room + 1.5);
+    if (k <= 0) return;
+    const at = starts[page] + k;
+    setStarts((old) => (old.includes(at) ? old : [...old, at].sort((a, b) => a - b)));
+  });
+  const pager = wide ? <Pager page={page} pages={starts.length} onPage={(n) => setTurn((x) => ({ ...x, page: n }))} /> : few.pager;
 
   if (chosen && !browsing) {
     return (
@@ -109,8 +206,9 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
 
   const many = items.length > 8;
   return (
-    <div className="grid overflow-hidden rounded-xl border border-line bg-surface shadow-xs lg:grid-cols-[minmax(15rem,19rem)_1fr]">
-      <div className="flex min-h-0 flex-col lg:border-r">
+    // Fills the step and never scrolls: the list in pages on the left, a short overview on the right.
+    <div className="grid shrink-0 overflow-hidden rounded-xl border border-line bg-surface shadow-xs lg:min-h-[26rem] lg:flex-1 lg:shrink lg:grid-cols-[minmax(15rem,19rem)_1fr] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="flex min-h-0 flex-col">
         {many && (
           <div className="border-b border-line p-2">
             <input
@@ -122,11 +220,31 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
             />
           </div>
         )}
-        <div className="max-h-[min(30rem,calc(100dvh-18rem))] overflow-y-auto" role="listbox" aria-label={`${noun} options`}>
+        <div ref={listBox} role="listbox" aria-label={`${noun} options`} className="relative lg:min-h-0 lg:flex-1 lg:overflow-hidden">
           {groups.length === 0 && <p className="p-3 text-sm text-ink-soft">Nothing matches “{query}”.</p>}
-          {groups.map(([packId, list]) => (
+          {wide && (
+            // Every option, invisible, at the list's width: how tall each one is decides where pages break.
+            <div ref={measurer} aria-hidden className="pointer-events-none invisible absolute inset-x-0 top-0">
+              {headed &&
+                [...new Set(flat.map((e) => e.packId))].map((packId) => (
+                  <div key={packId} data-measure-head={packId}>
+                    <BookHeading registry={registry} packId={packId} mixed={editions > 1} />
+                  </div>
+                ))}
+              {flat.map((e) => (
+                <div key={e.ref} data-measure-row className="flex flex-col border-l-[3px] px-3 py-2">
+                  <span className="font-serif text-[1.05rem] leading-tight font-bold">
+                    {txName(e)}
+                    {e.ref === value && <span className="ml-2 font-sans text-xs font-normal">{t("your current pick")}</span>}
+                  </span>
+                  <span className="mt-0.5 line-clamp-2 text-sm leading-snug">{blurb(e, registry)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {groupByPack(shown).map(([packId, list]) => (
             <div key={packId}>
-              {groups.length > 1 && <BookHeading registry={registry} packId={packId} mixed={editions > 1} />}
+              {headed && <BookHeading registry={registry} packId={packId} mixed={editions > 1} />}
               {list.map((e) => {
                 const on = preview?.ref === e.ref;
                 return (
@@ -156,6 +274,7 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
             </div>
           ))}
         </div>
+        <div className="mt-auto shrink-0 border-t border-line">{pager}</div>
       </div>
       {!wide && preview && (
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
@@ -184,35 +303,62 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
           </SheetContent>
         </Sheet>
       )}
-      <div className="hidden min-h-0 min-w-0 flex-col lg:flex">
-        <div className="max-h-[min(34rem,calc(100dvh-14rem))] min-h-0 flex-1 overflow-y-auto p-5">
-          {preview && (
-            <>
-              <EntityBrief e={preview} registry={registry} />
-              <div className="mt-4 border-t border-line pt-3">
-                <FullRules e={preview} registry={registry} />
-              </div>
-            </>
-          )}
-        </div>
+      {/* The overview beside the list shows what fits whole; the rest, and the full rules, are a pop-up away. Nothing scrolls. */}
+      <div className="hidden min-h-0 min-w-0 flex-col border-l border-line lg:-ml-px lg:flex">
         {preview && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-line bg-sunken/50 px-6 py-3">
-            <Button
-              variant="primary"
-              onClick={() => {
-                onChoose(preview.ref);
-                setBrowsing(false);
-              }}
-            >
-              {t("Choose {name}", { name: txName(preview) })}
-            </Button>
-            {chosen && (
-              <Button variant="quiet" onClick={() => setBrowsing(false)}>
-                {t("Keep {name}", { name: txName(chosen) })}
+          <>
+            <div className="flex min-h-0 flex-1 flex-col">
+              <EntityBrief
+                e={preview}
+                registry={registry}
+                fit
+                onClipped={setClipped}
+                action={
+                  <span className="flex flex-wrap items-center gap-2">
+                    {chosen && chosen.ref !== preview.ref && (
+                      <Button variant="quiet" onClick={() => setBrowsing(false)}>
+                        {t("Keep {name}", { name: txName(chosen) })}
+                      </Button>
+                    )}
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        onChoose(preview.ref);
+                        setBrowsing(false);
+                      }}
+                    >
+                      {t("Choose {name}", { name: txName(preview) })}
+                    </Button>
+                  </span>
+                }
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-2.5">
+              {clipped && (
+                <Button size="sm" onClick={() => setMore(true)}>
+                  <BookOpen /> {t("More about {name}", { name: txName(preview) })}
+                </Button>
+              )}
+              <Button size="sm" onClick={() => setReading(true)}>
+                <ScrollText /> {t("All the rules")}
               </Button>
-            )}
-            <span className="text-sm text-ink-soft">{t("You can change this later.")}</span>
-          </div>
+              <span className="ml-auto text-sm text-ink-soft">{t("You can change this later.")}</span>
+            </div>
+            <Dialog open={more} onOpenChange={setMore}>
+              <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+                <DialogTitle className="sr-only">{txName(preview)}</DialogTitle>
+                <DialogDescription className="sr-only">{t("More about {name}", { name: txName(preview) })}</DialogDescription>
+                <EntityBrief e={preview} registry={registry} />
+              </DialogContent>
+            </Dialog>
+            <Dialog open={reading} onOpenChange={setReading}>
+              <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+                <DialogTitle className="font-serif text-2xl">{txName(preview)}</DialogTitle>
+                <DialogDescription className="sr-only">{t("All the rules")}</DialogDescription>
+                <EntityDetail e={preview} registry={registry} compact />
+              </DialogContent>
+            </Dialog>
+          </>
         )}
       </div>
     </div>

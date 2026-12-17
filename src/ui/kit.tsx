@@ -3,9 +3,9 @@
  * and behave the same everywhere. They wrap shadcn/ui components (src/components/ui), whose colors
  * come from the Weaver palette in index.css.
  */
-import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Children, useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
-import { ChevronRight, CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import { Button as UIButton } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs as UITabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -398,14 +398,17 @@ export function OptionRow({
   );
 }
 
-/** A bordered, scrollable list of OptionRows. */
-export function OptionList({ children, empty }: { children: ReactNode; empty?: boolean }) {
+/** A bordered list of OptionRows, in pages so it never runs long. `pageKey` (the search) goes back to page one. */
+export function OptionList({ children, empty, pageKey }: { children: ReactNode; empty?: boolean; pageKey?: unknown }) {
+  const { shown, pager } = usePaged(Children.toArray(children), OPTIONS_PER_PAGE, { key: pageKey });
   return (
-    <ul className="max-h-[28rem] divide-y divide-line overflow-y-auto rounded-lg border border-line bg-surface">
-      {empty ? <li className="px-3 py-2 text-ink-soft">{t("Nothing matches. Clear the search, or turn on more packs in Packs.")}</li> : children}
-    </ul>
+    <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <ul className="divide-y divide-line">{empty ? <li className="px-3 py-2 text-ink-soft">{t("Nothing matches. Clear the search, or turn on more packs in Packs.")}</li> : shown}</ul>
+      {!empty && pager}
+    </div>
   );
 }
+const OPTIONS_PER_PAGE = 8;
 
 /** Rules text that shows its first lines right away, with "Read more" when it's long. */
 /** A page's introduction: two lines, then "Read more", so it never pushes the page's content down. */
@@ -474,5 +477,53 @@ export function ChoiceCard({ title, lines, cta, recommended, onClick }: { title:
       </ul>
       <span className="mt-auto pt-1 text-sm font-medium text-indigo">{cta}</span>
     </button>
+  );
+}
+
+/** Previous / next controls under a long list. Renders nothing when everything fits on one page. */
+export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (n: number) => void }) {
+  if (pages <= 1) return null;
+  return (
+    <nav aria-label={t("Pages")} className="flex items-center justify-between border-t border-line px-3 py-2 text-sm">
+      <Button variant="quiet" size="sm" disabled={page <= 0} onClick={() => onPage(page - 1)} aria-label={t("Previous page")}>
+        <ChevronLeft aria-hidden className="size-4" />
+      </Button>
+      <span className="text-ink-soft" aria-live="polite">
+        {t("Page {n} of {total}", { n: page + 1, total: pages })}
+      </span>
+      <Button variant="quiet" size="sm" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label={t("Next page")}>
+        <ChevronRight aria-hidden className="size-4" />
+      </Button>
+    </nav>
+  );
+}
+
+/**
+ * Splits a long list into pages, with the Pager to put under it. The page goes back to the first when `key`
+ * changes (a new search), and turns to the page holding `selected` whenever that changes (something picked
+ * elsewhere), so the chosen item is always in view.
+ */
+export function usePaged<T>(items: readonly T[], size: number, opts: { key?: unknown; selected?: number } = {}) {
+  const [state, setState] = useState<{ key: unknown; page: number; selected?: number }>({ key: opts.key, page: 0, selected: opts.selected });
+  const pages = Math.ceil(items.length / size);
+  let page = state.key === opts.key ? state.page : 0;
+  if (opts.selected !== undefined && opts.selected >= 0 && opts.selected !== state.selected) page = Math.floor(opts.selected / size);
+  if (state.key !== opts.key || state.page !== page || state.selected !== opts.selected) setState({ key: opts.key, page, selected: opts.selected });
+  page = Math.min(page, Math.max(0, pages - 1));
+  return {
+    shown: items.slice(page * size, (page + 1) * size),
+    pages,
+    pager: <Pager page={page} pages={pages} onPage={(n) => setState((s) => ({ ...s, page: n }))} />,
+  };
+}
+
+/** A list in pages, for lists drawn in a loop where a hook can't go: `children` draws the items on the page. */
+export function Paged<T>({ items, size, pageKey, children }: { items: readonly T[]; size: number; pageKey?: unknown; children: (shown: T[]) => ReactNode }) {
+  const p = usePaged(items, size, { key: pageKey });
+  return (
+    <>
+      {children(p.shown)}
+      {p.pager}
+    </>
   );
 }

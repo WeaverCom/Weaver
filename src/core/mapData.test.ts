@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { campaignFile, newCampaign, sharedCampaign } from "./campaign";
 import { addCombatant, placeTokens, setBattleMap, showMap } from "./campaignTools";
 import { newEntry, playerView, removeEntry, shareableLore, starterTypes, type Lore, type LoreEntry, type RevealContext } from "./lore";
-import { compactFog, describeLength, distance, emptyMap, pathLength, Region, regionAt, regionShown, snapToGrid } from "./mapData";
+import { compactFog, describeLength, distance, emptyMap, pathLength, pinTree, Region, regionAt, regionShown, snapToGrid } from "./mapData";
 
 const [kind] = starterTypes([{ name: "Map", icon: "map", fields: [] }]);
 const ctx = (entries: LoreEntry[]): RevealContext => ({ characters: [{ id: "mira", level: 3, roles: {} }], flags: {}, session: 1, entries });
@@ -207,5 +207,37 @@ describe("clicking in an area", () => {
   });
   it("leaves areas that always show to their own clicks", () => {
     expect(regionAt([always], [1, 1])).toBeUndefined();
+  });
+});
+
+describe("pins inside zones", () => {
+  const square = (x0: number, y0: number, x1: number, y1: number): [number, number][] => [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1],
+  ];
+  const pin = (id: string, x: number, y: number, entryId?: string) => ({ id, x, y, entryId });
+  const regions = [
+    { points: square(0, 0, 50, 50), entryId: "north" },
+    { points: square(10, 10, 20, 20), entryId: "towns" },
+  ];
+  it("nests each pin in the smallest zone around it, zones in bigger zones", () => {
+    const pins = [pin("n", 25, 30, "north"), pin("t", 15, 15, "towns"), pin("cairn", 12, 12), pin("luskan", 40, 40), pin("far", 80, 80)];
+    const tree = pinTree(pins, regions);
+    expect(tree.map((n) => n.pin.id)).toEqual(["n", "far"]);
+    const north = tree[0];
+    expect(north.count).toBe(3);
+    expect(north.children.map((n) => n.pin.id)).toEqual(["t", "luskan"]);
+    expect(north.children[0].children.map((n) => n.pin.id)).toEqual(["cairn"]);
+  });
+  it("follows where a pin is: moved out of a zone, it's no longer inside", () => {
+    expect(pinTree([pin("n", 25, 30, "north"), pin("x", 60, 60)], regions).map((n) => n.pin.id)).toEqual(["n", "x"]);
+  });
+  it("a zone without a pin holds nothing, and a zone's pin outside its own zone is still a zone", () => {
+    expect(pinTree([pin("a", 15, 15)], regions)).toHaveLength(1);
+    const tree = pinTree([pin("t", 90, 90, "towns"), pin("a", 15, 15)], regions);
+    expect(tree.map((n) => n.pin.id)).toEqual(["t"]);
+    expect(tree[0].children[0].pin.id).toBe("a");
   });
 });

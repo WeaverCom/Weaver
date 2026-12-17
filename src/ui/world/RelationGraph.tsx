@@ -3,7 +3,7 @@
  * show what sits inside what. Zoom and move around; drag a node to tidy up; click one to see it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Maximize, Minus, Plus } from "lucide-react";
+import { Minus, Plus, Scan } from "lucide-react";
 import type { EntryType, LoreEntry } from "../../core/lore";
 import { graphSize, layoutGraph, type Point } from "../../core/graphLayout";
 import { Switch } from "@/components/ui/switch";
@@ -156,7 +156,7 @@ export function RelationGraph({
         {onLink && <span className="text-xs text-ink-soft">{t("Double-click an entry to relate it to another.")}</span>}
       </div>
       <div className="relative flex flex-col gap-2">
-        <div className="relative h-[max(18rem,calc(100dvh-23rem))] touch-none overflow-hidden rounded-lg border border-line bg-sunken select-none">
+        <div className="relative h-[var(--world-graph-h,max(18rem,calc(100dvh-23rem)))] touch-none overflow-hidden rounded-lg border border-line bg-sunken select-none">
           <div
             ref={pz.box}
             className={cx("absolute inset-0", linkFrom && !linkTo ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
@@ -329,12 +329,13 @@ export function RelationGraph({
               size="sm"
               className="size-8 p-0"
               aria-label={t("Show everything")}
+              title={t("Show everything")}
               onClick={() => {
                 setMoved({});
                 fitNodes();
               }}
             >
-              <Maximize />
+              <Scan />
             </Button>
           </div>
         </div>
