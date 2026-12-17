@@ -5,8 +5,29 @@
  * the maps, and the web of relations. Players see only what's been revealed to their characters; the GM
  * can look through any character's eyes.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Eye, EyeOff, ImagePlus, Map as MapIcon, MapPin, Milestone, Network, Plus, Settings2, Sparkles, Swords, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Maximize2,
+  Minimize2,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Map as MapIcon,
+  MapPin,
+  Milestone,
+  Network,
+  Plus,
+  Settings2,
+  Sparkles,
+  Swords,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   allTags,
@@ -313,6 +334,41 @@ function Picture({ entry, onOpenMap }: { entry: LoreEntry; onOpenMap: () => void
 
 // ---------- reading (players, and the GM's preview) ----------
 
+/**
+ * The world filling the whole window, for a big world or a screen shared at the table. Esc (when nothing
+ * inside wants it) or the button brings it back. Lists and the relations web grow to the window's height.
+ */
+function WorldFrame({ full, onExit, children }: { full: boolean; onExit: () => void; children: ReactNode }) {
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => {
+      const inside = e.target instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || !!e.target.closest("[role=dialog],[role=alertdialog]"));
+      if (e.key === "Escape" && !e.defaultPrevented && !inside) onExit();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [full, onExit]);
+  if (!full) return children;
+  const room = { "--world-graph-h": "calc(100dvh - 9rem)", "--world-map-h": "calc(100dvh - 7rem)" } as CSSProperties;
+  return createPortal(
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-ground p-4 sm:p-6" style={room}>
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
+/** Fills the window with the world, or goes back. Maps have their own button, on the map itself. */
+function FullButton({ full, onToggle, hidden }: { full: boolean; onToggle: (full: boolean) => void; hidden?: boolean }) {
+  if (hidden && !full) return null;
+  const label = full ? t("Leave full screen") : t("Full screen");
+  return (
+    <Button size="sm" variant="quiet" className="h-9 px-2.5" aria-label={label} title={label} aria-pressed={full} onClick={() => onToggle(!full)}>
+      {full ? <Minimize2 /> : <Maximize2 />}
+    </Button>
+  );
+}
+
 export function WorldReader({
   lore,
   description,
@@ -330,6 +386,7 @@ export function WorldReader({
   showingId?: string;
 }) {
   const [mode, setMode] = useState<WorldMode>("entries");
+  const [full, setFull] = useState(false);
   const [typeId, setTypeId] = useState<string>("all");
   const [open, setOpen] = useState<string | null>(null);
   const [mapStart, setMapStart] = useState<string | undefined>();
@@ -346,68 +403,67 @@ export function WorldReader({
     setMode("map");
   };
   return (
-    <div className="flex flex-col gap-4">
-      {description?.trim() && <p className="max-w-[72ch] font-serif text-[1.05rem] whitespace-pre-line">{description}</p>}
-      {lore.entries.length === 0 ? (
-        (empty ?? <p className="text-ink-soft">{t("Nothing has been revealed yet.")}</p>)
-      ) : (
-        <>
-          <Tabs label={t("World view")} value={mode} onChange={setMode} options={modeTabs()} className="w-fit" />
-          {mode === "map" && <MapView key={mapStart} entries={lore.entries} party={party} startId={mapStart} onOpenEntry={openEntry} combat={combat} showingId={showingId} />}
-          {mode === "graph" && (
-            <RelationGraph
-              entries={lore.entries}
-              types={lore.types}
-              selected={entry?.id}
-              onSelect={setOpen}
-              side={
-                entry && (
-                  <>
-                    <p className="font-serif text-xl font-bold">{entry.name}</p>
-                    <RelationsList entry={entry} entries={lore.entries} onOpen={setOpen} />
-                    <Button size="sm" className="w-fit" onClick={() => openEntry(entry.id)}>
-                      {t("Open entry")}
-                    </Button>
-                  </>
-                )
-              }
-            />
-          )}
-          {mode === "entries" && (
-            <>
-              <KindChips types={lore.types} value={typeId} onChange={setTypeId} allLabel={t("Everything")} />
-              <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
-                <EntryTree
-                  className="max-h-[min(60dvh,36rem)] overflow-y-auto"
-                  entries={lore.entries}
-                  types={lore.types}
-                  selected={entry?.id}
-                  onSelect={setOpen}
-                  matches={typeId === "all" ? undefined : shown}
-                />
-                {entry && (
-                  <article className="flex min-w-0 flex-col gap-3 stitched rounded-xl border border-line bg-surface p-4">
-                    <Breadcrumb entries={lore.entries} id={entry.id} onOpen={setOpen} />
-                    <h4 className="font-serif text-2xl font-bold">{entry.name}</h4>
-                    {entry.image && <Picture entry={entry} onOpenMap={() => openMap(entry.id)} />}
-                    <dl className="flex flex-col gap-3">
-                      {entry.fields.map((f) => (
-                        <div key={f.id}>
-                          <dt className="font-serif text-sm font-bold text-ink-soft">{f.label}</dt>
-                          <dd className="font-serif text-[1.02rem] whitespace-pre-line">{f.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <Contents entries={lore.entries} types={lore.types} id={entry.id} onOpen={setOpen} />
-                    <RelationsList entry={entry} entries={lore.entries} onOpen={setOpen} />
-                  </article>
-                )}
-              </div>
-            </>
-          )}
-        </>
-      )}
-    </div>
+    <WorldFrame full={full} onExit={() => setFull(false)}>
+      <div className="flex flex-col gap-4">
+        {description?.trim() && <p className="max-w-[72ch] font-serif text-[1.05rem] whitespace-pre-line">{description}</p>}
+        {lore.entries.length === 0 ? (
+          (empty ?? <p className="text-ink-soft">{t("Nothing has been revealed yet.")}</p>)
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <Tabs label={t("World view")} value={mode} onChange={setMode} options={modeTabs()} className="w-fit" />
+              <span className="flex-1" />
+              <FullButton full={full} onToggle={setFull} hidden={mode === "map"} />
+            </div>
+            {mode === "map" && <MapView key={mapStart} entries={lore.entries} party={party} startId={mapStart} onOpenEntry={openEntry} combat={combat} showingId={showingId} />}
+            {mode === "graph" && (
+              <RelationGraph
+                entries={lore.entries}
+                types={lore.types}
+                selected={entry?.id}
+                onSelect={setOpen}
+                side={
+                  entry && (
+                    <>
+                      <p className="font-serif text-xl font-bold">{entry.name}</p>
+                      <RelationsList entry={entry} entries={lore.entries} onOpen={setOpen} />
+                      <Button size="sm" className="w-fit" onClick={() => openEntry(entry.id)}>
+                        {t("Open entry")}
+                      </Button>
+                    </>
+                  )
+                }
+              />
+            )}
+            {mode === "entries" && (
+              <>
+                <KindChips types={lore.types} value={typeId} onChange={setTypeId} allLabel={t("Everything")} />
+                <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
+                  <EntryTree entries={lore.entries} types={lore.types} selected={entry?.id} onSelect={setOpen} matches={typeId === "all" ? undefined : shown} />
+                  {entry && (
+                    <article className="flex min-w-0 flex-col gap-3 stitched rounded-xl border border-line bg-surface p-4">
+                      <Breadcrumb entries={lore.entries} id={entry.id} onOpen={setOpen} />
+                      <h4 className="font-serif text-2xl font-bold">{entry.name}</h4>
+                      {entry.image && <Picture entry={entry} onOpenMap={() => openMap(entry.id)} />}
+                      <dl className="flex flex-col gap-3">
+                        {entry.fields.map((f) => (
+                          <div key={f.id}>
+                            <dt className="font-serif text-sm font-bold text-ink-soft">{f.label}</dt>
+                            <dd className="font-serif text-[1.02rem] whitespace-pre-line">{f.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <Contents entries={lore.entries} types={lore.types} id={entry.id} onOpen={setOpen} />
+                      <RelationsList entry={entry} entries={lore.entries} onOpen={setOpen} />
+                    </article>
+                  )}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </WorldFrame>
   );
 }
 
@@ -434,6 +490,7 @@ export function WorldEditor({
   const lore = c.lore;
   const setLore = (next: Partial<Lore>) => onSave(touch({ ...c, lore: { ...lore, ...next } }));
   const [mode, setMode] = useState<WorldMode>("entries");
+  const [full, setFull] = useState(false);
   const [selected, setSelected] = useState<string | null>(lore.entries[0]?.id ?? null);
   const [typeFilter, setTypeFilter] = useState("all");
   const [visibility, setVisibility] = useState<Visibility>("all");
@@ -538,253 +595,255 @@ export function WorldEditor({
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Tabs label={t("World view")} value={mode} onChange={setMode} options={modeTabs()} className="w-fit" />
-        <span className="flex-1" />
-        <button
-          type="button"
-          aria-pressed={c.veiled}
-          aria-label={t("Hide everything from players")}
-          title={t("Players see nothing of the world or of your handouts until you turn this off.")}
-          onClick={() => onSave(touch({ ...c, veiled: !c.veiled }))}
-          className={cx(
-            "inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium whitespace-nowrap",
-            c.veiled ? "border-madder bg-madder-wash text-madder" : "border-line text-ink-soft hover:bg-sunken hover:text-ink",
-          )}
-        >
-          <EyeOff className="size-4" /> {t("Hide all")}
-        </button>
-        {seeAs}
-      </div>
-      {c.veiled && (
-        <Note tone="warn">
-          <span className="inline-flex items-center gap-2">
-            <EyeOff className="size-4" /> {t("Players see nothing of the world or of your handouts right now.")}
-          </span>
-        </Note>
-      )}
-
-      {mode === "map" && (
-        <MapView
-          key={`${mapStart}:${mapFocus ?? ""}`}
-          focusEntry={mapFocus}
-          entries={lore.entries}
-          party={people}
-          startId={mapStart}
-          opts={{ ...opts, entries: lore.entries }}
-          onChangeEntry={updateEntry}
-          onOpenEntry={openEntry}
-          newMap={newMap}
-          types={lore.types}
-          onCreateLinked={(mapId, target, typeId) => {
-            // One save: the new entry (inside the map's entry) and the pin or region pointing at it.
-            const ty = lore.types.find((x) => x.id === typeId);
-            if (!ty) return;
-            const host = lore.entries.find((e) => e.id === mapId);
-            const label = target.kind === "pin" ? host?.pins.find((p) => p.id === target.id)?.label : host?.map?.regions.find((r) => r.id === target.id)?.label;
-            const made = { ...newEntry(ty, label?.trim() || t("New entry")), parentId: mapId };
-            const entries = lore.entries.map((e) => {
-              if (e.id !== mapId) return e;
-              if (target.kind === "pin") return { ...e, pins: e.pins.map((p) => (p.id === target.id ? { ...p, entryId: made.id } : p)) };
-              return e.map ? { ...e, map: { ...e.map, regions: e.map.regions.map((r) => (r.id === target.id ? { ...r, entryId: made.id } : r)) } } : e;
-            });
-            setLore({ entries: [...entries, made] });
-            toast.success(t("Made {name} inside {map}.", { name: made.name, map: host?.name ?? "" }), {
-              action: { label: t("Open"), onClick: () => openEntry(made.id) },
-            });
-          }}
-          newLevel={(parentId) => (
-            <ImagePicker
-              label={t("New level")}
-              onPick={(image) => {
-                const parent = lore.entries.find((e) => e.id === parentId);
-                const level = { ...newEntry(mapType, t("New level")), parentId, image, reveal: parent?.reveal ?? { mode: "hidden" as const } };
-                const levels = [...(parent?.map?.levels ?? []), level.id];
-                setLore({ entries: [...lore.entries.map((e) => (e.id === parentId ? { ...e, map: { ...(e.map ?? emptyMap()), levels } } : e)), level] });
-                toast.success(t("Added a level to {name}.", { name: parent?.name ?? "" }));
-              }}
-            />
-          )}
-          replacePicture={(id) => <ImagePicker label={t("Replace picture")} onPick={(image) => updateEntry(id, { image })} />}
-          combat={c.combat}
-          onMoveToken={(id, pos) => onSave(moveToken(c, id, pos))}
-          onBattle={(id) => onSave(setBattleMap(c, id))}
-          onPlaceTokens={() => onSave(placeTokens(c))}
-          showingId={c.showing?.entryId}
-          onShow={(id, reveal) =>
-            onSave(showMap(reveal && id ? touch({ ...c, lore: { ...lore, entries: lore.entries.map((e) => (e.id === id ? { ...e, reveal: { mode: "everyone" as const } } : e)) } }) : c, id))
-          }
-        />
-      )}
-
-      {mode === "graph" && (
-        <RelationGraph
-          entries={lore.entries}
-          types={lore.types}
-          selected={entry?.id}
-          onSelect={setSelected}
-          onLink={(from, to, label) => {
-            const src = lore.entries.find((e) => e.id === from);
-            if (!src) return;
-            updateEntry(from, { links: [...src.links, { id: newId(), to, label, reveal: { mode: "inherit" } }] });
-            setSelected(from);
-          }}
-          side={
-            entry && (
-              <>
-                <div className="flex items-start gap-2">
-                  <p className="flex-1 font-serif text-xl font-bold">{entry.name || t("Untitled")}</p>
-                  <RevealControl compact value={entry.reveal} onChange={(r) => r.mode !== "inherit" && updateEntry(entry.id, { reveal: r })} opts={opts} />
-                </div>
-                <RelationsEditor entry={entry} entries={lore.entries} opts={opts} onChange={(links) => updateEntry(entry.id, { links })} onOpen={setSelected} />
-                <Button size="sm" className="w-fit" onClick={() => openEntry(entry.id)}>
-                  {t("Open entry")}
-                </Button>
-              </>
-            )
-          }
-        />
-      )}
-
-      {mode === "entries" && (
-        <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
-          <aside className="flex flex-col gap-2.5">
-            <KindChips
-              types={lore.types}
-              value={typeFilter}
-              onChange={setTypeFilter}
-              allLabel={t("All")}
-              extra={
-                <button
-                  type="button"
-                  onClick={() => setManageKinds(true)}
-                  title={t("Kinds of entry")}
-                  aria-label={t("Kinds of entry")}
-                  className="grid size-7 place-items-center rounded-full border border-dashed border-line text-ink-soft hover:bg-sunken hover:text-ink"
-                >
-                  <Settings2 className="size-3.5" />
-                </button>
-              }
-            />
-            <div className="flex gap-1.5">
-              <input className={inputClass} aria-label={t("Search entries")} placeholder={t("Search entries…")} value={query} onChange={(e) => setQuery(e.target.value)} />
-              <SelectBox
-                className="w-auto"
-                aria-label={t("Show")}
-                value={visibility}
-                onValueChange={(v) => setVisibility(v as Visibility)}
-                options={[
-                  { value: "all", label: t("All") },
-                  { value: "hidden", label: t("Hidden ({n})", { n: hiddenCount }) },
-                  { value: "shown", label: t("Shown to players") },
-                ]}
-                groups={tags.length ? [{ label: t("Tags"), options: tags.map((tag) => ({ value: `tag:${tag}`, label: `#${tag}` })) }] : undefined}
-              />
-            </div>
-            <div className="flex gap-1.5">
-              <SelectBox
-                className="min-w-0 flex-1"
-                aria-label={t("New entry")}
-                placeholder={t("+ New entry…")}
-                value=""
-                onValueChange={(id) => {
-                  const ty = lore.types.find((x) => x.id === id);
-                  if (ty) addEntry(ty);
-                }}
-                options={kindOptions(lore.types)}
-              />
-              {registry && (
-                <Button className="shrink-0 px-2.5" aria-label={t("From the compendium")} title={t("Add an NPC or monster from the compendium")} onClick={() => setFromCompendium(true)}>
-                  <BookOpen />
-                </Button>
-              )}
-            </div>
-            <EntryTree
-              className="max-h-[min(50dvh,30rem)] overflow-y-auto"
-              entries={lore.entries}
-              types={lore.types}
-              selected={selected ?? undefined}
-              onSelect={setSelected}
-              matches={filtering ? matches : undefined}
-              onAddInside={(parentId, typeId) => {
-                const ty = lore.types.find((x) => x.id === typeId);
-                if (ty) addEntry(ty, parentId);
-              }}
-              onMove={(id, parentId) => updateEntry(id, { parentId })}
-              badge={(e) =>
-                e.reveal.mode === "hidden" ? (
-                  <EyeOff className="size-3.5 shrink-0 text-ink-soft" aria-label={t("Hidden")} />
-                ) : e.reveal.mode === "everyone" ? (
-                  <Eye className="size-3.5 shrink-0 text-indigo" aria-label={t("Revealed")} />
-                ) : (
-                  <Sparkles className="size-3.5 shrink-0 text-gold" aria-label={t("Revealed for some")} />
-                )
-              }
-            />
-            <FlagsPanel lore={lore} setLore={setLore} />
-          </aside>
-
-          {entry ? (
-            <EntryEditor
-              key={entry.id}
-              campaign={c}
-              entry={entry}
-              opts={opts}
-              registry={registry}
-              packs={packs}
-              onSavePack={onSavePack}
-              onSave={onSave}
-              updateEntry={(patch) => updateEntry(entry.id, patch)}
-              onOpen={setSelected}
-              onOpenMap={() => openMap(entry.id)}
-              nav={trail}
-              onFindOnMap={mapOf(entry.id) ? () => openMap(mapOf(entry.id)!.id, entry.id) : undefined}
-              onAddInside={(ty) => addEntry(ty, entry.id)}
-              onDelete={() => {
-                setLore(removeEntry(lore, entry.id));
-                setSelected(entry.parentId ?? null);
-              }}
-            />
-          ) : (
-            <p className="text-ink-soft">{t("Pick an entry on the left, or make a new one.")}</p>
-          )}
+    <WorldFrame full={full} onExit={() => setFull(false)}>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Tabs label={t("World view")} value={mode} onChange={setMode} options={modeTabs()} className="w-fit" />
+          <span className="flex-1" />
+          <button
+            type="button"
+            aria-pressed={c.veiled}
+            aria-label={t("Hide everything from players")}
+            title={t("Players see nothing of the world or of your handouts until you turn this off.")}
+            onClick={() => onSave(touch({ ...c, veiled: !c.veiled }))}
+            className={cx(
+              "inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium whitespace-nowrap",
+              c.veiled ? "border-madder bg-madder-wash text-madder" : "border-line text-ink-soft hover:bg-sunken hover:text-ink",
+            )}
+          >
+            <EyeOff className="size-4" /> {t("Hide all")}
+          </button>
+          {seeAs}
+          <FullButton full={full} onToggle={setFull} hidden={mode === "map"} />
         </div>
-      )}
+        {c.veiled && (
+          <Note tone="warn">
+            <span className="inline-flex items-center gap-2">
+              <EyeOff className="size-4" /> {t("Players see nothing of the world or of your handouts right now.")}
+            </span>
+          </Note>
+        )}
 
-      <Dialog open={manageKinds} onOpenChange={setManageKinds}>
-        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
-          <DialogTitle>{t("Kinds of entry")}</DialogTitle>
-          <DialogDescription>{t("Kinds sort your world. A kind can be a sort of another (Districts are a sort of Places): filtering on Places shows them too.")}</DialogDescription>
-          <KindsManager lore={lore} setLore={setLore} />
-        </DialogContent>
-      </Dialog>
-      {registry && (
-        <Dialog open={fromCompendium} onOpenChange={setFromCompendium}>
-          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-            <DialogTitle>{t("Add an NPC or monster from the compendium")}</DialogTitle>
-            <DialogDescription className="sr-only">{t("Search the compendium and add a creature to the world.")}</DialogDescription>
-            <LookupPanel
-              registry={registry}
-              kinds={["creature"]}
-              autoFocus
-              actionsFor={(e) => [
-                {
-                  label: t("Add to the world"),
-                  run: () => {
-                    const r = creatureToNpc(c, e as never);
-                    onSave(r.campaign);
-                    setFromCompendium(false);
-                    openEntry(r.entryId);
-                    toast.success(t("Added {name} to the world of {campaign}.", { name: e.name, campaign: c.name }));
-                  },
-                },
-              ]}
-            />
+        {mode === "map" && (
+          <MapView
+            key={`${mapStart}:${mapFocus ?? ""}`}
+            focusEntry={mapFocus}
+            entries={lore.entries}
+            party={people}
+            startId={mapStart}
+            opts={{ ...opts, entries: lore.entries }}
+            onChangeEntry={updateEntry}
+            onOpenEntry={openEntry}
+            newMap={newMap}
+            types={lore.types}
+            onCreateLinked={(mapId, target, typeId) => {
+              // One save: the new entry (inside the map's entry) and the pin or region pointing at it.
+              const ty = lore.types.find((x) => x.id === typeId);
+              if (!ty) return;
+              const host = lore.entries.find((e) => e.id === mapId);
+              const label = target.kind === "pin" ? host?.pins.find((p) => p.id === target.id)?.label : host?.map?.regions.find((r) => r.id === target.id)?.label;
+              const made = { ...newEntry(ty, label?.trim() || t("New entry")), parentId: mapId };
+              const entries = lore.entries.map((e) => {
+                if (e.id !== mapId) return e;
+                if (target.kind === "pin") return { ...e, pins: e.pins.map((p) => (p.id === target.id ? { ...p, entryId: made.id } : p)) };
+                return e.map ? { ...e, map: { ...e.map, regions: e.map.regions.map((r) => (r.id === target.id ? { ...r, entryId: made.id } : r)) } } : e;
+              });
+              setLore({ entries: [...entries, made] });
+              toast.success(t("Made {name} inside {map}.", { name: made.name, map: host?.name ?? "" }), {
+                action: { label: t("Open"), onClick: () => openEntry(made.id) },
+              });
+            }}
+            newLevel={(parentId) => (
+              <ImagePicker
+                label={t("New level")}
+                onPick={(image) => {
+                  const parent = lore.entries.find((e) => e.id === parentId);
+                  const level = { ...newEntry(mapType, t("New level")), parentId, image, reveal: parent?.reveal ?? { mode: "hidden" as const } };
+                  const levels = [...(parent?.map?.levels ?? []), level.id];
+                  setLore({ entries: [...lore.entries.map((e) => (e.id === parentId ? { ...e, map: { ...(e.map ?? emptyMap()), levels } } : e)), level] });
+                  toast.success(t("Added a level to {name}.", { name: parent?.name ?? "" }));
+                }}
+              />
+            )}
+            replacePicture={(id) => <ImagePicker label={t("Replace picture")} onPick={(image) => updateEntry(id, { image })} />}
+            combat={c.combat}
+            onMoveToken={(id, pos) => onSave(moveToken(c, id, pos))}
+            onBattle={(id) => onSave(setBattleMap(c, id))}
+            onPlaceTokens={() => onSave(placeTokens(c))}
+            showingId={c.showing?.entryId}
+            onShow={(id, reveal) =>
+              onSave(showMap(reveal && id ? touch({ ...c, lore: { ...lore, entries: lore.entries.map((e) => (e.id === id ? { ...e, reveal: { mode: "everyone" as const } } : e)) } }) : c, id))
+            }
+          />
+        )}
+
+        {mode === "graph" && (
+          <RelationGraph
+            entries={lore.entries}
+            types={lore.types}
+            selected={entry?.id}
+            onSelect={setSelected}
+            onLink={(from, to, label) => {
+              const src = lore.entries.find((e) => e.id === from);
+              if (!src) return;
+              updateEntry(from, { links: [...src.links, { id: newId(), to, label, reveal: { mode: "inherit" } }] });
+              setSelected(from);
+            }}
+            side={
+              entry && (
+                <>
+                  <div className="flex items-start gap-2">
+                    <p className="flex-1 font-serif text-xl font-bold">{entry.name || t("Untitled")}</p>
+                    <RevealControl compact value={entry.reveal} onChange={(r) => r.mode !== "inherit" && updateEntry(entry.id, { reveal: r })} opts={opts} />
+                  </div>
+                  <RelationsEditor entry={entry} entries={lore.entries} opts={opts} onChange={(links) => updateEntry(entry.id, { links })} onOpen={setSelected} />
+                  <Button size="sm" className="w-fit" onClick={() => openEntry(entry.id)}>
+                    {t("Open entry")}
+                  </Button>
+                </>
+              )
+            }
+          />
+        )}
+
+        {mode === "entries" && (
+          <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
+            <aside className="flex flex-col gap-2.5">
+              <KindChips
+                types={lore.types}
+                value={typeFilter}
+                onChange={setTypeFilter}
+                allLabel={t("All")}
+                extra={
+                  <button
+                    type="button"
+                    onClick={() => setManageKinds(true)}
+                    title={t("Kinds of entry")}
+                    aria-label={t("Kinds of entry")}
+                    className="grid size-7 place-items-center rounded-full border border-dashed border-line text-ink-soft hover:bg-sunken hover:text-ink"
+                  >
+                    <Settings2 className="size-3.5" />
+                  </button>
+                }
+              />
+              <div className="flex gap-1.5">
+                <input className={inputClass} aria-label={t("Search entries")} placeholder={t("Search entries…")} value={query} onChange={(e) => setQuery(e.target.value)} />
+                <SelectBox
+                  className="w-auto"
+                  aria-label={t("Show")}
+                  value={visibility}
+                  onValueChange={(v) => setVisibility(v as Visibility)}
+                  options={[
+                    { value: "all", label: t("All") },
+                    { value: "hidden", label: t("Hidden ({n})", { n: hiddenCount }) },
+                    { value: "shown", label: t("Shown to players") },
+                  ]}
+                  groups={tags.length ? [{ label: t("Tags"), options: tags.map((tag) => ({ value: `tag:${tag}`, label: `#${tag}` })) }] : undefined}
+                />
+              </div>
+              <div className="flex gap-1.5">
+                <SelectBox
+                  className="min-w-0 flex-1"
+                  aria-label={t("New entry")}
+                  placeholder={t("+ New entry…")}
+                  value=""
+                  onValueChange={(id) => {
+                    const ty = lore.types.find((x) => x.id === id);
+                    if (ty) addEntry(ty);
+                  }}
+                  options={kindOptions(lore.types)}
+                />
+                {registry && (
+                  <Button className="shrink-0 px-2.5" aria-label={t("From the compendium")} title={t("Add an NPC or monster from the compendium")} onClick={() => setFromCompendium(true)}>
+                    <BookOpen />
+                  </Button>
+                )}
+              </div>
+              <EntryTree
+                entries={lore.entries}
+                types={lore.types}
+                selected={selected ?? undefined}
+                onSelect={setSelected}
+                matches={filtering ? matches : undefined}
+                onAddInside={(parentId, typeId) => {
+                  const ty = lore.types.find((x) => x.id === typeId);
+                  if (ty) addEntry(ty, parentId);
+                }}
+                onMove={(id, parentId) => updateEntry(id, { parentId })}
+                badge={(e) =>
+                  e.reveal.mode === "hidden" ? (
+                    <EyeOff className="size-3.5 shrink-0 text-ink-soft" aria-label={t("Hidden")} />
+                  ) : e.reveal.mode === "everyone" ? (
+                    <Eye className="size-3.5 shrink-0 text-indigo" aria-label={t("Revealed")} />
+                  ) : (
+                    <Sparkles className="size-3.5 shrink-0 text-gold" aria-label={t("Revealed for some")} />
+                  )
+                }
+              />
+              <FlagsPanel lore={lore} setLore={setLore} />
+            </aside>
+
+            {entry ? (
+              <EntryEditor
+                key={entry.id}
+                campaign={c}
+                entry={entry}
+                opts={opts}
+                registry={registry}
+                packs={packs}
+                onSavePack={onSavePack}
+                onSave={onSave}
+                updateEntry={(patch) => updateEntry(entry.id, patch)}
+                onOpen={setSelected}
+                onOpenMap={() => openMap(entry.id)}
+                nav={trail}
+                onFindOnMap={mapOf(entry.id) ? () => openMap(mapOf(entry.id)!.id, entry.id) : undefined}
+                onAddInside={(ty) => addEntry(ty, entry.id)}
+                onDelete={() => {
+                  setLore(removeEntry(lore, entry.id));
+                  setSelected(entry.parentId ?? null);
+                }}
+              />
+            ) : (
+              <p className="text-ink-soft">{t("Pick an entry on the left, or make a new one.")}</p>
+            )}
+          </div>
+        )}
+
+        <Dialog open={manageKinds} onOpenChange={setManageKinds}>
+          <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
+            <DialogTitle>{t("Kinds of entry")}</DialogTitle>
+            <DialogDescription>{t("Kinds sort your world. A kind can be a sort of another (Districts are a sort of Places): filtering on Places shows them too.")}</DialogDescription>
+            <KindsManager lore={lore} setLore={setLore} />
           </DialogContent>
         </Dialog>
-      )}
-    </div>
+        {registry && (
+          <Dialog open={fromCompendium} onOpenChange={setFromCompendium}>
+            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+              <DialogTitle>{t("Add an NPC or monster from the compendium")}</DialogTitle>
+              <DialogDescription className="sr-only">{t("Search the compendium and add a creature to the world.")}</DialogDescription>
+              <LookupPanel
+                registry={registry}
+                kinds={["creature"]}
+                autoFocus
+                actionsFor={(e) => [
+                  {
+                    label: t("Add to the world"),
+                    run: () => {
+                      const r = creatureToNpc(c, e as never);
+                      onSave(r.campaign);
+                      setFromCompendium(false);
+                      openEntry(r.entryId);
+                      toast.success(t("Added {name} to the world of {campaign}.", { name: e.name, campaign: c.name }));
+                    },
+                  },
+                ]}
+              />
+            </DialogContent>
+          </Dialog>
+        )}
+      </div>
+    </WorldFrame>
   );
 }
 

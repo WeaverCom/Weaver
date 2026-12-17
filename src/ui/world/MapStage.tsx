@@ -10,7 +10,7 @@ import { ancestors, type LoreEntry, type Pin, type PinTone } from "../../core/lo
 import { declutter } from "./declutter";
 import { centroid, compactFog, describeLength, distance, pathLength, regionAt, regionShown, round2, snapToGrid, type FogStroke, type MapData, type MapPoint } from "../../core/mapData";
 import { Button, cx } from "../kit";
-import { iconOf, TONE_CLASS } from "./icons";
+import { colorValue, iconOf, onColorValue, TONE_CLASS } from "./icons";
 import { usePanZoom } from "./panZoom";
 import { t, tn } from "@/i18n";
 
@@ -67,7 +67,11 @@ function PinMark({ pin, target, partyName, selected }: { pin: Pin; target?: Lore
   }
   return (
     <span className="relative block">
-      <MapPin className={cx("size-8 drop-shadow", selected ? "fill-gold text-ink" : "fill-indigo text-on-indigo")} />
+      {/* The entry's own colour, when it has one (gold while selected, as always). */}
+      <MapPin
+        className={cx("size-8 drop-shadow", selected ? "fill-gold text-ink" : "fill-indigo text-on-indigo")}
+        style={!selected && target?.color ? { fill: colorValue(target.color), color: onColorValue(target.color) } : undefined}
+      />
       {target?.image && (
         <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-surface text-indigo shadow-xs">
           <LayersIcon className="size-3" />
@@ -78,7 +82,8 @@ function PinMark({ pin, target, partyName, selected }: { pin: Pin; target?: Lore
 }
 
 type Drag =
-  | { kind: "pin" | "label" | "token"; id: string; x: number; y: number; moved: boolean }
+  /** `fixed`: picked but not moved (locked in place, or a pin clicked while looking around). */
+  | { kind: "pin" | "label" | "token"; id: string; x: number; y: number; moved: boolean; fixed?: boolean }
   | { kind: "vertex"; shape: "region" | "route"; id: string; index: number; x: number; y: number; moved: boolean }
   | { kind: "fog"; strokes: FogStroke[] };
 
@@ -181,6 +186,7 @@ export function MapStage(p: StageProps) {
       if (Math.hypot(pt[0] - last.x, (pt[1] - last.y) * aspect) > p.brush / 3) setDrag({ kind: "fog", strokes: [...drag.strokes, { op: last.op, x: pt[0], y: pt[1], r: p.brush }] });
       return;
     }
+    if ("fixed" in drag && drag.fixed) return;
     const moved = drag.moved || Math.abs(pt[0] - drag.x) + Math.abs(pt[1] - drag.y) > 0.3;
     setDrag({ ...drag, x: pt[0], y: pt[1], moved });
   };
@@ -222,13 +228,17 @@ export function MapStage(p: StageProps) {
     if (tool === "label") return p.onAddLabel?.(pt[0], pt[1]);
     if (tool === "region" || tool === "route") return p.onDraft([...p.draft, pt]);
   };
-  /** Starts dragging something movable (GM, select tool; tokens with any tool but drawing ones). */
-  const grab = (e: ReactPointerEvent, kind: "pin" | "label" | "token", id: string, x: number, y: number) => {
-    const canMove = editing && (tool === "select" || (kind === "token" && tool === "look"));
-    if (!canMove && !(kind === "pin" && tool === "look")) return;
+  /**
+   * Starts dragging something movable (GM, select tool; tokens with any tool but drawing ones). Something
+   * locked in place is only picked.
+   */
+  const grab = (e: ReactPointerEvent, kind: "pin" | "label" | "token", id: string, x: number, y: number, locked?: boolean) => {
+    const movable = editing && (tool === "select" || (kind === "token" && tool === "look"));
+    if (!movable && !(kind === "pin" && tool === "look")) return;
     e.stopPropagation();
+    const canMove = movable && !locked;
     if (canMove) e.currentTarget.setPointerCapture(e.pointerId);
-    setDrag({ kind, id, x, y, moved: false });
+    setDrag({ kind, id, x, y, moved: false, fixed: !canMove });
   };
   /**
    * Looking: a click on the map picks the area under it that waits to be picked (the smallest), shown with its
@@ -448,12 +458,12 @@ export function MapStage(p: StageProps) {
                       fontSize={l.size}
                       transform={`rotate(${l.rotation} ${pos.x} ${pos.y * aspect})`}
                       fill={TONE_VAR[l.tone]}
-                      className={cx("font-serif font-bold italic", editing && tool === "select" && "cursor-move")}
+                      className={cx("font-serif font-bold italic", editing && tool === "select" && !l.locked && "cursor-move")}
                       paintOrder="stroke"
                       stroke={on ? "var(--indigo-wash)" : "var(--surface)"}
                       strokeOpacity={0.85}
                       strokeWidth={l.size / 6}
-                      onPointerDown={(e) => grab(e as unknown as ReactPointerEvent, "label", l.id, l.x, l.y)}
+                      onPointerDown={(e) => grab(e as unknown as ReactPointerEvent, "label", l.id, l.x, l.y, l.locked)}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {l.text}
@@ -481,7 +491,7 @@ export function MapStage(p: StageProps) {
                 (sel?.kind === "region" || sel?.kind === "route") &&
                 (() => {
                   const shape = (sel.kind === "region" ? map.regions : map.routes).find((s) => s.id === sel.id);
-                  if (!shape) return null;
+                  if (!shape || shape.locked) return null;
                   return pointsOf(sel.kind, shape.id, shape.points).map(([x, y], i) => (
                     <circle
                       key={i}
@@ -535,10 +545,10 @@ export function MapStage(p: StageProps) {
                 title={label}
                 aria-label={label || t("Pin")}
                 style={{ left: `${pos.x}%`, top: `${pos.y}%`, transform: `scale(${1 / pz.view.s})` }}
-                onPointerDown={(e) => grab(e, "pin", pin.id, pin.x, pin.y)}
+                onPointerDown={(e) => grab(e, "pin", pin.id, pin.x, pin.y, pin.locked)}
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (tool === "look" ? p.onOpenPin(pin) : p.onSelect({ kind: "pin", id: pin.id }))}
-                className={cx("group absolute origin-top-left hover:z-10 focus-visible:z-10", editing && tool === "select" && "cursor-move")}
+                className={cx("group absolute origin-top-left hover:z-10 focus-visible:z-10", editing && tool === "select" && !pin.locked && "cursor-move")}
               >
                 <span className={cx("absolute -translate-x-1/2", anchor)}>
                   <PinMark pin={pin} target={target} partyName={who} selected={sel?.kind === "pin" && sel.id === pin.id} />

@@ -48,10 +48,10 @@ import { rollDie } from "./dice";
 import { DiceTray, FloatingUndo, UndoButton, onRoll, rollDice, rollTest } from "./DiceTray";
 import { newEvents, switchEvents, withEvents } from "../core/activity";
 import { announceToPlayer } from "./activity";
-import { ChevronLeft, ChevronRight, Dices, Star } from "lucide-react";
+import { Dices, Star } from "lucide-react";
 import { toast } from "sonner";
 import { msg, t } from "@/i18n";
-import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, RulesText, Tabs, SelectBox, spellLevelName } from "./kit";
+import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, RulesText, Tabs, SelectBox, spellLevelName, Pager } from "./kit";
 import { Term } from "./rules";
 import { CoinPurse } from "./StartingEquipment";
 import { ask } from "./confirm";
@@ -707,24 +707,6 @@ function PinnedBar({ c, registry, onChange }: TabProps) {
 }
 
 const ACTIONS_PER_PAGE = 5;
-
-/** Previous / next controls under a long list. Renders nothing when everything fits on one page. */
-function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (n: number) => void }) {
-  if (pages <= 1) return null;
-  return (
-    <nav aria-label={t("Pages")} className="flex items-center justify-between border-t border-line px-3 py-2 text-sm">
-      <Button variant="quiet" size="sm" disabled={page <= 0} onClick={() => onPage(page - 1)} aria-label={t("Previous page")}>
-        <ChevronLeft aria-hidden className="size-4" />
-      </Button>
-      <span className="text-ink-soft" aria-live="polite">
-        {t("Page {n} of {total}", { n: page + 1, total: pages })}
-      </span>
-      <Button variant="quiet" size="sm" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label={t("Next page")}>
-        <ChevronRight aria-hidden className="size-4" />
-      </Button>
-    </nav>
-  );
-}
 
 /** Top edge of each turn column: actions in indigo, bonus actions in gold, reactions in madder. */
 const TIMING_EDGE: Partial<Record<Timing, string>> = { action: "border-t-indigo", bonus: "border-t-gold-fill", reaction: "border-t-madder" };

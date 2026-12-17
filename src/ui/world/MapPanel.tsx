@@ -4,15 +4,15 @@
  * levels, the fight).
  */
 import { useState, type ReactNode } from "react";
-import { ArrowUpRight, Eye, EyeOff, MapPin, PenLine, Plus, Route as RouteIcon, Search, Shapes, Swords, Trash2, Type, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronRight, Eye, EyeOff, Lock, LockOpen, MapPin, PenLine, Plus, Route as RouteIcon, Search, Shapes, Swords, Trash2, Type, X } from "lucide-react";
 import type { Combatant } from "../../core/campaign";
 import { PIN_TONES, type EntryType, type FieldReveal, type LoreEntry, type Pin, type PinTone } from "../../core/lore";
 import { KindMenu } from "./KindMenu";
-import { centroid, describeLength, pathLength, type MapData, type MapLabel, type Region, type Route } from "../../core/mapData";
+import { centroid, describeLength, pathLength, pinTree, type MapData, type PinNode, type MapLabel, type Region, type Route } from "../../core/mapData";
 import { Switch } from "@/components/ui/switch";
-import { Button, Chip, cx, inputClass, SelectBox } from "../kit";
+import { Button, Chip, cx, inputClass, SelectBox, usePaged } from "../kit";
 import { RevealControl, type RevealOptions } from "./RevealControl";
-import { TONE_CLASS, TYPE_ICONS } from "./icons";
+import { colorValue, TONE_CLASS, TYPE_ICONS } from "./icons";
 import type { Layers, Selection } from "./MapStage";
 import { t } from "@/i18n";
 
@@ -42,6 +42,8 @@ function Head({
   opts,
   onRemove,
   onClose,
+  locked,
+  onLock,
 }: {
   title: string;
   reveal?: FieldReveal;
@@ -49,11 +51,26 @@ function Head({
   opts?: RevealOptions;
   onRemove?: () => void;
   onClose: () => void;
+  /** Locked in place, and (GM) a way to lock or unlock it. */
+  locked?: boolean;
+  onLock?: (locked: boolean) => void;
 }) {
   return (
     <div className="flex items-center gap-1.5">
       <span className="flex-1 text-sm font-semibold">{title}</span>
       {reveal && onReveal && opts && <RevealControl compact inherit value={reveal} onChange={onReveal} opts={opts} />}
+      {onLock && (
+        <button
+          type="button"
+          aria-label={locked ? t("Unlock: let it be moved") : t("Lock in place")}
+          title={locked ? t("Unlock: let it be moved") : t("Lock in place")}
+          aria-pressed={!!locked}
+          onClick={() => onLock(!locked)}
+          className="grid size-7 place-items-center rounded text-ink-soft hover:bg-sunken aria-pressed:text-indigo"
+        >
+          {locked ? <Lock className="size-4" /> : <LockOpen className="size-4" />}
+        </button>
+      )}
       {onRemove && (
         <button type="button" aria-label={t("Remove")} onClick={onRemove} className="grid size-7 place-items-center rounded text-ink-soft hover:bg-sunken">
           <Trash2 className="size-4" />
@@ -135,6 +152,8 @@ export function SelectedEditor(p: EditorProps) {
           opts={opts}
           onRemove={gm ? () => (onChange?.({ pins: entry.pins.filter((x) => x.id !== pin.id) }), p.onClose()) : undefined}
           onClose={p.onClose}
+          locked={pin.locked}
+          onLock={gm ? (locked) => set({ ...pin, locked: locked || undefined }) : undefined}
         />
         {gm && (
           <>
@@ -211,6 +230,8 @@ export function SelectedEditor(p: EditorProps) {
           opts={opts}
           onRemove={gm ? () => (setMap({ regions: map.regions.filter((x) => x.id !== r.id) }), p.onClose()) : undefined}
           onClose={p.onClose}
+          locked={r.locked}
+          onLock={gm ? (locked) => set({ ...r, locked: locked || undefined }) : undefined}
         />
         {gm ? (
           <>
@@ -259,6 +280,8 @@ export function SelectedEditor(p: EditorProps) {
           opts={opts}
           onRemove={gm ? () => (setMap({ routes: map.routes.filter((x) => x.id !== r.id) }), p.onClose()) : undefined}
           onClose={p.onClose}
+          locked={r.locked}
+          onLock={gm ? (locked) => set({ ...r, locked: locked || undefined }) : undefined}
         />
         {gm ? (
           <>
@@ -295,6 +318,8 @@ export function SelectedEditor(p: EditorProps) {
           opts={opts}
           onRemove={() => (setMap({ labels: map.labels.filter((x) => x.id !== l.id) }), p.onClose())}
           onClose={p.onClose}
+          locked={l.locked}
+          onLock={gm ? (locked) => set({ ...l, locked: locked || undefined }) : undefined}
         />
         <input className={inputClass} aria-label={t("Text")} value={l.text} onChange={(e) => set({ ...l, text: e.target.value || l.text })} />
         <Slider label={t("Size")} value={l.size} min={0.5} max={20} step={0.1} onChange={(size) => set({ ...l, size })} />
@@ -328,6 +353,9 @@ export function SelectedEditor(p: EditorProps) {
 
 // ---------- what's on the map ----------
 
+/** Rows of each group shown at once in the map's list (a shut zone is one row, however much is inside). */
+const PINS_PER_PAGE = 15;
+
 export function ItemsList({
   entry,
   map,
@@ -351,6 +379,8 @@ export function ItemsList({
   onPick: (s: Selection, at: { x: number; y: number }) => void;
 }) {
   const [q, setQ] = useState("");
+  /** Zones opened in the list (they start shut). */
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const match = (s: string) => !q.trim() || s.toLowerCase().includes(q.trim().toLowerCase());
   const eye = (r: FieldReveal) => (r.mode === "hidden" ? <EyeOff className="size-3.5 shrink-0 text-ink-soft" aria-label={t("Hidden")} /> : null);
   const row = (key: string, icon: ReactNode, name: string, extra: ReactNode, onClick: () => void) => (
@@ -363,16 +393,69 @@ export function ItemsList({
     </li>
   );
   const pinName = (pin: Pin) => pin.label || party.find((x) => x.id === pin.characterId)?.name || entries.find((e) => e.id === pin.entryId)?.name || t("Pin");
+  /** A pin takes its entry's colour, like the entry's button elsewhere. */
+  const pinColor = (pin: Pin) => colorValue(entries.find((e) => e.id === pin.entryId)?.color);
   const pins = entry.pins.filter((pin) => clear(pin.x, pin.y) && match(pinName(pin)));
   const regions = map.regions.filter((r) => clear(...centroid(r.points)) && match(r.label || entries.find((e) => e.id === r.entryId)?.name || ""));
   const routes = map.routes.filter((r) => r.points.some(([x, y]) => clear(x, y)) && match(r.label));
   const labels = map.labels.filter((l) => clear(l.x, l.y) && match(l.text));
   const placed = tokens.filter((x) => x.pos && (x.characterId || clear(x.pos.x, x.pos.y)) && match(x.name));
-  const group = (title: string, items: ReactNode[]) =>
+  // Pins inside a zone sit under the zone's pin (zones start shut). The rows as shown come in pages.
+  const tree = pinTree(pins, map.regions);
+  const flat: { n: PinNode<Pin>; depth: number }[] = [];
+  const walk = (list: PinNode<Pin>[], depth: number) => {
+    for (const n of list) {
+      flat.push({ n, depth });
+      if (open.has(n.pin.id)) walk(n.children, depth + 1);
+    }
+  };
+  walk(tree, 0);
+  const pinRows = usePaged(flat, PINS_PER_PAGE);
+  const pinRow = (n: PinNode<Pin>, depth: number) => {
+    const name = pinName(n.pin);
+    const isOpen = open.has(n.pin.id);
+    const toggle = () => setOpen((s) => (s.has(n.pin.id) ? new Set([...s].filter((x) => x !== n.pin.id)) : new Set([...s, n.pin.id])));
+    return (
+      <li key={n.pin.id}>
+        <div className="flex items-center" style={{ paddingLeft: `${depth * 0.9}rem` }}>
+          {n.children.length ? (
+            <button
+              type="button"
+              onClick={toggle}
+              aria-expanded={isOpen}
+              aria-label={isOpen ? t("Fold {name}", { name }) : t("Unfold {name}", { name })}
+              className="grid size-6 shrink-0 place-items-center rounded text-ink-soft hover:bg-sunken"
+            >
+              {isOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+            </button>
+          ) : (
+            <span className="size-6 shrink-0" />
+          )}
+          <button
+            type="button"
+            onClick={() => onPick({ kind: "pin", id: n.pin.id }, n.pin)}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-sunken"
+          >
+            <MapPin className="size-4 shrink-0 text-indigo" style={{ color: pinColor(n.pin) }} />
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            {n.count > 0 && <span className="text-xs text-ink-soft tabular-nums">{n.count}</span>}
+            {eye(n.pin.reveal)}
+          </button>
+        </div>
+      </li>
+    );
+  };
+  // Long groups come in pages; a new search starts each on its first page.
+  const regionPage = usePaged(regions, PINS_PER_PAGE, { key: q });
+  const routePage = usePaged(routes, PINS_PER_PAGE, { key: q });
+  const labelPage = usePaged(labels, PINS_PER_PAGE, { key: q });
+  const placedPage = usePaged(placed, PINS_PER_PAGE, { key: q });
+  const group = (title: string, items: ReactNode[], pager?: ReactNode) =>
     items.length > 0 && (
       <section className="flex flex-col gap-0.5">
         <h5 className="px-2 text-xs font-semibold text-ink-soft">{title}</h5>
         <ul>{items}</ul>
+        {pager}
       </section>
     );
   const none = !pins.length && !regions.length && !routes.length && !labels.length && !placed.length;
@@ -383,18 +466,30 @@ export function ItemsList({
         <input className={cx(inputClass, "pl-8")} aria-label={t("Find on the map")} placeholder={t("Find on the map…")} value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       {none && <p className="px-2 text-sm text-ink-soft">{q ? t("Nothing matches.") : t("Nothing on this map yet.")}</p>}
-      {group(
-        t("Pins"),
-        pins.map((pin) => row(pin.id, <MapPin className="size-4 shrink-0 text-indigo" />, pinName(pin), eye(pin.reveal), () => onPick({ kind: "pin", id: pin.id }, pin))),
-      )}
+      {q.trim()
+        ? // A search lists every match, wherever it sits.
+          group(
+            t("Pins"),
+            pins.map((pin) =>
+              row(pin.id, <MapPin className="size-4 shrink-0 text-indigo" style={{ color: pinColor(pin) }} />, pinName(pin), eye(pin.reveal), () => onPick({ kind: "pin", id: pin.id }, pin)),
+            ),
+          )
+        : flat.length > 0 && (
+            <section className="flex flex-col gap-0.5">
+              <h5 className="px-2 text-xs font-semibold text-ink-soft">{t("Pins")}</h5>
+              <ul>{pinRows.shown.map(({ n, depth }) => pinRow(n, depth))}</ul>
+              {pinRows.pager}
+            </section>
+          )}
       {layers.tokens &&
         group(
           t("Fighters"),
-          placed.map((x) => row(x.id, <Swords className="size-4 shrink-0 text-madder" />, x.name, null, () => onPick({ kind: "token", id: x.id }, x.pos!))),
+          placedPage.shown.map((x) => row(x.id, <Swords className="size-4 shrink-0 text-madder" />, x.name, null, () => onPick({ kind: "token", id: x.id }, x.pos!))),
+          placedPage.pager,
         )}
       {group(
         t("Regions"),
-        regions.map((r) => {
+        regionPage.shown.map((r) => {
           const [x, y] = centroid(r.points);
           return row(
             r.id,
@@ -404,20 +499,23 @@ export function ItemsList({
             () => onPick({ kind: "region", id: r.id }, { x, y }),
           );
         }),
+        regionPage.pager,
       )}
       {group(
         t("Routes"),
-        routes.map((r) => {
+        routePage.shown.map((r) => {
           const mid = r.points[Math.floor(r.points.length / 2)];
           const len = map.width ? describeLength(pathLength(r.points, aspect, map.width), map).length : "";
           return row(r.id, <RouteIcon className="size-4 shrink-0" />, r.label || t("Route"), <span className="text-xs text-ink-soft">{len}</span>, () =>
             onPick({ kind: "route", id: r.id }, { x: mid[0], y: mid[1] }),
           );
         }),
+        routePage.pager,
       )}
       {group(
         t("Text"),
-        labels.map((l) => row(l.id, <Type className="size-4 shrink-0" />, l.text, eye(l.reveal), () => onPick({ kind: "label", id: l.id }, l))),
+        labelPage.shown.map((l) => row(l.id, <Type className="size-4 shrink-0" />, l.text, eye(l.reveal), () => onPick({ kind: "label", id: l.id }, l))),
+        labelPage.pager,
       )}
     </div>
   );

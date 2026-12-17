@@ -1,5 +1,5 @@
 import { EntryForm } from "./SchemaForm";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
 import { type Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
@@ -12,10 +12,12 @@ import { WorkshopAssistant } from "./AssistantPanel";
 import type { ProviderSettings } from "../agent/types";
 import { db, type StoredPack } from "../storage/db";
 import { EntityDetail } from "./EntityDetail";
-import { Button, cx, Field, inputClass, Note, SelectBox, Intro } from "./kit";
+import { Button, cx, Field, inputClass, Note, SelectBox, Intro, usePaged, Paged } from "./kit";
 import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
 import { tr } from "@/i18n/rich";
+import { UndoRedo } from "./UndoRedo";
+import { useUndoHistory } from "./undoHistory";
 
 interface Props {
   packs: StoredPack[];
@@ -171,7 +173,7 @@ export function Workshop({ packs, onChange, assistant }: Props) {
         </section>
         {assistantOpen && <WorkshopAssistant packs={packs} registry={emptyRegistry} settings={assistant} onSave={save} onClose={() => setAssistantOpen(false)} />}
         {current ? (
-          <PackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} rulesets={rulesets} />
+          <UndoablePackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} rulesets={rulesets} />
         ) : (
           <p className="text-ink-soft">{authored.length ? t("Choose one of your packs above.") : t("Fill in an id and a name above to start your first pack.")}</p>
         )}
@@ -180,10 +182,59 @@ export function Workshop({ packs, onChange, assistant }: Props) {
   );
 }
 
-function PackEditor({ stored, packs, onSave, rulesets }: { stored: StoredPack; packs: StoredPack[]; onSave: (p: Pack) => Promise<void>; rulesets: RulesetDef[] }) {
+type PackEditorProps = { stored: StoredPack; packs: StoredPack[]; onSave: (p: Pack) => Promise<void>; rulesets: RulesetDef[] };
+
+/**
+ * The pack editor with undo: every change to the pack can be taken back (Ctrl+Z, or the Undo button) and
+ * done again (Ctrl+Shift+Z). Undoing redraws the editor, so its fields show the pack as it is again, on the
+ * same entry.
+ */
+function UndoablePackEditor(props: PackEditorProps) {
+  const pack = props.stored.pack;
+  const [rev, setRev] = useState(0);
+  const selected = useRef<string | null | undefined>(undefined);
+  const history = useUndoHistory(pack.manifest.id, pack, (next) => {
+    void props.onSave(next);
+    setRev((n) => n + 1);
+  });
+  const onSave = (next: Pack) => {
+    history.record(next);
+    return props.onSave(next);
+  };
+  return (
+    <PackEditor
+      key={rev}
+      {...props}
+      onSave={onSave}
+      startOn={selected.current}
+      onSelect={(id) => (selected.current = id)}
+      toolbar={<UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} hint={t("Takes back the last change to this pack")} />}
+    />
+  );
+}
+
+function PackEditor({
+  stored,
+  packs,
+  onSave,
+  rulesets,
+  startOn,
+  onSelect,
+  toolbar,
+}: PackEditorProps & {
+  /** Shown beside the first heading (Undo and Redo). */
+  toolbar?: ReactNode;
+  /** The entry to open first (after an undo, the one that was open); undefined: the first one. */
+  startOn?: string | null;
+  onSelect?: (id: string | null) => void;
+}) {
   const pack = stored.pack;
   const m = pack.manifest;
-  const [selected, setSelected] = useState<string | null>(pack.content[0]?.id ?? null);
+  const [selected, setSelectedState] = useState<string | null>(startOn !== undefined ? startOn : (pack.content[0]?.id ?? null));
+  const setSelected = (id: string | null) => {
+    setSelectedState(id);
+    onSelect?.(id);
+  };
   // What an expansion of this ruleset may hold, and how to write one.
   const authoring = useMemo(() => authoringOf(m.ruleset, [...packs.filter((p) => p.pack.manifest.id !== m.id).map((p) => p.pack), pack]), [packs, pack, m.id, m.ruleset]);
   const KINDS = authoring.kinds;
@@ -220,11 +271,16 @@ function PackEditor({ stored, packs, onSave, rulesets }: { stored: StoredPack; p
   }
 
   const entry = pack.content.find((e) => e.id === selected);
+  // The pack's entries in pages, turned to the one being edited.
+  const entryPage = usePaged(pack.content, 10, { selected: pack.content.findIndex((e) => e.id === selected) });
   const card = "flex flex-col gap-3 rounded-md border border-line bg-surface p-4";
   return (
     <div className="flex flex-col gap-6">
       <section className={card}>
-        <h3 className="font-serif text-xl font-bold">{t("About this pack")}</h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-serif text-xl font-bold">{t("About this pack")}</h3>
+          {toolbar}
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Name")}>
             <input className={inputClass} value={m.name} onChange={(e) => setManifest({ name: e.target.value || m.id })} />
@@ -448,40 +504,47 @@ function PackEditor({ stored, packs, onSave, rulesets }: { stored: StoredPack; p
           />
         </div>
         {copyMatches.length > 0 && (
-          <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-md border border-line">
-            {copyMatches.map(({ e, packId }) => (
-              <li key={`${packId}:${e.id}`} className="flex items-center gap-2 px-3 py-1.5">
-                <span className="min-w-0 flex-1">
-                  {e.name}{" "}
-                  <span className="text-sm text-ink-soft">
-                    {KIND_LABELS[e.kind]} · {packs.find((p) => p.pack.manifest.id === packId)?.pack.manifest.name ?? packId}
-                  </span>
-                </span>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    addEntry({ ...structuredClone(e), id: freeId(pack, e.id), name: `${e.name} (copy)` } as Entity);
-                    setCopyQuery("");
-                  }}
-                >
-                  {t("Copy")}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <Paged items={copyMatches} size={8} pageKey={copyQuery}>
+            {(shown) => (
+              <ul className="divide-y divide-line rounded-md border border-line">
+                {shown.map(({ e, packId }) => (
+                  <li key={`${packId}:${e.id}`} className="flex items-center gap-2 px-3 py-1.5">
+                    <span className="min-w-0 flex-1">
+                      {e.name}{" "}
+                      <span className="text-sm text-ink-soft">
+                        {KIND_LABELS[e.kind]} · {packs.find((p) => p.pack.manifest.id === packId)?.pack.manifest.name ?? packId}
+                      </span>
+                    </span>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        addEntry({ ...structuredClone(e), id: freeId(pack, e.id), name: `${e.name} (copy)` } as Entity);
+                        setCopyQuery("");
+                      }}
+                    >
+                      {t("Copy")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
         )}
         <div className="grid gap-4 lg:grid-cols-[14rem_1fr]">
-          <ul className="max-h-[32rem] overflow-y-auto rounded-md border border-line py-1">
-            {pack.content.length === 0 && <li className="px-3 py-1 text-sm text-ink-soft">{t("No entries yet.")}</li>}
-            {pack.content.map((e) => (
-              <li key={e.id}>
-                <button type="button" onClick={() => setSelected(e.id)} className={cx("flex w-full flex-col px-3 py-1 text-left", e.id === selected ? "bg-indigo-wash" : "hover:bg-sunken")}>
-                  <span className={cx("font-medium", e.id === selected && "text-indigo")}>{e.name}</span>
-                  <span className="text-xs text-ink-soft">{KIND_LABELS[e.kind]}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="flex min-w-0 flex-col self-start rounded-md border border-line">
+            <ul className="py-1">
+              {pack.content.length === 0 && <li className="px-3 py-1 text-sm text-ink-soft">{t("No entries yet.")}</li>}
+              {entryPage.shown.map((e) => (
+                <li key={e.id}>
+                  <button type="button" onClick={() => setSelected(e.id)} className={cx("flex w-full flex-col px-3 py-1 text-left", e.id === selected ? "bg-indigo-wash" : "hover:bg-sunken")}>
+                    <span className={cx("font-medium", e.id === selected && "text-indigo")}>{e.name}</span>
+                    <span className="text-xs text-ink-soft">{KIND_LABELS[e.kind]}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {entryPage.pager}
+          </div>
           {entry && (
             <EntryEditor
               key={entry.id}

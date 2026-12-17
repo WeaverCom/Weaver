@@ -4,6 +4,7 @@ import { ask } from "./confirm";
 import { removeLevel } from "../core/levelDown";
 import { FloatingUndo } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
+import { useUndoKeys } from "./undoKeys";
 import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2, Undo2, Zap } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { openFlag } from "./flags";
@@ -153,6 +154,8 @@ export function CharacterView({
     if (prev) save({ ...prev, updatedAt: new Date().toISOString() });
   };
   const canUndo = history.current.states.length > 0;
+  // Ctrl+Z in Build (the Sheet's floating Undo button and Play's own history answer it there).
+  useUndoKeys(mode === "build" ? { undo, canUndo } : undefined);
   // The campaign's structured house rules (hit point method, carrying rules) apply to every character in it.
   useEffect(() => {
     if (isFrozen(c)) return;
@@ -201,29 +204,30 @@ export function CharacterView({
   const pb = proficiencyBonus(Math.max(1, level));
 
   /** Every editor on the build page, by section id. The wizard reuses these for pending choices. */
-  const sections: { id: SectionId; title: string; intro?: ReactNode; hidden?: boolean; rules?: string[]; node: ReactNode }[] = [
+  const sections: { id: SectionId; title: string; intro?: ReactNode; hidden?: boolean; rules?: string[]; extra?: ReactNode; node: ReactNode }[] = [
     {
       id: "basics",
       title: t("Species"),
       intro: t("Your character's people: elf, dwarf, human and others. Each gives its own traits."),
+      // In the header, so the picker below gets the whole step.
+      extra: (campaigns.length > 0 || c.campaignId) && (
+        <label className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">{t("Campaign")}</span>
+          <SelectBox
+            className="w-auto min-w-[12rem]"
+            aria-label={t("Campaign")}
+            value={c.campaignId ?? "none"}
+            onValueChange={(v) => update({ campaignId: v === "none" ? undefined : v })}
+            options={[
+              { value: "none", label: t("None") },
+              ...campaigns.map((x) => ({ value: x.id, label: x.name })),
+              ...(c.campaignId && !campaigns.some((x) => x.id === c.campaignId) ? [{ value: c.campaignId, label: t("A campaign not on this device") }] : []),
+            ]}
+          />
+        </label>
+      ),
       node: (
-        <div className="flex flex-col gap-5">
-          {(campaigns.length > 0 || c.campaignId) && (
-            <label className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{t("Campaign")}</span>
-              <SelectBox
-                className="w-auto min-w-[12rem]"
-                aria-label={t("Campaign")}
-                value={c.campaignId ?? "none"}
-                onValueChange={(v) => update({ campaignId: v === "none" ? undefined : v })}
-                options={[
-                  { value: "none", label: t("None") },
-                  ...campaigns.map((x) => ({ value: x.id, label: x.name })),
-                  ...(c.campaignId && !campaigns.some((x) => x.id === c.campaignId) ? [{ value: c.campaignId, label: t("A campaign not on this device") }] : []),
-                ]}
-              />
-            </label>
-          )}
+        <div className="flex flex-col gap-5 md:min-h-0 md:flex-1">
           <Picker noun={t("species")} items={registry.all("species")} value={c.speciesRef} registry={registry} onChoose={(ref) => onChange(setSpecies(c, ref, undefined, registry))} />
           {shownSpecies && shownSpecies.variants.length > 0 && (
             <div>
@@ -294,7 +298,7 @@ export function CharacterView({
       title: t("Class"),
       intro: t("How your character fights and solves problems. It gives most of your abilities, and every level adds more."),
       node: (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
           {c.classes.length === 0 ? (
             <Picker
               noun={t("class")}
@@ -831,6 +835,8 @@ interface StepSection {
   title: string;
   intro?: ReactNode;
   rules?: string[];
+  /** Beside the title (the species step's campaign). */
+  extra?: ReactNode;
   node: ReactNode;
 }
 
@@ -931,6 +937,7 @@ function BuildSteps({
               </h3>
               {sec.intro && <p className="text-sm text-ink-soft">{sec.intro}</p>}
             </div>
+            {sec.extra}
             {action}
             {sec.rules && (
               <div className="w-full">
@@ -938,7 +945,8 @@ function BuildSteps({
               </div>
             )}
           </header>
-          <div className="relative px-4 py-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-5">{sec.node}</div>
+          {/* A step that fills it (a picker) doesn't scroll; a longer one does, here and nowhere inside. */}
+          <div className="relative px-4 py-4 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:px-5">{sec.node}</div>
           {/* Always in view: on phones it sticks above the bottom bar. */}
           <footer className="no-print flex items-center gap-2 rounded-b-xl border-t border-line bg-surface/95 px-4 py-2.5 backdrop-blur max-md:sticky max-md:bottom-[var(--bottom-bar,0px)] max-md:z-20 md:px-5">
             {prev ? (

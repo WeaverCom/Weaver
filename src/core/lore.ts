@@ -48,6 +48,8 @@ export const Pin = z.object({
   /** A free marker's look: an icon name from the GM's list, and a colour. */
   icon: z.string().max(40).optional(),
   tone: z.enum(PIN_TONES).optional(),
+  /** Locked in place: the GM can't move it by accident (it can still be picked and edited). */
+  locked: z.boolean().optional(),
   reveal: FieldReveal.default({ mode: "inherit" }),
 });
 export type Pin = z.infer<typeof Pin>;

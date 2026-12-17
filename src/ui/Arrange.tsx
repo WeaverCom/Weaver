@@ -68,7 +68,7 @@ function PartRows({ c, screen, parts, onChange, compactable }: { c: Character; s
   const list = arranged(parts, prefsOf(c, screen));
   const [editing, setEditing] = useState<string | null>(null);
   return (
-    <ul className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto">
+    <ul className="flex flex-col gap-1">
       {list.map((p, i) => (
         <li key={p.id} className={cx("flex items-center gap-1 rounded-md border px-2 py-1.5", p.shown ? "border-line" : "border-dashed border-line opacity-60")}>
           {editing === p.id ? (

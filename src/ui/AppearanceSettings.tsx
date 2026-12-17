@@ -128,11 +128,11 @@ const LOOKS: Record<"weaver-day" | "latte" | "weaver-night" | "frappe" | "macchi
 };
 
 const dayInfo = (l: DayLook): [Swatch, string, string, string?] =>
-  l === "weaver" ? [LOOKS["weaver-day"], t("Undyed cotton"), t("Weaver's own: indigo ink on pale cloth, with gold thread.")] : [LOOKS.latte, "Latte", t("Soft pastels on milky white."), "Catppuccin"];
+  l === "weaver" ? [LOOKS["weaver-day"], "Cortado", t("Weaver's own: indigo ink on pale cloth, with gold thread.")] : [LOOKS.latte, "Latte", t("Soft pastels on milky white."), "Catppuccin"];
 
 const nightInfo = (l: NightLook): [Swatch, string, string, string?] =>
   l === "weaver"
-    ? [LOOKS["weaver-night"], t("Indigo night"), t("Weaver's own: deep indigo dye, lit by gold.")]
+    ? [LOOKS["weaver-night"], "Ristretto", t("Weaver's own: deep indigo dye, lit by gold.")]
     : l === "frappe"
       ? [LOOKS.frappe, "Frappé", t("The gentlest dark: muted and cool."), "Catppuccin"]
       : l === "macchiato"

@@ -10,6 +10,7 @@ import { formatFormula, parseDice, rollD20, rollFormula, type D20Mode, type D20R
 import { t } from "@/i18n";
 import { rollDie } from "./dice";
 import { cx, fmtMod, SelectBox, type SelectOption } from "./kit";
+import { useUndoKeys } from "./undoKeys";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface TrayRoll {
@@ -222,13 +223,28 @@ function DieGlyph({ die }: { die: number }) {
 // ---------- floating buttons ----------
 
 /** Undo, floating in the bottom-right corner (above the dice button where there is one), so it's always in reach. */
-export function UndoButton({ onUndo, canUndo, hint }: { onUndo: () => void; canUndo: boolean; hint: string }) {
+export function UndoButton({
+  onUndo,
+  canUndo,
+  hint,
+  onRedo,
+  canRedo,
+}: {
+  onUndo: () => void;
+  canUndo: boolean;
+  hint: string;
+  /** Redo, by keyboard only (Ctrl+Shift+Z or Ctrl+Y). */
+  onRedo?: () => void;
+  canRedo?: boolean;
+}) {
+  // Ctrl+Z does the same as the button.
+  useUndoKeys({ undo: onUndo, canUndo, redo: onRedo, canRedo });
   return (
     <button
       type="button"
       onClick={onUndo}
       disabled={!canUndo}
-      title={canUndo ? hint : t("Nothing to undo yet")}
+      title={canUndo ? `${hint} (Ctrl+Z)` : t("Nothing to undo yet")}
       // Phones: just the icon, so it covers less of the page.
       className="no-print inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink shadow-lg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:text-ink-soft disabled:shadow-sm disabled:hover:bg-surface max-sm:w-11 max-sm:px-0"
     >
