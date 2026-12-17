@@ -1,10 +1,10 @@
-import { Check } from "lucide-react";
+import { X } from "lucide-react";
 import { useState } from "react";
 import { Button, Chip, Count, cx, fmtMod } from "./kit";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import { expertiseAllowed, removeStalePicks, stalePicks, passivePerception, skillProblems, skillRows, skillSlots, toggleExpertise, toggleSkillPick } from "../core/skills";
-import { t, tn } from "@/i18n";
+import { t } from "@/i18n";
 
 interface Props {
   character: Character;
@@ -41,30 +41,45 @@ export function Skills({ character: c, registry, onChange }: Props) {
               <strong>{slot.label}</strong>
               <Count have={slot.picked.length} of={slot.count} />
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {slot.from.map((skill) => {
-                const on = slot.picked.includes(skill);
-                const already = !on && rows.find((r) => r.skill === skill)?.proficient;
-                // When the picks are full, another skill swaps out the last one picked, so nothing feels stuck.
-                const last = slot.picked.at(-1);
-                const pick = () => {
-                  if (on || !full || !last) return onChange(toggleSkillPick(c, skill, slot.source));
-                  onChange(toggleSkillPick(toggleSkillPick(c, last, slot.source), skill, slot.source));
-                };
-                return (
-                  <Chip key={skill} on={on} disabled={!!already} title={already ? t("You're already trained in this from somewhere else") : aboutOf(skill)} onClick={pick}>
-                    {on && <Check aria-hidden className="size-3.5" />}
-                    {t(skill)}
-                    {already && <span className="text-xs">({t("trained")})</span>}
-                  </Chip>
+            {/* The places to fill, then what can fill them: a tap drops a skill into the next empty place. */}
+            <div className="mb-2.5 flex flex-wrap gap-1.5">
+              {Array.from({ length: slot.count }, (_, i) => {
+                const skill = slot.picked[i];
+                return skill ? (
+                  <button
+                    key={skill}
+                    type="button"
+                    onClick={() => onChange(toggleSkillPick(c, skill, slot.source))}
+                    aria-label={t("Remove {skill}", { skill: t(skill) })}
+                    title={aboutOf(skill)}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-indigo bg-indigo pr-2 pl-3 text-sm font-medium text-on-indigo shadow-xs hover:brightness-110"
+                  >
+                    {t(skill)} <X aria-hidden className="size-3.5 opacity-80" />
+                  </button>
+                ) : (
+                  <span key={`empty-${i}`} aria-hidden className="inline-flex h-8 min-w-24 rounded-full border-2 border-dashed border-gold/70 bg-gold-wash/40" />
                 );
               })}
             </div>
-            <p className="mt-2 text-sm text-ink-soft">
-              {full
-                ? t("Tap a chosen skill to drop it, or another to swap it for {skill}.", { skill: t(slot.picked.at(-1) ?? "") })
-                : tn(slot.count - slot.picked.length, "Tap {n} more skill.", "Tap {n} more skills.")}
-            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {slot.from
+                .filter((skill) => !slot.picked.includes(skill))
+                .map((skill) => {
+                  const already = rows.find((r) => r.skill === skill)?.proficient;
+                  return (
+                    <Chip
+                      key={skill}
+                      on={false}
+                      disabled={full || !!already}
+                      title={already ? t("You're already trained in this from somewhere else") : aboutOf(skill)}
+                      onClick={() => onChange(toggleSkillPick(c, skill, slot.source))}
+                    >
+                      {t(skill)}
+                      {already && <span className="text-xs">({t("trained")})</span>}
+                    </Chip>
+                  );
+                })}
+            </div>
           </div>
         );
       })}
@@ -84,19 +99,21 @@ export function Skills({ character: c, registry, onChange }: Props) {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-md border border-line bg-surface">
-        <table className="w-full min-w-[34rem] text-left">
+      {/* Fits a phone without scrolling sideways: there, the trained mark (the row's tint and bold name shows it),
+          the sources and the descriptions step aside. */}
+      <div className="rounded-md border border-line bg-surface">
+        <table className="w-full text-left">
           <thead className="border-b border-line text-sm text-ink-soft">
             <tr>
               <th className="px-3 py-1.5 font-medium">{t("Skill")}</th>
               <th className="px-2 py-1.5 font-medium">{t("Bonus")}</th>
-              <th className="px-2 py-1.5 font-medium" title={t("Adds your proficiency bonus")}>
+              <th className={cx("px-2 py-1.5 font-medium", !editOther && "max-sm:hidden")} title={t("Adds your proficiency bonus")}>
                 {t("Trained")}
               </th>
               <th className="px-2 py-1.5 font-medium" title={t("Adds your proficiency bonus twice")}>
                 {t("Expertise")}
               </th>
-              <th className="px-3 py-1.5 font-medium">{t("Trained by")}</th>
+              <th className="px-3 py-1.5 font-medium max-sm:hidden">{t("Trained by")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -104,10 +121,10 @@ export function Skills({ character: c, registry, onChange }: Props) {
               <tr key={r.skill} className={cx(r.proficient && "bg-indigo-wash/40")}>
                 <th scope="row" className="px-3 py-1 font-normal">
                   <span className={cx(r.proficient && "font-bold")}>{t(r.skill)}</span> <span className="text-xs text-ink-soft">{t(r.ability.toUpperCase())}</span>
-                  {aboutOf(r.skill) && <span className="block max-w-[38ch] text-xs leading-snug text-ink-soft">{aboutOf(r.skill)}</span>}
+                  {aboutOf(r.skill) && <span className="block max-w-[38ch] text-xs leading-snug text-ink-soft max-sm:hidden">{aboutOf(r.skill)}</span>}
                 </th>
                 <td className={cx("px-2 py-1", r.proficient && "font-bold")}>{fmt(r.modifier)}</td>
-                <td className="px-2 py-1">
+                <td className={cx("px-2 py-1", !editOther && "max-sm:hidden")}>
                   {editOther ? (
                     <input
                       type="checkbox"
@@ -133,7 +150,7 @@ export function Skills({ character: c, registry, onChange }: Props) {
                     onChange={() => onChange(toggleExpertise(c, r.skill))}
                   />
                 </td>
-                <td className="px-3 py-1 text-sm text-ink-soft">{r.sources.join(", ")}</td>
+                <td className="px-3 py-1 text-sm text-ink-soft max-sm:hidden">{r.sources.join(", ")}</td>
               </tr>
             ))}
           </tbody>

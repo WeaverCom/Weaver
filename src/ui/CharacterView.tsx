@@ -279,7 +279,7 @@ export function CharacterView({
       id: "abilities",
       rules: ["Ability Score and Modifier", "Ability Check", "Saving Throw"],
       title: t("Ability scores"),
-      intro: t("What your character is naturally good at. The big number on each card is what you add to dice rolls."),
+      intro: t("What your character is naturally good at. The modifier (the big number) is what you add to dice rolls."),
       node: (
         <AbilityBuilder
           gen={abilityGenOf(c)}
@@ -978,8 +978,8 @@ function BuildSteps({
           </header>
           {/* A step that fills it (a picker) doesn't scroll; a longer one does, here and nowhere inside. */}
           <div className="relative px-4 py-4 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:px-5">{sec.node}</div>
-          {/* Always in view: on phones it sticks above the bottom bar. */}
-          <footer className="no-print flex items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-2.5 max-md:sticky max-md:shadow-[0_-6px_16px_-8px_rgb(0_0_0/0.25)] max-md:bottom-[var(--bottom-bar,0px)] max-md:z-20 md:px-5">
+          {/* At the end of the step; on phones it follows the step's content instead of floating over it. */}
+          <footer className="no-print flex items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-2.5 md:px-5">
             {prev ? (
               <Button onClick={() => onStep(prev.id)} aria-label={t("Back: {step}", { step: prev.title })}>
                 <ChevronLeft /> <span className="max-sm:hidden">{t("Back")}</span>
