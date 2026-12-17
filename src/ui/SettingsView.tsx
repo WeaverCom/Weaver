@@ -214,7 +214,7 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
             window.open(DONATE_URL, "_blank", "noopener");
           }}
         >
-          {t("Support Weaver on Ko-fi")}
+          {t("Buy me a Dice Set")}
         </a>
       </p>
       <p className="max-w-[72ch] text-sm">

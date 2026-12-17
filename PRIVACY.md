@@ -38,7 +38,7 @@ The website sets no cookies of its own and loads no third-party trackers.
 
 ## Donations
 
-Weaver links to a [Ko-fi page](https://ko-fi.com/superbgpr) for anyone who wants to support it. Donating is
+Weaver links to a Ko-fi page, [Buy me a Dice Set](https://ko-fi.com/superbgpr), for anyone who wants to support it. Donating is
 optional and unlocks nothing in the app. If you donate, Ko-fi and its payment providers (such as PayPal or
 Stripe) process your payment under their own privacy policies. Ko-fi shares with the maintainer the name,
 email address and message you give with the donation; these are used only to thank you and keep payment
