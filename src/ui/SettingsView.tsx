@@ -21,6 +21,10 @@ interface Props {
   start?: SettingsSection;
 }
 
+const PRIVACY_URL = "https://github.com/WeaverCom/Weaver/blob/main/PRIVACY.md";
+const NOTICES_URL = "https://github.com/WeaverCom/Weaver/blob/main/THIRD_PARTY_NOTICES.md";
+const DONATE_URL = "https://ko-fi.com/superbgpr";
+
 export type SettingsSection = "appearance" | "reading" | "language" | "assistant" | "sync" | "backup" | "updates" | "about";
 
 export function SettingsView({ settings, onChange, packs, start }: Props) {
@@ -172,6 +176,45 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
           }}
         >
           github.com/WeaverCom/Weaver
+        </a>{" "}
+        ·{" "}
+        <a
+          className="text-indigo underline"
+          href={PRIVACY_URL}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => {
+            e.preventDefault();
+            window.open(PRIVACY_URL, "_blank", "noopener");
+          }}
+        >
+          {t("Privacy policy")}
+        </a>{" "}
+        ·{" "}
+        <a
+          className="text-indigo underline"
+          href={NOTICES_URL}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => {
+            e.preventDefault();
+            window.open(NOTICES_URL, "_blank", "noopener");
+          }}
+        >
+          {t("Third-party notices")}
+        </a>{" "}
+        ·{" "}
+        <a
+          className="text-indigo underline"
+          href={DONATE_URL}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => {
+            e.preventDefault();
+            window.open(DONATE_URL, "_blank", "noopener");
+          }}
+        >
+          {t("Support Weaver on Ko-fi")}
         </a>
       </p>
       <p className="max-w-[72ch] text-sm">

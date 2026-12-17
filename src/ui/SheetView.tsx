@@ -332,7 +332,7 @@ export function SheetView({ character: c, registry, onChange }: Props) {
         {classic && <ClassicSheet model={model} featureText={c.sheet.featureText} onDone={() => setClassic(false)} />}
         <div className="no-print flex flex-wrap gap-2">
           <Button onClick={() => window.print()}>{t("Print or save as PDF")}</Button>
-          <Button onClick={() => setClassic(true)}>{t("Print the classic sheet")}</Button>
+          <Button onClick={() => setClassic(true)}>{t("Print a paper sheet")}</Button>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="size-4" checked={c.sheet.featureText === "full"} onChange={(e) => setSheet({ featureText: e.target.checked ? "full" : "names" })} />
             {t("Print the full text of features")}
