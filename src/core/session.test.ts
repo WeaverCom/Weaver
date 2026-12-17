@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import srd from "../../packs/srd-5-2/pack.json";
-import { characterLocked, newCampaign } from "./campaign";
+import { characterLocked, lockedSections, newCampaign } from "./campaign";
 import { DEFAULT_GEN } from "./abilities";
 import { levelUp, newCharacter, setAbilityGen, totalLevel, type Character } from "./character";
 import { characterAtLevel, compareLevels } from "./compare";
@@ -71,13 +71,25 @@ describe("compare levels", () => {
 });
 
 describe("GM lock", () => {
-  it("is off by default and only holds once nothing is left to choose", () => {
+  it("is off by default", () => {
     const k = newCampaign("K", "5e-2024");
-    expect(characterLocked(k, 0, 5)).toBe(false);
+    expect(characterLocked(k)).toBe(false);
+    expect(lockedSections(k, "a", 5, []).size).toBe(0);
+    expect(characterLocked(undefined)).toBe(false);
+  });
+  it("keeps made decisions locked while a new choice is open", () => {
+    const k = newCampaign("K", "5e-2024");
     const on = { ...k, rules: { ...k.rules, lockCharacters: true } };
-    expect(characterLocked(on, 0, 5)).toBe(true);
-    expect(characterLocked(on, 2, 5)).toBe(false);
-    expect(characterLocked(undefined, 0, 5)).toBe(false);
+    const all = lockedSections(on, "a", 5, []);
+    expect([...all]).toContain("basics");
+    expect(all.has("abilities")).toBe(true);
+    // A new level asks for a feat and spells: only the feats step opens; species, abilities and the rest stay locked.
+    const levelling = lockedSections(on, "a", 6, ["feats", "spells"]);
+    expect(levelling.has("feats")).toBe(false);
+    expect(levelling.has("basics")).toBe(true);
+    expect(levelling.has("abilities")).toBe(true);
+    // Nothing is locked before the first level.
+    expect(lockedSections(on, "a", 0, []).size).toBe(0);
   });
 });
 

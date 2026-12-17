@@ -5,6 +5,7 @@ import {
   canNest,
   canNestKind,
   childrenOf,
+  EntryType,
   incoming,
   kindFamily,
   kindTree,
@@ -13,6 +14,7 @@ import {
   playerView,
   removeEntry,
   revealed,
+  searchEntries,
   shareableLore,
   starterTypes,
   topKinds,
@@ -238,5 +240,24 @@ describe("colours and tags", () => {
     }
     expect(JSON.stringify(shareableLore(lore))).not.toContain("villain");
     expect(allTags([baron, { ...baron, tags: ["act 2", "ally"] }])).toEqual(["act 2", "ally", "villain"]);
+  });
+});
+
+describe("kinds shown only when zoomed in", () => {
+  it("is off for kinds made before the option, and starting kinds can turn it on", () => {
+    expect(EntryType.parse({ id: "k", name: "Towns" }).zoomIn).toBe(false);
+    const [places, towns] = starterTypes([{ name: "Places", icon: "castle", fields: [], sorts: [{ name: "Towns", icon: "home", fields: [], zoomIn: true }] }]);
+    expect(places.zoomIn).toBe(false);
+    expect(towns.zoomIn).toBe(true);
+  });
+});
+
+describe("searching entries", () => {
+  const list = [{ name: "Faerûn" }, { name: "Waterdeep" }, { name: "Sea of Swords" }, { name: "Sword Mountains" }, { name: "Swords of the North" }];
+  it("ignores case and accents, and puts names starting with the words first", () => {
+    expect(searchEntries(list, "faerun").map((e) => e.name)).toEqual(["Faerûn"]);
+    expect(searchEntries(list, "sword").map((e) => e.name)).toEqual(["Sword Mountains", "Swords of the North", "Sea of Swords"]);
+    expect(searchEntries(list, "sea swords").map((e) => e.name)).toEqual(["Sea of Swords"]);
+    expect(searchEntries(list, "  ")).toEqual([]);
   });
 });

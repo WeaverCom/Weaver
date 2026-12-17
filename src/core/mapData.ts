@@ -18,9 +18,22 @@ export const Region = z.object({
   label: z.string().max(120).default(""),
   entryId: z.string().optional(),
   tone: z.enum(PIN_TONES).default("indigo"),
+  /** Drawn only while picked: its entry's pin is clicked, or the region is chosen in the list. Keeps a busy map clear. */
+  onPick: z.boolean().default(false),
   reveal: FieldReveal.default({ mode: "inherit" }),
 });
 export type Region = z.infer<typeof Region>;
+
+/**
+ * Is a region drawn now? Always, unless it waits to be picked: then while it is selected, or while a pin
+ * of the same entry is.
+ */
+export function regionShown(r: Pick<Region, "id" | "onPick" | "entryId">, selected: { kind: string; id: string } | undefined, pins: { id: string; entryId?: string }[]): boolean {
+  if (!r.onPick) return true;
+  if (selected?.kind === "region") return selected.id === r.id;
+  if (selected?.kind !== "pin" || !r.entryId) return false;
+  return pins.find((x) => x.id === selected.id)?.entryId === r.entryId;
+}
 
 /** A line on the map: a road, a river, the party's path. Its length shows with the map's scale. */
 export const Route = z.object({
@@ -113,6 +126,36 @@ export function describeLength(length: number, map: Pick<MapData, "unit" | "perD
 export function centroid(points: MapPoint[]): MapPoint {
   const n = Math.max(1, points.length);
   return [points.reduce((s, p) => s + p[0], 0) / n, points.reduce((s, p) => s + p[1], 0) / n];
+}
+
+/** Is a point inside a polygon (even-odd rule)? */
+export function insidePolygon([x, y]: MapPoint, pts: MapPoint[]): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** A polygon's area (in %², enough to compare sizes). */
+export function polygonArea(pts: MapPoint[]): number {
+  let a = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += (pts[j][0] + pts[i][0]) * (pts[j][1] - pts[i][1]);
+  return Math.abs(a / 2);
+}
+
+/** The region waiting to be picked that a click at `p` lands in: the smallest, so a city wins over its kingdom. */
+export function regionAt<R extends Pick<Region, "points" | "onPick">>(regions: R[], p: MapPoint): R | undefined {
+  let best: R | undefined;
+  let bestArea = Infinity;
+  for (const r of regions) {
+    if (!r.onPick || !insidePolygon(p, r.points)) continue;
+    const a = polygonArea(r.points);
+    if (a < bestArea) [best, bestArea] = [r, a];
+  }
+  return best;
 }
 
 /** Size of one grid cell in `unit`s, when the map has a width. */

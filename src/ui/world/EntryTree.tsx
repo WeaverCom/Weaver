@@ -3,13 +3,16 @@
  * or a filter on, a flat list of the matches instead. For the GM, each row has a + to make an entry
  * inside it, and rows can be dragged onto each other to put one inside another.
  */
-import { useState, type DragEvent, type ReactNode } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Plus } from "lucide-react";
 import { ancestors, canNest, childrenOf, type EntryType, type LoreEntry } from "../../core/lore";
 import { cx } from "../kit";
 import { colorValue, entryButtonStyle, iconOf } from "./icons";
 import { KindMenu } from "./KindMenu";
 import { t } from "@/i18n";
+
+/** Worlds bigger than this start with only their first two levels open. */
+const BIG = 40;
 
 export function EntryTree({
   entries,
@@ -36,8 +39,18 @@ export function EntryTree({
   badge?: (e: LoreEntry) => ReactNode;
   className?: string;
 }) {
-  /** Entries folded shut. Everything starts open, and the path to the chosen entry always is. */
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+  /** Entries with something inside them. */
+  const parents = () => new Set(entries.flatMap((e) => (e.parentId ? [e.parentId] : [])));
+  /**
+   * Entries folded shut. A small world starts open; a big one shows its first two levels. The path to the
+   * chosen entry is always open.
+   */
+  const [closed, setClosed] = useState<Set<string>>(() => (entries.length > BIG ? new Set([...parents()].filter((id) => ancestors(entries, id).length >= 1)) : new Set()));
+  // The chosen entry scrolls into view in the list (picked on a map, in the web, or with Back).
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (selected) list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   const path = new Set(selected ? ancestors(entries, selected).map((e) => e.id) : []);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -64,7 +77,7 @@ export function EntryTree({
         }
       : {};
 
-  const row = (e: LoreEntry, depth: number, kids: number) => {
+  const row = (e: LoreEntry, depth: number, kids: number, hint?: string) => {
     const Icon = iconOf(types.find((ty) => ty.id === e.typeId)?.icon);
     const open = !closed.has(e.id) || path.has(e.id);
     return (
@@ -103,7 +116,10 @@ export function EntryTree({
           )}
         >
           <Icon className={cx("size-4 shrink-0", !e.colorFill && "text-ink-soft")} style={e.color && !e.colorFill ? { color: colorValue(e.color) } : undefined} />
-          <span className="min-w-0 flex-1 truncate font-medium">{e.name || t("Untitled")}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium">{e.name || t("Untitled")}</span>
+            {hint && <span className={cx("block truncate text-xs", !e.colorFill && "text-ink-soft")}>{hint}</span>}
+          </span>
           {/* On a filled row, the count and icons take the row's own text colour so they stay readable. */}
           <span className={cx("contents", e.colorFill && e.color && e.id !== selected && "[&_*]:!text-current [&>*]:opacity-75")}>
             {kids > 0 && <span className="text-xs text-ink-soft">{kids}</span>}
@@ -128,9 +144,10 @@ export function EntryTree({
 
   if (matches)
     return (
-      <ul className={cx("flex flex-col gap-0.5", className)}>
+      <ul ref={list} className={cx("flex flex-col gap-0.5", className)}>
         {matches.map((e) => (
-          <li key={e.id}>{row(e, 0, 0)}</li>
+          // Where each match sits, so two places with one name can be told apart.
+          <li key={e.id}>{row(e, 0, 0, ancestors(entries, e.id).at(-1)?.name)}</li>
         ))}
         {!matches.length && <li className="px-2 text-sm text-ink-soft">{t("No entries here yet.")}</li>}
       </ul>
@@ -149,8 +166,31 @@ export function EntryTree({
   const items = branch(childrenOf(entries, undefined), 0);
   // Entries caught in a loop of parents (from a damaged file) still show, at the top.
   for (const e of entries) if (!seen.has(e.id)) items.push(...branch([e], 0));
+  const foldable = parents();
   return (
-    <ul className={cx("flex flex-col gap-0.5", className)}>
+    <ul ref={list} className={cx("flex flex-col gap-0.5", className)}>
+      {foldable.size > 0 && (
+        <li className="flex justify-end gap-0.5">
+          <button
+            type="button"
+            onClick={() => setClosed(new Set(foldable))}
+            aria-label={t("Fold all")}
+            title={t("Fold all")}
+            className="grid size-6 place-items-center rounded text-ink-soft hover:bg-sunken hover:text-ink"
+          >
+            <ChevronsDownUp className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setClosed(new Set())}
+            aria-label={t("Unfold all")}
+            title={t("Unfold all")}
+            className="grid size-6 place-items-center rounded text-ink-soft hover:bg-sunken hover:text-ink"
+          >
+            <ChevronsUpDown className="size-3.5" />
+          </button>
+        </li>
+      )}
       {items}
       {/* At the end, so it doesn't push the rows down as a drag starts. */}
       {dragging && onMove && (

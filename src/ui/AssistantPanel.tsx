@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Eraser, SendHorizontal, Square, X } from "lucide-react";
-import type { Character } from "../core/character";
+import { totalLevel, type Character } from "../core/character";
+import { LOCKED_SECTIONS, lockedSections, type Campaign } from "../core/campaign";
+import { choicesToMake } from "../core/mixing";
+import { isFrozen, levelUpAllowed } from "../core/progress";
 import type { ContentRegistry } from "../core/registry";
 import type { Pack } from "../core/schema";
-import { applyProposal, describeProposal, Proposal, proposalKey, proposalPreview } from "../agent/apply";
+import { applyProposal, campaignBlock, describeProposal, Proposal, proposalKey, proposalPreview } from "../agent/apply";
 import { applyPackChange, describePackChange, PackChange, packChangeKey, packChangePreview, WORKSHOP_PROMPT, workshopTools } from "../agent/workshop";
 import { providers } from "../agent/providers";
 import type { AssistantContext, AssistantSession, ProviderSettings } from "../agent/types";
@@ -60,20 +63,33 @@ export function AssistantPanel({
   character,
   registry,
   settings,
+  campaign,
   onChange,
   onClose,
 }: {
   character: Character;
   registry: ContentRegistry;
   settings: ProviderSettings | undefined;
+  /** The character's campaign: its GM's lock and level-up approvals hold for the assistant too. */
+  campaign?: Campaign;
   /** Saves the character (used when the player applies a proposal). */
   onChange: (c: Character) => void;
   onClose: () => void;
 }) {
   const characterRef = useRef(character);
   characterRef.current = character;
-  const scope = useMemo<ChatScope<Proposal>>(
-    () => ({
+  const campaignRef = useRef(campaign);
+  campaignRef.current = campaign;
+  const scope = useMemo<ChatScope<Proposal>>(() => {
+    /** The same rules the builder enforces: no changing locked decisions, no level the GM hasn't approved. */
+    const blocked = (p: Proposal) => {
+      const c = characterRef.current;
+      const k = campaignRef.current;
+      const open = choicesToMake(c, registry, k).map((x) => x.section);
+      const locked: ReadonlySet<string> = isFrozen(c) ? new Set<string>(LOCKED_SECTIONS) : lockedSections(k, c.id, totalLevel(c), open);
+      return campaignBlock(p, locked, levelUpAllowed(k, c));
+    };
+    return {
       chatId: character.id,
       subtitle: t("Helping with {name}", { name: character.name }),
       intro: tr(
@@ -83,18 +99,22 @@ export function AssistantPanel({
       welcome: t("Ask anything about this character, or start with one of these:"),
       suggestions: SUGGESTIONS,
       placeholder: t("Ask about this character…"),
-      context: { getCharacter: () => characterRef.current, registry },
+      context: { getCharacter: () => characterRef.current, registry, blocked },
       accepts: (p): p is Proposal => Proposal.safeParse(p).success,
       key: proposalKey,
       title: (p) => describeProposal(p, registry, characterRef.current),
       reason: (p) => p.reason,
       preview: proposalPreview,
-      apply: (p) => onChange(applyProposal(characterRef.current, registry, p)),
+      apply: (p) => {
+        const why = blocked(p);
+        if (why === "locked") throw new Error(t("Your GM locked this choice. Ask them to unlock the character to change it."));
+        if (why === "level-up") throw new Error(t("Your GM hasn't approved your next level yet."));
+        onChange(applyProposal(characterRef.current, registry, p));
+      },
       applyLabel: t("Apply to character"),
       toolStatus: (name) => (name === "propose_choice" ? t("Preparing a change for you to review…") : t("Looking up: {what}", { what: name })),
-    }),
-    [character.id, character.name, registry, onChange],
-  );
+    };
+  }, [character.id, character.name, registry, onChange]);
   return <ChatPanel scope={scope} settings={settings} onClose={onClose} />;
 }
 

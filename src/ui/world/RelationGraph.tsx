@@ -12,7 +12,11 @@ import { colorValue, entryButtonStyle, iconOf } from "./icons";
 import { suggestions } from "./Relations";
 import { usePanZoom } from "./panZoom";
 import { useWide } from "@/hooks/use-media";
+import { FindBox } from "./FindBox";
 import { t } from "@/i18n";
+
+/** Worlds with more entries than this open showing only what's around the chosen entry. */
+const AROUND_FROM = 60;
 
 export function RelationGraph({
   entries,
@@ -33,6 +37,8 @@ export function RelationGraph({
 }) {
   const [nesting, setNesting] = useState(true);
   const [onlyLinked, setOnlyLinked] = useState(false);
+  /** A big world reads better a piece at a time: the chosen entry and what it's tied to. */
+  const [around, setAround] = useState(entries.length > AROUND_FROM);
   const pz = usePanZoom({ min: 0.15, max: 4 });
   const wide = useWide();
   const hasSide = !!side;
@@ -66,11 +72,16 @@ export function RelationGraph({
   }, [linkFrom]);
   const nameOf = (id: string | null) => entries.find((e) => e.id === id)?.name || t("Untitled");
 
-  const ids = new Set(entries.map((e) => e.id));
-  const links = entries.flatMap((e) => e.links.filter((l) => ids.has(l.to) && l.to !== e.id).map((l) => ({ id: l.id, from: e.id, to: l.to, label: l.label })));
-  const inside = nesting ? entries.filter((e) => e.parentId && ids.has(e.parentId) && e.parentId !== e.id).map((e) => ({ from: e.parentId!, to: e.id })) : [];
-  const connected = new Set([...links, ...inside].flatMap((l) => [l.from, l.to]));
-  const nodes = onlyLinked ? entries.filter((e) => connected.has(e.id)) : entries;
+  const all = new Set(entries.map((e) => e.id));
+  const allLinks = entries.flatMap((e) => e.links.filter((l) => all.has(l.to) && l.to !== e.id).map((l) => ({ id: l.id, from: e.id, to: l.to, label: l.label })));
+  const allInside = nesting ? entries.filter((e) => e.parentId && all.has(e.parentId) && e.parentId !== e.id).map((e) => ({ from: e.parentId!, to: e.id })) : [];
+  const connected = new Set([...allLinks, ...allInside].flatMap((l) => [l.from, l.to]));
+  const near = new Set(selected ? [selected, ...[...allLinks, ...allInside].flatMap((l) => (l.from === selected ? [l.to] : l.to === selected ? [l.from] : []))] : []);
+  const focused = around && !!selected && all.has(selected);
+  const nodes = focused ? entries.filter((e) => near.has(e.id)) : onlyLinked ? entries.filter((e) => connected.has(e.id)) : entries;
+  const ids = new Set(nodes.map((e) => e.id));
+  const links = allLinks.filter((l) => ids.has(l.from) && ids.has(l.to));
+  const inside = allInside.filter((l) => ids.has(l.from) && ids.has(l.to));
   const edgeKey = [...links.map((l) => `${l.from}>${l.to}`), ...inside.map((l) => `${l.from}}${l.to}`)].join(",");
   const nodeKey = nodes.map((n) => n.id).join(",");
   const SIZE = graphSize(nodes.length);
@@ -97,8 +108,22 @@ export function RelationGraph({
     const y1 = Math.max(...pts.map((p) => p.y)) + pad;
     fit(x1 - x0, y1 - y0, x0, y0, 1.25, hasSide && wide ? 336 : 0);
   }, [base, fit, SIZE, hasSide, wide]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: fit once on arrival; later changes keep the reader's own zoom
-  useEffect(() => fitNodes(), []);
+  // Fit on arrival; around a chosen entry, again whenever the piece shown changes. Otherwise the reader's own zoom stays.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on what's shown, on purpose
+  useEffect(() => {
+    setMoved({});
+    fitNodes();
+  }, [focused ? nodeKey : ""]);
+  /** Brings an entry's node to the middle, close enough to read. */
+  const centreOn = (id: string) => {
+    const p = base[id];
+    const r = pz.box.current?.getBoundingClientRect();
+    if (!p || !r) return;
+    pz.setView((v) => {
+      const s = Math.max(v.s, 1);
+      return { s, x: r.width / 2 - p.x * s, y: r.height / 2 - p.y * s };
+    });
+  };
 
   const at = (e: ReactPointerEvent) => {
     const r = layer.current!.getBoundingClientRect();
@@ -111,9 +136,23 @@ export function RelationGraph({
         <label className="flex items-center gap-2">
           <Switch checked={nesting} onCheckedChange={setNesting} /> {t("Show what's inside what")}
         </label>
+        <FindBox
+          className="w-56"
+          placeholder={t("Find an entry…")}
+          items={entries.map((e) => ({ id: e.id, name: e.name || t("Untitled"), hint: entries.find((x) => x.id === e.parentId)?.name }))}
+          onPick={(f) => {
+            onSelect(f.id);
+            if (!around) centreOn(f.id);
+          }}
+        />
         <label className="flex items-center gap-2">
-          <Switch checked={onlyLinked} onCheckedChange={setOnlyLinked} /> {t("Only linked entries")}
+          <Switch checked={around} onCheckedChange={setAround} /> {t("Only around the chosen one")}
         </label>
+        {!focused && (
+          <label className="flex items-center gap-2">
+            <Switch checked={onlyLinked} onCheckedChange={setOnlyLinked} /> {t("Only linked entries")}
+          </label>
+        )}
         {onLink && <span className="text-xs text-ink-soft">{t("Double-click an entry to relate it to another.")}</span>}
       </div>
       <div className="relative flex flex-col gap-2">

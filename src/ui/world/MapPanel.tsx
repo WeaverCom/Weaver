@@ -224,6 +224,13 @@ export function SelectedEditor(p: EditorProps) {
             />
             {!r.entryId && <NewHere types={p.types} onPick={p.onCreateLinked} />}
             <Tones value={r.tone} onChange={(tone) => set({ ...r, tone })} />
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5 size-4" checked={r.onPick} onChange={(e) => set({ ...r, onPick: e.target.checked })} />
+              <span>
+                {t("Show only when picked")}
+                <span className="block text-xs text-ink-soft">{t("Hidden until its pin, or this region in the list, is clicked.")}</span>
+              </span>
+            </label>
             <p className="text-xs text-ink-soft">{t("Drag its corners to change its shape.")}</p>
           </>
         ) : (

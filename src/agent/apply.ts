@@ -38,6 +38,31 @@ export const Proposal = z.object({
 });
 export type Proposal = z.infer<typeof Proposal>;
 
+/** The builder step each kind of proposal changes, for the GM's lock. Level-ups, spells, story, items and coins have none. */
+const LOCK_SECTION: Partial<Record<Proposal["kind"], string>> = {
+  subclass: "classes",
+  option: "options",
+  feat: "feats",
+  species: "basics",
+  lineage: "basics",
+  background: "background",
+  "custom-feature": "customize",
+};
+
+/** Why a campaign forbids a proposal: a step the GM locked, or a level-up the GM hasn't approved yet. */
+export function campaignBlock(p: Proposal, locked: ReadonlySet<string>, levelUpAllowed: boolean): "locked" | "level-up" | undefined {
+  const section = LOCK_SECTION[p.kind];
+  if (section && locked.has(section)) return "locked";
+  if (p.kind === "level-up" && !levelUpAllowed) return "level-up";
+  return undefined;
+}
+
+/** The same, said to the model so it stops proposing it. */
+export const CAMPAIGN_BLOCK_NOTE = {
+  locked: "The GM locked this decision for this character; it can't be changed now. Don't propose it again; suggest the player ask the GM to unlock the character.",
+  "level-up": "The GM approves level-ups in this campaign and hasn't approved the next level yet. Suggest the player ask the GM.",
+} as const;
+
 export function applyProposal(c: Character, reg: ContentRegistry, p: Proposal): Character {
   switch (p.kind) {
     case "subclass": {

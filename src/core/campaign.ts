@@ -13,8 +13,8 @@
  */
 import { z } from "zod";
 import { blockMessage, scanValue } from "./packSecurity";
-import { AbilityMethod } from "./abilities";
-import { Character, HpMethod } from "./character";
+import { AbilityMethod, scoresWithFeats } from "./abilities";
+import { Character, HpMethod, totalLevel } from "./character";
 import { Ruleset } from "./schema";
 import { emptyLore, Lore, RoleDef, shareableLore } from "./lore";
 import { msg } from "../i18n";
@@ -272,24 +272,42 @@ export function applyCampaignRules(ch: Character, c: Pick<Campaign, "rules"> | u
   return { ...ch, hp: { ...ch.hp, method }, encumbrance, updatedAt: new Date().toISOString() };
 }
 
-/** Add or update party members: a character already in the party is replaced by a newer copy only. */
-export function mergeParty(c: Campaign, incoming: Character[]): { campaign: Campaign; added: number; updated: number; skipped: number } {
+/** A party member whose update changed decisions the GM locked: those were kept as the GM had them. */
+export type LockKept = { id: string; name: string; sections: LockedSection[] };
+
+/**
+ * Add or update party members: a character already in the party is replaced by a newer copy only.
+ * For a locked character, decisions the update changed against the lock are kept as they were
+ * (`openSections` tells which steps still had a choice open, so those may change).
+ */
+export function mergeParty(
+  c: Campaign,
+  incoming: Character[],
+  openSections?: (ch: Character) => Iterable<string>,
+): { campaign: Campaign; added: number; updated: number; skipped: number; kept: LockKept[] } {
   const party = [...c.party];
   let added = 0;
   let updated = 0;
   let skipped = 0;
+  const kept: LockKept[] = [];
   for (const ch of incoming) {
     const i = party.findIndex((p) => p.id === ch.id);
-    const copy = { ...ch, campaignId: c.id };
+    let copy: Character = { ...ch, campaignId: c.id };
     if (i < 0) {
       party.push(copy);
       added++;
     } else if (ch.updatedAt > party[i].updatedAt) {
+      const old = party[i];
+      const broken = lockViolations(old, copy, lockedSections(c, old.id, totalLevel(old), openSections?.(old) ?? []), c);
+      if (broken.length) {
+        copy = keepLocked(old, copy, broken);
+        kept.push({ id: ch.id, name: ch.name, sections: broken });
+      }
       party[i] = copy;
       updated++;
     } else skipped++;
   }
-  return { campaign: added || updated ? touch({ ...c, party }) : c, added, updated, skipped };
+  return { campaign: added || updated ? touch({ ...c, party }) : c, added, updated, skipped, kept };
 }
 
 /** The file players import: the rules only, never the party or the GM's session notes. */
@@ -362,11 +380,75 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
 /** Builder sections a lock covers: choices already made. Equipment, spells, appearance and story stay open. */
 export const LOCKED_SECTIONS = ["basics", "background", "abilities", "classes", "options", "feats", "skills", "hp", "customize"] as const;
 
-/** Is this character's builder locked? Only once nothing is left to choose, so a new level's choices stay open. */
-export function characterLocked(campaign: (Pick<Campaign, "rules"> & Partial<Pick<Campaign, "lockOverrides">>) | undefined, pendingChoices: number, level: number, characterId?: string): boolean {
-  if (!campaign || pendingChoices !== 0 || level <= 0) return false;
+export type LockedSection = (typeof LOCKED_SECTIONS)[number];
+type LockSource = (Pick<Campaign, "rules"> & Partial<Pick<Campaign, "lockOverrides">>) | undefined;
+
+/** Has the GM locked this character: the campaign's rule, or the GM's exception for this one character? */
+export function characterLocked(campaign: LockSource, characterId?: string): boolean {
+  if (!campaign) return false;
   const override = characterId ? campaign.lockOverrides?.[characterId] : undefined;
   return override ? override === "locked" : campaign.rules.lockCharacters;
+}
+
+/**
+ * The builder sections a locked character can't change. A section with a choice still open stays open,
+ * so a new level's choices (or a pick the GM declined) can be made, while every other decision stays put.
+ * Nothing is locked before the first level.
+ */
+export function lockedSections(campaign: LockSource, characterId: string | undefined, level: number, openSections: Iterable<string>): ReadonlySet<LockedSection> {
+  if (level <= 0 || !characterLocked(campaign, characterId)) return new Set();
+  const open = new Set(openSections);
+  return new Set(LOCKED_SECTIONS.filter((s) => !open.has(s)));
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const isPrefix = <T>(a: readonly T[], b: readonly T[]) => a.length <= b.length && a.every((x, i) => same(x, b[i]));
+
+/**
+ * Which locked sections a change from `before` to `after` breaks. Decisions already made must stay as they
+ * were; new ones may be added (a new level, the feat or skill it brings, its hit point roll), so levelling up
+ * a locked character is fine. Hit points may switch method only when the campaign's rules force it.
+ */
+export function lockViolations(before: Character, after: Character, locked: ReadonlySet<string>, campaign?: Pick<Campaign, "rules">): LockedSection[] {
+  const broken: Record<LockedSection, () => boolean> = {
+    basics: () => (!!before.speciesRef && after.speciesRef !== before.speciesRef) || (!!before.speciesVariantId && after.speciesVariantId !== before.speciesVariantId),
+    background: () => !!before.backgroundRef && after.backgroundRef !== before.backgroundRef,
+    abilities: () => !!before.abilityGen && !same(before.abilityGen, after.abilityGen),
+    classes: () =>
+      !isPrefix(before.levelLog, after.levelLog) ||
+      before.classes.some((b) => {
+        const a = after.classes.find((x) => x.classRef === b.classRef);
+        return !a || a.level < b.level || (!!b.subclassRef && a.subclassRef !== b.subclassRef);
+      }),
+    options: () => before.optionalFeatures.some((b) => !after.optionalFeatures.some((a) => same(a, b))),
+    feats: () => before.feats.some((b) => !after.feats.some((a) => same(a, b))),
+    skills: () => before.skills.picks.some((b) => !after.skills.picks.some((a) => same(a, b))) || before.skills.expertise.some((s) => !after.skills.expertise.includes(s)),
+    hp: () =>
+      (after.hp.method !== before.hp.method && campaignHpMethods(campaign).includes(before.hp.method)) ||
+      after.hp.adjust !== before.hp.adjust ||
+      Object.entries(before.hp.rolls).some(([k, rolls]) => !isPrefix(rolls, after.hp.rolls[k] ?? [])),
+    customize: () => !same(before.custom, after.custom),
+  };
+  return LOCKED_SECTIONS.filter((s) => locked.has(s) && broken[s]());
+}
+
+/** `after`, with the given sections put back as they were in `before`. */
+export function keepLocked(before: Character, after: Character, sections: readonly LockedSection[]): Character {
+  let out = after;
+  for (const s of sections) {
+    if (s === "basics") out = { ...out, speciesRef: before.speciesRef, speciesVariantId: before.speciesVariantId };
+    if (s === "background") out = { ...out, backgroundRef: before.backgroundRef };
+    if (s === "abilities") out = { ...out, abilityGen: before.abilityGen };
+    if (s === "classes") out = { ...out, classes: before.classes, levelLog: before.levelLog };
+    if (s === "options") out = { ...out, optionalFeatures: before.optionalFeatures };
+    if (s === "feats") out = { ...out, feats: before.feats };
+    if (s === "skills") out = { ...out, skills: before.skills };
+    if (s === "hp") out = { ...out, hp: before.hp };
+    if (s === "customize") out = { ...out, custom: before.custom };
+  }
+  // Final scores follow the base scores and the feats' increases.
+  if (out.abilityGen && (sections.includes("abilities") || sections.includes("feats"))) out = { ...out, abilityScores: scoresWithFeats(out.abilityGen, out.feats) };
+  return out;
 }
 
 /** Players see who acts and when, and the party's own numbers; monsters' hit points and AC stay with the GM. */

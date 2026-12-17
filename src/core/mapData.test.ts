@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { campaignFile, newCampaign, sharedCampaign } from "./campaign";
 import { addCombatant, placeTokens, setBattleMap, showMap } from "./campaignTools";
 import { newEntry, playerView, removeEntry, shareableLore, starterTypes, type Lore, type LoreEntry, type RevealContext } from "./lore";
-import { compactFog, describeLength, distance, emptyMap, pathLength, snapToGrid } from "./mapData";
+import { compactFog, describeLength, distance, emptyMap, pathLength, Region, regionAt, regionShown, snapToGrid } from "./mapData";
 
 const [kind] = starterTypes([{ name: "Map", icon: "map", fields: [] }]);
 const ctx = (entries: LoreEntry[]): RevealContext => ({ characters: [{ id: "mira", level: 3, roles: {} }], flags: {}, session: 1, entries });
@@ -76,6 +76,7 @@ describe("what players get of a map", () => {
           label: "Dock Ward",
           entryId: city.id,
           tone: "indigo",
+          onPick: false,
           reveal: { mode: "inherit" },
         },
         {
@@ -88,6 +89,7 @@ describe("what players get of a map", () => {
           label: "Cult turf",
           entryId: lair.id,
           tone: "madder",
+          onPick: false,
           reveal: { mode: "hidden" },
         },
         {
@@ -100,6 +102,7 @@ describe("what players get of a map", () => {
           label: "",
           entryId: lair.id,
           tone: "ink",
+          onPick: false,
           reveal: { mode: "inherit" },
         },
       ],
@@ -156,5 +159,53 @@ describe("maps at the table", () => {
     expect(tess.pos!.x).toBeLessThan(gob.pos!.x);
     expect(sharedCampaign({ ...c, combat: { ...c.combat!, active: true } }).combat?.combatants[1].pos).toEqual(gob.pos);
     expect(campaignFile(showMap(c, undefined))).not.toContain('"showing"');
+  });
+});
+
+describe("regions that wait to be picked", () => {
+  const pins = [
+    { id: "p1", entryId: "waterdeep" },
+    { id: "p2", entryId: "neverwinter" },
+  ];
+  const area = { id: "r1", onPick: true, entryId: "waterdeep" };
+  it("show only while their place's pin or the region itself is picked", () => {
+    expect(regionShown(area, undefined, pins)).toBe(false);
+    expect(regionShown(area, { kind: "pin", id: "p1" }, pins)).toBe(true);
+    expect(regionShown(area, { kind: "pin", id: "p2" }, pins)).toBe(false);
+    expect(regionShown(area, { kind: "region", id: "r1" }, pins)).toBe(true);
+    expect(regionShown(area, { kind: "region", id: "r9" }, pins)).toBe(false);
+  });
+  it("regions drawn before the option always show", () => {
+    expect(regionShown({ ...area, onPick: false }, undefined, pins)).toBe(true);
+    expect(
+      Region.parse({
+        id: "x",
+        points: [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+      }).onPick,
+    ).toBe(false);
+  });
+});
+
+describe("clicking in an area", () => {
+  const square = (x: number, y: number, size: number): [number, number][] => [
+    [x, y],
+    [x + size, y],
+    [x + size, y + size],
+    [x, y + size],
+  ];
+  const kingdom = { id: "k", points: square(0, 0, 50), onPick: true };
+  const city = { id: "c", points: square(10, 10, 5), onPick: true };
+  const always = { id: "a", points: square(0, 0, 2), onPick: false };
+  it("picks the smallest waiting area under the click", () => {
+    expect(regionAt([kingdom, city], [12, 12])?.id).toBe("c");
+    expect(regionAt([kingdom, city], [30, 30])?.id).toBe("k");
+    expect(regionAt([kingdom, city], [70, 70])).toBeUndefined();
+  });
+  it("leaves areas that always show to their own clicks", () => {
+    expect(regionAt([always], [1, 1])).toBeUndefined();
   });
 });

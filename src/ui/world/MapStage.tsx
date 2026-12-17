@@ -3,11 +3,12 @@
  * labels, the battle grid, fog of war), pins, and the fight's tokens. The tool in hand decides what a
  * click or a drag does: look around, select and move things, drop pins, draw, paint fog, or measure.
  */
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Layers as LayersIcon, MapPin, Maximize, Minus, Plus } from "lucide-react";
 import type { Combatant } from "../../core/campaign";
-import type { LoreEntry, Pin, PinTone } from "../../core/lore";
-import { centroid, compactFog, describeLength, distance, pathLength, round2, snapToGrid, type FogStroke, type MapData, type MapPoint } from "../../core/mapData";
+import { ancestors, type LoreEntry, type Pin, type PinTone } from "../../core/lore";
+import { declutter } from "./declutter";
+import { centroid, compactFog, describeLength, distance, pathLength, regionAt, regionShown, round2, snapToGrid, type FogStroke, type MapData, type MapPoint } from "../../core/mapData";
 import { Button, cx } from "../kit";
 import { iconOf, TONE_CLASS } from "./icons";
 import { usePanZoom } from "./panZoom";
@@ -40,6 +41,9 @@ export const initials = (name: string) =>
     .join("");
 
 const pinKind = (p: Pin) => (p.characterId ? "party" : p.icon ? "markers" : "places");
+
+/** How far in (times the whole-map scale) the view must be before pins of "only when zoomed in" kinds show. */
+export const DETAIL_ZOOM = 2.5;
 
 /** Is this point uncovered by the fog strokes (they apply in order)? */
 export function inFogClear(x: number, y: number, strokes: FogStroke[], aspect: number): boolean {
@@ -106,9 +110,11 @@ export interface StageProps {
   onOpenPin: (pin: Pin) => void;
   onOpenEntry: (id: string) => void;
   /** Bumped to centre the view on a point. */
-  focus?: { x: number; y: number; n: number };
+  focus?: { x: number; y: number; n: number; zoom?: boolean };
   /** The picture's shape, once known (height / width). */
   onAspect?: (aspect: number) => void;
+  /** Kinds whose pins show only when zoomed in. */
+  zoomInKinds?: ReadonlySet<string>;
   className?: string;
 }
 
@@ -131,12 +137,16 @@ export function MapStage(p: StageProps) {
   useEffect(() => {
     if (size.w) p.onAspect?.(aspect);
   }, [aspect, size.w, p.onAspect]);
-  // Centre on something picked in the side list.
+  // Centre on something picked in the side list or found by a search (zooming in close enough to see the towns).
   useEffect(() => {
     const f = p.focus;
     const r = pz.box.current?.getBoundingClientRect();
     if (!f || !r || !size.w) return;
-    setView((v) => ({ ...v, x: r.width / 2 - (f.x / 100) * size.w * v.s, y: r.height / 2 - (f.y / 100) * size.h * v.s }));
+    const whole = Math.min(r.width / size.w, r.height / size.h) * 0.95;
+    setView((v) => {
+      const s = f.zoom ? Math.min(12, Math.max(v.s, whole * DETAIL_ZOOM * 1.3)) : v.s;
+      return { s, x: r.width / 2 - (f.x / 100) * size.w * s, y: r.height / 2 - (f.y / 100) * size.h * s };
+    });
   }, [p.focus, size, setView, pz.box]);
   useEffect(() => {
     if (tool !== "measure") setMeasure([]);
@@ -205,6 +215,7 @@ export function MapStage(p: StageProps) {
     if (pz.dragged.current) return;
     const pt = at(e.clientX, e.clientY);
     if (tool === "measure") return setMeasure((m) => (m.length >= 2 ? [pt] : [...m, pt]));
+    if (tool === "look") return pickArea(pt);
     if (!editing) return;
     if (tool === "select") return p.onSelect(undefined);
     if (tool === "pin") return p.onAddPin?.(pt[0], pt[1]);
@@ -219,7 +230,20 @@ export function MapStage(p: StageProps) {
     if (canMove) e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ kind, id, x, y, moved: false });
   };
+  /**
+   * Looking: a click on the map picks the area under it that waits to be picked (the smallest), shown with its
+   * place's pin selected; a click outside every such area puts them away again.
+   */
+  const pickArea = (pt: MapPoint) => {
+    const r = regionAt(visibleRegions, pt);
+    if (!r) return p.selected && p.onSelect(undefined);
+    const pin = r.entryId ? entry.pins.find((x) => x.entryId === r.entryId && !hiddenByFog(x.x, x.y)) : undefined;
+    if (pin) p.onOpenPin(pin);
+    else p.onSelect({ kind: "region", id: r.id });
+  };
   const pickShape = (e: ReactMouseEvent, kind: "region" | "route" | "label", id: string, entryId?: string) => {
+    // A shown area that waits to be picked lets the click through, to pick what's under it.
+    if (tool === "look" && kind === "region" && map.regions.find((x) => x.id === id)?.onPick) return;
     if (tool === "select" && editing) {
       e.stopPropagation();
       p.onSelect({ kind, id });
@@ -250,7 +274,30 @@ export function MapStage(p: StageProps) {
   const hexPath = (cx: number, cy: number) =>
     `M${cx},${cy - hexS} L${cx + cell / 2},${cy - hexS / 2} L${cx + cell / 2},${cy + hexS / 2} L${cx},${cy + hexS} L${cx - cell / 2},${cy + hexS / 2} L${cx - cell / 2},${cy - hexS / 2} Z`;
 
-  const visiblePins = entry.pins.filter((pin) => layers[pinKind(pin)] && !hiddenByFog(pin.x, pin.y));
+  const visibleRegions = layers.regions ? map.regions.filter((r) => !hiddenByFog(...centroid(r.points))) : [];
+  /** Pins of "only when zoomed in" kinds wait until the view is close enough, unless one is picked. */
+  const near = pz.view.s >= pz.whole * DETAIL_ZOOM;
+  const detail = (pin: Pin) => {
+    if (near || !p.zoomInKinds?.size || !pin.entryId || (sel?.kind === "pin" && sel.id === pin.id)) return false;
+    const typeId = p.entries.find((x) => x.id === pin.entryId)?.typeId;
+    return !!typeId && p.zoomInKinds.has(typeId);
+  };
+  const placed = entry.pins.filter((pin) => layers[pinKind(pin)] && !hiddenByFog(pin.x, pin.y) && !detail(pin));
+  // Broad places first (a kingdom before its towns), the picked pin and the party always.
+  const depth = useMemo(() => new Map(p.entries.map((e) => [e.id, ancestors(p.entries, e.id).length])), [p.entries]);
+  const nameOf = (pin: Pin) =>
+    pin.label || (pin.characterId ? p.party.find((x) => x.id === pin.characterId)?.name : undefined) || (pin.entryId ? p.entries.find((x) => x.id === pin.entryId)?.name : undefined) || "";
+  const s = pz.view.s;
+  // Cheap enough to work out on every frame (a few hundred pins).
+  const keep = (pin: Pin) => (sel?.kind === "pin" && sel.id === pin.id) || !!pin.characterId || !!pin.icon;
+  const rank = (pin: Pin) => (keep(pin) ? -1 : pin.entryId ? (depth.get(pin.entryId) ?? 0) : 0);
+  const { shown, named } = declutter(
+    placed
+      .map((pin, i) => ({ pin, i }))
+      .sort((a, b) => rank(a.pin) - rank(b.pin) || a.i - b.i)
+      .map(({ pin }) => ({ id: pin.id, x: (pin.x / 100) * size.w * s, y: (pin.y / 100) * size.h * s, chars: nameOf(pin).length, keep: keep(pin) })),
+  );
+  const visiblePins = placed.filter((pin) => shown.has(pin.id));
 
   return (
     <div className={cx("relative overflow-hidden bg-sunken touch-none select-none", p.className)}>
@@ -317,11 +364,22 @@ export function MapStage(p: StageProps) {
                   const pts = pointsOf("region", r.id, r.points);
                   const [cx, cy] = centroid(pts);
                   const on = sel?.kind === "region" && sel.id === r.id;
+                  if (!regionShown(r, sel, entry.pins)) {
+                    // Waiting to be picked: hidden, except a faint outline for the GM to select and edit it.
+                    if (!(editing && tool === "select")) return null;
+                    return (
+                      // biome-ignore lint/a11y: regions are also listed (and selectable) in the side panel
+                      <g key={r.id} onClick={(e) => pickShape(e, "region", r.id, r.entryId)} className="cursor-pointer">
+                        <polygon points={svgPts(pts)} fill="transparent" stroke={TONE_VAR[r.tone]} strokeOpacity={0.6} strokeWidth={1.5} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+                      </g>
+                    );
+                  }
                   return (
                     // biome-ignore lint/a11y: regions are also listed (and selectable) in the side panel
                     <g key={r.id} onClick={(e) => pickShape(e, "region", r.id, r.entryId)} className={cx_(tool, editing, !!r.entryId)}>
                       <polygon points={svgPts(pts)} fill={TONE_VAR[r.tone]} fillOpacity={on ? 0.35 : 0.2} stroke={TONE_VAR[r.tone]} strokeWidth={on ? 3 : 2} vectorEffect="non-scaling-stroke" />
-                      {(r.label || r.entryId) && (
+                      {/* An area shown for its picked pin is named by the pin already. */}
+                      {(r.label || r.entryId) && !(r.onPick && entry.pins.some((x) => x.entryId === r.entryId)) && (
                         <text
                           x={cx}
                           y={cy * aspect}
@@ -480,11 +538,21 @@ export function MapStage(p: StageProps) {
                 onPointerDown={(e) => grab(e, "pin", pin.id, pin.x, pin.y)}
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (tool === "look" ? p.onOpenPin(pin) : p.onSelect({ kind: "pin", id: pin.id }))}
-                className={cx("absolute origin-top-left", editing && tool === "select" && "cursor-move")}
+                className={cx("group absolute origin-top-left hover:z-10 focus-visible:z-10", editing && tool === "select" && "cursor-move")}
               >
                 <span className={cx("absolute -translate-x-1/2", anchor)}>
                   <PinMark pin={pin} target={target} partyName={who} selected={sel?.kind === "pin" && sel.id === pin.id} />
-                  {label && <span className="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded bg-surface/90 px-1.5 text-xs font-medium whitespace-nowrap text-ink shadow-xs">{label}</span>}
+                  {label && (
+                    // A name with no room shows on hover or focus.
+                    <span
+                      className={cx(
+                        "absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded bg-surface/90 px-1.5 text-xs font-medium whitespace-nowrap text-ink shadow-xs",
+                        !named.has(pin.id) && "hidden group-hover:block group-focus-visible:block",
+                      )}
+                    >
+                      {label}
+                    </span>
+                  )}
                 </span>
               </button>
             );

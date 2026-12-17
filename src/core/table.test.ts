@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { etc, keygenAsync } from "@noble/ed25519";
 import srd from "../../packs/srd-5-2/pack.json";
 import { DEFAULT_GEN } from "./abilities";
-import { campaignFile, characterLocked, newCampaign, parseCampaignFile, type Campaign } from "./campaign";
+import { campaignFile, characterLocked, keepLocked, LOCKED_SECTIONS, lockViolations, mergeParty, newCampaign, parseCampaignFile, type Campaign } from "./campaign";
 import { levelUp, newCharacter, setAbilityGen, type Character } from "./character";
 import { addCompanion, hurtCompanion, removeCompanion } from "./companions";
 import { acceptTransfer, makeTransfer, stepDown, trustedRulesSigner, verifyHandover } from "./handover";
@@ -93,9 +93,9 @@ describe("status and locks", () => {
   it("a per-character override beats the campaign setting", () => {
     const k = newCampaign("K", "5e-2024");
     const on = { ...k, rules: { ...k.rules, lockCharacters: true }, lockOverrides: { a: "unlocked" as const } };
-    expect(characterLocked(on, 0, 3, "a")).toBe(false);
-    expect(characterLocked(on, 0, 3, "b")).toBe(true);
-    expect(characterLocked({ ...k, lockOverrides: { a: "locked" as const } }, 0, 3, "a")).toBe(true);
+    expect(characterLocked(on, "a")).toBe(false);
+    expect(characterLocked(on, "b")).toBe(true);
+    expect(characterLocked({ ...k, lockOverrides: { a: "locked" as const } }, "a")).toBe(true);
   });
 });
 
@@ -652,5 +652,37 @@ describe("fighters from the world", () => {
     c = loadEncounter(c, made.id, []);
     expect(c.combat?.combatants[0].entryId).toBe("baron");
     expect(sharedCombat({ ...c.combat!, active: true }).combatants[0].entryId).toBeUndefined();
+  });
+});
+
+describe("the GM's lock against changed files and undo", () => {
+  const all = new Set<string>(LOCKED_SECTIONS);
+  it("lets a locked character level up and add the new level's choices", () => {
+    const before = make("fighter", 3);
+    const after = levelUp(before, "srd-5-2:fighter", reg);
+    expect(lockViolations(before, after, all)).toEqual([]);
+  });
+  it("catches changed decisions and puts only those back", () => {
+    const base = make("fighter", 3);
+    const before = { ...base, speciesRef: "srd-5-2:elf", backgroundRef: "srd-5-2:soldier", skills: { picks: [{ skill: "athletics", source: "class" }], expertise: [] } };
+    const after = { ...before, name: "Renamed", speciesRef: "srd-5-2:dwarf", skills: { picks: [], expertise: [] }, hp: { ...before.hp, method: "max" as const } };
+    expect(lockViolations(before, after, all)).toEqual(["basics", "skills", "hp"]);
+    expect(lockViolations(before, after, new Set(["background"]))).toEqual([]);
+    const fixed = keepLocked(before, after, lockViolations(before, after, all));
+    expect(fixed.speciesRef).toBe("srd-5-2:elf");
+    expect(fixed.hp.method).toBe(before.hp.method);
+    expect(fixed.name).toBe("Renamed");
+  });
+  it("the GM's party keeps locked decisions from a player's newer file", () => {
+    const k = { ...newCampaign("K", "5e-2024"), rules: { ...newCampaign("K", "5e-2024").rules, lockCharacters: true } };
+    const mine = { ...make("fighter", 3), speciesRef: "srd-5-2:elf", updatedAt: "2026-01-01T00:00:00.000Z" };
+    const withParty = mergeParty(k, [mine]).campaign;
+    const cheat = { ...mine, speciesRef: "srd-5-2:dwarf", coins: { ...mine.coins, gp: 50 }, updatedAt: "2026-02-01T00:00:00.000Z" };
+    const r = mergeParty(withParty, [cheat]);
+    expect(r.kept.map((x) => x.sections)).toEqual([["basics"]]);
+    expect(r.campaign.party[0].speciesRef).toBe("srd-5-2:elf");
+    expect(r.campaign.party[0].coins.gp).toBe(50);
+    // A step with a choice still open may change.
+    expect(mergeParty(withParty, [cheat], () => ["basics"]).kept).toEqual([]);
   });
 });

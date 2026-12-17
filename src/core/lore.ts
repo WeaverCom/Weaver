@@ -99,6 +99,8 @@ export const EntryType = z.object({
   fields: z.array(z.string().max(120)).default([]),
   /** The broader kind this one is a sort of (Districts and Regions are sorts of Places). */
   parentTypeId: z.string().optional(),
+  /** On maps, pins of this kind show only when zoomed in (villages on a world map), so the whole map stays readable. */
+  zoomIn: z.boolean().default(false),
 });
 export type EntryType = z.infer<typeof EntryType>;
 
@@ -170,18 +172,39 @@ export type Lore = z.infer<typeof Lore>;
 
 export const newId = () => crypto.randomUUID().slice(0, 13);
 
+/** Text as searches compare it: case and accents aside ("faerun" finds "Faerûn"). */
+export const searchKey = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/** Entries whose name has the words typed, those starting with them first. */
+export function searchEntries<E extends { name: string }>(list: E[], query: string, max = 8): E[] {
+  const q = searchKey(query.trim());
+  if (!q) return [];
+  const words = q.split(/\s+/);
+  const scored = list
+    .map((e) => ({ e, k: searchKey(e.name) }))
+    .filter(({ k }) => words.every((w) => k.includes(w)))
+    .sort((a, b) => Number(!a.k.startsWith(q)) - Number(!b.k.startsWith(q)) || a.k.length - b.k.length);
+  return scored.slice(0, max).map(({ e }) => e);
+}
+
 /** A starting kind, possibly with sorts of it (Places: Regions, Cities, Districts...). */
 export interface StarterKind {
   name: string;
   icon: string;
   fields: string[];
+  /** On maps, its pins show only when zoomed in. */
+  zoomIn?: boolean;
   sorts?: StarterKind[];
 }
 
 /** Starting entry types, from labels in the GM's language. The GM can rename, change or delete all of them. */
 export function starterTypes(labels: StarterKind[], parentTypeId?: string): EntryType[] {
   return labels.flatMap((l) => {
-    const type: EntryType = { id: newId(), name: l.name, icon: l.icon, fields: l.fields, ...(parentTypeId ? { parentTypeId } : {}) };
+    const type: EntryType = { id: newId(), name: l.name, icon: l.icon, fields: l.fields, zoomIn: !!l.zoomIn, ...(parentTypeId ? { parentTypeId } : {}) };
     return [type, ...starterTypes(l.sorts ?? [], type.id)];
   });
 }
@@ -194,7 +217,7 @@ export function mergeKinds(types: EntryType[], labels: StarterKind[], parentType
   let out = types;
   for (const l of labels) {
     const existing = out.find((t) => t.name.trim().toLowerCase() === l.name.trim().toLowerCase());
-    const type: EntryType = existing ?? { id: newId(), name: l.name, icon: l.icon, fields: l.fields, ...(parentTypeId ? { parentTypeId } : {}) };
+    const type: EntryType = existing ?? { id: newId(), name: l.name, icon: l.icon, fields: l.fields, zoomIn: !!l.zoomIn, ...(parentTypeId ? { parentTypeId } : {}) };
     if (!existing) out = [...out, type];
     out = mergeKinds(out, l.sorts ?? [], type.id);
   }

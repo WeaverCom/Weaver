@@ -4,7 +4,7 @@ import { DEFAULT_GEN } from "../core/abilities";
 import { levelUp, newCharacter, setAbilityGen } from "../core/character";
 import { ContentRegistry } from "../core/registry";
 import { Pack } from "../core/schema";
-import { applyProposal } from "./apply";
+import { applyProposal, campaignBlock } from "./apply";
 import { assistantTools } from "./tools";
 
 const reg = ContentRegistry.from([Pack.parse(srd)]);
@@ -55,5 +55,27 @@ describe("assistant proposals", () => {
     expect(() => applyProposal(c, reg, { kind: "story", ref: "", field: "secrets", text: "x", reason: "" })).toThrow(/field/);
     expect(() => applyProposal(c, reg, { kind: "add-item", ref: "srd-5-2:not-an-item", reason: "" })).toThrow(/not an item/);
     expect(() => applyProposal(c, reg, { kind: "level-up", ref: "srd-5-2:college-of-lore", reason: "" })).toThrow(/not a class/);
+  });
+});
+
+describe("the GM's lock holds for the assistant", () => {
+  const p = (kind: "species" | "feat" | "level-up" | "story" | "spell") => ({ kind, ref: "x", reason: "" });
+  it("refuses changes to locked steps and unapproved levels, and lets the rest through", () => {
+    const locked = new Set(["basics", "background", "feats"]);
+    expect(campaignBlock(p("species"), locked, true)).toBe("locked");
+    expect(campaignBlock(p("feat"), locked, true)).toBe("locked");
+    expect(campaignBlock(p("feat"), new Set(["basics"]), true)).toBeUndefined();
+    expect(campaignBlock(p("story"), locked, true)).toBeUndefined();
+    expect(campaignBlock(p("spell"), locked, true)).toBeUndefined();
+    expect(campaignBlock(p("level-up"), locked, true)).toBeUndefined();
+    expect(campaignBlock(p("level-up"), locked, false)).toBe("level-up");
+  });
+  it("tells the model why when it tries", () => {
+    const tool = assistantTools.find((x) => x.name === "propose_choice")!;
+    const seen: unknown[] = [];
+    const ctx = { getCharacter: () => bard(3), registry: reg, propose: (x: unknown) => seen.push(x), blocked: () => "locked" as const };
+    const out = tool.run({ kind: "species", ref: "srd-5-2:elf", reason: "" } as never, ctx as never);
+    expect(String(out)).toMatch(/locked/);
+    expect(seen).toEqual([]);
   });
 });
