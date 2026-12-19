@@ -1,8 +1,8 @@
 /**
- * Local-only persistence (IndexedDB inside the webview). Nothing leaves the
- * device. Everything is plain JSON, so export/import (or a sync tool the user
- * picks, e.g. Firebase) can be layered on top. Sync and data protection are
- * out of scope for Weaver itself.
+ * Local-only persistence (IndexedDB inside the webview). Nothing leaves the device. Records are JSON; when
+ * the person protects Weaver with a password (storage/protection.ts), their personal records (characters,
+ * campaigns, chats, flags, their own and private packs, the assistant settings) are stored sealed with the
+ * data key (storage/keyring.ts). Bundled packs and translations are public and stay as they are.
  */
 import { createStore, del, delMany, entries, get, keys, set, setMany } from "idb-keyval";
 import type { EntryTranslation } from "../i18n/content";
@@ -11,6 +11,8 @@ import { Pack } from "../core/schema";
 import type { ProviderSettings } from "../agent/types";
 import { Campaign } from "../core/campaign";
 import { secretDelete, secretGet, secretSet } from "../platform/secrets";
+import { isVault, type Vault } from "../core/vault";
+import { LockedError, protect, reveal } from "./keyring";
 
 const keyName = (provider: string) => `assistant-api-key:${provider}`;
 
@@ -59,15 +61,48 @@ export interface StoredPack {
   importedAt: string;
 }
 
+type Store = ReturnType<typeof createStore>;
+
+/** Every record of a store, opened. One that can't be opened (damaged) is left out; being locked is an error. */
+async function openAll<T>(name: string, store: Store): Promise<[string, T][]> {
+  const rows = await entries<string, unknown>(store);
+  const out: [string, T][] = [];
+  for (const [id, raw] of rows) {
+    try {
+      out.push([id, await reveal<T>(name, id, raw)]);
+    } catch (e) {
+      if (e instanceof LockedError) throw e;
+      console.warn(`Couldn't open ${name}/${id}`, e);
+    }
+  }
+  return out;
+}
+
+const put = async (name: string, store: Store, id: string, value: unknown) => set(id, await protect(name, id, value), store);
+const getOne = async <T>(name: string, store: Store, id: string): Promise<T | undefined> => {
+  const raw = await get<unknown>(id, store);
+  return raw === undefined ? undefined : reveal<T>(name, id, raw);
+};
+
+/** Packs that are the person's own (made in the Workshop, or converted from their files) are sealed; the rest are public. */
+const personalPack = (p: StoredPack) => !!p.private || p.source === "authored";
+
+/** The personal stores, by the name their seals carry. */
+const PERSONAL: [string, Store][] = [
+  ["characters", characters],
+  ["campaigns", campaigns],
+  ["chats", chats],
+  ["flags", flags],
+];
+
 export const db = {
   async listCharacters(): Promise<Character[]> {
-    const rows = await entries<string, unknown>(characters);
-    return rows.flatMap(([, v]) => {
+    return (await openAll("characters", characters)).flatMap(([, v]) => {
       const r = Character.safeParse(v);
       return r.success ? [r.data] : [];
     });
   },
-  saveCharacter: (c: Character) => set(c.id, c, characters),
+  saveCharacter: (c: Character) => put("characters", characters, c.id, c),
   deleteCharacter: async (id: string) => {
     await del(id, characters);
     await del(id, chats);
@@ -75,33 +110,32 @@ export const db = {
   },
 
   async listCampaigns(): Promise<Campaign[]> {
-    const rows = await entries<string, unknown>(campaigns);
-    return rows.flatMap(([, v]) => {
+    return (await openAll("campaigns", campaigns)).flatMap(([, v]) => {
       const r = Campaign.safeParse(v);
       return r.success ? [r.data] : [];
     });
   },
-  saveCampaign: (c: Campaign) => set(c.id, c, campaigns),
+  saveCampaign: (c: Campaign) => put("campaigns", campaigns, c.id, c),
   deleteCampaign: async (id: string) => {
     await del(id, campaigns);
     await set(id, new Date().toISOString(), tombstones);
   },
   listTombstones: async (): Promise<Record<string, string>> => Object.fromEntries(await entries<string, string>(tombstones)),
   saveTombstones: (rows: Record<string, string>) => setMany(Object.entries(rows), tombstones),
-  getChat: (characterId: string) => get<StoredChat>(characterId, chats),
-  saveChat: (characterId: string, chat: StoredChat) => set(characterId, chat, chats),
+  getChat: (characterId: string) => getOne<StoredChat>("chats", chats, characterId),
+  saveChat: (characterId: string, chat: StoredChat) => put("chats", chats, characterId, chat),
   deleteChat: (characterId: string) => del(characterId, chats),
 
   async listFlags(): Promise<Flag[]> {
-    const rows = await entries<string, Flag>(flags);
+    const rows = await openAll<Flag>("flags", flags);
     return rows.map(([, v]) => v).sort((x, y) => x.createdAt.localeCompare(y.createdAt));
   },
-  saveFlag: (f: Flag) => set(f.id, f, flags),
+  saveFlag: (f: Flag) => put("flags", flags, f.id, f),
   deleteFlag: (id: string) => del(id, flags),
   clearFlags: async () => delMany(await keys(flags), flags),
 
   async listPacks(): Promise<StoredPack[]> {
-    const rows = await entries<string, StoredPack>(packs);
+    const rows = await openAll<StoredPack>("packs", packs);
     // Re-read every stored pack through the current schema: packs saved by an older version get the defaults
     // that newer fields have (empty lists, flags), so nothing downstream meets a missing field.
     return rows.flatMap(([, v]) => {
@@ -109,7 +143,7 @@ export const db = {
       return parsed.success ? [{ ...v, pack: parsed.data }] : [];
     });
   },
-  savePack: (p: StoredPack) => set(p.pack.manifest.id, p, packs),
+  savePack: (p: StoredPack) => (personalPack(p) ? put("packs", packs, p.pack.manifest.id, p) : set(p.pack.manifest.id, p, packs)),
   deletePack: (id: string) => del(id, packs),
 
   async listTranslations(locale: string): Promise<[string, EntryTranslation][]> {
@@ -133,7 +167,7 @@ export const db = {
   saveRegistries: (urls: string[]) => set("registries", urls, settings),
   /** Settings with the key filled in from the keychain when it's stored there. */
   async getAssistantSettings(): Promise<ProviderSettings | undefined> {
-    const s = await get<ProviderSettings & { keyInKeychain?: boolean }>("assistant", settings);
+    const s = await getOne<ProviderSettings & { keyInKeychain?: boolean }>("settings", settings, "assistant");
     if (!s?.keyInKeychain) return s;
     const { keyInKeychain: _k, ...rest } = s;
     void _k;
@@ -143,14 +177,43 @@ export const db = {
   async saveAssistantSettings(s: ProviderSettings): Promise<"keychain" | "app-storage" | "none"> {
     if (!s.apiKey) {
       await secretDelete(keyName(s.provider));
-      await set("assistant", s, settings);
+      await put("settings", settings, "assistant", s);
       return "none";
     }
     if (await secretSet(keyName(s.provider), s.apiKey)) {
-      await set("assistant", { ...s, apiKey: "", keyInKeychain: true }, settings);
+      await put("settings", settings, "assistant", { ...s, apiKey: "", keyInKeychain: true });
       return "keychain";
     }
-    await set("assistant", s, settings);
+    await put("settings", settings, "assistant", s);
     return "app-storage";
+  },
+
+  /** The password vault (core/vault.ts), when Weaver is protected. Stored as it is: it's what opens the rest. */
+  async getVault(): Promise<Vault | undefined> {
+    const v = await get<unknown>("vault", settings);
+    return isVault(v) ? v : undefined;
+  },
+  saveVault: (v: Vault | undefined) => (v ? set("vault", v, settings) : del("vault", settings)),
+
+  /**
+   * Re-stores every personal record opened with `from` and sealed with `to` (either may be none): turning
+   * protection on or off, or moving to another vault's key. All records are read first, then written.
+   */
+  async reseal(from: CryptoKey | undefined, to: CryptoKey | undefined): Promise<void> {
+    const plan: [Store, [string, unknown][]][] = [];
+    for (const [name, store] of PERSONAL) {
+      const rows: [string, unknown][] = [];
+      for (const [id, raw] of await entries<string, unknown>(store)) rows.push([id, await protect(name, id, await reveal(name, id, raw, from ?? null), to ?? null)]);
+      plan.push([store, rows]);
+    }
+    const packRows: [string, unknown][] = [];
+    for (const [id, raw] of await entries<string, unknown>(packs)) {
+      const p = await reveal<StoredPack>("packs", id, raw, from ?? null);
+      if (personalPack(p)) packRows.push([id, await protect("packs", id, p, to ?? null)]);
+    }
+    plan.push([packs, packRows]);
+    const assistant = await get<unknown>("assistant", settings);
+    if (assistant !== undefined) plan.push([settings, [["assistant", await protect("settings", "assistant", await reveal("settings", "assistant", assistant, from ?? null), to ?? null)]]]);
+    for (const [store, rows] of plan) if (rows.length) await setMany(rows, store);
   },
 };

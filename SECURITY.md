@@ -39,6 +39,16 @@ the content of packs people choose to install (report those under "Report conten
 - No server and no telemetry. Network calls go only to services the user sets up: their AI provider, their
   Firebase project, registries they add.
 - Shared campaign data is encrypted with a key that is only in the campaign file, and signed by its writer.
+- Optional password protection (Settings → Password). A random 256-bit data key encrypts the person's
+  records (AES-GCM, each bound to where it's stored): characters, campaigns, notes, assistant chats, their
+  identity and signing key, their own and private packs, and an API key kept in app storage. The password is
+  never stored; it derives a key (Argon2id, 64 MiB, 2 passes) that wraps the data key, so a copied vault can
+  only be attacked by guessing, one costly guess at a time. Weak passwords are refused (an estimate of how
+  guessable it is, with English, Portuguese and Spanish dictionaries; only the top score passes), and people are told never to reuse
+  an important password. A personal recovery code (about 124 bits) wraps the same key a second time; there is
+  no other way in, and the Weaver project holds nothing that opens anyone's data. The person's sync folder or
+  Firebase and their backup files are sealed with the same key, and files dropped into a protected folder
+  unsealed are ignored.
 - The desktop app keeps API keys in the system keychain. The website keeps them in the browser's storage for
   this site; use a browser profile you trust, or the desktop app, if that matters to you.
 - The website and the desktop app run with a strict Content-Security-Policy (no inline or remote scripts).
@@ -50,6 +60,11 @@ the content of packs people choose to install (report those under "Report conten
 - The desktop app may read and write files in the user's home folder, so that a sync folder chosen once keeps
   working after a restart. Narrowing this is planned.
 - Desktop builds are not code-signed yet.
+- Password protection guards data at rest (a copied profile, backup or sync folder, a lost device while
+  Weaver is closed). It can't protect against harmful software running on the device while Weaver is
+  unlocked. Turning it on doesn't erase older unencrypted copies the browser may keep internally until it
+  compacts its storage. Campaign names cached for campaign sync, and character or campaign files exported to
+  share, stay unencrypted.
 
 ## Report content or ask for removal
 

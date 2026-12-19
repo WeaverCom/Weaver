@@ -6,6 +6,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Password protection (Settings → Password), off by default. Your characters, campaigns, notes, assistant
+  chats, identity and your own packs are stored encrypted, and Weaver opens to a lock screen. Turning it on
+  takes three steps: save a backup first (suggested), choose a password, then keep a recovery code that opens
+  your data if you forget the password. Weak passwords are refused with a hint as you type, and you're warned
+  never to reuse one that matters elsewhere. Your sync folder or Firebase and your backups are sealed with
+  the same password, so another device joins by typing it. "Lock now", "Change password", "New recovery
+  code" and "Turn off" are in the same place. Nobody else, including the Weaver project, can open your data.
 - Notebook: drag pages and sections in the list with the mouse, onto the edge of a row to go before or after
   it, or onto a section to go inside.
 - What the GM hands out lands in the character's equipment by itself, with a note saying what came and the
