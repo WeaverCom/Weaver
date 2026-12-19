@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { ProtectionGate } from "./ui/Protection";
 import "./ui/theme";
 import { isTauri } from "@tauri-apps/api/core";
 
@@ -15,6 +16,9 @@ if (import.meta.env.PROD && !isTauri() && location.protocol === "https:" && "ser
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    {/* Nothing reads stored data before the gate opens: when Weaver is protected, that's after the password. */}
+    <ProtectionGate>
+      <App />
+    </ProtectionGate>
   </React.StrictMode>,
 );

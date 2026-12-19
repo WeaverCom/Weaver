@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 16 December 2026_
+_Last updated: 19 December 2026_
 
 Weaver is a free, open-source app for tabletop role-playing games. This policy covers the desktop app, the
 portable version and the website ([weavercom.github.io](https://weavercom.github.io/)).
@@ -10,7 +10,8 @@ portable version and the website ([weavercom.github.io](https://weavercom.github
 - **We collect nothing.** Weaver has no account, no server of ours, no analytics, no telemetry and no
   advertising. The only exception is if you choose to donate (see [Donations](#donations)).
 - **Your data stays on your device**: characters, campaigns, packs, settings and API keys are stored locally
-  (in the app's data folder, or in your browser's storage on the website).
+  (in the app's data folder, or in your browser's storage on the website). You can protect them with a
+  password, so they're stored encrypted and open only with it (see [Your choices](#your-choices)).
 - **Data leaves your device only through features you turn on**, and it goes to services you choose, not to
   us. The one exception is the update check, described below, which you can switch off.
 
@@ -21,7 +22,7 @@ portable version and the website ([weavercom.github.io](https://weavercom.github
 | Update check | Desktop and portable versions, about once a week, on by default; can be turned off in Settings | A request for the latest release, which includes your IP address | GitHub |
 | AI assistant and AI translation | Only after you add your own API key and use them | Your messages, plus the character sheet, its story and the pack content needed to answer | The AI provider you chose (for example Anthropic, OpenAI, Google, OpenRouter, or a server you run) |
 | Campaign sync with Firebase | Only if your GM sets it up and you join | Your display name, an anonymous sign-in ID and your campaign data, encrypted with the campaign key | The GM's own Firebase project (Google) |
-| Personal sync | Only if you link your own Firebase project | Your data, encrypted | Your own Firebase project (Google) |
+| Personal sync | Only if you link your own Firebase project or choose a sync folder | Your data, encrypted (with your password too, when protection is on) | Your own Firebase project (Google), or the folder service you chose |
 | Shared campaign folder | Only if your GM uses one | Campaign files, encrypted | The folder service you and your GM use (for example Google Drive, Dropbox, OneDrive) |
 | Pack registries | Only when you browse or install from a registry | A request for the registry index and pack files, which includes your IP address | Whoever hosts that registry |
 
@@ -48,6 +49,10 @@ records, are never added to the app or shared, and are kept only as long as tax 
 
 - You can use Weaver fully offline, with every feature above left off.
 - You can turn off the automatic update check in Settings.
+- You can protect your data with a password (Settings → Password). Your characters, campaigns, notes,
+  chats, identity and your own packs are then stored encrypted, and so are your sync folder and backups.
+  Only your password or your personal recovery code opens them: nobody else can, including the Weaver
+  project, so we can't recover your data if you lose both.
 - You can remove your data at any time by deleting it in the app, clearing the website's data in your
   browser, or uninstalling the app and deleting its data folder.
 - For data held by an AI provider, Firebase, a folder service or a registry host, use that service's own

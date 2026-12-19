@@ -8,6 +8,11 @@ import { toast } from "sonner";
 import { syncWith, type LocalData, type SyncResult, type SyncStore } from "../core/sync";
 import { Identity, identityCode, parseIdentityCode, type PersonalSync } from "../core/identity";
 import { newCampaignKey } from "../core/seal";
+import { readVault, sealedStore, sealFolder, writeVault } from "../core/sealedSync";
+import { WrongPassword, type Vault } from "../core/vault";
+import { dataKey } from "../storage/keyring";
+import { db } from "../storage/db";
+import { adoptVault, takeNewerVault } from "../storage/protection";
 import { getIdentity, mergeInIdentity, replaceIdentity, saveIdentity } from "../platform/identityStore";
 import { parseFirebaseConfig, personalStore, type PersonalStore } from "../platform/firebase";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder, type FolderState } from "../platform/syncFolder";
@@ -25,6 +30,8 @@ interface State {
   loaded: boolean;
   lastSync?: Date;
   error?: string;
+  /** The folder (or Firebase) is protected with a password this device doesn't use yet: its vault, to open. */
+  locked?: Vault;
 }
 let state: State = { folder: { status: "none" }, busy: false, loaded: false };
 const listeners = new Set<() => void>();
@@ -99,7 +106,9 @@ export async function syncNow(): Promise<void> {
       await cloud.store.refresh();
       stores.push(cloud.store);
     }
-    for (const store of stores) {
+    for (const raw of stores) {
+      const store = await underPassword(raw);
+      if (!store) continue;
       const result = await syncWith(store, await handlers.getLocal());
       await handlers.apply(result);
       await syncIdentity(store);
@@ -116,6 +125,49 @@ export async function syncNow(): Promise<void> {
     again = false;
     void syncNow();
   }
+}
+
+/**
+ * The store to sync through, under password protection (core/sealedSync.ts):
+ * - neither this device nor the store protected: as it is;
+ * - this device protected, the store not yet: the store is sealed (its files, then its vault);
+ * - both, with the same data key: sealed; the newer password (vault) wins on both sides;
+ * - the store protected, this device not (or with another key): nothing syncs until the store's password
+ *   is typed here (`locked`), which moves this device onto that vault.
+ */
+async function underPassword(store: SyncStore): Promise<SyncStore | undefined> {
+  const remote = await readVault(store);
+  if (remote === "damaged") throw new Error(t("The sync folder's vault.json is damaged. Restore it from a device that syncs, or from the folder's history."));
+  const key = dataKey();
+  const mine = await db.getVault();
+  if (!remote) {
+    if (!key || !mine) return store;
+    await sealFolder(store, key);
+    await writeVault(store, mine);
+    return sealedStore(store, key);
+  }
+  if (key && mine && mine.keyId === remote.keyId) {
+    if (remote.changedAt > mine.changedAt) await takeNewerVault(remote);
+    else if (mine.changedAt > remote.changedAt) await writeVault(store, mine);
+    setState({ locked: undefined });
+    return sealedStore(store, key);
+  }
+  setState({ locked: remote });
+  return undefined;
+}
+
+/** Opens a protected sync folder with its password: this device then uses that password too. */
+export async function openLockedSync(password: string): Promise<boolean> {
+  if (!state.locked) return true;
+  try {
+    await adoptVault(state.locked, password);
+  } catch (e) {
+    toast.error(e instanceof WrongPassword ? t("That password isn't right.") : errorText(e));
+    return false;
+  }
+  setState({ locked: undefined });
+  await syncNow();
+  return true;
 }
 
 /**
@@ -296,9 +348,37 @@ export function SyncSettings() {
           </div>
         )
       )}
+      {s.locked && <LockedSync />}
       {s.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
       <ConnectWizard kind={wizard ? "personal" : null} onClose={() => setWizard(false)} onChooseFolder={async () => false} onConnectFirebase={connectCloud} onShareFile={async () => {}} />
     </section>
+  );
+}
+
+/** The sync folder is protected with a password this device doesn't use: type it to join. */
+function LockedSync() {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Note tone="warn" title={t("Your synced data is protected with a password")}>
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          if (await openLockedSync(password)) setPassword("");
+          setBusy(false);
+        }}
+      >
+        <span>{t("Type the password you use on your other devices. This device will use it too: Weaver will ask for it each time it opens, and your data here is stored encrypted.")}</span>
+        <span className="flex flex-wrap gap-2">
+          <input type="password" autoComplete="current-password" aria-label={t("Password")} className={cx(inputClass, "max-w-xs")} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Button type="submit" variant="primary" disabled={!password || busy}>
+            <KeyRound /> {busy ? t("Opening…") : t("Use this password")}
+          </Button>
+        </span>
+      </form>
+    </Note>
   );
 }
 
@@ -313,6 +393,12 @@ export function SyncStatus() {
       </button>
     );
   if (f.status !== "ready") return null;
+  if (s.locked)
+    return (
+      <span className="flex items-center justify-center gap-1.5 px-1 text-xs text-rail-soft">
+        <KeyRound className="size-3" /> {t("Sync needs your password (Settings)")}
+      </span>
+    );
   return (
     <button type="button" onClick={() => void syncNow()} title={t("Sync now")} className="flex items-center justify-center gap-1.5 px-1 text-xs text-rail-soft hover:text-rail-ink">
       <RefreshCw className={cx("size-3", s.busy && "animate-spin")} />

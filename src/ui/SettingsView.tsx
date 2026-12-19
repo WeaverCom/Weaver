@@ -7,6 +7,7 @@ import { AppearanceSettings } from "./AppearanceSettings";
 import { IdentitySettings, SyncSettings } from "./sync";
 import { LanguageSettings } from "./LanguageSettings";
 import { BackupSettings } from "./BackupSettings";
+import { ProtectionSettings } from "./Protection";
 import { UpdateSettings } from "./updates";
 import { ContentTranslation } from "./ContentTranslation";
 import type { StoredPack } from "../storage/db";
@@ -25,7 +26,7 @@ const PRIVACY_URL = "https://github.com/WeaverCom/Weaver/blob/main/PRIVACY.md";
 const NOTICES_URL = "https://github.com/WeaverCom/Weaver/blob/main/THIRD_PARTY_NOTICES.md";
 const DONATE_URL = "https://ko-fi.com/superbgpr";
 
-export type SettingsSection = "appearance" | "reading" | "language" | "assistant" | "sync" | "backup" | "updates" | "about";
+export type SettingsSection = "appearance" | "reading" | "language" | "assistant" | "privacy" | "sync" | "backup" | "updates" | "about";
 
 export function SettingsView({ settings, onChange, packs, start }: Props) {
   const [section, setSection] = useState<SettingsSection>(start ?? "appearance");
@@ -250,6 +251,7 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
     ["reading", t("Reading comfort"), <AppearanceSettings key="r" part="reading" />],
     ["language", t("Language"), [<LanguageSettings key="l" />, <ContentTranslation key="c" packs={packs} assistant={settings} />]],
     ["assistant", t("Assistant"), assistantSection],
+    ["privacy", t("Password"), <ProtectionSettings key="p" />],
     ["sync", t("Sync between devices"), [<SyncSettings key="s" />, <IdentitySettings key="i" />]],
     ["backup", t("Backup"), <BackupSettings key="b" />],
     ["updates", t("Updates"), <UpdateSettings key="u" />],
