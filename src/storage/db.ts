@@ -6,10 +6,11 @@
  */
 import { createStore, del, delMany, entries, get, keys, set, setMany } from "idb-keyval";
 import type { EntryTranslation } from "../i18n/content";
-import { Character } from "../core/character";
-import { Pack } from "../core/schema";
+import { Character, CHARACTER_RECORD } from "../core/character";
+import { isNewer } from "../core/versions";
+import { Pack, PACK_FORMAT } from "../core/schema";
 import type { ProviderSettings } from "../agent/types";
-import { Campaign } from "../core/campaign";
+import { Campaign, CAMPAIGN_RECORD } from "../core/campaign";
 import { secretDelete, secretGet, secretSet } from "../platform/secrets";
 import { isVault, type Vault } from "../core/vault";
 import { LockedError, protect, reveal } from "./keyring";
@@ -186,6 +187,18 @@ export const db = {
     }
     await put("settings", settings, "assistant", s);
     return "app-storage";
+  },
+
+  /** Names of characters, campaigns and packs on this device from a newer Weaver (after going back to an older one): kept untouched. */
+  async listNewer(): Promise<string[]> {
+    const out: string[] = [];
+    for (const [name, store, format] of [
+      ["characters", characters, CHARACTER_RECORD],
+      ["campaigns", campaigns, CAMPAIGN_RECORD],
+    ] as const)
+      for (const [, raw] of await openAll<unknown>(name, store)) if (isNewer(format, raw)) out.push(String((raw as { name?: unknown }).name ?? ""));
+    for (const [, p] of await openAll<StoredPack>("packs", packs)) if (isNewer(PACK_FORMAT, p?.pack)) out.push(String(p.pack?.manifest?.name ?? ""));
+    return out;
   },
 
   /** The password vault (core/vault.ts), when Weaver is protected. Stored as it is: it's what opens the rest. */

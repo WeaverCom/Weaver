@@ -2951,5 +2951,11 @@
   "You opened Weaver with your recovery code. Pick a new password to use from now on.": "Abriu o Weaver com o código de recuperação. Escolha uma nova palavra-passe para usar a partir de agora.",
   "Your recovery code": "O seu código de recuperação",
   "Your recovery code keeps working with the new password.": "O código de recuperação continua a funcionar com a nova palavra-passe.",
-  "What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.": "O que o grupo encontrou. Entregue coisas a uma personagem: chegam ao equipamento dela da próxima vez que a ficha for aberta."
+  "What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.": "O que o grupo encontrou. Entregue coisas a uma personagem: chegam ao equipamento dela da próxima vez que a ficha for aberta.",
+  "Saved by a newer version of Weaver, so left out until you update: {list}": "Guardado por uma versão mais recente do Weaver, por isso fica de fora até atualizar: {list}",
+  "Couldn't read: {list}.": "Não foi possível ler: {list}.",
+  "Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.": "Guardado por uma versão mais recente do Weaver: {list}. Atualize o Weaver para o obter; até lá fica como está.",
+  "part of this campaign": "parte desta campanha",
+  "This pack was made for a newer version of Weaver. Update Weaver to use it.": "Este pacote foi feito para uma versão mais recente do Weaver. Atualize o Weaver para o usar.",
+  "This transfer file was made by a newer Weaver. Update Weaver to open it.": "Este ficheiro de transferência foi feito por um Weaver mais recente. Atualize o Weaver para o abrir."
 }

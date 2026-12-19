@@ -6,14 +6,17 @@
  * A backup file is treated as untrusted on restore (it may come from someone else): every part is checked with
  * the same schema and security scan as a character file or a pack.
  */
-import { Character } from "./character";
-import { Campaign } from "./campaign";
+import { Character, CHARACTER_RECORD } from "./character";
+import { Campaign, CAMPAIGN_RECORD } from "./campaign";
+import { defineFormat, isNewer, upgrade } from "./versions";
 import { parsePackJson, PackImportError } from "./importPack";
 import { blockMessage, scanValue } from "./packSecurity";
 import type { Pack } from "./schema";
 
 export const BACKUP_FORMAT = "weaver-backup";
-export const BACKUP_VERSION = 1;
+/** The backup file's own format (core/versions.ts): the envelope; characters and campaigns inside carry theirs. */
+export const BACKUP_FILE = defineFormat({ kind: "backup", field: "version", current: 1, steps: [] });
+export const BACKUP_VERSION = BACKUP_FILE.current;
 
 /** The packs a backup carries: everything except the bundled ones, which every copy of Weaver has. */
 export interface BackupPack {
@@ -52,6 +55,8 @@ export interface ParsedBackup {
   packs: BackupPack[];
   /** Parts that couldn't be read, by name, so the player knows what's missing. */
   skipped: string[];
+  /** Characters and campaigns saved by a newer Weaver (by name), left out until Weaver is updated. */
+  newer: string[];
 }
 
 export function parseBackup(text: string): ParsedBackup {
@@ -62,7 +67,8 @@ export function parseBackup(text: string): ParsedBackup {
     throw new BackupError("This file isn't valid JSON.");
   }
   if (!raw || typeof raw !== "object" || raw.format !== BACKUP_FORMAT) throw new BackupError("This file isn't a Weaver backup.");
-  if (Number(raw.version) > BACKUP_VERSION) throw new BackupError("This backup was made by a newer version of Weaver. Update Weaver to restore it.");
+  if (isNewer(BACKUP_FILE, raw)) throw new BackupError("This backup was made by a newer version of Weaver. Update Weaver to restore it.");
+  raw = upgrade(BACKUP_FILE, raw) as Record<string, unknown>;
   const list = (k: string) => (Array.isArray(raw[k]) ? (raw[k] as unknown[]) : []);
   const skipped: string[] = [];
   const name = (x: unknown) => String((x as { name?: unknown; manifest?: { name?: unknown } })?.name ?? (x as { pack?: { manifest?: { name?: unknown } } })?.pack?.manifest?.name ?? "unnamed");
@@ -71,17 +77,19 @@ export function parseBackup(text: string): ParsedBackup {
   const people = { characters: list("characters"), campaigns: list("campaigns") };
   const unsafe = blockMessage(scanValue(people), "This backup");
   if (unsafe) throw new BackupError(unsafe);
+  // Records from a newer Weaver are left out (and listed): read here they'd lose what this version doesn't know.
+  const newer: string[] = [];
   const characters: Character[] = [];
   for (const c of people.characters) {
     const r = Character.safeParse(c);
     if (r.success) characters.push(r.data);
-    else skipped.push(name(c));
+    else (isNewer(CHARACTER_RECORD, c) ? newer : skipped).push(name(c));
   }
   const campaigns: Campaign[] = [];
   for (const c of people.campaigns) {
     const r = Campaign.safeParse(c);
     if (r.success) campaigns.push(r.data);
-    else skipped.push(name(c));
+    else (isNewer(CAMPAIGN_RECORD, c) ? newer : skipped).push(name(c));
   }
 
   // Packs: exactly like importing a pack file.
@@ -95,7 +103,7 @@ export function parseBackup(text: string): ParsedBackup {
       skipped.push(`${name(p)}${e instanceof PackImportError ? ` (${e.message})` : ""}`);
     }
   }
-  return { createdAt: typeof raw.createdAt === "string" ? raw.createdAt : "", characters, campaigns, packs, skipped };
+  return { createdAt: typeof raw.createdAt === "string" ? raw.createdAt : "", characters, campaigns, packs, skipped, newer };
 }
 
 /** What a restore changes: things the device doesn't have, and things the backup has a newer copy of. */

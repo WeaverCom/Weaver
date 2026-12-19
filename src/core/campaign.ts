@@ -18,9 +18,12 @@ import { Character, HpMethod, totalLevel } from "./character";
 import { Ruleset } from "./schema";
 import { emptyLore, Lore, RoleDef, shareableLore } from "./lore";
 import { msg } from "../i18n";
+import { defineFormat, isNewer, NEWER, upgrade } from "./versions";
 
 export const CAMPAIGN_FORMAT = "weaver.campaign";
-export const CAMPAIGN_VERSION = 1;
+/** The campaign file's own format (core/versions.ts): the envelope; the campaign inside carries CAMPAIGN_RECORD. */
+export const CAMPAIGN_FILE = defineFormat({ kind: "campaign file", field: "version", current: 1, steps: [] });
+export const CAMPAIGN_VERSION = CAMPAIGN_FILE.current;
 
 export const CampaignRules = z.object({
   /** Pack ids players may use. Empty = every enabled pack. The ruleset's core pack is always allowed. */
@@ -175,7 +178,12 @@ export const Encounter = z.object({
 });
 export type Encounter = z.infer<typeof Encounter>;
 
-export const Campaign = z.object({
+/** The campaign's saved format (core/versions.ts). No changes yet. */
+export const CAMPAIGN_RECORD = defineFormat({ kind: "campaign", field: "v", current: 1, steps: [] });
+
+const CampaignShape = z.object({
+  /** The saved format (CAMPAIGN_RECORD); a newer one is refused, so it's never read as if it were current. */
+  v: z.number().int().max(CAMPAIGN_RECORD.current, NEWER).default(CAMPAIGN_RECORD.current),
   id: z.string().min(1),
   name: z.string().min(1).max(200),
   ruleset: Ruleset,
@@ -235,6 +243,7 @@ export const Campaign = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
 });
+export const Campaign = z.preprocess((raw) => upgrade(CAMPAIGN_RECORD, raw), CampaignShape);
 export type Campaign = z.infer<typeof Campaign>;
 
 export function newCampaign(name: string, ruleset: string): Campaign {
@@ -343,9 +352,10 @@ export function parseCampaignFile(text: string): Campaign {
   }
   const unsafe = blockMessage(scanValue(raw), "This campaign file");
   if (unsafe) throw new CampaignFileError(unsafe);
-  const env = z.object({ format: z.literal(CAMPAIGN_FORMAT), version: z.number().int(), campaign: z.unknown() }).safeParse(raw);
+  if (isNewer(CAMPAIGN_FILE, raw)) throw new CampaignFileError(msg("This campaign file was made by a newer Weaver. Update Weaver to open it."));
+  const env = z.object({ format: z.literal(CAMPAIGN_FORMAT), version: z.number().int(), campaign: z.unknown() }).safeParse(upgrade(CAMPAIGN_FILE, raw));
   if (!env.success) throw new CampaignFileError(msg("This isn't a Weaver campaign file."));
-  if (env.data.version > CAMPAIGN_VERSION) throw new CampaignFileError(msg("This campaign file was made by a newer Weaver. Update Weaver to open it."));
+  if (isNewer(CAMPAIGN_RECORD, env.data.campaign)) throw new CampaignFileError(msg("This campaign file was made by a newer Weaver. Update Weaver to open it."));
   const parsed = Campaign.safeParse(env.data.campaign);
   if (!parsed.success) throw new CampaignFileError(msg("The campaign file is damaged or incomplete."));
   return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, encounters: [] };

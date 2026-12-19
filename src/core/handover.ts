@@ -13,11 +13,14 @@
  */
 import { etc, signAsync, verifyAsync } from "@noble/ed25519";
 import { z } from "zod";
-import { Campaign, CampaignFileError, sharedCampaign, touch } from "./campaign";
+import { Campaign, CAMPAIGN_RECORD, CampaignFileError, sharedCampaign, touch } from "./campaign";
+import { defineFormat, isNewer, upgrade } from "./versions";
 import type { Signer } from "./seal";
 import { msg } from "../i18n";
 
 export const TRANSFER_FORMAT = "weaver.campaign-transfer";
+/** The transfer file's own format (core/versions.ts): the envelope; the campaign inside carries CAMPAIGN_RECORD. */
+export const TRANSFER_FILE = defineFormat({ kind: "transfer file", field: "version", current: 1, steps: [] });
 const utf8 = (s: string) => new TextEncoder().encode(s);
 const message = (campaignId: string, to: string) => utf8(`weaver-handover|${campaignId}|${to}`);
 
@@ -60,7 +63,7 @@ export async function makeTransfer(campaign: Campaign, mode: TransferMode, newKe
     const handover = await signHandover(campaign.id, to, signer);
     next = touch({ ...campaign, handover, link: campaign.link ? { ...campaign.link, dmKey: to, coDmKeys: (campaign.link.coDmKeys ?? []).filter((k) => k !== to) } : campaign.link });
   }
-  return JSON.stringify({ format: TRANSFER_FORMAT, version: 1, mode, exportedAt: new Date().toISOString(), campaign: next }, null, 2);
+  return JSON.stringify({ format: TRANSFER_FORMAT, version: TRANSFER_FILE.current, mode, exportedAt: new Date().toISOString(), campaign: next }, null, 2);
 }
 
 /** Reads a transfer file on the new GM's device: they become the GM, with the party and notes. */
@@ -71,7 +74,9 @@ export function acceptTransfer(text: string): { campaign: Campaign; mode: Transf
   } catch {
     throw new CampaignFileError(msg("This isn't a transfer file (not JSON)."));
   }
-  const env = z.object({ format: z.literal(TRANSFER_FORMAT), version: z.number().int(), mode: z.enum(["handover", "co-dm"]), campaign: z.unknown() }).safeParse(raw);
+  if (isNewer(TRANSFER_FILE, raw) || isNewer(CAMPAIGN_RECORD, (raw as { campaign?: unknown } | null)?.campaign))
+    throw new CampaignFileError(msg("This transfer file was made by a newer Weaver. Update Weaver to open it."));
+  const env = z.object({ format: z.literal(TRANSFER_FORMAT), version: z.number().int(), mode: z.enum(["handover", "co-dm"]), campaign: z.unknown() }).safeParse(upgrade(TRANSFER_FILE, raw));
   if (!env.success) throw new CampaignFileError(msg("This isn't a Weaver transfer file."));
   const parsed = Campaign.safeParse(env.data.campaign);
   if (!parsed.success) throw new CampaignFileError(msg("The transfer file is damaged or incomplete."));

@@ -191,7 +191,7 @@ export function PacksView({ packs, onChange }: Props) {
       if (unsafe) throw new PackImportError(unsafe);
       setPending({ pack: r.pack, sha256: "local conversion", assets: {}, private: true, summary, findings });
     } catch (e) {
-      setError(e instanceof PackImportError ? e.message : t("Import failed: {error}", { error: String(e) }));
+      setError(e instanceof PackImportError ? t(e.message) : t("Import failed: {error}", { error: String(e) }));
     }
   }
 
@@ -206,7 +206,7 @@ export function PacksView({ packs, onChange }: Props) {
         else if (packs.some((x) => x.source === "bundled" && x.pack.manifest.id === p.pack.manifest.id)) failed.push(t("{file}: a bundled pack with this id already exists", { file: f.name }));
         else ok.push({ ...p, private: isPrivatePack(p.pack) });
       } catch (e) {
-        failed.push(`${f.name}: ${e instanceof PackImportError ? e.message : String(e)}`);
+        failed.push(`${f.name}: ${e instanceof PackImportError ? t(e.message) : String(e)}`);
       }
     }
     if (ok.length === 0) throw new PackImportError(`${t("None of the selected packs can be imported:")}\n${failed.join("\n")}`);

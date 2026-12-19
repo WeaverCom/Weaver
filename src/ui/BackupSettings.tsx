@@ -100,7 +100,11 @@ export function BackupSettings() {
       });
       const total = newCharacters.length + newCampaigns.length + newPacks.length;
       if (!total) {
-        toast(t("Everything in this backup is already on this device."));
+        toast(
+          parsed.newer.length
+            ? t("Saved by a newer version of Weaver, so left out until you update: {list}", { list: parsed.newer.join(", ") })
+            : t("Everything in this backup is already on this device."),
+        );
         return;
       }
       const ok = await ask({
@@ -112,6 +116,7 @@ export function BackupSettings() {
             packs: tn(newPacks.length, "{n} pack", "{n} packs"),
           }),
           parsed.skipped.length ? t("Some parts can't be read and are left out: {list}", { list: parsed.skipped.join(", ") }) : "",
+          parsed.newer.length ? t("Saved by a newer version of Weaver, so left out until you update: {list}", { list: parsed.newer.join(", ") }) : "",
         ]
           .filter(Boolean)
           .join(" "),

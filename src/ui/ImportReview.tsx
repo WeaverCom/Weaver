@@ -47,7 +47,8 @@ export function ImportReview({ parsed, existingIds, onConfirm, onCancel }: Props
           })}
         </p>
       )}
-      {parsed.skipped.length > 0 && <p className="mt-2 text-sm text-madder">Couldn't read: {parsed.skipped.join(", ")}.</p>}
+      {parsed.skipped.length > 0 && <p className="mt-2 text-sm text-madder">{t("Couldn't read: {list}.", { list: parsed.skipped.join(", ") })}</p>}
+      {parsed.newer.length > 0 && <p className="mt-2 text-sm text-madder">{t("Saved by a newer version of Weaver, so left out until you update: {list}", { list: parsed.newer.join(", ") })}</p>}
       {conflicts.length > 0 && (
         <fieldset className="mt-3 flex flex-col gap-2">
           <legend className="text-sm font-medium">{t("Characters you already have")}</legend>

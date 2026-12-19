@@ -178,6 +178,10 @@ export default function App() {
       try {
         await ensureBundledPacks();
         const [p, c, s, camps] = await Promise.all([db.listPacks(), db.listCharacters(), db.getAssistantSettings(), db.listCampaigns()]);
+        // Saved by a newer Weaver (this one is older): kept as they are, not opened, and the person is told.
+        void db.listNewer().then((names) => {
+          if (names.length) toast.warning(t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: names.join(", ") }), { duration: 15000 });
+        });
         setPacks(p);
         setCharacters(c);
         setCampaigns(camps);

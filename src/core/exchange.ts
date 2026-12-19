@@ -11,7 +11,8 @@
  */
 import { blockMessage, scanValue } from "./packSecurity";
 import { z } from "zod";
-import { Character } from "./character";
+import { Character, CHARACTER_RECORD } from "./character";
+import { defineFormat, isNewer, upgrade } from "./versions";
 import type { PackManifest } from "./schema";
 
 export const FILE_FORMAT = "weaver.characters";
@@ -35,12 +36,11 @@ export interface CharacterFile {
 type Raw = Record<string, unknown>;
 
 /**
- * MIGRATIONS[n] upgrades a version-n file to version n+1.
- * Version 0 = a bare character object (what early builds stored), wrapped into the v1 envelope.
+ * The character file's format (core/versions.ts): the envelope; the characters inside carry their own. The
+ * earliest builds saved a bare character with no envelope: it's wrapped into one first, then upgraded.
  */
-const MIGRATIONS: Record<number, (raw: Raw) => Raw> = {
-  0: (raw) => ({ format: FILE_FORMAT, version: 1, exportedAt: new Date().toISOString(), characters: [raw], packs: [] }),
-};
+export const CHARACTER_FILE = defineFormat({ kind: "character file", field: "version", current: FILE_VERSION, steps: [] });
+const wrapBare = (raw: Raw): Raw => ({ format: FILE_FORMAT, version: 1, exportedAt: new Date().toISOString(), characters: [raw], packs: [] });
 
 const REF = /^([a-z0-9][a-z0-9-]*):[a-z0-9][a-z0-9-]*$/;
 
@@ -79,6 +79,8 @@ export interface ParsedImport {
   olderPacks: { id: string; installed: string; needed: string }[];
   /** Characters that failed validation (by name), skipped. */
   skipped: string[];
+  /** Characters saved by a newer Weaver (by name), left out: this version can't read them without losing parts. */
+  newer: string[];
 }
 
 const versionCmp = (a: string, b: string) => {
@@ -102,27 +104,32 @@ export function parseCharacterFile(text: string, installed: PackManifest[]): Par
   const unsafe = blockMessage(scanValue(raw), "This character file");
   if (unsafe) throw new ImportError(unsafe);
 
-  // Bare character (no envelope) = version 0.
-  let version = raw.format === FILE_FORMAT ? Number(raw.version) : "abilityScores" in raw ? 0 : NaN;
-  if (Number.isNaN(version)) throw new ImportError("This file isn't a Weaver character file.");
-  if (version > FILE_VERSION) throw new ImportError("This file was made by a newer version of Weaver. Update Weaver to open it.");
-  while (version < FILE_VERSION) {
-    const step = MIGRATIONS[version];
-    if (!step) throw new ImportError(`Can't read file version ${version}.`);
-    raw = step(raw);
-    version++;
+  // A bare character (no envelope, from the earliest builds) is wrapped into one.
+  if (raw.format !== FILE_FORMAT) {
+    if (!("abilityScores" in raw)) throw new ImportError("This file isn't a Weaver character file.");
+    raw = wrapBare(raw);
   }
+  if (isNewer(CHARACTER_FILE, raw)) throw new ImportError("This file was made by a newer version of Weaver. Update Weaver to open it.");
+  raw = upgrade(CHARACTER_FILE, raw) as Raw;
 
   const env = Envelope.safeParse(raw);
   if (!env.success) throw new ImportError("The file is damaged or incomplete.");
   const characters: Character[] = [];
   const skipped: string[] = [];
+  const newer: string[] = [];
   for (const c of env.data.characters) {
     const r = Character.safeParse(c);
     if (r.success) characters.push(r.data);
-    else skipped.push(String((c as Raw)?.name ?? "unnamed"));
+    else (isNewer(CHARACTER_RECORD, c) ? newer : skipped).push(String((c as Raw)?.name ?? "unnamed"));
   }
-  if (characters.length === 0) throw new ImportError(skipped.length ? "None of the characters in this file could be read." : "No characters in this file.");
+  if (characters.length === 0)
+    throw new ImportError(
+      newer.length && !skipped.length
+        ? "This file was made by a newer version of Weaver. Update Weaver to open it."
+        : skipped.length || newer.length
+          ? "None of the characters in this file could be read."
+          : "No characters in this file.",
+    );
 
   const listed = env.data.packs.filter((p): p is PackReference => !!p && typeof p === "object" && typeof (p as Raw).id === "string");
   const installedById = new Map(installed.map((m) => [m.id, m]));
@@ -132,6 +139,7 @@ export function parseCharacterFile(text: string, installed: PackManifest[]): Par
   return {
     characters,
     skipped,
+    newer,
     missingPacks: [...needed.values()].filter((p) => !installedById.has(p.id)),
     olderPacks: [...needed.values()]
       .filter((p) => installedById.has(p.id) && versionCmp(installedById.get(p.id)!.version, p.version) < 0)

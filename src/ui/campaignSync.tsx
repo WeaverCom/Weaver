@@ -467,6 +467,14 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
             </Note>
           ))}
         {!dm && s?.notices.some((n) => n.kind === "rejected-rules") && <Note tone="error">{t("The rules in the shared storage weren't from your GM, so Weaver ignored them.")}</Note>}
+        {(() => {
+          const names = [...new Set((s?.notices ?? []).flatMap((n) => (n.kind === "newer" ? [n.name] : [])))].filter(Boolean);
+          return (s?.notices ?? []).some((n) => n.kind === "newer") ? (
+            <Note tone="warn">
+              {t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: names.join(", ") || t("part of this campaign") })}
+            </Note>
+          ) : null;
+        })()}
         {s?.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
 
         <div className="flex flex-wrap gap-2">

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { isSafeImageUrl } from "./packSecurity";
 import { Ability, Modifier, Ref, Resource, Ruleset } from "./schema";
 import { ActivityEvent } from "./activity";
+import { defineFormat, NEWER, upgrade } from "./versions";
 import { DEFAULT_RULESET } from "./rulesets";
 import type { ContentRegistry } from "./registry";
 import { ABILITY_NAMES, AbilityGen, DEFAULT_GEN, finalScores, fixedSpeciesBonus, scoresWithFeats } from "./abilities";
@@ -49,44 +50,56 @@ export const CustomAttack = z.object({
   notes: z.string().max(500).default(""),
 });
 
+// biome-ignore lint/suspicious/noExplicitAny: older saved shapes, read field by field
+type Old = Record<string, any>;
+
 /**
- * Upgrades older stored shapes before validation (runs for saved characters and imported files):
- * - equipment.armorRef/shieldRef -> equipped inventory entries
- * - custom.bonuses {ac, initiative, speed, saves} -> custom.modifiers
+ * The character's saved format (core/versions.ts). Steps 2 and 3 predate format numbers, so they check what
+ * they change: an unnumbered record may already be in a later shape.
  */
-export function migrateCharacterShape(raw: unknown): unknown {
-  if (!raw || typeof raw !== "object") return raw;
-  // biome-ignore lint/suspicious/noExplicitAny: older saved shapes, read field by field
-  const c = { ...(raw as Record<string, any>) };
-  const eq = c.equipment;
-  if (eq && (eq.armorRef || eq.shieldRef)) {
-    const inv = [...(c.inventory ?? [])];
-    for (const [key, ref] of [
-      ["armor", eq.armorRef],
-      ["shield", eq.shieldRef],
-    ] as const) {
-      if (ref && !inv.some((e: { ref?: string }) => e.ref === ref)) inv.push({ id: `migrated-${key}`, ref, equipped: true });
-    }
-    c.inventory = inv;
-    c.equipment = { ...(eq.acFormula ? { acFormula: eq.acFormula } : {}) };
-  }
-  const b = c.custom?.bonuses;
-  if (b) {
-    const mods = [...(c.custom.modifiers ?? [])];
-    for (const [k, target] of [
-      ["ac", "ac"],
-      ["initiative", "initiative"],
-      ["speed", "speed"],
-      ["saves", "save"],
-    ] as const) {
-      if (b[k]) mods.push({ target, value: b[k], note: "Custom bonus" });
-    }
-    const { bonuses: _b, ...rest } = c.custom;
-    void _b;
-    c.custom = { ...rest, modifiers: mods };
-  }
-  return c;
-}
+export const CHARACTER_RECORD = defineFormat({
+  kind: "character",
+  field: "v",
+  current: 3,
+  steps: [
+    {
+      to: 2,
+      what: "Worn armor and shield (equipment.armorRef/shieldRef) became equipped inventory entries",
+      up: (c: Old) => {
+        const eq = c.equipment;
+        if (!eq || !(eq.armorRef || eq.shieldRef)) return c;
+        const inv = [...(c.inventory ?? [])];
+        for (const [key, ref] of [
+          ["armor", eq.armorRef],
+          ["shield", eq.shieldRef],
+        ] as const) {
+          if (ref && !inv.some((e: { ref?: string }) => e.ref === ref)) inv.push({ id: `migrated-${key}`, ref, equipped: true });
+        }
+        return { ...c, inventory: inv, equipment: { ...(eq.acFormula ? { acFormula: eq.acFormula } : {}) } };
+      },
+    },
+    {
+      to: 3,
+      what: "Custom bonuses (custom.bonuses: ac, initiative, speed, saves) became custom modifiers",
+      up: (c: Old) => {
+        const b = c.custom?.bonuses;
+        if (!b) return c;
+        const mods = [...(c.custom.modifiers ?? [])];
+        for (const [k, target] of [
+          ["ac", "ac"],
+          ["initiative", "initiative"],
+          ["speed", "speed"],
+          ["saves", "save"],
+        ] as const) {
+          if (b[k]) mods.push({ target, value: b[k], note: "Custom bonus" });
+        }
+        const { bonuses: _b, ...rest } = c.custom;
+        void _b;
+        return { ...c, custom: { ...rest, modifiers: mods } };
+      },
+    },
+  ],
+});
 
 /** A familiar, mount, summon or wild-shape form the character brings along. */
 export const Companion = z.object({
@@ -138,8 +151,10 @@ export const NotePage = z.object({
 export type NotePage = z.infer<typeof NotePage>;
 
 export const Character = z.preprocess(
-  migrateCharacterShape,
+  (raw) => upgrade(CHARACTER_RECORD, raw),
   z.object({
+    /** The saved format (CHARACTER_RECORD); a newer one is refused, so it's never read as if it were current. */
+    v: z.number().int().max(CHARACTER_RECORD.current, NEWER).default(CHARACTER_RECORD.current),
     id: z.string().min(1),
     name: z.string().min(1).max(200),
     ruleset: Ruleset,

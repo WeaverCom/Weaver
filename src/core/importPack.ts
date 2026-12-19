@@ -13,7 +13,9 @@
  */
 import { unzipSync } from "fflate";
 import { blockMessage, scanAsset, scanPack, scanValue, type Finding } from "./packSecurity";
-import { Pack } from "./schema";
+import { Pack, PACK_FORMAT } from "./schema";
+import { isNewer } from "./versions";
+import { msg } from "../i18n";
 
 export const LIMITS = {
   maxFileBytes: 25 * 1024 * 1024,
@@ -59,6 +61,7 @@ export function parsePackJson(bytes: Uint8Array, opts: { bundled?: boolean } = {
   const rawFindings = scanValue(raw);
   const blocked = blockMessage(rawFindings, "This pack");
   if (blocked) throw new PackImportError(blocked);
+  if (isNewer(PACK_FORMAT, raw)) throw new PackImportError(msg("This pack was made for a newer version of Weaver. Update Weaver to use it."));
   const parsed = Pack.safeParse(raw);
   if (!parsed.success) {
     const issues = parsed.error.issues.slice(0, 10).map((i) => `${i.path.join(".")}: ${i.message}`);

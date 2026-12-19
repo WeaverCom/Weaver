@@ -32,6 +32,8 @@ interface State {
   error?: string;
   /** The folder (or Firebase) is protected with a password this device doesn't use yet: its vault, to open. */
   locked?: Vault;
+  /** Records there saved by a newer Weaver, by name: left alone until this one is updated. */
+  newer?: string[];
 }
 let state: State = { folder: { status: "none" }, busy: false, loaded: false };
 const listeners = new Set<() => void>();
@@ -106,6 +108,7 @@ export async function syncNow(): Promise<void> {
       await cloud.store.refresh();
       stores.push(cloud.store);
     }
+    const newer = new Set<string>();
     for (const raw of stores) {
       const store = await underPassword(raw);
       if (!store) continue;
@@ -113,9 +116,13 @@ export async function syncNow(): Promise<void> {
       await handlers.apply(result);
       await syncIdentity(store);
       if (result.skipped.length) console.warn("Sync skipped unreadable files", result.skipped);
+      for (const n of result.newer) newer.add(n);
     }
     await loadCloud(); // another device may have connected or moved the Firebase link
-    setState({ lastSync: new Date() });
+    const list = [...newer].sort();
+    if (list.join() !== (state.newer ?? []).join() && list.length)
+      toast.warning(t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: list.join(", ") }));
+    setState({ lastSync: new Date(), newer: list });
   } catch (e) {
     setState({ error: errorText(e) });
   } finally {
@@ -349,6 +356,7 @@ export function SyncSettings() {
         )
       )}
       {s.locked && <LockedSync />}
+      {!!s.newer?.length && <Note tone="warn">{t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: s.newer.join(", ") })}</Note>}
       {s.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
       <ConnectWizard kind={wizard ? "personal" : null} onClose={() => setWizard(false)} onChooseFolder={async () => false} onConnectFirebase={connectCloud} onShareFile={async () => {}} />
     </section>

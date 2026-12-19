@@ -1,0 +1,44 @@
+{
+  "format": "weaver.campaign",
+  "version": 1,
+  "exportedAt": "2026-12-01T10:00:00.000Z",
+  "campaign": {
+    "id": "fixture0-campaign",
+    "name": "Fixture campaign",
+    "ruleset": "5e-2024",
+    "role": "player",
+    "rules": {
+      "allowedPacks": [],
+      "packNames": {},
+      "startingLevel": 1,
+      "abilityMethods": [],
+      "houseRules": "",
+      "lockCharacters": false,
+      "approveLevelUps": false,
+      "advancement": "milestone"
+    },
+    "party": [],
+    "sessions": [],
+    "keys": {},
+    "stash": {
+      "items": [],
+      "gp": 0
+    },
+    "gifts": [],
+    "handouts": [],
+    "pinned": [],
+    "lockOverrides": {},
+    "description": "",
+    "lore": {
+      "types": [],
+      "entries": [],
+      "flags": []
+    },
+    "roles": [],
+    "roleValues": {},
+    "mixes": {},
+    "sessionsHeld": 0,
+    "createdAt": "2026-12-01T10:00:00.000Z",
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  }
+}
