@@ -11,6 +11,7 @@ import type { Resource } from "./schema";
 import { spellSlots } from "./spellcasting";
 import { withEvents, type NewEvent } from "./activity";
 import { setStatus } from "./progress";
+import { inventoryItem } from "./modifiers";
 
 export interface ResourceState {
   id: string;
@@ -69,7 +70,31 @@ export function resources(c: Character, reg: ContentRegistry): ResourceState[] {
     }
   }
   for (const r of c.custom.resources) push(CUSTOM_SOURCE, "Custom", r, level);
+  // Charges of carried items (a wand's charges): the item's own count, or the one the player gave it.
+  for (const e of c.inventory) {
+    const charges = itemCharges(e, reg);
+    if (charges) push(itemSource(e.id), inventoryItem(e, reg).name, charges, level);
+  }
   return out;
+}
+
+/** The resource source of a carried item's charges; its counter's id is `${itemSource(id)}#${name}`. */
+export const itemSource = (entryId: string) => `item:${entryId}`;
+
+/** A carried item's charges, as a counter: the number the player gave it, else the pack's. */
+export function itemCharges(e: Character["inventory"][number], reg: ContentRegistry): Resource | undefined {
+  const def = inventoryItem(e, reg).def;
+  if (e.charges) return { name: "Charges", max: e.charges, recharge: def?.charges?.recharge ?? "long" };
+  return def?.charges;
+}
+
+/** Uses one of a consumable (drinks a potion, reads a scroll): the quantity drops, and the last one leaves the inventory. */
+export function consumeItem(c: Character, entryId: string, reg: ContentRegistry): Character {
+  const e = c.inventory.find((x) => x.id === entryId);
+  if (!e || e.quantity <= 0) return c;
+  const left = e.quantity - 1;
+  const inventory = left > 0 ? c.inventory.map((x) => (x.id === entryId ? { ...x, quantity: left } : x)) : c.inventory.filter((x) => x.id !== entryId);
+  return withEvents({ ...c, inventory, updatedAt: new Date().toISOString() }, [{ kind: "resource", ...(e.ref ? { ref: e.ref } : {}), name: inventoryItem(e, reg).name, amount: 1, left }]);
 }
 
 const touch = (c: Character, play: Partial<Character["play"]>, ...events: NewEvent[]): Character => withEvents({ ...c, play: { ...c.play, ...play }, updatedAt: new Date().toISOString() }, events);

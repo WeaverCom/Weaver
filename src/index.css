@@ -648,3 +648,13 @@
 @media (prefers-reduced-motion: reduce) {
   .typing-dot { animation: none !important; }
 }
+
+/* Something new just arrived (a gift from the GM in Equipment): the row lights up a few times. */
+@keyframes arrived-glow {
+  0%, 100% { background-color: transparent; box-shadow: 0 0 0 0 transparent; }
+  50% { background-color: var(--gold-wash); box-shadow: 0 0 0 2px var(--gold), 0 0 14px 2px var(--gold); }
+}
+.arrived { border-radius: 0.5rem; animation: arrived-glow 1.1s ease-in-out 4; }
+@media (prefers-reduced-motion: reduce) {
+  .arrived { animation: none; background-color: var(--gold-wash); box-shadow: 0 0 0 2px var(--gold); }
+}

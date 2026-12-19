@@ -30,6 +30,8 @@ export const InventoryEntry = z.object({
   notes: z.string().max(5_000).default(""),
   /** Where it's carried when not on the character: another entry's id (a backpack) or a companion's id (a mount). */
   inside: z.string().max(100).optional(),
+  /** Charges the player gives this item (one the pack doesn't count, or a different number); back on a Long Rest. */
+  charges: z.number().int().min(1).max(100).optional(),
   /** Extra modifiers on this entry, e.g. +1 attack/damage for a "+1 Longsword". */
   modifiers: z.array(Modifier).default([]),
 });
@@ -113,6 +115,27 @@ export const PlayEffect = z.object({
   spell: Ref.optional(),
 });
 export type PlayEffect = z.infer<typeof PlayEffect>;
+
+/**
+ * A notebook page. "now" holds where the character is and what they're doing (from Story's `now`) above its
+ * text; "log" is dated entries, newest first; "text" is free text (headings, "- [ ]" checklists, references);
+ * "section" holds other pages and sections.
+ */
+export const NotePage = z.object({
+  id: z.string().max(100),
+  title: z.string().max(120),
+  kind: z.enum(["now", "text", "log", "section"]).default("text"),
+  /** The section it sits in (sections hold pages and other sections). */
+  parentId: z.string().max(100).optional(),
+  /** Filled in from the campaign above the player's own text: its quests, the people or the places met. */
+  auto: z.enum(["quests", "people", "places"]).optional(),
+  text: z.string().max(50_000).default(""),
+  entries: z
+    .array(z.object({ id: z.string().max(100), date: z.string().max(40), text: z.string().max(20_000) }))
+    .max(2000)
+    .default([]),
+});
+export type NotePage = z.infer<typeof NotePage>;
 
 export const Character = z.preprocess(
   migrateCharacterShape,
@@ -358,6 +381,8 @@ export const Character = z.preprocess(
           .optional(),
       })
       .default({ backstory: "", personality: "", goals: "", campaignNotes: "", alignment: "" }),
+    /** The player's notebook: pages they shape themselves (core/notebook.ts). Absent until first opened. */
+    notebook: z.object({ pages: z.array(NotePage).max(200) }).optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
   }),
@@ -519,6 +544,14 @@ export function setAbilityGen(c: Character, gen: AbilityGen): Character {
 /** Recomputes final scores after feats change. */
 export function withFeats(c: Character, feats: Character["feats"]): Character {
   return { ...c, feats, abilityScores: scoresWithFeats(abilityGenOf(c), feats), updatedAt: new Date().toISOString() };
+}
+
+/**
+ * A background that gives nothing to play with: no feature, skill, tool, ability increase or feat (only its
+ * story, maybe some gear). Some books' backgrounds come out like that; the player and the author are told.
+ */
+export function backgroundGivesNothing(bg: { features?: unknown[]; skillProficiencies?: unknown[]; toolProficiencies?: unknown[]; abilityOptions?: unknown[]; featRef?: string }): boolean {
+  return !bg.features?.length && !bg.skillProficiencies?.length && !bg.toolProficiencies?.length && !bg.abilityOptions?.length && !bg.featRef;
 }
 
 /** Changing background resets its ability bonuses (they depend on the background). */

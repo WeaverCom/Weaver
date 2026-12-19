@@ -3,6 +3,7 @@
  * what the GM wrote about it in the world, and the GM's notes for this fight. A foe added by name only
  * can be given a stat block from the compendium here.
  */
+import { MentionArea } from "./mentions";
 import { useState } from "react";
 import { Heart, Shield } from "lucide-react";
 import { toast } from "sonner";
@@ -154,7 +155,7 @@ export function FighterSheet({
 
             <label className="flex flex-col gap-1 border-t border-line pt-3">
               <span className="text-sm font-medium">{t("Notes for this fight")}</span>
-              <textarea
+              <MentionArea
                 rows={2}
                 className={inputClass}
                 placeholder={t("A spell on it, what it's after… only you see this.")}

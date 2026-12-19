@@ -12,6 +12,7 @@ import { WorkshopAssistant } from "./AssistantPanel";
 import type { ProviderSettings } from "../agent/types";
 import { db, type StoredPack } from "../storage/db";
 import { EntityDetail } from "./EntityDetail";
+import { backgroundGivesNothing } from "../core/character";
 import { Button, cx, Field, inputClass, Note, SelectBox, Intro, usePaged, Paged } from "./kit";
 import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
@@ -734,6 +735,11 @@ function EntryEditor({
               }}
             />
           </>
+        )}
+        {entry.kind === "background" && backgroundGivesNothing(draft) && (
+          <Note tone="warn" title={t("This background gives nothing yet")}>
+            {t("A character who takes it gets no feature, skills, tools, ability increases or feat. Add at least one so it does something at the table.")}
+          </Note>
         )}
         {errors.length > 0 && (
           <Note tone="error" title={t("Not saved yet: fix these")}>

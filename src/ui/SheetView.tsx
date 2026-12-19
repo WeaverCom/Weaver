@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import { MentionText } from "./mentions";
 import { useState, type ReactNode } from "react";
 import { ClassicSheet } from "./ClassicSheet";
 import { PrintFrame } from "./PrintFrame";
@@ -86,26 +87,30 @@ export const SHEET_SECTIONS: SheetSection[] = [
   {
     id: "attacks",
     title: msg("Attacks"),
-    // Scrolls sideways when the column is narrow; focusable so the keyboard can scroll it too.
+    // Phones: three columns, with the notes under each attack's name. Wider: a Notes column, scrolling
+    // sideways when the column is narrow; focusable so the keyboard can scroll it too.
     render: (m) => (
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls must be reachable by keyboard (axe scrollable-region-focusable)
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("Attacks")}>
-        <table className="w-full min-w-[32rem] text-left">
+        <table className="w-full text-left sm:min-w-[32rem]">
           <thead className="border-b border-line text-sm text-ink-soft">
             <tr>
               <th className="py-1 pr-3 font-medium">{t("Attack")}</th>
               <th className="py-1 pr-3 font-medium">{t("To hit")}</th>
               <th className="py-1 pr-3 font-medium">{t("Damage")}</th>
-              <th className="py-1 font-medium">{t("Notes")}</th>
+              <th className="py-1 font-medium max-sm:hidden">{t("Notes")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {m.attacks.map((a) => (
               <tr key={a.id}>
-                <td className="py-1.5 pr-3 font-medium">{a.name}</td>
-                <td className="py-1.5 pr-3">{fmt(a.attackBonus)}</td>
-                <td className="py-1.5 pr-3">{a.damage}</td>
-                <td className="py-1.5 text-sm text-ink-soft">{a.notes.join(", ")}</td>
+                <td className="py-1.5 pr-3 align-top font-medium">
+                  {a.name}
+                  {a.notes.length > 0 && <span className="block text-sm font-normal text-ink-soft sm:hidden">{a.notes.join(", ")}</span>}
+                </td>
+                <td className="py-1.5 pr-3 align-top">{fmt(a.attackBonus)}</td>
+                <td className="py-1.5 pr-3 align-top">{a.damage}</td>
+                <td className="py-1.5 align-top text-sm text-ink-soft max-sm:hidden">{a.notes.join(", ")}</td>
               </tr>
             ))}
           </tbody>
@@ -298,7 +303,9 @@ export const SHEET_SECTIONS: SheetSection[] = [
             [t("Background spent in"), m.story.backgroundPlace?.name ?? ""],
             [t("Now"), [m.story.now?.place, m.story.now?.doing, m.story.now?.note].filter(Boolean).join(" · ")],
           ] as [string, string][]
-        ).filter(([, v]) => v)}
+        )
+          .filter(([, v]) => v)
+          .map(([k, v]) => [k, <MentionText key={k} text={v} />])}
       />
     ),
   },

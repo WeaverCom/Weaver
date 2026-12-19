@@ -3315,6 +3315,100 @@
                   ]
                 }
               },
+              "charges": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "max": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "minItems": 20,
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "ability": {
+                            "type": "string",
+                            "enum": [
+                              "str",
+                              "dex",
+                              "con",
+                              "int",
+                              "wis",
+                              "cha"
+                            ]
+                          },
+                          "min": {
+                            "default": 1,
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10
+                          }
+                        },
+                        "required": [
+                          "ability"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "const": "proficiency"
+                      }
+                    ]
+                  },
+                  "recharge": {
+                    "type": "string",
+                    "enum": [
+                      "short",
+                      "long",
+                      "none"
+                    ]
+                  },
+                  "shortRestRegain": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "shortFromLevel": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "die": {
+                    "minItems": 20,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 20
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "max",
+                  "recharge"
+                ]
+              },
+              "consumable": {
+                "type": "boolean"
+              },
               "focus": {
                 "type": "string",
                 "enum": [

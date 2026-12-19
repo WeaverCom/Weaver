@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MentionText } from "./mentions";
+import { MentionArea } from "./mentions";
 import { AlertTriangle, ChevronRight, Dices, Eye, EyeOff, Heart, Info, Pin, Plus, Trash2, X } from "lucide-react";
 import { handoutsFor, type Campaign, type Handout } from "../core/campaign";
 import {
@@ -21,8 +23,9 @@ import {
   turnOrder,
   updateCombatant,
   unclaimedGifts,
-  claimGift,
+  claimGifts,
 } from "../core/campaignTools";
+import { markArrived } from "./arrived";
 import type { Character } from "../core/character";
 import type { Combatant } from "../core/campaign";
 import { findSystem, initiativeFor, systemCombat } from "../core/system";
@@ -71,9 +74,7 @@ export function LootStash({
   const target = (id: string) => who[id] ?? c.party[0]?.id ?? "";
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-[68ch] text-sm text-ink-soft">
-        {t("What the party found. Hand things to a character and they take them from their inventory page: nothing changes on their sheet until they accept.")}
-      </p>
+      <p className="max-w-[68ch] text-sm text-ink-soft">{t("What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.")}</p>
       <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add an item from the compendium")}</span>}>
         <LookupPanel
           registry={registry}
@@ -184,7 +185,9 @@ export function LootStash({
                     <li key={g.id} className="flex flex-wrap items-center gap-2">
                       <span>{g.gp ? `${g.gp} gp` : `${g.name} × ${g.quantity}`}</span>
                       <span className="text-ink-soft">→ {ch?.name ?? t("someone who left")}</span>
-                      <Badge tone={taken ? "official" : "neutral"}>{taken ? t("taken") : t("waiting")}</Badge>
+                      <span title={taken ? undefined : t("It lands in {name}'s equipment the next time their sheet is open.", { name: ch?.name ?? "" })}>
+                        <Badge tone={taken ? "official" : "neutral"}>{taken ? t("received") : t("on its way")}</Badge>
+                      </span>
                     </li>
                   );
                 })}
@@ -197,25 +200,24 @@ export function LootStash({
   );
 }
 
-/** Player side: what the GM handed to this character, with a button to take it. */
-export function Gifts({ character: ch, campaign, registry, onChange }: { character: Character; campaign?: Campaign; registry: ContentRegistry; onChange: (c: Character) => void }) {
-  const gifts = campaign ? unclaimedGifts(campaign, ch) : [];
-  if (gifts.length === 0) return null;
-  return (
-    <section className="flex flex-col gap-2 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
-      <h3 className="font-serif text-xl font-bold">{t("From your GM")}</h3>
-      <ul className="flex flex-col gap-1.5">
-        {gifts.map((g) => (
-          <li key={g.id} className="flex flex-wrap items-center gap-2">
-            <span className="min-w-0 flex-1">{g.gp ? t("{n} gold pieces", { n: g.gp }) : `${g.name}${g.quantity > 1 ? ` × ${g.quantity}` : ""}`}</span>
-            <Button size="sm" variant="primary" onClick={() => onChange(claimGift(ch, g, registry))}>
-              {t("Take it")}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+/**
+ * Player side: what the GM hands this character lands in its inventory by itself, as soon as the sheet
+ * is open. The new rows light up in Equipment and a note says what came.
+ */
+export function useGiftsArrive(ch: Character, campaign: Campaign | undefined, registry: ContentRegistry, onChange: (c: Character) => void) {
+  const waiting = campaign ? unclaimedGifts(campaign, ch) : [];
+  const key = waiting.map((g) => g.id).join(",");
+  const done = useRef("");
+  useEffect(() => {
+    if (!campaign || !key || done.current === key) return;
+    done.current = key;
+    const r = claimGifts(campaign, ch, registry);
+    if (!r.gifts.length) return;
+    onChange(r.character);
+    markArrived(ch.id, r.itemIds);
+    const what = r.gifts.map((g) => (g.gp ? t("{n} gold pieces", { n: g.gp }) : `${g.name}${g.quantity > 1 ? ` × ${g.quantity}` : ""}`)).join(", ");
+    toast(t("From your GM: {items}. It's in your equipment.", { items: what }));
+  }, [key, campaign, ch, registry, onChange]);
 }
 
 // ---------- handouts and quests ----------
@@ -299,7 +301,7 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
               {openId === h.id && (
                 <div className="flex flex-col gap-2 border-t border-line p-3">
                   <input aria-label={t("Title")} className={cx(inputClass, "font-serif font-bold")} value={h.title} onChange={(e) => update({ ...h, title: e.target.value || h.title })} />
-                  <textarea aria-label={t("Text")} rows={6} className={cx(inputClass, "font-serif")} value={h.body} onChange={(e) => update({ ...h, body: e.target.value })} />
+                  <MentionArea aria-label={t("Text")} rows={6} className={cx(inputClass, "font-serif")} value={h.body} onChange={(e) => update({ ...h, body: e.target.value })} />
                   {h.kind === "quest" && (
                     <Field label={t("Status")} className="max-w-[10rem]">
                       <SelectBox
@@ -376,7 +378,9 @@ export function HandoutsReader({ campaign: c, characterIds }: { campaign: Campai
                       {h.title}
                       {h.kind === "quest" && <Badge tone={h.status === "done" ? "official" : "neutral"}>{t(h.status)}</Badge>}
                     </p>
-                    <p className="mt-1 whitespace-pre-line font-serif">{h.body}</p>
+                    <p className="mt-1 whitespace-pre-line font-serif">
+                      <MentionText text={h.body} />
+                    </p>
                   </article>
                 ))
               }

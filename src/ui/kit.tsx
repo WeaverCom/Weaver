@@ -201,13 +201,20 @@ export function Tabs<T extends string>({
           ? "[mask-image:linear-gradient(to_left,black_calc(100%-2.5rem),transparent)]"
           : undefined;
   return (
-    // Narrow screens: the row scrolls sideways inside itself instead of making the whole page wider.
+    // Phones: the tabs wrap onto more lines, so none hides past the edge. Wider screens: one row, which
+    // scrolls sideways inside itself (with a fade on the hidden side) rather than widening the page.
+    // `stretch` (the phone's bottom bar): equal buttons with the icon above a small label, so all fit.
     <UITabs value={value} onValueChange={(v) => onChange(v as T)} className={cx("max-w-full min-w-0", stretch && "w-full", className)}>
       <TabsList
         ref={list}
         onScroll={measure}
         aria-label={label}
-        className={cx("h-10 max-w-full justify-start overflow-x-auto border border-line bg-sunken/70 p-1 [scrollbar-width:none] group-data-horizontal/tabs:h-10", stretch && "w-full", fade)}
+        className={cx(
+          "h-10 max-w-full justify-start overflow-x-auto border border-line bg-sunken/70 p-1 [scrollbar-width:none] group-data-horizontal/tabs:h-10",
+          stretch ? "w-full group-data-horizontal/tabs:h-auto" : "max-sm:flex-wrap max-sm:overflow-visible max-sm:group-data-horizontal/tabs:h-auto",
+          !stretch && "max-sm:[mask-image:none]",
+          fade,
+        )}
       >
         {options.map(([v, text]) => (
           <TabsTrigger
@@ -217,7 +224,7 @@ export function Tabs<T extends string>({
             aria-controls={undefined}
             className={cx(
               "h-full px-3.5 text-[0.95rem] text-ink-soft data-active:bg-card data-active:text-indigo after:rounded-full after:bg-gold-fill group-data-horizontal/tabs:after:inset-x-3 group-data-horizontal/tabs:after:bottom-0.5 data-active:after:opacity-100 dark:data-active:bg-card",
-              stretch ? "flex-1" : "flex-none",
+              stretch ? "min-w-0 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs leading-tight [&_svg]:size-5" : "flex-none max-sm:h-8",
             )}
           >
             {text}
@@ -387,7 +394,11 @@ export function OptionRow({
               <span className="font-medium">{name}</span>
               {meta && <span className="text-sm text-ink-soft">{meta}</span>}
             </span>
-            {blurb && <span className="line-clamp-2 text-sm leading-snug text-ink-soft">{blurb}</span>}
+            {blurb && (
+              <span className="line-clamp-2 text-sm leading-snug text-ink-soft" title={typeof blurb === "string" ? blurb : undefined}>
+                {blurb}
+              </span>
+            )}
           </span>
         }
       >
@@ -441,12 +452,25 @@ export function Intro({ children, className }: { children: ReactNode; className?
 
 export function Clamp({ text, lines = 4, className }: { text: string; lines?: 2 | 3 | 4 | 6; className?: string }) {
   const [open, setOpen] = useState(false);
-  const long = text.length > lines * 95 || text.split("\n").filter(Boolean).length > lines;
+  // Measured, so any text cut short offers "Read more" (and none that fits whole does).
+  const box = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new text may fit or not, so measure again
+  useEffect(() => {
+    const el = box.current?.firstElementChild as HTMLElement | null | undefined;
+    if (!el || open) return;
+    const check = () => setLong(el.scrollHeight > el.clientHeight + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, text]);
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4", 6: "line-clamp-6" }[lines];
   return (
-    <div className={className}>
-      <RulesText className={cx("text-[0.95rem]", long && !open && clamp)}>{text}</RulesText>
-      {long && (
+    <div ref={box} className={className}>
+      <RulesText className={cx("text-[0.95rem]", !open && clamp)}>{text}</RulesText>
+      {(long || open) && (
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-0.5 text-sm font-medium text-indigo hover:underline">
           {open ? t("Show less") : t("Read more")}
         </button>

@@ -76,7 +76,9 @@ export function LookupPanel({ registry, kinds, actionsFor, onDone, autoFocus }: 
                     {t(KIND_NAMES[e.kind])} · {registry.packName(e.packId)}
                   </span>
                 </span>
-                <span className="line-clamp-2 text-sm text-ink-soft">{blurb(e)}</span>
+                <span className="line-clamp-2 text-sm text-ink-soft" title={blurb(e)}>
+                  {blurb(e)}
+                </span>
               </button>
               <span className="flex flex-wrap gap-1.5">
                 {actionsFor?.(e).map((a) => (

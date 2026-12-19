@@ -136,7 +136,8 @@ const TOUGHNESS: Record<number, string> = { 6: msg("Low"), 8: msg("Moderate"), 1
 /**
  * `fit`: for a panel of its own height that never scrolls: it shows what fits whole (the name and `action`,
  * e.g. Choose, always), leaves out what doesn't (never half a line), and tells `onClipped` so the panel can
- * offer the rest in a pop-up. It follows the panel's size: a taller window shows more.
+ * offer the rest in a pop-up. It follows the panel's size: a taller window shows more. Whatever is left out
+ * says so: a trait cut short ends in "more", and a line at the bottom names what didn't fit; both call `onMore`.
  */
 export function EntityBrief({
   e: entry,
@@ -144,17 +145,23 @@ export function EntityBrief({
   fit,
   action,
   onClipped,
+  onMore,
 }: {
   e: IndexedEntity;
   registry: ContentRegistry;
   fit?: boolean;
   action?: ReactNode;
   onClipped?: (clipped: boolean) => void;
+  /** Opens the whole overview (the pop-up behind "More about"). */
+  onMore?: () => void;
 }) {
   const [original, setOriginal] = useState(false);
   const body = useRef<HTMLDivElement>(null);
+  const moreLine = useRef<HTMLParagraphElement>(null);
   /** Parts of the overview from this one on don't fit (in reading order). */
   const [cut, setCut] = useState<number | null>(null);
+  /** Names of the traits or features past the cut, for the line that says what's left out. */
+  const [hidden, setHidden] = useState<string[]>([]);
   const clippedRef = useRef(onClipped);
   clippedRef.current = onClipped;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new entry (or the original text) changes what fits, so measure again
@@ -163,12 +170,15 @@ export function EntityBrief({
     if (!fit || !box) return;
     const measure = () => {
       const parts = [...box.querySelectorAll<HTMLElement>("[data-fit]")];
-      const room = box.clientHeight;
-      let at = parts.findIndex((el) => el.offsetTop + el.offsetHeight > room);
+      const over = (room: number) => parts.findIndex((el) => el.offsetTop + el.offsetHeight > room);
+      // When something doesn't fit, the line saying so takes room at the bottom too.
+      let at = over(box.clientHeight);
+      if (at >= 0) at = over(box.clientHeight - (moreLine.current?.offsetHeight || 32));
       // A heading with nothing of its own under it goes too.
       while (at > 0 && parts[at - 1].dataset.fit === "head") at--;
       const next = at < 0 ? null : at;
       setCut(next);
+      setHidden(next === null ? [] : parts.slice(next).flatMap((el) => (el.dataset.name ? [el.dataset.name] : [])));
       clippedRef.current?.(next !== null);
     };
     measure();
@@ -179,19 +189,25 @@ export function EntityBrief({
   }, [fit, entry, original]);
   /** Props for one part: hidden (still taking its place, so measuring stays steady) once past the cut. */
   let part = 0;
-  const fitPart = (head?: boolean) => {
+  const fitPart = (head?: boolean, name?: string) => {
     const i = part++;
-    return fit ? { "data-fit": head ? "head" : "part", style: cut !== null && i >= cut ? { visibility: "hidden" as const } : undefined } : {};
+    return fit ? { "data-fit": head ? "head" : "part", ...(name ? { "data-name": name } : {}), style: cut !== null && i >= cut ? { visibility: "hidden" as const } : undefined } : {};
   };
   const e = original ? entry : tx(entry);
   const lore = loreOf(entry, registry, !original);
   const name = (x: IndexedEntity) => (original ? x.name : tx(x).name);
   const facts: [string, string][] = [];
-  const points: { name: string; text: string }[] = [];
+  /** `full`: the whole text, when the overview shows only its start. */
+  const points: { name: string; text: string; full?: string }[] = [];
   const first = (text: string) => firstSentence(firstLine(text) ?? text, 150);
+  const point = (name: string, description: string) => {
+    const text = first(description);
+    const whole = description.replace(/\s+/g, " ").trim();
+    points.push({ name, text, ...(text.replace(/…$/, "").length < whole.length - 1 ? { full: description } : {}) });
+  };
   if (e.kind === "species") {
     facts.push([t("Size"), sizes(e.size)], [t("Speed"), t("{n} ft", { n: e.speed })]);
-    for (const trait of e.traits) points.push({ name: trait.name, text: first(trait.description) });
+    for (const trait of e.traits) point(trait.name, trait.description);
   } else if (e.kind === "class") {
     facts.push(
       [t("Toughness"), t("{level} (d{die} hit die)", { level: t(TOUGHNESS[e.hitDie] ?? "Moderate"), die: e.hitDie })],
@@ -199,10 +215,10 @@ export function EntityBrief({
       [t("Magic"), e.spellcastingAbility ? t("Yes, using {ability}", { ability: t(ABILITY_NAMES[e.spellcastingAbility]) }) : t("No spells")],
       [t("Armor"), e.proficiencies.armor.join(", ") || t("None")],
     );
-    for (const f of e.features.filter((f) => f.level <= 3)) points.push({ name: t("{name} (level {n})", { name: f.name, n: f.level }), text: first(f.description) });
+    for (const f of e.features.filter((f) => f.level <= 3)) point(t("{name} (level {n})", { name: f.name, n: f.level }), f.description);
   } else if (e.kind === "subclass") {
     if (e.playstyle?.roles.length) facts.push([t("Role"), e.playstyle.roles.join(", ")]);
-    for (const f of [...e.features].sort((a, b) => a.level - b.level).slice(0, 4)) points.push({ name: t("{name} (level {n})", { name: f.name, n: f.level }), text: first(f.description) });
+    for (const f of [...e.features].sort((a, b) => a.level - b.level).slice(0, 4)) point(t("{name} (level {n})", { name: f.name, n: f.level }), f.description);
   } else if (e.kind === "background") {
     const feat = e.featRef ? registry.get(e.featRef.includes(":") ? e.featRef : `${e.packId}:${e.featRef}`) : undefined;
     if (e.abilityOptions.length) facts.push([t("Raises"), abilityList(e.abilityOptions)]);
@@ -245,8 +261,23 @@ export function EntityBrief({
             </h4>
             <ul className="flex flex-col gap-2">
               {points.map((p) => (
-                <li key={p.name} {...fitPart()} className="max-w-[65ch]">
-                  <span className="font-bold">{p.name}.</span> <span className="text-ink-soft">{p.text}</span>
+                <li key={p.name} {...fitPart(false, p.name)} className="max-w-[65ch]">
+                  <span className="font-bold">{p.name}.</span>{" "}
+                  {p.full && !fit ? (
+                    <Clamp className="mt-0.5 text-ink-soft" text={p.full} lines={3} />
+                  ) : (
+                    <span className="text-ink-soft">
+                      {p.text}
+                      {p.full && onMore && (
+                        <>
+                          {" "}
+                          <button type="button" onClick={onMore} className="text-sm font-medium text-indigo hover:underline" aria-label={t("Read all of {name}", { name: p.name })}>
+                            {t("more")}
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -258,13 +289,30 @@ export function EntityBrief({
               {t("About")}
             </h4>
             {fit ? (
-              <p {...fitPart()} className="line-clamp-4 max-w-[65ch] text-[0.95rem] whitespace-pre-line">
+              <p {...fitPart(false, t("About"))} className="line-clamp-4 max-w-[65ch] text-[0.95rem] whitespace-pre-line">
                 {lore}
               </p>
             ) : (
               <Clamp text={lore} lines={4} />
             )}
           </div>
+        )}
+        {fit && (
+          // Always drawn (so its height is known), shown only when something is left out.
+          <p
+            ref={moreLine}
+            aria-hidden={cut === null}
+            className={cx("absolute inset-x-0 bottom-0 flex items-baseline gap-2 border-t border-line bg-surface px-5 pt-1.5 pb-1 text-sm text-ink-soft", cut === null && "invisible")}
+          >
+            <span className="min-w-0 truncate" title={hidden.join(", ")}>
+              {hidden.length ? t("Also: {names}.", { names: hidden.join(", ") }) : t("There's more.")}
+            </span>
+            {onMore && (
+              <button type="button" onClick={onMore} className="shrink-0 font-medium text-indigo hover:underline">
+                {t("Show all")}
+              </button>
+            )}
+          </p>
         )}
       </div>
     </article>

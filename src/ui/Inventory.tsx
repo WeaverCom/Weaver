@@ -117,7 +117,8 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
             return (
               <li key={e.id} className="px-3 py-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}>
+                  {/* Wide enough for the name; on a phone the controls wrap under it instead of squeezing it. */}
+                  <button type="button" className="min-w-[min(100%,11rem)] flex-1 text-left" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}>
                     <span className={cx("font-medium", e.equipped && "text-indigo")}>{name}</span>
                     <span className="block text-sm text-ink-soft">{facts.join(" · ")}</span>
                   </button>
@@ -180,6 +181,20 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                       </Field>
                       <Field label={t("Notes")}>
                         <input className={inputClass} value={e.notes} onChange={(ev) => update(e.id, { notes: ev.target.value })} />
+                      </Field>
+                      <Field label={t("Charges")} hint={t("Uses it holds, counted in Play and back on a long rest. Empty: as the item says.")}>
+                        <input
+                          type="number"
+                          min={1}
+                          max={100}
+                          className={inputClass}
+                          placeholder={def?.charges ? String(def.charges.max) : "—"}
+                          value={e.charges ?? ""}
+                          onChange={(ev) => {
+                            const n = Math.round(Number(ev.target.value));
+                            update(e.id, { charges: n >= 1 ? Math.min(100, n) : undefined });
+                          }}
+                        />
                       </Field>
                     </div>
                     <div>

@@ -33,7 +33,7 @@ import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
 import { announceToDm } from "./ui/activity";
 import { newEvents } from "./core/activity";
 import { choicesToMake, mixedEntries, mixStatus } from "./core/mixing";
-import { campaignAbilityMethods, campaignAllowsPack, type Campaign } from "./core/campaign";
+import { campaignAbilityMethods, campaignAllowsPack, mergeParty, type Campaign } from "./core/campaign";
 import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
@@ -361,6 +361,15 @@ export default function App() {
     // in between, which drops fast keystrokes and cancels dead-key accents (~ + a = ã).
     setCharacters((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
     await db.saveCharacter(c);
+    // A character this device runs in its own campaign: the GM's party copy follows it here, without waiting for a sync.
+    const own = campaigns.find((x) => x.id === c.campaignId && x.role === "dm" && x.party.some((p) => p.id === c.id));
+    if (own) {
+      const merged = mergeParty(own, [c], (ch) => choicesToMake(ch, fullRegistryRef.current ?? registryForRef.current(own.ruleset), own).map((x) => x.section)).campaign;
+      if (merged !== own) {
+        setCampaigns((cs) => cs.map((x) => (x.id === merged.id ? merged : x)));
+        await db.saveCampaign(merged);
+      }
+    }
     remindBackup();
     scheduleSync();
     scheduleCampaignSync();
@@ -708,6 +717,9 @@ export default function App() {
   /** The folded side bar: icons for the pages, initials for the characters, with their names on hover. */
   const miniRail = (
     <div className="flex flex-col items-center gap-3">
+      <span title={t("Weaver")} className="pt-1">
+        <WeaveMark />
+      </span>
       <button
         type="button"
         onClick={() => setMini(false)}

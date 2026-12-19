@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { MentionArea } from "./mentions";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Character } from "../core/character";
 import { inventoryItem } from "../core/modifiers";
@@ -18,6 +19,8 @@ import {
   regainWithSlot,
   removeEffect,
   resources,
+  consumeItem,
+  itemSource,
   setToggle,
   toggleFeatures,
   setPlay,
@@ -54,6 +57,7 @@ import { msg, t } from "@/i18n";
 import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, RulesText, Tabs, SelectBox, spellLevelName, Pager } from "./kit";
 import { Term } from "./rules";
 import { CoinPurse } from "./StartingEquipment";
+import { clearArrived, useArrived } from "./arrived";
 import { ask } from "./confirm";
 import { tr } from "@/i18n/rich";
 import { tx, txPart } from "@/i18n/content";
@@ -199,11 +203,14 @@ function PlayScreen({ c, registry, onChange: save }: TabProps) {
   const { record: onChange, undo, canUndo } = useRecorder(c, registry, save);
   const spells = characterSpells(c, registry);
   const [tab, setTab] = useState<PlayTab>("actions");
+  /** What just arrived from the GM, lit up in Equipment until the player has seen it. */
+  const arrived = useArrived(c.id);
+  const gifts = c.inventory.filter((e) => arrived.has(e.id)).length;
   const tabs: [PlayTab, string][] = [
     ["actions", t("Actions")],
     ...(spells.length > 0 ? ([["spells", t("Spells ({n})", { n: spells.length })]] as [PlayTab, string][]) : []),
     ["features", t("Features")],
-    ["equipment", t("Equipment")],
+    ["equipment", gifts ? t("Equipment ({n} new)", { n: gifts }) : t("Equipment")],
     ["rest", t("Rest & conditions")],
   ];
   const activeCount = activeEffects(c, registry).reduce((n, g) => n + g.items.length, 0);
@@ -1078,6 +1085,14 @@ function FeaturesTab({ c, registry, onChange }: TabProps) {
 
 function EquipmentTab({ c, registry, onChange }: TabProps) {
   const sheet = deriveSheet(c, registry);
+  const arrived = useArrived(c.id);
+  // The rows light up a few times; after that they're simply part of the inventory.
+  useEffect(() => {
+    if (!arrived.size) return;
+    const id = window.setTimeout(() => clearArrived(c.id), 5000);
+    return () => window.clearTimeout(id);
+  }, [arrived, c.id]);
+  const res = resources(c, registry);
   if (c.inventory.length === 0)
     return (
       <div className="flex flex-col gap-4">
@@ -1111,8 +1126,9 @@ function EquipmentTab({ c, registry, onChange }: TabProps) {
             // Display in the interface language; a name the player typed stays as typed.
             const def = packDef && tx(packDef);
             const name = !e.name && def ? def.name : packName;
+            const charges = res.find((r) => r.id.startsWith(`${itemSource(e.id)}#`));
             return (
-              <li key={e.id} className="py-1.5">
+              <li key={e.id} className={cx("flex flex-col gap-1 py-1.5", arrived.has(e.id) && "arrived -mx-2 px-2")}>
                 <Disclosure
                   summary={
                     <span className="flex flex-wrap items-baseline gap-x-2">
@@ -1142,6 +1158,16 @@ function EquipmentTab({ c, registry, onChange }: TabProps) {
                       .join("\n") || t("No description.")}
                   </RulesText>
                 </Disclosure>
+                {(charges || def?.consumable) && (
+                  <span className="flex flex-wrap items-center gap-2 pl-5">
+                    {charges && <Uses r={charges} c={c} registry={registry} onChange={onChange} />}
+                    {def?.consumable && (
+                      <Button size="sm" onClick={() => onChange(consumeItem(c, e.id, registry))}>
+                        {e.quantity > 1 ? t("Use one ({n} left after)", { n: e.quantity - 1 }) : t("Use it (the last one)")}
+                      </Button>
+                    )}
+                  </span>
+                )}
               </li>
             );
           })}
@@ -1374,7 +1400,7 @@ function ActiveTab({ c, registry, onChange }: TabProps) {
             <Button variant="primary" disabled={!name.trim()} onClick={add}>
               {t("Add effect")}
             </Button>
-            <textarea
+            <MentionArea
               aria-label={t("What it does")}
               rows={2}
               placeholder={t("What it does: duration, advantage on…, resistance to…")}
@@ -1537,7 +1563,7 @@ export function CompanionsTab({ c, registry, onChange }: TabProps) {
                     <input className={cx(inputClass, "min-w-0 flex-1")} value={x.speed ?? ""} onChange={(e) => onChange(updateCompanion(c, x.id, { speed: e.target.value }))} />
                   </label>
                 </div>
-                <textarea
+                <MentionArea
                   aria-label={t("Notes")}
                   rows={2}
                   placeholder={t("Notes")}

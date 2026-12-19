@@ -15,6 +15,9 @@ export function RulesProvider({ registry, children }: { registry: ContentRegistr
   return <RulesContext.Provider value={registry}>{children}</RulesContext.Provider>;
 }
 
+/** The content registry of the screen (the character's, or the compendium's), if any. */
+export const useRulesRegistry = () => useContext(RulesContext);
+
 /** Glossary-style lookup by name across rule entries and conditions, case-insensitive. */
 export function useRuleLookup() {
   const reg = useContext(RulesContext);

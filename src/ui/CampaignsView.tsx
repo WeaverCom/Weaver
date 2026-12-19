@@ -2,6 +2,7 @@
  * Campaigns page: make or join a campaign, set its rules, see the party at a glance and keep session
  * notes. See core/campaign.ts for the model and what the shared campaign file contains.
  */
+import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -231,7 +232,11 @@ export function CampaignsView(props: Props) {
                         {c.link && <Link2 className="ml-auto size-4 text-indigo" aria-label={t("Party connected")} />}
                       </span>
                       <span className="font-serif text-2xl leading-tight font-bold">{c.name}</span>
-                      {c.description.trim() && <span className="line-clamp-2 text-sm text-ink-soft">{c.description}</span>}
+                      {c.description.trim() && (
+                        <span className="line-clamp-2 text-sm text-ink-soft" title={c.description}>
+                          {c.description}
+                        </span>
+                      )}
                       <span className="mt-auto pt-2 text-sm text-ink-soft">{tn(count, "{n} character", "{n} characters")}</span>
                     </button>
                   </li>
@@ -377,119 +382,122 @@ function CampaignPage({
   ];
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-indigo">
-          <ChevronLeft className="size-4" /> {t("All campaigns")}
-        </button>
-      </div>
-      <header className="flex flex-wrap items-start gap-3">
-        <div className="min-w-[14rem] flex-1">
-          {dm ? (
-            <input
-              aria-label={t("Campaign name")}
-              className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold hover:border-line focus:border-indigo focus:outline-none"
-              value={c.name}
-              onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })}
-            />
-          ) : (
-            <h2 className="font-serif text-4xl font-bold">{c.name}</h2>
-          )}
-          <p className="text-ink-soft">
-            {dm ? t("You're the GM") : t("You're a player")} · {t(rulesetDef(c.ruleset).name)}
-          </p>
+    // `@` in any text box of the campaign suggests its world and party.
+    <WorldRefsProvider refs={worldRefsOf(c)}>
+      <div className="flex flex-col gap-5">
+        <div>
+          <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-indigo">
+            <ChevronLeft className="size-4" /> {t("All campaigns")}
+          </button>
         </div>
-        <div className="flex items-center gap-2">
-          <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} hint={t("Takes back the last change to this campaign")} />
-          {dm && (
-            <Button variant="primary" onClick={share}>
-              <Download /> {t("Share with players")}
-            </Button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button aria-label={t("More actions")} className="px-2.5">
-                <Ellipsis />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem variant="destructive" onSelect={remove}>
-                <Trash2 /> {t("Delete campaign")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
-
-      {!dm && <ShownMapNotice campaign={c} characters={mine} />}
-      <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
-        {/* Phones: one dropdown instead of a strip of tabs that scrolls sideways. */}
-        {!roomy && (
-          <SelectBox
-            aria-label={t("Campaign section")}
-            value={section}
-            onValueChange={(v) => setSection(v as Section)}
-            options={sections.map(([id, label]) => ({ value: id, label: id === "connection" && c.link ? `${label} · ${t("Connected")}` : label }))}
-          />
-        )}
-        <nav aria-label={t("Campaign sections")} className="hidden md:flex md:flex-col md:gap-1">
-          {sections.map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={section === id ? "page" : undefined}
-              onClick={() => setSection(id)}
-              className={cx(
-                "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium whitespace-nowrap",
-                section === id ? "bg-indigo-wash text-indigo" : "text-ink-soft hover:bg-sunken hover:text-ink",
-              )}
-            >
-              <Icon className="size-4" aria-hidden /> {label}
-              {id === "connection" && c.link && <span role="img" className="ml-auto size-2 rounded-full bg-indigo" aria-label={t("Connected")} />}
-            </button>
-          ))}
-        </nav>
-
-        <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
-          {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
-          {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
-          {section === "party" &&
-            (dm ? (
-              <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} />
-            ) : (
-              <PlayerCharacters campaign={c} characters={characters} onNewCharacter={onNewCharacter} onOpenCharacter={onOpenCharacter} onAssign={onAssign} onUpdateCharacter={onUpdateCharacter} />
-            ))}
-          {section === "world" &&
-            (dm ? (
-              <WorldEditor campaign={c} party={c.party} onSave={save} registry={registry} packs={packs} onSavePack={onSavePack} />
-            ) : (
-              <WorldReader
-                lore={playerView(c.lore, revealContext(c, mine))}
-                party={mine.map((m) => ({ id: m.id, name: m.name }))}
-                combat={c.combat}
-                showingId={c.showing?.entryId}
-                empty={
-                  <p className="text-ink-soft">
-                    {mine.length ? t("Your GM hasn't revealed anything about the world yet.") : t("Add a character to this campaign (Your characters) to see what your GM revealed to it.")}
-                  </p>
-                }
+        <header className="flex flex-wrap items-start gap-3">
+          <div className="min-w-[14rem] flex-1">
+            {dm ? (
+              <input
+                aria-label={t("Campaign name")}
+                className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold hover:border-line focus:border-indigo focus:outline-none"
+                value={c.name}
+                onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })}
               />
-            ))}
-          {section === "handouts" && (dm ? <HandoutsEditor campaign={c} registry={registry} onSave={save} /> : <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />)}
-          {section === "loot" && dm && <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} />}
-          {section === "combat" && dm && <CombatTracker campaign={c} registry={registry} onSave={save} />}
-          {section === "rules" && <Rules campaign={c} packs={packs} onSave={save} />}
-          {section === "sessions" && dm && <Sessions campaign={c} registry={registry} onSave={save} />}
-          {section === "connection" && dm && (
-            <div className="flex flex-col gap-3">
-              <SectionTitle title={t("Connection")} hint={t("Connect the party so characters and rule changes travel by themselves.")} />
-              <CampaignLinkPanel campaign={c} onSave={onSave} onShare={share} />
-              <HandoverPanel campaign={c} onSave={onSave} />
-            </div>
+            ) : (
+              <h2 className="font-serif text-4xl font-bold">{c.name}</h2>
+            )}
+            <p className="text-ink-soft">
+              {dm ? t("You're the GM") : t("You're a player")} · {t(rulesetDef(c.ruleset).name)}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} hint={t("Takes back the last change to this campaign")} />
+            {dm && (
+              <Button variant="primary" onClick={share}>
+                <Download /> {t("Share with players")}
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button aria-label={t("More actions")} className="px-2.5">
+                  <Ellipsis />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem variant="destructive" onSelect={remove}>
+                  <Trash2 /> {t("Delete campaign")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
+
+        {!dm && <ShownMapNotice campaign={c} characters={mine} />}
+        <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
+          {/* Phones: one dropdown instead of a strip of tabs that scrolls sideways. */}
+          {!roomy && (
+            <SelectBox
+              aria-label={t("Campaign section")}
+              value={section}
+              onValueChange={(v) => setSection(v as Section)}
+              options={sections.map(([id, label]) => ({ value: id, label: id === "connection" && c.link ? `${label} · ${t("Connected")}` : label }))}
+            />
           )}
-        </section>
+          <nav aria-label={t("Campaign sections")} className="hidden md:flex md:flex-col md:gap-1">
+            {sections.map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={section === id ? "page" : undefined}
+                onClick={() => setSection(id)}
+                className={cx(
+                  "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium whitespace-nowrap",
+                  section === id ? "bg-indigo-wash text-indigo" : "text-ink-soft hover:bg-sunken hover:text-ink",
+                )}
+              >
+                <Icon className="size-4" aria-hidden /> {label}
+                {id === "connection" && c.link && <span role="img" className="ml-auto size-2 rounded-full bg-indigo" aria-label={t("Connected")} />}
+              </button>
+            ))}
+          </nav>
+
+          <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
+            {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
+            {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
+            {section === "party" &&
+              (dm ? (
+                <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} />
+              ) : (
+                <PlayerCharacters campaign={c} characters={characters} onNewCharacter={onNewCharacter} onOpenCharacter={onOpenCharacter} onAssign={onAssign} onUpdateCharacter={onUpdateCharacter} />
+              ))}
+            {section === "world" &&
+              (dm ? (
+                <WorldEditor campaign={c} party={c.party} onSave={save} registry={registry} packs={packs} onSavePack={onSavePack} />
+              ) : (
+                <WorldReader
+                  lore={playerView(c.lore, revealContext(c, mine))}
+                  party={mine.map((m) => ({ id: m.id, name: m.name }))}
+                  combat={c.combat}
+                  showingId={c.showing?.entryId}
+                  empty={
+                    <p className="text-ink-soft">
+                      {mine.length ? t("Your GM hasn't revealed anything about the world yet.") : t("Add a character to this campaign (Your characters) to see what your GM revealed to it.")}
+                    </p>
+                  }
+                />
+              ))}
+            {section === "handouts" && (dm ? <HandoutsEditor campaign={c} registry={registry} onSave={save} /> : <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />)}
+            {section === "loot" && dm && <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} />}
+            {section === "combat" && dm && <CombatTracker campaign={c} registry={registry} onSave={save} />}
+            {section === "rules" && <Rules campaign={c} packs={packs} onSave={save} />}
+            {section === "sessions" && dm && <Sessions campaign={c} registry={registry} onSave={save} />}
+            {section === "connection" && dm && (
+              <div className="flex flex-col gap-3">
+                <SectionTitle title={t("Connection")} hint={t("Connect the party so characters and rule changes travel by themselves.")} />
+                <CampaignLinkPanel campaign={c} onSave={onSave} onShare={share} />
+                <HandoverPanel campaign={c} onSave={onSave} />
+              </div>
+            )}
+          </section>
+        </div>
       </div>
-    </div>
+    </WorldRefsProvider>
   );
 }
 
@@ -528,7 +536,7 @@ function Overview({
         <label className="flex flex-col gap-1">
           <span className="font-serif text-xl font-bold">{t("Description")}</span>
           <span className="text-sm text-ink-soft">{t("What players read first about the campaign. Always shown to them.")}</span>
-          <textarea
+          <MentionArea
             rows={4}
             className={cx(inputClass, "font-serif text-[1.05rem]")}
             placeholder={t("A few lines to set the scene…")}
@@ -544,8 +552,9 @@ function Overview({
 
       {dm ? (
         <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3", c.link ? "border-line bg-sunken/40" : "border-gold/60 bg-gold-wash/40")}>
-          <Link2 className={cx("size-5", c.link ? "text-indigo" : "text-gold")} aria-hidden />
-          <span className="min-w-0 flex-1">
+          <Link2 className={cx("size-5 shrink-0", c.link ? "text-indigo" : "text-gold")} aria-hidden />
+          {/* Wide enough to read; on a phone the button wraps under it instead of squeezing it to a word a line. */}
+          <span className="min-w-[min(100%,12rem)] flex-1">
             {c.link ? t("The party is connected: characters and rule changes travel by themselves.") : t("Not connected: players send you their character files by hand.")}
           </span>
           <Button size="sm" onClick={() => onGo("connection")}>
@@ -1081,7 +1090,7 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
         </Field>
       </div>
       <Field label={t("House rules")} hint={t("Anything players should know: banned options, variant rules, how you handle rests…")}>
-        <textarea rows={5} className={cx(inputClass, "font-serif")} value={r.houseRules} onChange={(e) => set({ houseRules: e.target.value })} />
+        <MentionArea rows={5} className={cx(inputClass, "font-serif")} value={r.houseRules} onChange={(e) => set({ houseRules: e.target.value })} />
       </Field>
       <label className="flex max-w-[68ch] items-start gap-3">
         <input type="checkbox" className="mt-1 size-4" checked={r.lockCharacters} onChange={(e) => set({ lockCharacters: e.target.checked })} />
@@ -1156,7 +1165,7 @@ function Sessions({ campaign: c, registry, onSave }: { campaign: Campaign; regis
                   <Trash2 className="size-4" />
                 </button>
               </div>
-              <textarea rows={5} aria-label={t("Notes")} className={cx(inputClass, "font-serif")} value={s.notes} onChange={(e) => update({ ...s, notes: e.target.value })} />
+              <MentionArea rows={5} aria-label={t("Notes")} className={cx(inputClass, "font-serif")} value={s.notes} onChange={(e) => update({ ...s, notes: e.target.value })} />
               {c.party.length > 0 && (
                 <div>
                   <Button

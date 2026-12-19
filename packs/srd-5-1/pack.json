@@ -15011,7 +15011,8 @@
    "weight": 0.05,
    "costCp": 5,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-arrows-20",
@@ -15026,7 +15027,8 @@
    "weight": 1,
    "costCp": 100,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-bagpipes",
@@ -15107,7 +15109,8 @@
    "weight": 0.02,
    "costCp": 2,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-blowgun-needles-50",
@@ -15122,7 +15125,8 @@
    "weight": 1,
    "costCp": 100,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-breastplate",
@@ -15314,7 +15318,8 @@
    "weight": 0.075,
    "costCp": 5,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-crossbow-bolts-20",
@@ -15329,7 +15334,8 @@
    "weight": 1.5,
    "costCp": 100,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-crystal",
@@ -16493,7 +16499,8 @@
    "weight": 0.075,
    "costCp": 0,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-sling-bullets-20",
@@ -16508,7 +16515,8 @@
    "weight": 1.5,
    "costCp": 4,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-smiths-tools",
@@ -16935,7 +16943,8 @@
    "attunement": false,
    "costCp": 20,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-ale-mug",
@@ -16949,7 +16958,8 @@
    "attunement": false,
    "costCp": 4,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-amulet",
@@ -18140,7 +18150,8 @@
    "attunement": false,
    "costCp": 30,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-cinnamon",
@@ -18314,7 +18325,8 @@
    "attunement": false,
    "costCp": 20,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-component-pouch",
@@ -18464,7 +18476,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 36,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-cubic-gate",
@@ -18477,7 +18494,12 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-instant-fortress",
@@ -19003,7 +19025,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-eyes-of-minute-seeing",
@@ -19096,7 +19123,12 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 24,
+    "recharge": "none"
+   }
   },
   {
    "id": "item-figurine-of-wondrous-power-marble-elephant",
@@ -19190,7 +19222,8 @@
    "attunement": false,
    "costCp": 1000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-fishing-tackle",
@@ -19305,7 +19338,12 @@
    "attunement": false,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 50,
+    "recharge": "none"
+   }
   },
   {
    "id": "item-gem-of-seeing",
@@ -19319,7 +19357,12 @@
    "attunement": true,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ginger",
@@ -19540,7 +19583,12 @@
      "target": "damage",
      "value": 1
     }
-   ]
+   ],
+   "charges": {
+    "name": "Charges",
+    "max": 5,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-hat-of-disguise",
@@ -19633,7 +19681,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-hempen-rope-50-feet",
@@ -19832,7 +19885,8 @@
    "attunement": false,
    "costCp": 10,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-hunting-trap",
@@ -20302,7 +20356,8 @@
    "attunement": false,
    "costCp": 2,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-lock",
@@ -20403,7 +20458,12 @@
     "damage": "1d6",
     "damageType": "bludgeoning"
    },
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-magnifying-glass",
@@ -20600,7 +20660,12 @@
    "attunement": true,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-merchants-scale",
@@ -20827,7 +20892,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-oil-of-sharpness",
@@ -20849,7 +20915,8 @@
      "target": "damage",
      "value": 3
     }
-   ]
+   ],
+   "consumable": true
   },
   {
    "id": "item-oil-of-slipperiness",
@@ -20862,7 +20929,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-oil-of-taggit",
@@ -20890,7 +20958,12 @@
    "attunement": true,
    "weight": 3,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ox",
@@ -21058,7 +21131,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-pig",
@@ -21086,7 +21160,12 @@
    "attunement": false,
    "weight": 2,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-pipes-of-the-sewers",
@@ -21100,7 +21179,12 @@
    "attunement": true,
    "weight": 2,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-pitcher",
@@ -21264,7 +21348,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-animal-friendship",
@@ -21277,7 +21362,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-clairvoyance",
@@ -21290,7 +21376,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-climbing",
@@ -21303,7 +21390,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-cloud-giant-strength",
@@ -21316,7 +21404,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-cold-resistance",
@@ -21329,7 +21418,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-diminution",
@@ -21342,7 +21432,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-fire-giant-strength",
@@ -21355,7 +21446,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-fire-resistance",
@@ -21368,7 +21460,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-flying",
@@ -21381,7 +21474,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-force-resistance",
@@ -21394,7 +21488,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-frost-giant-strength",
@@ -21407,7 +21502,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-gaseous-form",
@@ -21420,7 +21516,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-greater-healing",
@@ -21433,7 +21530,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-growth",
@@ -21446,7 +21544,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-healing",
@@ -21461,7 +21560,8 @@
    "weight": 0.5,
    "costCp": 5000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-heroism",
@@ -21474,7 +21574,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-hill-giant-strength",
@@ -21487,7 +21588,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-invisibility",
@@ -21500,7 +21602,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-lightning-resistance",
@@ -21513,7 +21616,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-mind-reading",
@@ -21526,7 +21630,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-necrotic-resistance",
@@ -21539,7 +21644,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-poison",
@@ -21552,7 +21658,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-poison-resistance",
@@ -21565,7 +21672,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-psychic-resistance",
@@ -21578,7 +21686,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-radiant-resistance",
@@ -21591,7 +21700,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-speed",
@@ -21604,7 +21714,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-stone-giant-strength",
@@ -21617,7 +21728,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-storm-giant-strength",
@@ -21630,7 +21742,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-superior-healing",
@@ -21643,7 +21756,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-supreme-healing",
@@ -21656,7 +21770,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-thunder-resistance",
@@ -21669,7 +21784,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-potion-of-water-breathing",
@@ -21682,7 +21798,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-pouch",
@@ -21939,7 +22056,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 5,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ring-of-animal-influence",
@@ -21952,7 +22074,12 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ring-of-cold-resistance",
@@ -21991,7 +22118,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 5,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ring-of-evasion",
@@ -22004,7 +22136,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ring-of-feather-falling",
@@ -22030,7 +22167,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 5,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ring-of-fire-resistance",
@@ -22221,7 +22363,12 @@
    "magic": true,
    "attunement": "outdoors at night",
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 6,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ring-of-spell-storing",
@@ -22286,7 +22433,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ring-of-three-wishes",
@@ -22299,7 +22451,12 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "none"
+   }
   },
   {
    "id": "item-ring-of-thunder-resistance",
@@ -22338,7 +22495,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 5,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-ring-of-water-walking",
@@ -22390,7 +22552,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-robe-of-stars",
@@ -22676,7 +22843,12 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 12,
+    "recharge": "none"
+   }
   },
   {
    "id": "item-scholars-pack",
@@ -22976,7 +23148,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spell-scroll-2nd-level",
@@ -22989,7 +23162,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spell-scroll-3rd-level",
@@ -23002,7 +23176,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spell-scroll-4th-level",
@@ -23015,7 +23190,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spell-scroll-5th-level",
@@ -23028,7 +23204,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spell-scroll-6th-level",
@@ -23041,7 +23218,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spell-scroll-7th-level",
@@ -23054,7 +23232,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spell-scroll-8th-level",
@@ -23067,7 +23246,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spell-scroll-9th-level",
@@ -23080,7 +23260,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spell-scroll-cantrip",
@@ -23093,7 +23274,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-spellbook",
@@ -23209,7 +23391,12 @@
     "damageType": "bludgeoning",
     "versatile": "1d8"
    },
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 10,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-staff-of-fire",
@@ -23233,7 +23420,12 @@
     "damageType": "bludgeoning",
     "versatile": "1d8"
    },
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 10,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-staff-of-frost",
@@ -23257,7 +23449,12 @@
     "damageType": "bludgeoning",
     "versatile": "1d8"
    },
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 10,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-staff-of-healing",
@@ -23281,7 +23478,12 @@
     "damageType": "bludgeoning",
     "versatile": "1d8"
    },
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 10,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-staff-of-power",
@@ -23326,7 +23528,12 @@
      "target": "spell-attack",
      "value": 2
     }
-   ]
+   ],
+   "charges": {
+    "name": "Charges",
+    "max": 20,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-staff-of-striking",
@@ -23359,7 +23566,12 @@
      "target": "damage",
      "value": 3
     }
-   ]
+   ],
+   "charges": {
+    "name": "Charges",
+    "max": 10,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-staff-of-swarming-insects",
@@ -23383,7 +23595,12 @@
     "damageType": "bludgeoning",
     "versatile": "1d8"
    },
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 10,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-staff-of-the-magi",
@@ -23420,7 +23637,12 @@
      "target": "spell-attack",
      "value": 2
     }
-   ]
+   ],
+   "charges": {
+    "name": "Charges",
+    "max": 50,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-staff-of-the-python",
@@ -23481,7 +23703,12 @@
      "target": "spell-attack",
      "value": 2
     }
-   ]
+   ],
+   "charges": {
+    "name": "Charges",
+    "max": 10,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-staff-of-thunder-and-lightning",
@@ -23538,7 +23765,12 @@
     "damageType": "bludgeoning",
     "versatile": "1d8"
    },
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-steel-mirror",
@@ -23638,7 +23870,12 @@
      "target": "spell-attack",
      "value": 2
     }
-   ]
+   ],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "none"
+   }
   },
   {
    "id": "item-talisman-of-the-sphere",
@@ -23671,7 +23908,12 @@
      "target": "spell-attack",
      "value": 2
     }
-   ]
+   ],
+   "charges": {
+    "name": "Charges",
+    "max": 6,
+    "recharge": "none"
+   }
   },
   {
    "id": "item-tankard",
@@ -23843,7 +24085,12 @@
     "versatile": "1d8",
     "range": "20/60"
    },
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-truth-serum",
@@ -23928,7 +24175,12 @@
    "attunement": "by a spellcaster",
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-enemy-detection",
@@ -23942,7 +24194,12 @@
    "attunement": true,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-fear",
@@ -23956,7 +24213,12 @@
    "attunement": true,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-fireballs",
@@ -23970,7 +24232,12 @@
    "attunement": "by a spellcaster",
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-lightning-bolts",
@@ -23984,7 +24251,12 @@
    "attunement": "by a spellcaster",
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-magic-detection",
@@ -23998,7 +24270,12 @@
    "attunement": false,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-magic-missiles",
@@ -24012,7 +24289,12 @@
    "attunement": false,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-paralysis",
@@ -24026,7 +24308,12 @@
    "attunement": "by a spellcaster",
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-polymorph",
@@ -24040,7 +24327,12 @@
    "attunement": "by a spellcaster",
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-secrets",
@@ -24054,7 +24346,12 @@
    "attunement": false,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 3,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-web",
@@ -24068,7 +24365,12 @@
    "attunement": "by a spellcaster",
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-wand-of-wonder",
@@ -24082,7 +24384,12 @@
    "attunement": "by a spellcaster",
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Charges",
+    "max": 7,
+    "recharge": "long"
+   }
   },
   {
    "id": "item-warhorse",
