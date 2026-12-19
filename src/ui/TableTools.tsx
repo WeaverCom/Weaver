@@ -74,9 +74,7 @@ export function LootStash({
   const target = (id: string) => who[id] ?? c.party[0]?.id ?? "";
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-[68ch] text-sm text-ink-soft">
-        {t("What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.")}
-      </p>
+      <p className="max-w-[68ch] text-sm text-ink-soft">{t("What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.")}</p>
       <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add an item from the compendium")}</span>}>
         <LookupPanel
           registry={registry}
