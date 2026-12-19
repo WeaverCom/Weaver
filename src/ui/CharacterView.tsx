@@ -593,7 +593,7 @@ export function CharacterView({
         [
           "play",
           todo.length > 0 ? (
-            <span className="inline-flex items-center gap-1.5" title={t("Finish your choices in Build to play")}>
+            <span className={cx("inline-flex items-center gap-1.5", phone && "flex-col gap-0.5")} title={t("Finish your choices in Build to play")}>
               <Lock aria-hidden className="text-gold" /> {t("Play")} <span className="sr-only">{t("(locked until your choices are made)")}</span>
             </span>
           ) : (

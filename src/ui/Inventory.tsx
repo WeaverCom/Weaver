@@ -117,7 +117,8 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
             return (
               <li key={e.id} className="px-3 py-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}>
+                  {/* Wide enough for the name; on a phone the controls wrap under it instead of squeezing it. */}
+                  <button type="button" className="min-w-[min(100%,11rem)] flex-1 text-left" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}>
                     <span className={cx("font-medium", e.equipped && "text-indigo")}>{name}</span>
                     <span className="block text-sm text-ink-soft">{facts.join(" · ")}</span>
                   </button>

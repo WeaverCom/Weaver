@@ -245,8 +245,8 @@ export function UndoButton({
       onClick={onUndo}
       disabled={!canUndo}
       title={canUndo ? `${hint} (Ctrl+Z)` : t("Nothing to undo yet")}
-      // Phones: just the icon, so it covers less of the page.
-      className="no-print inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink shadow-lg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:text-ink-soft disabled:shadow-sm disabled:hover:bg-surface max-sm:w-11 max-sm:px-0"
+      // Phones: just the icon, and only while there's something to undo, so it covers less of the page.
+      className="no-print inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink shadow-lg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:text-ink-soft disabled:shadow-sm disabled:hover:bg-surface max-sm:w-11 max-sm:px-0 max-sm:disabled:hidden"
     >
       <Undo2 className="size-4" aria-hidden /> <span className="max-sm:sr-only">{t("Undo")}</span>
     </button>
@@ -256,7 +256,8 @@ export function UndoButton({
 /** Undo alone in the corner, for screens without a dice button. */
 export function FloatingUndo(props: Parameters<typeof UndoButton>[0]) {
   return (
-    <div className="no-print fixed right-4 bottom-[calc(1rem+var(--bottom-bar,0px))] z-40">
+    // Phones: in the left corner, clear of the right column where numbers and buttons sit.
+    <div className="no-print fixed right-4 bottom-[calc(1rem+var(--bottom-bar,0px))] z-40 max-md:right-auto max-md:left-4">
       <UndoButton {...props} />
     </div>
   );
@@ -381,7 +382,8 @@ export function DiceTray({
       </AnimatePresence>
       {/* Above the tray while it's open, just above the dice button while it's closed (moved with CSS order, so
           the button stays the same element and keeps keyboard focus). */}
-      {above && <div className={isOpen ? "-order-1" : "order-1"}>{above}</div>}
+      {/* Phones: in the left corner instead of stacked on the dice button, so the two don't cover a column of text. */}
+      {above && <div className={cx(isOpen ? "-order-1" : "order-1", "max-md:fixed max-md:bottom-[calc(1rem+var(--bottom-bar,0px))] max-md:left-4")}>{above}</div>}
       <button
         type="button"
         onClick={() => setOpen(!isOpen)}

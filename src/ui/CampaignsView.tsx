@@ -552,8 +552,9 @@ function Overview({
 
       {dm ? (
         <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3", c.link ? "border-line bg-sunken/40" : "border-gold/60 bg-gold-wash/40")}>
-          <Link2 className={cx("size-5", c.link ? "text-indigo" : "text-gold")} aria-hidden />
-          <span className="min-w-0 flex-1">
+          <Link2 className={cx("size-5 shrink-0", c.link ? "text-indigo" : "text-gold")} aria-hidden />
+          {/* Wide enough to read; on a phone the button wraps under it instead of squeezing it to a word a line. */}
+          <span className="min-w-[min(100%,12rem)] flex-1">
             {c.link ? t("The party is connected: characters and rule changes travel by themselves.") : t("Not connected: players send you their character files by hand.")}
           </span>
           <Button size="sm" onClick={() => onGo("connection")}>
