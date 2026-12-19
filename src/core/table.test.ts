@@ -686,3 +686,43 @@ describe("the GM's lock against changed files and undo", () => {
     expect(mergeParty(withParty, [cheat], () => ["basics"]).kept).toEqual([]);
   });
 });
+
+import { claimGifts } from "./campaignTools";
+import { consumeItem, itemSource, longRest, resources, useResource } from "./play";
+
+describe("gifts arrive by themselves", () => {
+  it("everything waiting lands in the inventory at once, and only once", () => {
+    const ch = make("fighter", 1);
+    let k = addStashItem(newCampaign("K", "5e-2024"), { name: "Rope", quantity: 2, notes: "" });
+    k = setStashGold({ ...k, party: [ch] }, 10);
+    k = giveGold(giveItem(k, k.stash.items[0].id, ch.id, 2), ch.id, 10);
+    const r = claimGifts(k, ch, reg);
+    expect(r.gifts).toHaveLength(2);
+    expect(r.itemIds).toHaveLength(1);
+    expect(r.character.coins.gp).toBe(ch.coins.gp + 10);
+    expect(claimGifts(k, r.character, reg).gifts).toHaveLength(0);
+  });
+});
+
+describe("items with uses", () => {
+  it("counts an item's charges, spends them and brings them back on a long rest", () => {
+    const ch = make("wizard", 1);
+    const wand = { id: "w", name: "Old wand", quantity: 1, equipped: false, attuned: false, notes: "", modifiers: [], charges: 3 };
+    let c: typeof ch = { ...ch, inventory: [...ch.inventory, wand] };
+    const r = resources(c, reg).find((x) => x.id.startsWith(`${itemSource("w")}#`));
+    expect(r).toMatchObject({ max: 3, used: 0, recharge: "long" });
+    c = useResource(c, r!.id, 1, reg);
+    expect(resources(c, reg).find((x) => x.id === r!.id)?.used).toBe(1);
+    c = longRest(c, reg);
+    expect(resources(c, reg).find((x) => x.id === r!.id)?.used).toBe(0);
+  });
+  it("using a consumable lowers the quantity, and the last one leaves", () => {
+    const ch = make("fighter", 1);
+    let c: typeof ch = { ...ch, inventory: [{ id: "p", name: "Potion", quantity: 2, equipped: false, attuned: false, notes: "", modifiers: [] }] };
+    c = consumeItem(c, "p", reg);
+    expect(c.inventory[0].quantity).toBe(1);
+    c = consumeItem(c, "p", reg);
+    expect(c.inventory).toHaveLength(0);
+  });
+});
+

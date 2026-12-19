@@ -2859,5 +2859,17 @@
   "Stop filling in": "Deixar de preencher",
   "Where you are now": "Onde está agora",
   "Where you spent your background": "Onde passou o seu antecedente",
-  "What the party found. Hand things to a character and they take them from their inventory page: nothing changes on their sheet until they accept.": "O que o grupo encontrou. Entregue coisas a uma personagem e ela recebe-as na página do inventário: nada muda na ficha até aceitar."
+  "Equipment ({n} new)": "Equipamento ({n} novo)",
+  "Charges": "Cargas",
+  "From your GM: {items}. It's in your equipment.": "Do seu Mestre: {items}. Já está no seu equipamento.",
+  "It lands in {name}'s equipment the next time their sheet is open.": "Chega ao equipamento de {name} da próxima vez que a ficha for aberta.",
+  "received": "recebido",
+  "on its way": "a caminho",
+  "Uses it holds, counted in Play and back on a long rest. Empty: as the item says.": "Usos que tem, contados em Jogar e recuperados num descanso longo. Vazio: o que o item diz.",
+  "Use one ({n} left after)": "Usar um (ficam {n})",
+  "Use it (the last one)": "Usar (o último)",
+  "Used up when used": "Gasta-se ao usar",
+  "A potion, scroll or ammunition: Play offers to use one, lowering the quantity.": "Uma poção, pergaminho ou munição: em Jogar pode usar um, e a quantidade desce.",
+  "Uses the item holds, counted in Play (a wand's 7 charges, back at dawn: long rest).": "Usos que o item tem, contados em Jogar (as 7 cargas de uma varinha, de volta ao amanhecer: descanso longo).",
+  "What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.": "O que o grupo encontrou. Entregue coisas a uma personagem: chegam ao equipamento dela da próxima vez que a ficha for aberta."
 }

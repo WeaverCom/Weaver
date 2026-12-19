@@ -76,6 +76,11 @@ const DAMAGE: Record<string, string> = {
   S: "slashing",
   T: "thunder",
 };
+/** Item types used up when used: potions, scrolls, ammunition, food. */
+const CONSUMABLE_TYPES = new Set(["A", "AF", "P", "SC", "FD"]);
+/** The community data's `recharge` values, as a rest. */
+const RECHARGE: Record<string, "short" | "long"> = { dawn: "long", dusk: "long", midnight: "long", restLong: "long", restShort: "short" };
+
 const ITEM_TYPES: Record<string, string> = {
   M: "Melee weapon",
   R: "Ranged weapon",
@@ -505,6 +510,8 @@ export function convertItems(items: Raw[], opts: ConvertOptions, rename: Map<str
           : {}
         : {}),
       modifiers: itemModifiers(it),
+      ...(typeof it.charges === "number" && it.charges > 0 ? { charges: { name: "Charges", max: Math.min(100, it.charges), recharge: RECHARGE[it.recharge] ?? "none" } } : {}),
+      ...(CONSUMABLE_TYPES.has(t) ? { consumable: true } : {}),
       ...(it.ac !== undefined && ARMOR_TYPE[t] ? { armor: { type: ARMOR_TYPE[t], base: Number(it.ac), bonus: Math.max(0, Math.min(5, parseInt(String(it.bonusAc ?? "0"), 10) || 0)) } } : {}),
       properties: (it.property ?? []).map((p: unknown) => PROPERTIES[code(typeof p === "string" ? p : (p as Raw)?.uid)]).filter(Boolean),
       ...(it.mastery?.[0] ? { mastery: code(typeof it.mastery[0] === "string" ? it.mastery[0] : it.mastery[0].uid) } : {}),

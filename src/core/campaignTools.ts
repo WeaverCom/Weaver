@@ -25,7 +25,7 @@ export const removeStashItem = (c: Campaign, id: string): Campaign => touch({ ..
 
 export const setStashGold = (c: Campaign, gp: number): Campaign => touch({ ...c, stash: { ...c.stash, gp: Math.max(0, Math.round(gp)) } });
 
-/** Hands some of a stash item to a character: it leaves the stash and waits in their inventory page. */
+/** Hands some of a stash item to a character: it leaves the stash and lands in their inventory the next time their sheet is open. */
 export function giveItem(c: Campaign, itemId: string, characterId: string, quantity = 1): Campaign {
   const item = c.stash.items.find((x) => x.id === itemId);
   if (!item) return c;
@@ -45,7 +45,7 @@ export function giveGold(c: Campaign, characterId: string, gp: number): Campaign
 
 export const unclaimedGifts = (c: Pick<Campaign, "gifts">, ch: Character): Gift[] => c.gifts.filter((g) => g.characterId === ch.id && !ch.claimedGifts.includes(g.id));
 
-/** The player takes a gift: the item joins the inventory, the gold the purse, and it's marked as taken. */
+/** A gift reaches the character: the item joins the inventory, the gold the purse, and it's marked as received. */
 export function claimGift(ch: Character, gift: Gift, reg: ContentRegistry): Character {
   if (ch.claimedGifts.includes(gift.id)) return ch;
   const def = gift.ref ? reg.getKind(gift.ref, "item") : gift.gp ? undefined : itemByName(gift.name, reg);
@@ -65,6 +65,18 @@ export function claimGift(ch: Character, gift: Gift, reg: ContentRegistry): Char
         },
       ];
   return { ...ch, inventory, coins: { ...ch.coins, gp: ch.coins.gp + gift.gp }, claimedGifts: [...ch.claimedGifts, gift.id], updatedAt: new Date().toISOString() };
+}
+
+/**
+ * Takes every gift waiting for the character: what the GM hands out is the character's straight away, no
+ * accepting needed. Returns the inventory entries that arrived, so the interface can point them out.
+ */
+export function claimGifts(c: Pick<Campaign, "gifts">, ch: Character, reg: ContentRegistry): { character: Character; itemIds: string[]; gifts: Gift[] } {
+  const gifts = unclaimedGifts(c, ch);
+  let out = ch;
+  for (const g of gifts) out = claimGift(out, g, reg);
+  const before = new Set(ch.inventory.map((e) => e.id));
+  return { character: out, itemIds: out.inventory.filter((e) => !before.has(e.id)).map((e) => e.id), gifts };
 }
 
 // ---------- initiative ----------

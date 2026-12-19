@@ -20,7 +20,7 @@ import { Progress } from "@/components/ui/progress";
 import { RuleNote } from "./rules";
 import { isFrozen, setStatus } from "../core/progress";
 import { quickStart, randomName } from "../core/quickstart";
-import { CombatBanner, Gifts } from "./TableTools";
+import { CombatBanner, useGiftsArrive } from "./TableTools";
 import { ShownMapNotice } from "./world/ShownMap";
 import { Advancement } from "./Advancement";
 import { levelUpAllowed } from "../core/progress";
@@ -111,6 +111,7 @@ export function CharacterView({
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"build" | "sheet" | "play" | "notebook">("build");
   const worldRefs = useMemo(() => worldRefsOf(campaign), [campaign]);
+  useGiftsArrive(c, campaign, registry, save);
   /** Just finished the build: the sheet says so, and points on to Play. */
   const [finished, setFinished] = useState(false);
   const [step, setStep] = useState<SectionId | null>(null);
@@ -458,8 +459,6 @@ export function CharacterView({
           <CoinPurse character={c} onChange={onChange} />
           <div>
             <h4 className="mb-2 font-serif text-xl font-bold">{t("What you carry")}</h4>
-
-            <Gifts character={c} campaign={campaign} registry={registry} onChange={onChange} />
             <Inventory character={c} registry={registry} onChange={onChange} campaign={campaign} />
           </div>
         </div>

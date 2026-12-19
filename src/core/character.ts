@@ -30,6 +30,8 @@ export const InventoryEntry = z.object({
   notes: z.string().max(5_000).default(""),
   /** Where it's carried when not on the character: another entry's id (a backpack) or a companion's id (a mount). */
   inside: z.string().max(100).optional(),
+  /** Charges the player gives this item (one the pack doesn't count, or a different number); back on a Long Rest. */
+  charges: z.number().int().min(1).max(100).optional(),
   /** Extra modifiers on this entry, e.g. +1 attack/damage for a "+1 Longsword". */
   modifiers: z.array(Modifier).default([]),
 });

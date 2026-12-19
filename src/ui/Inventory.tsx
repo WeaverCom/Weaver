@@ -181,6 +181,20 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                       <Field label={t("Notes")}>
                         <input className={inputClass} value={e.notes} onChange={(ev) => update(e.id, { notes: ev.target.value })} />
                       </Field>
+                      <Field label={t("Charges")} hint={t("Uses it holds, counted in Play and back on a long rest. Empty: as the item says.")}>
+                        <input
+                          type="number"
+                          min={1}
+                          max={100}
+                          className={inputClass}
+                          placeholder={def?.charges ? String(def.charges.max) : "—"}
+                          value={e.charges ?? ""}
+                          onChange={(ev) => {
+                            const n = Math.round(Number(ev.target.value));
+                            update(e.id, { charges: n >= 1 ? Math.min(100, n) : undefined });
+                          }}
+                        />
+                      </Field>
                     </div>
                     <div>
                       <p className="text-sm font-medium">{t("Bonuses from this item")}</p>

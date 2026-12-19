@@ -489,6 +489,10 @@ export const ItemDef = EntityBase.extend({
     .optional(),
   /** Applied while equipped (and attuned, if the item requires attunement). Attack/damage ones apply to this item only. */
   modifiers: z.array(Modifier).default([]),
+  /** Charges the item holds (a wand's 7 charges, back at dawn: recharge "long"). Shown as uses in Play. */
+  charges: Resource.optional(),
+  /** Used up when used (a potion, a scroll, ammunition): Play offers to use one, lowering the quantity. */
+  consumable: z.boolean().optional(),
   /** Spellcasting focus kind, when the item is one. */
   focus: z.enum(["arcane", "druidic", "holy"]).optional(),
   /** What it adds in a homebrew game system while it's equipped (see SystemEffect). */
