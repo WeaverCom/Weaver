@@ -3,19 +3,24 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Character, CHARACTER_RECORD } from "./character";
 import { Campaign, CAMPAIGN_RECORD } from "./campaign";
-import { parseBackup } from "./backup";
-import { parseCharacterFile } from "./exchange";
+import { BACKUP_FILE, parseBackup } from "./backup";
+import { CHARACTER_FILE, parseCharacterFile } from "./exchange";
+import { CAMPAIGN_FILE, parseCampaignFile } from "./campaign";
+import { acceptTransfer, TRANSFER_FILE } from "./handover";
+import { parsePackJson } from "./importPack";
+import { Pack, PACK_FORMAT } from "./schema";
 import { memoryStore, syncWith } from "./sync";
 import { defineFormat, isNewer, upgrade, versionOf } from "./versions";
 
 /**
- * Saved files from each released Weaver (made by that release's own code) and from the current format. Every
- * one must open in this version with nothing lost. When a format changes, keep the old samples and add one in
- * the new format: the last test asks for it.
+ * Sample files from each released Weaver (written by that release's own code: `npm run format-sample`) and in
+ * the current formats ("latest-*"). Every one must open in this version with nothing lost.
  */
 const DIR = join(import.meta.dirname, "fixtures/formats");
-const samples = readdirSync(DIR).filter((f) => f.endsWith("-backup.json"));
+const KINDS = ["backup", "characters", "campaign", "transfer", "pack"] as const;
+const sets = [...new Set(readdirSync(DIR).flatMap((f) => f.match(/^(.+)-backup\.json$/)?.[1] ?? []))];
 const read = (f: string) => readFileSync(join(DIR, f), "utf8");
+const sample = (set: string, kind: (typeof KINDS)[number]) => read(`${set}-${kind}.json`);
 
 /** Everything in `saved` is still in `loaded` (loaded may have more: defaults for fields added since). */
 function lost(saved: unknown, loaded: unknown, path = ""): string[] {
@@ -27,6 +32,8 @@ function lost(saved: unknown, loaded: unknown, path = ""): string[] {
   }
   return Object.entries(saved).flatMap(([k, v]) => lost(v, (loaded as Record<string, unknown>)[k], `${path}.${k}`));
 }
+/** A saved record without its format number (which the upgrade sets) and the fields a reader resets on purpose. */
+const without = (x: Record<string, unknown>, ...keys: string[]) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "v" && !keys.includes(k)));
 
 describe("format versions", () => {
   const f = defineFormat({
@@ -55,22 +62,49 @@ describe("format versions", () => {
 });
 
 describe("files saved by every version open in this one", () => {
-  it.each(samples)("%s", (file) => {
-    const raw = JSON.parse(read(file));
-    const parsed = parseBackup(read(file));
-    expect(parsed.skipped).toEqual([]);
-    expect(parsed.newer).toEqual([]);
-    expect(parsed.characters).toHaveLength(raw.characters.length);
-    expect(parsed.campaigns).toHaveLength(raw.campaigns.length);
-    parsed.characters.forEach((c, i) => {
-      expect(c.v).toBe(CHARACTER_RECORD.current);
-      const { v: _v, ...saved } = raw.characters[i];
-      expect(lost(saved, c)).toEqual([]);
+  it("every sample set has every kind of file", () => {
+    expect(sets).toContain("latest");
+    for (const set of sets) for (const kind of KINDS) expect(() => sample(set, kind), `${set}-${kind}.json`).not.toThrow();
+  });
+
+  describe.each(sets)("%s", (set) => {
+    it("backup", () => {
+      const raw = JSON.parse(sample(set, "backup"));
+      const parsed = parseBackup(sample(set, "backup"));
+      expect(parsed.skipped).toEqual([]);
+      expect(parsed.newer).toEqual([]);
+      expect(parsed.characters).toHaveLength(raw.characters.length);
+      expect(parsed.campaigns).toHaveLength(raw.campaigns.length);
+      parsed.characters.forEach((c, i) => {
+        expect(c.v).toBe(CHARACTER_RECORD.current);
+        expect(lost(without(raw.characters[i]), c)).toEqual([]);
+      });
+      parsed.campaigns.forEach((c, i) => {
+        expect(c.v).toBe(CAMPAIGN_RECORD.current);
+        expect(lost(without(raw.campaigns[i]), c)).toEqual([]);
+      });
     });
-    parsed.campaigns.forEach((c, i) => {
-      expect(c.v).toBe(CAMPAIGN_RECORD.current);
-      const { v: _v, ...saved } = raw.campaigns[i];
-      expect(lost(saved, c)).toEqual([]);
+    it("character file", () => {
+      const raw = JSON.parse(sample(set, "characters"));
+      const parsed = parseCharacterFile(sample(set, "characters"), []);
+      expect(parsed.skipped).toEqual([]);
+      expect(parsed.newer).toEqual([]);
+      parsed.characters.forEach((c, i) => expect(lost(without(raw.characters[i]), c)).toEqual([]));
+    });
+    it("campaign file", () => {
+      const raw = JSON.parse(sample(set, "campaign"));
+      expect(lost(without(raw.campaign), parseCampaignFile(sample(set, "campaign")))).toEqual([]);
+    });
+    it("transfer file", () => {
+      const raw = JSON.parse(sample(set, "transfer"));
+      const { campaign } = acceptTransfer(sample(set, "transfer"));
+      expect(lost(without(raw.campaign, "role"), campaign)).toEqual([]);
+      expect(campaign.party).toHaveLength(raw.campaign.party.length);
+    });
+    it("pack", () => {
+      const raw = JSON.parse(sample(set, "pack"));
+      const { pack } = parsePackJson(new TextEncoder().encode(sample(set, "pack")));
+      expect(lost(raw, pack)).toEqual([]);
     });
   });
 
@@ -82,26 +116,29 @@ describe("files saved by every version open in this one", () => {
   });
 
   it("a record saved and read again by this version is the same", () => {
-    const current = parseBackup(read("character-v3-campaign-v1-backup.json"));
+    const current = parseBackup(sample("latest", "backup"));
     for (const c of current.characters) expect(Character.parse(JSON.parse(JSON.stringify(c)))).toEqual(c);
     for (const c of current.campaigns) expect(Campaign.parse(JSON.parse(JSON.stringify(c)))).toEqual(c);
+    const { pack } = parsePackJson(new TextEncoder().encode(sample("latest", "pack")));
+    expect(Pack.parse(JSON.parse(JSON.stringify(pack)))).toEqual(pack);
   });
 
-  it("there's a sample in the current format of each kind of record", () => {
-    const all = samples.map((f) => JSON.parse(read(f)));
-    expect(
-      all.some((b) => b.characters.some((c: { v?: number }) => c.v === CHARACTER_RECORD.current)),
-      `add a backup with characters in format ${CHARACTER_RECORD.current}`,
-    ).toBe(true);
-    expect(
-      all.some((b) => b.campaigns.some((c: { v?: number }) => c.v === CAMPAIGN_RECORD.current)),
-      `add a backup with campaigns in format ${CAMPAIGN_RECORD.current}`,
-    ).toBe(true);
+  it("the latest samples are in the current formats (run `npm run format-sample -- src/core/fixtures/formats/latest`)", () => {
+    const backup = JSON.parse(sample("latest", "backup"));
+    expect(backup.version).toBe(BACKUP_FILE.current);
+    for (const c of backup.characters) expect(c.v).toBe(CHARACTER_RECORD.current);
+    for (const c of backup.campaigns) expect(c.v).toBe(CAMPAIGN_RECORD.current);
+    expect(JSON.parse(sample("latest", "characters")).version).toBe(CHARACTER_FILE.current);
+    const campaign = JSON.parse(sample("latest", "campaign"));
+    expect([campaign.version, campaign.campaign.v]).toEqual([CAMPAIGN_FILE.current, CAMPAIGN_RECORD.current]);
+    const transfer = JSON.parse(sample("latest", "transfer"));
+    expect([transfer.version, transfer.campaign.v]).toEqual([TRANSFER_FILE.current, CAMPAIGN_RECORD.current]);
+    expect(JSON.parse(sample("latest", "pack")).manifest.schemaVersion).toBe(PACK_FORMAT.current);
   });
 });
 
 describe("records from a newer Weaver", () => {
-  const backup = JSON.parse(read("character-v3-campaign-v1-backup.json"));
+  const backup = JSON.parse(sample("latest", "backup"));
   const future = { ...backup.characters[0], v: CHARACTER_RECORD.current + 1, somethingNew: { kept: true } };
 
   it("aren't read as if they were current", () => {
@@ -124,5 +161,25 @@ describe("records from a newer Weaver", () => {
     expect(r.newer).toEqual([future.name]);
     expect(r.sent).toBe(0);
     expect(JSON.parse(folder.files[path]).somethingNew).toEqual({ kept: true });
+  });
+
+  it("files and packs from a newer Weaver are refused with a clear message", () => {
+    const newer = (text: string, set: (x: Record<string, unknown>) => void) => {
+      const x = JSON.parse(text);
+      set(x);
+      return JSON.stringify(x);
+    };
+    expect(() => parseBackup(newer(sample("latest", "backup"), (x) => (x.version = BACKUP_FILE.current + 1)))).toThrow(/newer version/);
+    expect(() =>
+      parseCharacterFile(
+        newer(sample("latest", "characters"), (x) => (x.version = CHARACTER_FILE.current + 1)),
+        [],
+      ),
+    ).toThrow(/newer version/);
+    expect(() => parseCampaignFile(newer(sample("latest", "campaign"), (x) => (x.version = CAMPAIGN_FILE.current + 1)))).toThrow(/newer Weaver/);
+    expect(() => parseCampaignFile(newer(sample("latest", "campaign"), (x) => ((x.campaign as { v: number }).v = CAMPAIGN_RECORD.current + 1)))).toThrow(/newer Weaver/);
+    expect(() => acceptTransfer(newer(sample("latest", "transfer"), (x) => (x.version = TRANSFER_FILE.current + 1)))).toThrow(/newer Weaver/);
+    const pack = newer(sample("latest", "pack"), (x) => ((x.manifest as { schemaVersion: number }).schemaVersion = PACK_FORMAT.current + 1));
+    expect(() => parsePackJson(new TextEncoder().encode(pack))).toThrow(/newer version/);
   });
 });

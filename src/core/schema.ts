@@ -1,5 +1,5 @@
 /**
- * Content pack format (schemaVersion 1).
+ * Content pack format (`manifest.schemaVersion`, see PACK_FORMAT and core/versions.ts).
  *
  * A pack is DATA ONLY: one `pack.json` (optionally zipped together with images).
  * Packs can never ship executable code. That is the main defense against
@@ -9,8 +9,14 @@
  * "in the same pack".
  */
 import { z } from "zod";
+import { defineFormat, NEWER, upgrade } from "./versions";
 
-export const SCHEMA_VERSION = 1;
+/**
+ * The pack format. Packs from older formats are brought up to date as they're read; a pack made for a newer
+ * Weaver is refused (it may rely on what this version doesn't know). No changes yet.
+ */
+export const PACK_FORMAT = defineFormat({ kind: "pack", field: "manifest.schemaVersion", current: 1, steps: [] });
+export const SCHEMA_VERSION = PACK_FORMAT.current;
 
 /** Lowercase slug: `college-of-lore`, `srd-5-2`. */
 export const Slug = z
@@ -823,7 +829,8 @@ export type ClassDef = z.infer<typeof ClassDef>;
 export type SubclassDef = z.infer<typeof SubclassDef>;
 
 export const PackManifest = z.object({
-  schemaVersion: z.literal(SCHEMA_VERSION),
+  /** The pack format (PACK_FORMAT). */
+  schemaVersion: z.number().int().min(1).max(SCHEMA_VERSION, NEWER),
   id: Slug,
   name: z.string().min(1).max(200),
   version: z.string().regex(/^\d+\.\d+\.\d+$/, "must be semver x.y.z"),
@@ -865,10 +872,13 @@ export const PackManifest = z.object({
 });
 export type PackManifest = z.infer<typeof PackManifest>;
 
-export const Pack = z.object({
-  manifest: PackManifest,
-  content: z.array(Entity).max(10_000),
-});
+export const Pack = z.preprocess(
+  (raw) => upgrade(PACK_FORMAT, raw),
+  z.object({
+    manifest: PackManifest,
+    content: z.array(Entity).max(10_000),
+  }),
+);
 export type Pack = z.infer<typeof Pack>;
 
 /** Readable names for optional feature type codes. */

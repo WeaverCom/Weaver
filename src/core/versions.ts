@@ -1,8 +1,8 @@
 /**
  * Saved formats and how old ones are brought up to date.
  *
- * Every kind of saved record (a character, a campaign, a character file…) carries a format number. It counts
- * changes to the saved shape, not app releases: most releases don't change it. Each change adds one upgrade
+ * Every kind of saved record (a character, a campaign, a pack, a backup or character file…) carries a format
+ * number. It counts changes to the saved shape, not app releases: most releases don't change it. Each change adds one upgrade
  * step, from version n to n+1, and reading a record runs every step it hasn't had yet, in order. So a record
  * saved by any older Weaver opens in the current one: v1 → v2 → v3 → …
  *
@@ -31,7 +31,7 @@ export interface Step {
 export interface Format {
   /** What kind of record ("character", "campaign"…), for messages. */
   kind: string;
-  /** The field holding the format number. */
+  /** The field holding the format number; a dotted path for one inside an object ("manifest.schemaVersion"). */
   field: string;
   /** The version this Weaver writes. */
   current: number;
@@ -49,9 +49,16 @@ export function defineFormat(f: Format): Format {
 
 const isRaw = (x: unknown): x is Raw => !!x && typeof x === "object" && !Array.isArray(x);
 
+const getPath = (raw: Raw, path: string): unknown => path.split(".").reduce<unknown>((o, k) => (isRaw(o) ? o[k] : undefined), raw);
+function setPath(raw: Raw, path: string, value: unknown): Raw {
+  const [k, ...rest] = path.split(".");
+  if (!rest.length) return { ...raw, [k]: value };
+  return { ...raw, [k]: setPath(isRaw(raw[k]) ? (raw[k] as Raw) : {}, rest.join("."), value) };
+}
+
 /** The format version a raw record says it is (none = 1, before format numbers existed). */
 export function versionOf(f: Format, raw: unknown): number {
-  const v = isRaw(raw) ? raw[f.field] : undefined;
+  const v = isRaw(raw) ? getPath(raw, f.field) : undefined;
   return typeof v === "number" && Number.isInteger(v) && v >= 1 ? v : 1;
 }
 
@@ -66,7 +73,7 @@ export function upgrade(f: Format, raw: unknown): unknown {
   if (!isRaw(raw) || isNewer(f, raw)) return raw;
   let out: Raw = { ...raw };
   for (let v = versionOf(f, raw); v < f.current; v++) out = f.steps[v - 1].up(out);
-  return { ...out, [f.field]: f.current };
+  return setPath(out, f.field, f.current);
 }
 
 /** The message for a record from a newer Weaver. */

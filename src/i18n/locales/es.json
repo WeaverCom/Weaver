@@ -2955,5 +2955,7 @@
   "Saved by a newer version of Weaver, so left out until you update: {list}": "Guardado por una versión más reciente de Weaver, así que queda fuera hasta que actualices: {list}",
   "Couldn't read: {list}.": "No se pudo leer: {list}.",
   "Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.": "Guardado por una versión más reciente de Weaver: {list}. Actualiza Weaver para obtenerlo; hasta entonces se deja como está.",
-  "part of this campaign": "parte de esta campaña"
+  "part of this campaign": "parte de esta campaña",
+  "This pack was made for a newer version of Weaver. Update Weaver to use it.": "Este paquete se hizo para una versión más reciente de Weaver. Actualiza Weaver para usarlo.",
+  "This transfer file was made by a newer Weaver. Update Weaver to open it.": "Este archivo de transferencia lo hizo un Weaver más reciente. Actualiza Weaver para abrirlo."
 }

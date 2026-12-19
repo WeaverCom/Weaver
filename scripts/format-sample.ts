@@ -1,27 +1,31 @@
-// Writes a sample backup (two characters, a campaign) with the code of a Weaver source tree, for the tests
-// that check every saved format still opens (src/core/versions.test.ts).
+// Writes a set of sample files with the code of a Weaver source tree, for the tests that check every saved
+// format still opens (src/core/versions.test.ts): a backup, a character file, a campaign file, a GM transfer
+// file and a pack, as <prefix>-backup.json, -characters.json, -campaign.json, -transfer.json, -pack.json.
 //
-//   npm run format-sample -- <file>                 this tree, e.g. on release: weaver-<version>-backup.json
-//   npm run format-sample -- <file> <source tree>   an older release checked out elsewhere (git archive <tag>)
+//   npm run format-sample -- <prefix>                 this tree: "latest" (current formats) or, on a release,
+//                                                     src/core/fixtures/formats/weaver-<version>
+//   npm run format-sample -- <prefix> <source tree>   an older release checked out elsewhere (git archive <tag>)
 //
-// Ids and dates are fixed and the "random" choices seeded, so the same code writes the same file.
+// Ids, keys and dates are fixed and the "random" choices seeded, so the same code writes the same files.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const [outArg, rootArg] = process.argv.slice(2);
-if (!outArg) {
-  console.error("usage: npm run format-sample -- <file> [source tree]");
+const [prefixArg, rootArg] = process.argv.slice(2);
+if (!prefixArg) {
+  console.error("usage: npm run format-sample -- <prefix> [source tree]");
   process.exit(1);
 }
 const root = resolve(rootArg ?? new URL("..", import.meta.url).pathname);
-const out = resolve(outArg);
+const prefix = resolve(prefixArg);
 
 const { newCharacter } = await import(`${root}/src/core/character.ts`);
 const { quickStart } = await import(`${root}/src/core/quickstart.ts`);
 const { ContentRegistry } = await import(`${root}/src/core/registry.ts`);
 const { Pack } = await import(`${root}/src/core/schema.ts`);
-const { newCampaign } = await import(`${root}/src/core/campaign.ts`);
+const { newCampaign, campaignFile } = await import(`${root}/src/core/campaign.ts`);
 const { makeBackup } = await import(`${root}/src/core/backup.ts`);
+const { exportCharacters } = await import(`${root}/src/core/exchange.ts`);
+const { makeTransfer } = await import(`${root}/src/core/handover.ts`);
 
 let seed = 7;
 const rand = () => {
@@ -29,25 +33,50 @@ const rand = () => {
   return seed / 2147483647;
 };
 const AT = "2026-12-01T10:00:00.000Z";
+const KEY = "a".repeat(64);
 // biome-ignore lint/suspicious/noExplicitAny: records from whichever release's code made them
-const fixed = (c: any) => ({ ...c, createdAt: AT, updatedAt: AT });
+const fixed = (x: any) => ({ ...x, createdAt: AT, updatedAt: AT });
 
+const packs = [];
 const characters = [];
 for (const [ruleset, pack, cls, name] of [
   ["5e-2024", "srd-5-2", "wizard", "Aria Vell"],
   ["5e-2014", "srd-5-1", "fighter", "Brom Ironhand"],
 ] as const) {
-  const reg = ContentRegistry.from([Pack.parse(JSON.parse(readFileSync(`${root}/packs/${pack}/pack.json`, "utf8")))]);
-  let c = quickStart(newCharacter(name, ruleset), `${pack}:${cls}`, reg, rand);
+  const p = Pack.parse(JSON.parse(readFileSync(`${root}/packs/${pack}/pack.json`, "utf8")));
+  packs.push(p);
+  let c = quickStart(newCharacter(name, ruleset), `${pack}:${cls}`, ContentRegistry.from([p]), rand);
   c = { ...c, name, story: { ...c.story, backstory: "Grew up by the river.", personality: "Curious." } };
   characters.push(fixed(c));
 }
-const campaign = { ...newCampaign("Fixture campaign", "5e-2024"), id: "fixture0-campaign", createdAt: AT, updatedAt: AT };
-// Random ids (characters, inventory entries…) become numbered ones, the same each time, references kept.
+const campaign = fixed({ ...newCampaign("Fixture campaign", "5e-2024"), id: "fixture0-campaign", party: characters.slice(0, 1) });
+
+/** Random ids (characters, inventory entries…) become numbered ones, the same each time, references kept. */
 const ids = new Map<string, string>();
-const text = JSON.stringify({ ...makeBackup(characters, [campaign], []), createdAt: AT }, null, 2).replace(
-  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
-  (id) => ids.get(id) ?? (ids.set(id, `00000000-0000-4000-8000-${String(ids.size + 1).padStart(12, "0")}`), ids.get(id)!),
+const steady = (text: string) =>
+  text
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (id) => {
+      if (!ids.has(id)) ids.set(id, `00000000-0000-4000-8000-${String(ids.size + 1).padStart(12, "0")}`);
+      return ids.get(id) as string;
+    })
+    .replace(/"(exportedAt|createdAt|updatedAt)": "[^"]*"/g, `"$1": "${AT}"`);
+const write = (kind: string, text: string) => {
+  writeFileSync(`${prefix}-${kind}.json`, `${steady(text.trimEnd())}\n`);
+  console.log(`wrote ${prefix}-${kind}.json`);
+};
+
+write("backup", JSON.stringify(makeBackup(characters, [campaign], []), null, 2));
+write(
+  "characters",
+  JSON.stringify(
+    exportCharacters(
+      characters,
+      packs.map((p) => ({ manifest: p.manifest })),
+    ),
+    null,
+    2,
+  ),
 );
-writeFileSync(out, `${text}\n`);
-console.log(`wrote ${out}`);
+write("campaign", campaignFile(campaign));
+write("transfer", await makeTransfer({ ...campaign, role: "dm" }, "co-dm", KEY, { publicKey: KEY, secretKey: KEY }));
+write("pack", readFileSync(`${root}/examples/packs/tiny-heroes/pack.json`, "utf8"));

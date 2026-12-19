@@ -8,13 +8,15 @@
  */
 import { Character, CHARACTER_RECORD } from "./character";
 import { Campaign, CAMPAIGN_RECORD } from "./campaign";
-import { isNewer } from "./versions";
+import { defineFormat, isNewer, upgrade } from "./versions";
 import { parsePackJson, PackImportError } from "./importPack";
 import { blockMessage, scanValue } from "./packSecurity";
 import type { Pack } from "./schema";
 
 export const BACKUP_FORMAT = "weaver-backup";
-export const BACKUP_VERSION = 1;
+/** The backup file's own format (core/versions.ts): the envelope; characters and campaigns inside carry theirs. */
+export const BACKUP_FILE = defineFormat({ kind: "backup", field: "version", current: 1, steps: [] });
+export const BACKUP_VERSION = BACKUP_FILE.current;
 
 /** The packs a backup carries: everything except the bundled ones, which every copy of Weaver has. */
 export interface BackupPack {
@@ -65,7 +67,8 @@ export function parseBackup(text: string): ParsedBackup {
     throw new BackupError("This file isn't valid JSON.");
   }
   if (!raw || typeof raw !== "object" || raw.format !== BACKUP_FORMAT) throw new BackupError("This file isn't a Weaver backup.");
-  if (Number(raw.version) > BACKUP_VERSION) throw new BackupError("This backup was made by a newer version of Weaver. Update Weaver to restore it.");
+  if (isNewer(BACKUP_FILE, raw)) throw new BackupError("This backup was made by a newer version of Weaver. Update Weaver to restore it.");
+  raw = upgrade(BACKUP_FILE, raw) as Record<string, unknown>;
   const list = (k: string) => (Array.isArray(raw[k]) ? (raw[k] as unknown[]) : []);
   const skipped: string[] = [];
   const name = (x: unknown) => String((x as { name?: unknown; manifest?: { name?: unknown } })?.name ?? (x as { pack?: { manifest?: { name?: unknown } } })?.pack?.manifest?.name ?? "unnamed");

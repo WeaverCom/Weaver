@@ -6,11 +6,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Saved characters and campaigns carry a format number, and each change to how they're saved comes with an
-  upgrade step, so files from every earlier version keep opening (the tests open real files saved by 0.1.0
-  and 0.2.1). Something saved by a newer Weaver is never opened as if it were current: an older Weaver
-  leaves it untouched, never saves or syncs over it, and says to update. This covers the sync folder, your
-  own Firebase, campaign sync, backups and character files.
+- Everything Weaver saves (characters, campaigns, packs, backups, character, campaign and GM transfer files)
+  carries a format number, and each change to how it's saved comes with an upgrade step, so files from every
+  earlier version keep opening (the tests open real files of every kind saved by 0.1.0 and 0.2.1). Something
+  saved by a newer Weaver is never opened as if it were current: an older Weaver leaves it untouched, never
+  saves or syncs over it, and says to update. This covers the sync folder, your own Firebase, campaign sync,
+  backups, packs and every kind of file.
 - Password protection (Settings → Password), off by default. Your characters, campaigns, notes, assistant
   chats, identity and your own packs are stored encrypted, and Weaver opens to a lock screen. Turning it on
   takes three steps: save a backup first (suggested), choose a password, then keep a recovery code that opens

@@ -8,7 +8,7 @@ import { createStore, del, delMany, entries, get, keys, set, setMany } from "idb
 import type { EntryTranslation } from "../i18n/content";
 import { Character, CHARACTER_RECORD } from "../core/character";
 import { isNewer } from "../core/versions";
-import { Pack } from "../core/schema";
+import { Pack, PACK_FORMAT } from "../core/schema";
 import type { ProviderSettings } from "../agent/types";
 import { Campaign, CAMPAIGN_RECORD } from "../core/campaign";
 import { secretDelete, secretGet, secretSet } from "../platform/secrets";
@@ -189,7 +189,7 @@ export const db = {
     return "app-storage";
   },
 
-  /** Names of characters and campaigns on this device saved by a newer Weaver (after going back to an older one): kept untouched. */
+  /** Names of characters, campaigns and packs on this device from a newer Weaver (after going back to an older one): kept untouched. */
   async listNewer(): Promise<string[]> {
     const out: string[] = [];
     for (const [name, store, format] of [
@@ -197,6 +197,7 @@ export const db = {
       ["campaigns", campaigns, CAMPAIGN_RECORD],
     ] as const)
       for (const [, raw] of await openAll<unknown>(name, store)) if (isNewer(format, raw)) out.push(String((raw as { name?: unknown }).name ?? ""));
+    for (const [, p] of await openAll<StoredPack>("packs", packs)) if (isNewer(PACK_FORMAT, p?.pack)) out.push(String(p.pack?.manifest?.name ?? ""));
     return out;
   },
 
