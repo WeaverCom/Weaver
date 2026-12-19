@@ -3,6 +3,7 @@
  * with no knowledge of any specific class, species or book, so content from expansions and
  * user packs shows up automatically. The player's own `custom` additions are folded in last.
  */
+import { traitLevel } from "./schema";
 import { ABILITIES, ABILITY_NAMES } from "./abilities";
 import { abilityModifier, proficiencyBonus, totalLevel, type Character } from "./character";
 import { featSlots } from "./feats";
@@ -35,6 +36,8 @@ export interface SheetFeatureGroup {
   id: string;
   title: string;
   items: SheetFeature[];
+  /** What this source gives at a later level, not yet usable (shown greyed, "from level 3"). */
+  later?: { name: string; level: number }[];
 }
 
 export interface AcOption {
@@ -121,11 +124,14 @@ export function featureGroups(c: Character, reg: ContentRegistry): SheetFeatureG
   if (species) {
     const variant = species.variants.find((v) => v.id === c.speciesVariantId);
     const replaced = new Set(variant?.replaces ?? []);
-    const traits = [...species.traits.filter((t) => !replaced.has(t.name)), ...(variant?.traits ?? [])].filter((t) => (t.level ?? 1) <= level);
+    const all = [...species.traits.filter((t) => !replaced.has(t.name)), ...(variant?.traits ?? [])];
+    const traits = all.filter((t) => traitLevel(t) <= level);
+    const later = all.filter((t) => traitLevel(t) > level).map((t) => ({ name: t.name, level: traitLevel(t) }));
     groups.push({
       id: `species:${species.ref}`,
       title: `${species.name}${variant ? ` (${variant.name})` : ""} traits`,
       items: traits.map((t) => ({ name: t.name, description: t.description, source: species.name })),
+      ...(later.length ? { later } : {}),
     });
   }
   const feats: SheetFeature[] = [];
@@ -233,7 +239,7 @@ export function grantedProficiencies(c: Character, reg: ContentRegistry) {
   if (species) {
     const variant = species.variants.find((v) => v.id === c.speciesVariantId);
     const replaced = new Set(variant?.replaces ?? []);
-    for (const t of [...species.traits.filter((x) => !replaced.has(x.name)), ...(variant?.traits ?? [])]) if ((t.level ?? 1) <= level) add(t.proficiencies);
+    for (const t of [...species.traits.filter((x) => !replaced.has(x.name)), ...(variant?.traits ?? [])]) if (traitLevel(t) <= level) add(t.proficiencies);
   }
   const bg = c.backgroundRef ? reg.getKind(c.backgroundRef, "background") : undefined;
   const refs = [...(bg?.featRef ? [bg.featRef.includes(":") ? bg.featRef : `${bg.packId}:${bg.featRef}`] : []), ...c.feats.map((f) => f.ref)];

@@ -37,7 +37,7 @@ import { campaignAbilityMethods, campaignAllowsPack, type Campaign } from "./cor
 import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
-import { ChevronDown, Download, Flag, Loader2, Menu, Plus, RefreshCw, Search, Upload } from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight, Download, Flag, Loader2, Menu, Plus, RefreshCw, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useMedia } from "@/hooks/use-media";
 import { isTauri } from "@tauri-apps/api/core";
@@ -98,6 +98,9 @@ async function ensureExtraPacks(installed: StoredPack[]): Promise<void> {
 
 const RECENT_KEY = "weaver.recentCharacters";
 
+/** Where the folded side bar is remembered. */
+const MINI_KEY = "weaver.rail.mini";
+
 export default function App() {
   // Re-render everything when the language changes (text is translated as it renders).
   const locale = useLocale();
@@ -152,6 +155,22 @@ export default function App() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** The side bar folded to a column of icons (computers only), remembered on this device. */
+  const [mini, setMiniState] = useState(() => {
+    try {
+      return localStorage.getItem(MINI_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setMini = (on: boolean) => {
+    setMiniState(on);
+    try {
+      localStorage.setItem(MINI_KEY, on ? "1" : "0");
+    } catch {
+      /* not remembered this time */
+    }
+  };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: loads once at startup; the sync callbacks read current state through refs
   useEffect(() => {
@@ -540,10 +559,21 @@ export default function App() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3 px-1 pt-1">
         <WeaveMark />
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="font-serif text-2xl leading-none font-bold tracking-tight">{t("Weaver")}</h1>
           <p className="mt-1 text-xs text-rail-soft">{t("5th Edition characters from content packs")}</p>
         </div>
+        {!menuOpen && (
+          <button
+            type="button"
+            onClick={() => setMini(true)}
+            aria-label={t("Fold the side bar")}
+            title={t("Fold the side bar")}
+            className="hidden size-8 shrink-0 place-items-center self-start rounded-md text-rail-soft hover:bg-rail-raised hover:text-rail-ink md:grid"
+          >
+            <ChevronsLeft className="size-4" />
+          </button>
+        )}
       </div>
 
       <button
@@ -675,10 +705,75 @@ export default function App() {
     </div>
   );
 
+  /** The folded side bar: icons for the pages, initials for the characters, with their names on hover. */
+  const miniRail = (
+    <div className="flex flex-col items-center gap-3">
+      <button
+        type="button"
+        onClick={() => setMini(false)}
+        aria-label={t("Unfold the side bar")}
+        title={t("Unfold the side bar")}
+        className="grid size-9 place-items-center rounded-lg text-rail-soft hover:bg-rail-raised hover:text-rail-ink"
+      >
+        <ChevronsRight className="size-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setSearchOpen(true)}
+        aria-label={t("Search rules and more")}
+        title={t("Search rules and more")}
+        className="grid size-9 place-items-center rounded-lg text-rail-soft hover:bg-rail-raised hover:text-rail-ink"
+      >
+        <Search className="size-4" />
+      </button>
+      <nav aria-label={t("Main")} className="flex flex-col items-center gap-1">
+        {PAGES.map(([id, labelKey, , Icon]) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={tab === id ? "page" : undefined}
+            aria-label={t(labelKey)}
+            title={t(labelKey)}
+            onClick={() => goTo(id)}
+            className={cx("grid size-9 place-items-center rounded-lg transition-colors", tab === id ? "bg-rail-raised text-gold" : "text-rail-soft hover:bg-rail-raised/60 hover:text-rail-ink")}
+          >
+            <Icon aria-hidden className="size-[1.1rem]" />
+          </button>
+        ))}
+      </nav>
+      <span aria-hidden className="h-px w-8 bg-rail-line" />
+      <ul aria-label={t("Your characters")} className="flex flex-col items-center gap-1.5">
+        {railCharacters.map((c) => (
+          <li key={c.id}>
+            <button
+              type="button"
+              aria-current={c.id === selectedId && tab === "character" ? "true" : undefined}
+              aria-label={c.name}
+              title={`${c.name} · ${characterLabel(c)}`}
+              onClick={() => openCharacter(c.id)}
+              className={cx("rounded-lg p-0.5", c.id === selectedId ? "ring-2 ring-gold/70" : "hover:bg-rail-raised/60")}
+            >
+              <Sigil character={c} registry={registryFor(c.ruleset)} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={() => createCharacter()}
+        aria-label={t("New character")}
+        title={t("New character")}
+        className="grid size-9 place-items-center rounded-lg bg-gold text-on-gold hover:brightness-110"
+      >
+        <Plus className="size-4" />
+      </button>
+    </div>
+  );
+
   const showAssistant = tab === "character" && !!selected && assistantOpen;
   return (
     <TooltipProvider key={locale} delayDuration={300}>
-      <div className={cx("print-flat relative min-h-screen md:grid md:h-screen md:grid-rows-[minmax(0,1fr)] md:overflow-hidden", "md:grid-cols-[17rem_1fr]")}>
+      <div className={cx("print-flat relative min-h-screen md:grid md:h-screen md:grid-rows-[minmax(0,1fr)] md:overflow-hidden", mini ? "md:grid-cols-[4rem_1fr]" : "md:grid-cols-[17rem_1fr]")}>
         {/* Small screens: a top bar, with the rail in a slide-out menu. */}
         <header className="no-print sticky top-0 z-30 flex items-center gap-2 bg-rail px-3 py-2 text-rail-ink md:hidden">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -700,7 +795,9 @@ export default function App() {
           </button>
         </header>
 
-        <aside className="weave no-print relative hidden bg-rail p-4 text-rail-ink md:block md:overflow-y-auto md:[scrollbar-width:none]">{rail}</aside>
+        <aside className={cx("weave no-print relative hidden bg-rail text-rail-ink md:block md:overflow-y-auto md:[scrollbar-width:none]", mini ? "px-1.5 py-3" : "p-4")}>
+          {mini ? miniRail : rail}
+        </aside>
 
         <main className="print-flat relative min-w-0 md:overflow-y-auto">
           <RulesProvider registry={tab !== "compendium" && selected ? characterRegistry(selected) : registryFor(tab === "compendium" ? compendiumRuleset : DEFAULT_RULESET)}>

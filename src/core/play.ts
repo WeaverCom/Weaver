@@ -1,3 +1,4 @@
+import { traitLevel } from "./schema";
 /**
  * Play mode: limited-use resources, current HP, spell slots, hit dice and rests.
  * Resources come from data on any source (class counters, feature/trait text, imports), so
@@ -64,7 +65,7 @@ export function resources(c: Character, reg: ContentRegistry): ResourceState[] {
     const variant = species.variants.find((v) => v.id === c.speciesVariantId);
     const replaced = new Set(variant?.replaces ?? []);
     for (const t of [...species.traits.filter((x) => !replaced.has(x.name)), ...(variant?.traits ?? [])]) {
-      if (t.resource && (t.level ?? 1) <= level) push(species.ref, species.name, t.resource, level);
+      if (t.resource && traitLevel(t) <= level) push(species.ref, species.name, t.resource, level);
     }
   }
   for (const r of c.custom.resources) push(CUSTOM_SOURCE, "Custom", r, level);

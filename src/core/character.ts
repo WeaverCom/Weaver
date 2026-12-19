@@ -342,6 +342,20 @@ export const Character = z.preprocess(
         campaignNotes: z.string().default(""),
         /** One of ALIGNMENTS, or empty when not chosen. */
         alignment: z.string().max(40).default(""),
+        /**
+         * In a campaign: where they spent their background, a place of the campaign's world (its entry, and
+         * its name, so the sheet can say it without the world at hand).
+         */
+        backgroundPlace: z.object({ entryId: z.string().max(100).optional(), name: z.string().max(200) }).optional(),
+        /** In a campaign: where they are now, what they're doing, and a short note. */
+        now: z
+          .object({
+            entryId: z.string().max(100).optional(),
+            place: z.string().max(200).default(""),
+            doing: z.string().max(500).default(""),
+            note: z.string().max(2000).default(""),
+          })
+          .optional(),
       })
       .default({ backstory: "", personality: "", goals: "", campaignNotes: "", alignment: "" }),
     createdAt: z.string(),

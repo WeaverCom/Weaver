@@ -216,7 +216,8 @@ export function EntityBrief({
   return (
     <article className={cx("flex min-w-0 flex-col gap-4", fit && "min-h-0 flex-1")}>
       <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2", fit && "shrink-0 px-5 pt-5")}>
-        <div className="min-w-0 flex-1">
+        {/* Wide enough for the name; when the panel is narrow, the action wraps under it instead of covering it. */}
+        <div className="min-w-[min(100%,14rem)] flex-1">
           <h3 className="font-serif text-3xl leading-tight font-bold">{e.name}</h3>
           <p className="mt-1 text-sm text-ink-soft">{registry.packName(e.packId)}</p>
           <TranslationNote entry={entry} original={original} onToggle={() => setOriginal(!original)} />

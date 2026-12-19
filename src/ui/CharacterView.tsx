@@ -108,6 +108,8 @@ export function CharacterView({
   const [levelUpClass, setLevelUpClass] = useState(c.classes[0]?.classRef ?? classes[0]?.ref ?? "");
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"build" | "sheet" | "play">("build");
+  /** Just finished the build: the sheet says so, and points on to Play. */
+  const [finished, setFinished] = useState(false);
   const [step, setStep] = useState<SectionId | null>(null);
   /** Set to the new level on a level up: once the saved character reaches it, go to the next open choice. */
   const [jumpAt, setJumpAt] = useState<number | null>(null);
@@ -277,7 +279,7 @@ export function CharacterView({
       id: "abilities",
       rules: ["Ability Score and Modifier", "Ability Check", "Saving Throw"],
       title: t("Ability scores"),
-      intro: t("What your character is naturally good at. The big number on each card is what you add to dice rolls."),
+      intro: t("What your character is naturally good at. The modifier (the big number) is what you add to dice rolls."),
       node: (
         <AbilityBuilder
           gen={abilityGenOf(c)}
@@ -487,6 +489,7 @@ export function CharacterView({
               options={[{ value: NO_ALIGNMENT, label: t("Not chosen") }, ...ALIGNMENTS.map((a) => ({ value: a, label: t(a) }))]}
             />
           </label>
+          {campaign && <CampaignStory c={c} campaign={campaign} onChange={(story) => update({ story })} />}
           <div className="grid gap-4 md:grid-cols-2">
             {STORY_FIELDS.map(([key, label, hint]) => (
               <label key={key} className="flex flex-col gap-1">
@@ -764,6 +767,16 @@ export function CharacterView({
       ) : mode === "sheet" ? (
         // The sheet scrolls inside its own area below the banner.
         <div className="relative md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 md:pb-20">
+          {finished && (
+            <Note tone="ok" className="mb-4">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="min-w-0 flex-1">{t("Your character is ready. You can still change anything in Build.")}</span>
+                <Button size="sm" variant="primary" onClick={() => (setFinished(false), setMode("play"))}>
+                  {t("Go to Play")} <ChevronRight />
+                </Button>
+              </span>
+            </Note>
+          )}
           <SheetView character={c} registry={registry} onChange={onChange} />
         </div>
       ) : (
@@ -792,6 +805,10 @@ export function CharacterView({
             current={current}
             onStep={setStep}
             statusOf={statusOf}
+            onFinish={() => {
+              setFinished(true);
+              setMode("sheet");
+            }}
             undo={
               <Button onClick={undo} disabled={!canUndo} title={canUndo ? t("Takes back your last change to this character") : t("Nothing to undo yet")}>
                 <Undo2 /> <span className="max-sm:sr-only">{t("Undo")}</span>
@@ -852,7 +869,10 @@ function BuildSteps({
   statusOf,
   undo,
   action,
+  onFinish,
 }: {
+  /** The last step's button: the build is done (it can still be changed). */
+  onFinish: () => void;
   /** The Undo button, shown beside Back and Next. */
   undo?: ReactNode;
   /** Something to offer in the step's header (Quick build for a new character). */
@@ -871,9 +891,15 @@ function BuildSteps({
   const prev = order[index - 1];
   const next = order[index + 1];
   const done = steps.filter((s) => statusOf(s.id) === "done").length;
+  // One step at a time: steps after the first one with a choice still open are locked until it's made
+  // (going back is always fine), and Next shows once this step's choices are made.
+  const frontier = order.findIndex((s) => statusOf(s.id) === "todo");
+  const reachable = (id: SectionId) => frontier < 0 || order.findIndex((s) => s.id === id) <= frontier;
+  const stepDone = statusOf(current) !== "todo";
   const item = (s: StepSection, n?: number, last?: boolean) => {
     const st = statusOf(s.id);
     const on = s.id === current;
+    const open = reachable(s.id);
     const left = todo.filter((t) => t.section === s.id);
     return (
       <li key={s.id} className="relative">
@@ -882,8 +908,13 @@ function BuildSteps({
         <button
           type="button"
           onClick={() => onStep(s.id)}
+          disabled={!open}
+          title={open ? undefined : t("Finish the steps before this one first")}
           aria-current={on ? "step" : undefined}
-          className={cx("relative flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors", on ? "bg-indigo-wash" : "hover:bg-sunken/70")}
+          className={cx(
+            "relative flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+            on ? "bg-indigo-wash" : open && "hover:bg-sunken/70",
+          )}
         >
           <span
             aria-hidden
@@ -892,7 +923,7 @@ function BuildSteps({
               st === "todo" ? "border-gold bg-gold-wash text-ink" : st === "done" ? "border-gold-fill bg-gold-fill text-rail" : "border-line-strong text-ink-soft",
             )}
           >
-            {st === "done" ? <Check className="size-3.5" strokeWidth={3} /> : (n ?? <span className="size-1 rounded-full bg-ink-soft" />)}
+            {st === "done" ? <Check className="size-3.5" strokeWidth={3} /> : !open ? <Lock className="size-3" /> : (n ?? <span className="size-1 rounded-full bg-ink-soft" />)}
           </span>
           <span className="min-w-0">
             <span className={cx("block font-medium", on && "text-indigo")}>{s.title}</span>
@@ -919,7 +950,7 @@ function BuildSteps({
           options={order.map((s) => {
             const st = statusOf(s.id);
             const n = steps.indexOf(s);
-            return { value: s.id, label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? " (to do)" : st === "done" ? " (done)" : ""}` };
+            return { value: s.id, disabled: !reachable(s.id), label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? " (to do)" : st === "done" ? " (done)" : ""}` };
           })}
         />
         <ol className="hidden flex-col gap-1 lg:flex">
@@ -947,8 +978,8 @@ function BuildSteps({
           </header>
           {/* A step that fills it (a picker) doesn't scroll; a longer one does, here and nowhere inside. */}
           <div className="relative px-4 py-4 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:px-5">{sec.node}</div>
-          {/* Always in view: on phones it sticks above the bottom bar. */}
-          <footer className="no-print flex items-center gap-2 rounded-b-xl border-t border-line bg-surface/95 px-4 py-2.5 backdrop-blur max-md:sticky max-md:bottom-[var(--bottom-bar,0px)] max-md:z-20 md:px-5">
+          {/* At the end of the step; on phones it follows the step's content instead of floating over it. */}
+          <footer className="no-print flex items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-2.5 md:px-5">
             {prev ? (
               <Button onClick={() => onStep(prev.id)} aria-label={t("Back: {step}", { step: prev.title })}>
                 <ChevronLeft /> <span className="max-sm:hidden">{t("Back")}</span>
@@ -957,9 +988,23 @@ function BuildSteps({
               <span />
             )}
             {undo}
-            {next && (
+            {!stepDone && (
+              // What's still missing here, where Next will appear.
+              <span className="ml-auto text-right text-sm text-ink-soft">
+                {(() => {
+                  const left = todo.filter((x) => x.section === current);
+                  return left.length === 1 ? left[0].label : tn(left.length, "{n} thing to choose", "{n} things to choose");
+                })()}
+              </span>
+            )}
+            {stepDone && next && (
               <Button variant="primary" className="ml-auto" onClick={() => onStep(next.id)}>
                 {t("Next: {step}", { step: next.title })} <ChevronRight />
+              </Button>
+            )}
+            {stepDone && !next && (
+              <Button variant="primary" className="ml-auto" onClick={onFinish} title={t("You can still change anything later.")}>
+                <Check /> {t("Finish build")}
               </Button>
             )}
           </footer>
@@ -1057,3 +1102,65 @@ function CampaignNote({ campaign: k, level }: { campaign: Campaign; level: numbe
     </Note>
   );
 }
+
+/**
+ * A campaign character's place in its world: where they spent their background, and where they are now and
+ * what they're doing. Places come from the campaign's world (what this device can see of it); the name is
+ * kept too, so the sheet says it even without the world.
+ */
+function CampaignStory({ c, campaign, onChange }: { c: Character; campaign: Campaign; onChange: (story: Character["story"]) => void }) {
+  const entries = campaign.lore.entries;
+  const places = [...entries].sort((a, b) => a.name.localeCompare(b.name));
+  const label = (id: string) => {
+    const e = entries.find((x) => x.id === id);
+    const up = e?.parentId ? entries.find((x) => x.id === e.parentId)?.name : undefined;
+    return e ? (up ? `${e.name} · ${up}` : e.name) : "";
+  };
+  const placeOptions = [{ value: NO_PLACE, label: t("Not set") }, ...places.map((e) => ({ value: e.id, label: label(e.id) || t("Untitled") }))];
+  const now = c.story.now ?? { place: "", doing: "", note: "" };
+  const setNow = (patch: Partial<typeof now>) => onChange({ ...c.story, now: { ...now, ...patch } });
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-line p-3">
+      <h4 className="font-serif text-lg font-bold">{t("In {campaign}", { campaign: campaign.name })}</h4>
+      <label className="flex max-w-md flex-col gap-1">
+        <span className="text-sm font-medium">{t("Background spent in")}</span>
+        <SelectBox
+          aria-label={t("Background spent in")}
+          value={c.story.backgroundPlace?.entryId ?? NO_PLACE}
+          onValueChange={(v) => {
+            const { backgroundPlace: _old, ...rest } = c.story;
+            const e = entries.find((x) => x.id === v);
+            onChange(e ? { ...rest, backgroundPlace: { entryId: e.id, name: e.name } } : rest);
+          }}
+          options={placeOptions}
+        />
+      </label>
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">{t("Now")}</span>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <label className="flex flex-col gap-1">
+            <span className="text-sm text-ink-soft">{t("Where")}</span>
+            <SelectBox
+              aria-label={t("Where they are now")}
+              value={now.entryId ?? NO_PLACE}
+              onValueChange={(v) => {
+                const e = entries.find((x) => x.id === v);
+                setNow(e ? { entryId: e.id, place: e.name } : { entryId: undefined, place: "" });
+              }}
+              options={placeOptions}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm text-ink-soft">{t("Doing")}</span>
+            <input className={inputClass} placeholder={t("Hunting the cult, guarding a caravan…")} value={now.doing} onChange={(e) => setNow({ doing: e.target.value })} />
+          </label>
+        </div>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm text-ink-soft">{t("Note")}</span>
+          <input className={inputClass} placeholder={t("Owes the harbourmaster 20 gp…")} value={now.note} onChange={(e) => setNow({ note: e.target.value })} />
+        </label>
+      </div>
+    </section>
+  );
+}
+const NO_PLACE = "__none__";

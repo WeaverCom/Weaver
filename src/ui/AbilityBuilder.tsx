@@ -17,10 +17,12 @@ import {
 import { abilityModifier } from "../core/character";
 import type { Ability, AbilityBonuses } from "../core/schema";
 import { useState } from "react";
-import { Note, Button, cx, fmtMod, inputClass, Tabs, SelectBox } from "./kit";
+import { Note, Button, Chip, cx, fmtMod, inputClass, Tabs, SelectBox } from "./kit";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Info } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ask } from "./confirm";
-import { list, msg, t, tn } from "@/i18n";
+import { msg, t, tn } from "@/i18n";
 
 interface Props {
   gen: AbilityGen;
@@ -36,6 +38,9 @@ interface Props {
   /** Methods allowed (a campaign can limit them). Default: all. */
   methods?: AbilityMethod[];
 }
+
+/** No background increase may take a score above this (the 2024 rule). */
+const MAX_AFTER_BONUS = 20;
 
 const METHODS: [AbilityMethod, string][] = [
   ["point-buy", msg("Point buy")],
@@ -100,14 +105,24 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
     onChange({ ...gen, base: { ...gen.base, [a]: v, ...(holder ? { [holder]: gen.base[a] } : {}) } });
   }
 
-  /** Background bonus: cycles +0 -> +1 -> +2 -> +0 for one ability. */
-  function cycleBonus(a: Ability) {
-    const next = ((gen.backgroundBonus[a] ?? 0) + 1) % 3;
-    const bonus = { ...gen.backgroundBonus };
-    if (next === 0) delete bonus[a];
-    else bonus[a] = next;
+  /**
+   * Background bonus: sets one ability to +0, +1 or +2 and keeps the others a valid split (+2/+1 or
+   * +1/+1/+1): a new +2 takes the old +2's place and leaves one +1 beside it; a third +1 next to a +2 drops it.
+   */
+  function setBonus(a: Ability, v: number) {
+    const bonus: Partial<Record<Ability, number>> = { ...gen.backgroundBonus };
+    if (v === 0) delete bonus[a];
+    else bonus[a] = v;
+    const others = (Object.keys(bonus) as Ability[]).filter((x) => x !== a);
+    if (v === 2) {
+      for (const x of others) if (bonus[x] === 2) delete bonus[x];
+      const ones = others.filter((x) => bonus[x] === 1);
+      for (const x of ones.slice(1)) delete bonus[x];
+    }
+    if (v === 1 && others.some((x) => bonus[x] === 2)) for (const x of others) if (bonus[x] === 1) delete bonus[x];
     onChange({ ...gen, backgroundBonus: bonus });
   }
+  const bonusHeading = backgroundAbilities.length ? t("Background +2/+1 or +1 each") : hasSpecies ? t("Species") : t("Bonuses");
 
   async function switchMethod(m: AbilityMethod) {
     if (m === gen.method) return;
@@ -137,119 +152,153 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
       {notAllowed && <Note tone="warn">{t("Your campaign doesn't use this method. Pick one of the others.")}</Note>}
       <p className="max-w-[68ch] text-sm text-ink-soft">{t(METHOD_HELP[gen.method], { budget: POINT_BUY_BUDGET, array: STANDARD_ARRAY.join(", ") })}</p>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {ABILITIES.map((a) => {
-          const step = pointBuyStepCost(gen.base, a);
-          const bg = gen.backgroundBonus[a] ?? 0;
-          const sp = gen.speciesBonus?.[a] ?? 0;
-          const ft = featIncreases[a] ?? 0;
-          const parts = [`${gen.base[a]} base`, bg && `+${bg} background`, sp && `+${sp} species`, ft && `+${ft} feats`].filter(Boolean);
-          return (
-            <div key={a} className="flex flex-col rounded-md border border-line bg-surface px-3 pt-2 pb-3">
-              <span className="text-sm font-medium text-ink-soft">{t(ABILITY_NAMES[a])}</span>
-              <span className="font-serif text-5xl leading-none font-bold text-ink">
-                <span aria-hidden>
-                  <Modifier value={abilityModifier(final[a])} />
+      {/* One row per ability: base (and how it's set), bonuses, then the score and its modifier. */}
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+        <div className="hidden grid-cols-[minmax(6rem,1fr)_7rem_7.5rem_2.5rem_2.5rem] items-end gap-3 border-b border-line bg-sunken/60 px-3 py-1.5 text-xs font-semibold text-ink-soft sm:grid">
+          <span>{t("Ability")}</span>
+          <span className="text-center">{t("Base")}</span>
+          <span>{bonusHeading}</span>
+          <span className="text-right">{t("Score")}</span>
+          <span className="text-right">{t("Mod")}</span>
+        </div>
+        <ul className="divide-y divide-line">
+          {ABILITIES.map((a) => {
+            const step = pointBuyStepCost(gen.base, a);
+            const bg = gen.backgroundBonus[a] ?? 0;
+            const sp = gen.speciesBonus?.[a] ?? 0;
+            const ft = featIncreases[a] ?? 0;
+            const parts = [`${gen.base[a]} ${t("base")}`, bg && `+${bg} ${t("background")}`, sp && `+${sp} ${t("species")}`, ft && `+${ft} ${t("feats")}`].filter(Boolean);
+            const name = t(ABILITY_NAMES[a]);
+            const use = uses[a];
+            return (
+              <li key={a} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-2 px-3 py-2 sm:grid-cols-[minmax(6rem,1fr)_7rem_7.5rem_2.5rem_2.5rem]">
+                <span className="flex min-w-0 items-center gap-1">
+                  <span className="truncate font-medium">{name}</span>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t("About {ability}", { ability: name })}
+                        className="grid size-6 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-sunken hover:text-indigo"
+                      >
+                        <Info className="size-3.5" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="flex w-72 flex-col gap-1.5 text-sm">
+                      <p className="font-medium">{parts.join(" ")}</p>
+                      {use?.skills.length ? <p className="text-ink-soft">{t("Skills: {list}", { list: use.skills.join(", ") })}</p> : null}
+                      {use?.classes.length ? <p className="text-ink-soft">{t("Key for {list}", { list: use.classes.join(", ") })}</p> : null}
+                    </PopoverContent>
+                  </Popover>
                 </span>
-                <span className="sr-only">{t("modifier {mod}", { mod: fmtMod(abilityModifier(final[a])) })}</span>
-              </span>
-              <span className="mt-1 text-sm">
-                Score <strong>{final[a]}</strong>
-              </span>
-              {parts.length > 1 && <span className="text-xs text-ink-soft">{parts.join(" ")}</span>}
-              {uses[a]?.skills.length || uses[a]?.classes.length ? (
-                <span className="mt-1.5 text-xs leading-snug text-ink-soft">
-                  {uses[a]!.skills.length > 0 && <span className="block">{t("Skills: {list}", { list: uses[a]!.skills.join(", ") })}</span>}
-                  {uses[a]!.classes.length > 0 && <span className="block">{t("Key for {list}", { list: uses[a]!.classes.join(", ") })}</span>}
-                </span>
-              ) : null}
 
-              <div className="mt-2 border-t border-line pt-2">
-                {gen.method === "point-buy" && (
-                  <div className="flex items-center justify-between gap-1">
-                    <Button size="sm" aria-label={t("Lower {ability}", { ability: t(ABILITY_NAMES[a]) })} disabled={gen.base[a] <= 8} onClick={() => setBase(a, gen.base[a] - 1)}>
-                      −
-                    </Button>
-                    <span className="text-sm whitespace-nowrap">base {gen.base[a]}</span>
-                    <Button
-                      size="sm"
-                      aria-label={t("Raise {ability}", { ability: t(ABILITY_NAMES[a]) })}
-                      disabled={step === null || spent + step > POINT_BUY_BUDGET}
-                      title={step === null ? t("15 is the highest score you can buy") : tn(step, "Costs {n} point", "Costs {n} points")}
-                      onClick={() => setBase(a, gen.base[a] + 1)}
-                    >
-                      +
-                    </Button>
-                  </div>
-                )}
-                {gen.method === "standard-array" && (
-                  <SelectBox
-                    aria-label={t("{ability} base score", { ability: t(ABILITY_NAMES[a]) })}
-                    value={String(gen.base[a])}
-                    onValueChange={(v) => assignArray(a, Number(v))}
-                    options={STANDARD_ARRAY.map((v) => ({ value: String(v), label: String(v) }))}
-                  />
-                )}
-                {gen.method === "manual" && (
-                  <input
-                    className={cx(inputClass, "py-1")}
-                    aria-label={t("{ability} base score", { ability: t(ABILITY_NAMES[a]) })}
-                    type="number"
-                    min={3}
-                    max={18}
-                    value={gen.base[a]}
-                    onChange={(e) => setBase(a, Math.min(18, Math.max(3, Number(e.target.value) || 3)))}
-                  />
-                )}
-                {backgroundAbilities.includes(a) && (
-                  <button
-                    type="button"
-                    onClick={() => cycleBonus(a)}
-                    aria-label={t("{ability} background increase, now +{n}", { ability: t(ABILITY_NAMES[a]), n: bg })}
-                    className={cx("mt-2 w-full rounded-md border px-2 py-0.5 text-sm", bg ? "border-indigo bg-indigo-wash text-indigo" : "border-dashed border-gold text-ink-soft hover:border-indigo")}
-                  >
-                    Background +{bg}
-                  </button>
-                )}
-                {speciesChoice?.from.includes(a) && (
-                  <button
-                    type="button"
-                    onClick={() => toggleSpecies(a)}
-                    aria-label={t("{ability} species increase, now +{n}", { ability: t(ABILITY_NAMES[a]), n: sp })}
-                    className={cx(
-                      "mt-2 w-full rounded-md border px-2 py-0.5 text-sm",
-                      sp > (speciesRules.fixed[a] ?? 0) ? "border-indigo bg-indigo-wash text-indigo" : "border-dashed border-gold text-ink-soft hover:border-indigo",
-                    )}
-                  >
-                    Species +{sp}
-                  </button>
-                )}
-                {!speciesChoice?.from.includes(a) && (speciesRules.fixed[a] ?? 0) > 0 && <p className="mt-2 text-center text-sm text-ink-soft">Species +{speciesRules.fixed[a]}</p>}
-              </div>
-            </div>
-          );
-        })}
+                {/* Score and modifier end the first line on phones, and sit in their columns on wider screens. */}
+                <span className="text-right tabular-nums sm:order-4">
+                  <span className="sr-only">{t("Score")} </span>
+                  <strong>{final[a]}</strong>
+                </span>
+                <span className="w-10 text-right font-serif text-2xl leading-none font-bold sm:order-5 sm:w-auto">
+                  <span aria-hidden>
+                    <Modifier value={abilityModifier(final[a])} />
+                  </span>
+                  <span className="sr-only">{t("modifier {mod}", { mod: fmtMod(abilityModifier(final[a])) })}</span>
+                </span>
+
+                <span className="flex items-center justify-center gap-1 max-sm:col-span-3 max-sm:justify-start sm:order-2">
+                  {gen.method === "point-buy" && (
+                    <>
+                      <Button size="sm" className="size-8 p-0" aria-label={t("Lower {ability}", { ability: name })} disabled={gen.base[a] <= 8} onClick={() => setBase(a, gen.base[a] - 1)}>
+                        −
+                      </Button>
+                      <span className="w-7 text-center tabular-nums">{gen.base[a]}</span>
+                      {step === null ? (
+                        // The top of point buy: a mark where + was, so there's plainly nothing more to buy here.
+                        <span
+                          className="grid h-8 w-8 place-items-center rounded-md bg-sunken text-[0.65rem] font-bold tracking-wide text-ink-soft uppercase"
+                          title={t("15 is the highest score you can buy")}
+                        >
+                          {t("max")}
+                        </span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          className="size-8 p-0"
+                          aria-label={t("Raise {ability}", { ability: name })}
+                          disabled={spent + step > POINT_BUY_BUDGET}
+                          title={tn(step, "Costs {n} point", "Costs {n} points")}
+                          onClick={() => setBase(a, gen.base[a] + 1)}
+                        >
+                          +
+                        </Button>
+                      )}
+                    </>
+                  )}
+                  {gen.method === "standard-array" && (
+                    <SelectBox
+                      className="w-24"
+                      aria-label={t("{ability} base score", { ability: name })}
+                      value={String(gen.base[a])}
+                      onValueChange={(v) => assignArray(a, Number(v))}
+                      options={STANDARD_ARRAY.map((v) => ({ value: String(v), label: String(v) }))}
+                    />
+                  )}
+                  {gen.method === "manual" && (
+                    <input
+                      className={cx(inputClass, "w-20 py-1 text-center")}
+                      aria-label={t("{ability} base score", { ability: name })}
+                      type="number"
+                      min={3}
+                      max={18}
+                      value={gen.base[a]}
+                      onChange={(e) => setBase(a, Math.min(18, Math.max(3, Number(e.target.value) || 3)))}
+                    />
+                  )}
+                </span>
+
+                <span className="flex flex-wrap items-center gap-1.5 max-sm:col-span-3 sm:order-3">
+                  {backgroundAbilities.includes(a) && (
+                    <span role="radiogroup" aria-label={t("{ability} background increase", { ability: name })} className="inline-flex overflow-hidden rounded-md border border-line">
+                      {[0, 1, 2].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          role="radio"
+                          aria-checked={bg === v}
+                          disabled={v > 0 && gen.base[a] + v > MAX_AFTER_BONUS}
+                          onClick={() => setBonus(a, v)}
+                          className={cx(
+                            "h-8 min-w-9 px-2 text-sm font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                            bg === v ? "bg-indigo text-on-indigo" : "bg-card hover:bg-indigo-wash",
+                            v > 0 && "border-l border-line",
+                          )}
+                        >
+                          {v ? `+${v}` : "0"}
+                        </button>
+                      ))}
+                    </span>
+                  )}
+                  {speciesChoice?.from.includes(a) && (
+                    <Chip on={sp > (speciesRules.fixed[a] ?? 0)} onClick={() => toggleSpecies(a)} aria-label={t("{ability} species increase, now +{n}", { ability: name, n: sp })}>
+                      {t("Species")} +{speciesChoice.amount}
+                    </Chip>
+                  )}
+                  {!speciesChoice?.from.includes(a) && (speciesRules.fixed[a] ?? 0) > 0 && (
+                    <span className="text-sm text-ink-soft">
+                      {t("Species")} +{speciesRules.fixed[a]}
+                    </span>
+                  )}
+                  {ft > 0 && (
+                    <span className="text-sm text-ink-soft">
+                      {t("Feats")} +{ft}
+                    </span>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-
-      {backgroundAbilities.length > 0 ? (
-        <p className="max-w-[68ch] text-sm text-ink-soft">
-          {t(
-            "Your background raises {abilities}: give +2 to one and +1 to another, or +1 to all three. Click a background button to cycle it through +0, +1 and +2. No score can go above 20 this way.",
-            { abilities: list(backgroundAbilities.map((a) => t(ABILITY_NAMES[a]))) },
-          )}
-        </p>
-      ) : hasSpecies ? (
-        <p className="max-w-[68ch] text-sm text-ink-soft">
-          {speciesChoice
-            ? t("Your species raises some scores automatically, and lets you add +{amount} to {count} more of your choice (click the species buttons).", {
-                amount: speciesChoice.amount,
-                count: speciesChoice.count,
-              })
-            : t("Your species raises some scores automatically.")}
-        </p>
-      ) : (
-        <p className="text-sm text-ink-soft">{t("Choose a background above to add its ability increases.")}</p>
-      )}
+      {backgroundAbilities.length === 0 && !hasSpecies && <p className="text-sm text-ink-soft">{t("Choose a background above to add its ability increases.")}</p>}
       {errors.length > 0 && (
         <ul className="flex flex-col gap-1 rounded-md border border-gold/60 bg-gold-wash px-3 py-2 text-sm">
           {errors.map((e) => (

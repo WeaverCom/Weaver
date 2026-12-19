@@ -163,6 +163,20 @@ export const Trait = z.object({
   proficiencies: ProficiencyGrant.optional(),
 });
 
+/** Rules text that opens with the level a trait unlocks at: "Starting at 3rd level", "When you reach character level 5". */
+const UNLOCKS_AT = /^\s*(?:starting at|beginning at|once you reach|when you reach|after you reach|at)\s+(?:character\s+)?(?:level\s+(\d+)|(\d+)(?:st|nd|rd|th)\s+level)/i;
+
+/**
+ * The character level a trait unlocks at: its own `level`, else what its text says it starts at (packs
+ * converted from other formats often only say it in words), else 1.
+ */
+export function traitLevel(t: { level?: number; description: string }): number {
+  if (t.level) return t.level;
+  const m = UNLOCKS_AT.exec(t.description);
+  const n = m ? Number(m[1] ?? m[2]) : 1;
+  return n >= 1 && n <= 20 ? n : 1;
+}
+
 /**
  * Optional hints that help the assistant recommend options.
  * Pack authors are encouraged to fill these in.

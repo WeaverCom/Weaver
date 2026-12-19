@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ClassicSheet } from "./ClassicSheet";
 import { PrintFrame } from "./PrintFrame";
@@ -223,6 +224,13 @@ export const SHEET_SECTIONS: SheetSection[] = [
                     </div>
                   </li>
                 ))}
+              {g.later?.map((x) => (
+                <li key={`later-${x.name}`} className="no-print flex flex-wrap items-baseline gap-x-2 py-2 text-ink-soft opacity-70" title={t("Not yet: it unlocks at level {n}.", { n: x.level })}>
+                  <Lock aria-hidden className="size-3.5 self-center" />
+                  <span className="font-medium">{x.name}</span>
+                  <span className="text-sm">{t("From level {n}", { n: x.level })}</span>
+                </li>
+              ))}
             </ul>
           </div>
         ))}
@@ -277,7 +285,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
   {
     id: "story",
     title: msg("Story"),
-    isEmpty: (m) => !Object.values(m.story).some(Boolean),
+    isEmpty: (m) => !Object.values({ ...m.story, backgroundPlace: m.story.backgroundPlace?.name, now: [m.story.now?.place, m.story.now?.doing, m.story.now?.note].join("") }).some(Boolean),
     render: (m) => (
       <Rows
         rows={(
@@ -287,6 +295,8 @@ export const SHEET_SECTIONS: SheetSection[] = [
             [t("Personality"), m.story.personality],
             [t("Goals"), m.story.goals],
             [t("Campaign"), m.story.campaignNotes],
+            [t("Background spent in"), m.story.backgroundPlace?.name ?? ""],
+            [t("Now"), [m.story.now?.place, m.story.now?.doing, m.story.now?.note].filter(Boolean).join(" · ")],
           ] as [string, string][]
         ).filter(([, v]) => v)}
       />
