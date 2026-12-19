@@ -232,7 +232,11 @@ export function CampaignsView(props: Props) {
                         {c.link && <Link2 className="ml-auto size-4 text-indigo" aria-label={t("Party connected")} />}
                       </span>
                       <span className="font-serif text-2xl leading-tight font-bold">{c.name}</span>
-                      {c.description.trim() && <span className="line-clamp-2 text-sm text-ink-soft">{c.description}</span>}
+                      {c.description.trim() && (
+                        <span className="line-clamp-2 text-sm text-ink-soft" title={c.description}>
+                          {c.description}
+                        </span>
+                      )}
                       <span className="mt-auto pt-2 text-sm text-ink-soft">{tn(count, "{n} character", "{n} characters")}</span>
                     </button>
                   </li>

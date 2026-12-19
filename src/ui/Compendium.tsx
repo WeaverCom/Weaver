@@ -229,7 +229,9 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
                       className={cx("flex w-full flex-col px-3 py-1 text-left", current ? "bg-indigo-wash" : "hover:bg-sunken")}
                     >
                       <span className={cx("font-medium", current && "text-indigo")}>{more.length ? baseName(txName(e)) || base : txName(e)}</span>
-                      <span className="line-clamp-2 text-sm leading-snug text-ink">{blurb(e)}</span>
+                      <span className="line-clamp-2 text-sm leading-snug text-ink" title={blurb(e)}>
+                        {blurb(e)}
+                      </span>
                       <span className="truncate text-xs text-ink-soft">
                         {more.length ? `${[e, ...more].map((x) => `+${TIER.exec(x.name)?.[1]}`).join(", ")} · ` : ""}
                         {summary(e)} · {registry.packName(e.packId)}

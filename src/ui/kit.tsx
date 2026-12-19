@@ -387,7 +387,11 @@ export function OptionRow({
               <span className="font-medium">{name}</span>
               {meta && <span className="text-sm text-ink-soft">{meta}</span>}
             </span>
-            {blurb && <span className="line-clamp-2 text-sm leading-snug text-ink-soft">{blurb}</span>}
+            {blurb && (
+              <span className="line-clamp-2 text-sm leading-snug text-ink-soft" title={typeof blurb === "string" ? blurb : undefined}>
+                {blurb}
+              </span>
+            )}
           </span>
         }
       >
@@ -441,12 +445,25 @@ export function Intro({ children, className }: { children: ReactNode; className?
 
 export function Clamp({ text, lines = 4, className }: { text: string; lines?: 2 | 3 | 4 | 6; className?: string }) {
   const [open, setOpen] = useState(false);
-  const long = text.length > lines * 95 || text.split("\n").filter(Boolean).length > lines;
+  // Measured, so any text cut short offers "Read more" (and none that fits whole does).
+  const box = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new text may fit or not, so measure again
+  useEffect(() => {
+    const el = box.current?.firstElementChild as HTMLElement | null | undefined;
+    if (!el || open) return;
+    const check = () => setLong(el.scrollHeight > el.clientHeight + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, text]);
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4", 6: "line-clamp-6" }[lines];
   return (
-    <div className={className}>
-      <RulesText className={cx("text-[0.95rem]", long && !open && clamp)}>{text}</RulesText>
-      {long && (
+    <div ref={box} className={className}>
+      <RulesText className={cx("text-[0.95rem]", !open && clamp)}>{text}</RulesText>
+      {(long || open) && (
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-0.5 text-sm font-medium text-indigo hover:underline">
           {open ? t("Show less") : t("Read more")}
         </button>

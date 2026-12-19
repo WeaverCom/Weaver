@@ -237,7 +237,9 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
                     {txName(e)}
                     {e.ref === value && <span className="ml-2 font-sans text-xs font-normal">{t("your current pick")}</span>}
                   </span>
-                  <span className="mt-0.5 line-clamp-2 text-sm leading-snug">{blurb(e, registry)}</span>
+                  <span className="mt-0.5 line-clamp-2 text-sm leading-snug" title={blurb(e, registry)}>
+                    {blurb(e, registry)}
+                  </span>
                 </div>
               ))}
             </div>
@@ -267,7 +269,9 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
                       {txName(e)}
                       {e.ref === value && <span className="ml-2 font-sans text-xs font-normal text-ink-soft">{t("your current pick")}</span>}
                     </span>
-                    <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-ink-soft">{blurb(e, registry)}</span>
+                    <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-ink-soft" title={blurb(e, registry)}>
+                      {blurb(e, registry)}
+                    </span>
                   </button>
                 );
               })}
@@ -313,6 +317,7 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
                 registry={registry}
                 fit
                 onClipped={setClipped}
+                onMore={() => setMore(true)}
                 action={
                   <span className="flex flex-wrap items-center gap-2">
                     {chosen && chosen.ref !== preview.ref && (
