@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { removeLevel } from "../core/levelDown";
 import { FloatingUndo } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
 import { useUndoKeys } from "./undoKeys";
-import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2, Undo2, Zap } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, NotebookPen, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2, Undo2, Zap } from "lucide-react";
+import { NotebookView } from "./NotebookView";
+import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { openFlag } from "./flags";
 import { AppearanceEditor } from "./Appearance";
@@ -107,7 +109,8 @@ export function CharacterView({
   const [quickClass, setQuickClass] = useState("");
   const [levelUpClass, setLevelUpClass] = useState(c.classes[0]?.classRef ?? classes[0]?.ref ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<"build" | "sheet" | "play">("build");
+  const [mode, setMode] = useState<"build" | "sheet" | "play" | "notebook">("build");
+  const worldRefs = useMemo(() => worldRefsOf(campaign), [campaign]);
   /** Just finished the build: the sheet says so, and points on to Play. */
   const [finished, setFinished] = useState(false);
   const [step, setStep] = useState<SectionId | null>(null);
@@ -495,7 +498,7 @@ export function CharacterView({
               <label key={key} className="flex flex-col gap-1">
                 <span className="text-sm font-medium">{t(label)}</span>
                 <span className="text-sm text-ink-soft">{t(hint)}</span>
-                <textarea className={cx(inputClass, "font-serif")} rows={4} value={c.story[key]} onChange={(e) => update({ story: { ...c.story, [key]: e.target.value } })} />
+                <MentionArea className={cx(inputClass, "font-serif")} rows={4} value={c.story[key]} onChange={(e) => update({ story: { ...c.story, [key]: e.target.value } })} />
               </label>
             ))}
           </div>
@@ -588,262 +591,273 @@ export function CharacterView({
             </>
           ),
         ],
+        [
+          "notebook",
+          <>
+            <NotebookPen aria-hidden /> {t("Notebook")}
+          </>,
+        ],
       ]}
     />
   );
 
   return (
-    // Room at the bottom so the floating Undo (and, in Play, the dice button) never covers the last buttons.
-    // Phones: Build, Sheet and Play sit in a bar at the bottom, in thumb reach; --bottom-bar lifts the floating buttons above it.
-    <div className={cx("flex flex-col gap-4 max-md:[--bottom-bar:4.25rem]", mode === "play" && todo.length === 0 ? "max-lg:pb-36 lg:h-full lg:min-h-0" : "max-md:pb-20 md:h-full md:min-h-0")}>
-      <header className="no-print overflow-hidden rounded-xl border border-rail-line bg-surface">
-        {/* The banner: the character's name woven into indigo cloth, with a gold thread along the top. */}
-        <div className="weave bg-rail text-rail-ink">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 md:px-5">
-            <Sigil character={c} registry={registry} size="md" className="hidden sm:block" />
-            <div className="min-w-0 flex-1 basis-[14rem]">
-              <div className="flex items-center gap-1">
-                <input
-                  aria-label={t("Character name")}
-                  value={c.name}
-                  // As wide as the name, so the dice for a random name sit right after it.
-                  size={Math.max(6, c.name.length + 1)}
-                  onChange={(e) => update({ name: e.target.value || t("Unnamed") })}
-                  className={cx(
-                    "-ml-1 max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-serif font-bold tracking-tight text-rail-ink hover:border-rail-line focus:border-gold-rail focus:outline-none",
-                    "text-2xl md:text-3xl",
+    // `@` in any text box here suggests the campaign's world and party.
+    <WorldRefsProvider refs={worldRefs}>
+      {/* Room at the bottom so the floating Undo (and, in Play, the dice button) never covers the last buttons.
+          Phones: Build, Sheet and Play sit in a bar at the bottom, in thumb reach; --bottom-bar lifts the floating buttons above it. */}
+      <div className={cx("flex flex-col gap-4 max-md:[--bottom-bar:4.25rem]", mode === "play" && todo.length === 0 ? "max-lg:pb-36 lg:h-full lg:min-h-0" : "max-md:pb-20 md:h-full md:min-h-0")}>
+        <header className="no-print overflow-hidden rounded-xl border border-rail-line bg-surface">
+          {/* The banner: the character's name woven into indigo cloth, with a gold thread along the top. */}
+          <div className="weave bg-rail text-rail-ink">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 md:px-5">
+              <Sigil character={c} registry={registry} size="md" className="hidden sm:block" />
+              <div className="min-w-0 flex-1 basis-[14rem]">
+                <div className="flex items-center gap-1">
+                  <input
+                    aria-label={t("Character name")}
+                    value={c.name}
+                    // As wide as the name, so the dice for a random name sit right after it.
+                    size={Math.max(6, c.name.length + 1)}
+                    onChange={(e) => update({ name: e.target.value || t("Unnamed") })}
+                    className={cx(
+                      "-ml-1 max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-serif font-bold tracking-tight text-rail-ink hover:border-rail-line focus:border-gold-rail focus:outline-none",
+                      "text-2xl md:text-3xl",
+                    )}
+                  />
+                  {mode === "build" && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={t("Random name")}
+                          className="no-print grid size-8 shrink-0 place-items-center rounded-md text-rail-soft hover:bg-rail-raised hover:text-gold-rail"
+                          onClick={() => update({ name: randomName() })}
+                        >
+                          <Dices className="size-4" aria-hidden />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("Random name")}</TooltipContent>
+                    </Tooltip>
                   )}
-                />
-                {mode === "build" && (
+                </div>
+                <p className="text-sm text-rail-soft">
+                  {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
+                  {subtitle.length > 0 && ` · ${subtitle.join(" · ")}`}
+                  {` · ${t(rules.name)}`}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant={assistantOpen ? "gold" : "secondary"}
+                  className={assistantOpen ? undefined : "border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line"}
+                  onClick={onToggleAssistant}
+                >
+                  <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
+                </Button>
+                <DropdownMenu>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={t("Random name")}
-                        className="no-print grid size-8 shrink-0 place-items-center rounded-md text-rail-soft hover:bg-rail-raised hover:text-gold-rail"
-                        onClick={() => update({ name: randomName() })}
-                      >
-                        <Dices className="size-4" aria-hidden />
-                      </button>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          aria-label={t("More actions")}
+                          className="px-2.5 border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line"
+                        >
+                          <Ellipsis />
+                        </Button>
+                      </DropdownMenuTrigger>
                     </TooltipTrigger>
-                    <TooltipContent>{t("Random name")}</TooltipContent>
+                    <TooltipContent>{t("More actions")}</TooltipContent>
                   </Tooltip>
-                )}
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem onSelect={onExport}>
+                      <Download /> {t("Export to a file")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setMode("sheet");
+                        setTimeout(() => window.print(), 300);
+                      }}
+                    >
+                      <Printer /> {t("Print the sheet")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() =>
+                        openFlag({
+                          kind: "character",
+                          ref: c.id,
+                          name: c.name,
+                          detail: [
+                            level > 0 ? t("Level {n}", { n: level }) : t("Not started"),
+                            ...subtitle,
+                            mode === "build" ? t("step: {step}", { step: visible.find((s) => s.id === current)?.title ?? "" }) : mode,
+                          ].join(" · "),
+                          ruleset: c.ruleset,
+                          snapshot: c,
+                        })
+                      }
+                    >
+                      <Flag /> {t("Flag a problem")}
+                    </DropdownMenuItem>
+                    {otherEditions.length > 0 && onShowOtherEditions && (
+                      <DropdownMenuCheckboxItem checked={!!showOtherEditions} onCheckedChange={(on) => onShowOtherEditions(!!on)} onSelect={(e) => e.preventDefault()}>
+                        {t("Show content from other editions")}
+                      </DropdownMenuCheckboxItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+                      <Trash2 /> {t("Delete character")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-              <p className="text-sm text-rail-soft">
-                {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
-                {subtitle.length > 0 && ` · ${subtitle.join(" · ")}`}
-                {` · ${t(rules.name)}`}
-              </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant={assistantOpen ? "gold" : "secondary"}
-                className={assistantOpen ? undefined : "border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line"}
-                onClick={onToggleAssistant}
+          </div>
+          <div className={cx("flex flex-wrap items-center gap-3 bg-sunken/50 px-4 py-2 md:px-5", phone && todo.length === 0 && "hidden")}>
+            {!phone && modeTabs}
+            {todo.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("build");
+                  setStep(todo[0].section);
+                }}
+                className="ml-auto inline-flex h-9 items-center gap-2 rounded-full border border-gold/70 bg-gold-wash px-3.5 font-medium text-ink transition-[filter] hover:brightness-95"
               >
-                <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
-              </Button>
-              <DropdownMenu>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        aria-label={t("More actions")}
-                        className="px-2.5 border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line"
-                      >
-                        <Ellipsis />
-                      </Button>
-                    </DropdownMenuTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent>{t("More actions")}</TooltipContent>
-                </Tooltip>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem onSelect={onExport}>
-                    <Download /> {t("Export to a file")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setMode("sheet");
-                      setTimeout(() => window.print(), 300);
-                    }}
-                  >
-                    <Printer /> {t("Print the sheet")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() =>
-                      openFlag({
-                        kind: "character",
-                        ref: c.id,
-                        name: c.name,
-                        detail: [
-                          level > 0 ? t("Level {n}", { n: level }) : t("Not started"),
-                          ...subtitle,
-                          mode === "build" ? t("step: {step}", { step: visible.find((s) => s.id === current)?.title ?? "" }) : mode,
-                        ].join(" · "),
-                        ruleset: c.ruleset,
-                        snapshot: c,
-                      })
-                    }
-                  >
-                    <Flag /> {t("Flag a problem")}
-                  </DropdownMenuItem>
-                  {otherEditions.length > 0 && onShowOtherEditions && (
-                    <DropdownMenuCheckboxItem checked={!!showOtherEditions} onCheckedChange={(on) => onShowOtherEditions(!!on)} onSelect={(e) => e.preventDefault()}>
-                      {t("Show content from other editions")}
-                    </DropdownMenuCheckboxItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                    <Trash2 /> {t("Delete character")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </div>
-        <div className={cx("flex flex-wrap items-center gap-3 bg-sunken/50 px-4 py-2 md:px-5", phone && todo.length === 0 && "hidden")}>
-          {!phone && modeTabs}
-          {todo.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setMode("build");
-                setStep(todo[0].section);
-              }}
-              className="ml-auto inline-flex h-9 items-center gap-2 rounded-full border border-gold/70 bg-gold-wash px-3.5 font-medium text-ink transition-[filter] hover:brightness-95"
-            >
-              <span aria-hidden className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-gold opacity-50 motion-reduce:hidden" />
-                <span className="relative inline-flex size-2 rounded-full bg-gold" />
-              </span>
-              {tn(todo.length, "{n} choice to make", "{n} choices to make")}
-            </button>
-          )}
-        </div>
-      </header>
-      {phone && (
-        <nav
-          aria-label={t("View")}
-          className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_-12px_rgb(0_0_0/0.25)] backdrop-blur"
-        >
-          {modeTabs}
-        </nav>
-      )}
-      {error && (
-        <Note tone="error" onDismiss={() => setError(null)}>
-          {error}
-        </Note>
-      )}
-      {/* Sheet: Undo floats in the corner. Build has it beside Back and Next; Play has its own, above the dice button. */}
-      {mode === "sheet" && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
-      {mode === "play" && todo.length > 0 ? (
-        <PlayGate
-          todo={todo}
-          sections={visible}
-          onGo={(id) => {
-            setMode("build");
-            setStep(id);
-          }}
-        />
-      ) : mode === "play" ? (
-        <>
-          <CombatBanner campaign={campaign} characterId={c.id} />
-          <ShownMapNotice campaign={campaign} characters={[c]} />
-          {isFrozen(c) && (
-            <Note tone="warn">
-              <span className="flex flex-wrap items-center gap-3">
-                {c.status === "dead" ? t("{name} died. Their sheet is kept as it was.", { name: c.name }) : t("{name} has retired. Their sheet is kept as it was.", { name: c.name })}
-                <Button size="sm" onClick={() => onChange(setStatus(c, "active"))}>
-                  {t("Bring them back")}
-                </Button>
-              </span>
-            </Note>
-          )}
-          <div inert={isFrozen(c)} className={cx("lg:min-h-0 lg:flex-1", isFrozen(c) && "pointer-events-none opacity-60")}>
-            <PlayView character={c} registry={registry} onChange={save} />
-          </div>
-        </>
-      ) : mode === "sheet" ? (
-        // The sheet scrolls inside its own area below the banner.
-        <div className="relative md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 md:pb-20">
-          {finished && (
-            <Note tone="ok" className="mb-4">
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span className="min-w-0 flex-1">{t("Your character is ready. You can still change anything in Build.")}</span>
-                <Button size="sm" variant="primary" onClick={() => (setFinished(false), setMode("play"))}>
-                  {t("Go to Play")} <ChevronRight />
-                </Button>
-              </span>
-            </Note>
-          )}
-          <SheetView character={c} registry={registry} onChange={onChange} />
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
-          {campaign && <CampaignNote campaign={campaign} level={level} />}
-          {/* Turned on from the ⋯ menu; while on, a reminder sits here with a way to turn it off. */}
-          {showOtherEditions && otherEditions.length > 0 && onShowOtherEditions && (
-            <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-3 py-1.5", showOtherEditions ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
-              <Switch id="other-editions" checked onCheckedChange={onShowOtherEditions} />
-              <label htmlFor="other-editions" className="min-w-0 flex-1 cursor-pointer">
-                <span className="font-medium">{t("Show content from other editions")}</span>
-                <span className={cx("block text-sm text-ink-soft", !showOtherEditions && "sr-only")}>
-                  {showOtherEditions
-                    ? campaign
-                      ? t("Lists now also show {editions}, grouped by edition. Your GM has to approve anything you take from them.", { editions: otherEditions.join(", ") })
-                      : t("Lists now also show {editions}, grouped by edition.", { editions: otherEditions.join(", ") })
-                    : t("Off by default so the editions don't get mixed up. It turns off again when you leave this character.")}
+                <span aria-hidden className="relative flex size-2">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-gold opacity-50 motion-reduce:hidden" />
+                  <span className="relative inline-flex size-2 rounded-full bg-gold" />
                 </span>
-              </label>
-            </div>
-          )}
-          {mixed.length > 0 && <MixNote mixed={mixed} campaign={campaign} characterId={c.id} />}
-          <BuildSteps
-            sections={visible}
+                {tn(todo.length, "{n} choice to make", "{n} choices to make")}
+              </button>
+            )}
+          </div>
+        </header>
+        {phone && (
+          <nav
+            aria-label={t("View")}
+            className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_-12px_rgb(0_0_0/0.25)] backdrop-blur"
+          >
+            {modeTabs}
+          </nav>
+        )}
+        {error && (
+          <Note tone="error" onDismiss={() => setError(null)}>
+            {error}
+          </Note>
+        )}
+        {/* Sheet: Undo floats in the corner. Build has it beside Back and Next; Play has its own, above the dice button. */}
+        {mode === "sheet" && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
+        {mode === "notebook" ? (
+          <NotebookView character={c} campaign={campaign} onChange={onChange} />
+        ) : mode === "play" && todo.length > 0 ? (
+          <PlayGate
             todo={todo}
-            current={current}
-            onStep={setStep}
-            statusOf={statusOf}
-            onFinish={() => {
-              setFinished(true);
-              setMode("sheet");
+            sections={visible}
+            onGo={(id) => {
+              setMode("build");
+              setStep(id);
             }}
-            undo={
-              <Button onClick={undo} disabled={!canUndo} title={canUndo ? t("Takes back your last change to this character") : t("Nothing to undo yet")}>
-                <Undo2 /> <span className="max-sm:sr-only">{t("Undo")}</span>
-              </Button>
-            }
-            action={
-              level === 0 && classes.length > 0 ? (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="gold" size="sm">
-                      <Zap /> {t("Quick build")}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className="flex w-80 flex-col gap-3">
-                    <p className="text-sm text-ink-soft">
-                      {t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}
-                    </p>
-                    <SelectBox
-                      aria-label={t("Class for a quick start")}
-                      placeholder={t("Choose a class…")}
-                      value={quickClass}
-                      onValueChange={setQuickClass}
-                      options={classes.map((k) => ({ value: k.ref, label: k.name }))}
-                    />
-                    <Button variant="primary" disabled={!quickClass} onClick={() => run(() => quickStart(c, quickClass, registry))}>
-                      {t("Build me a ready character")}
-                    </Button>
-                  </PopoverContent>
-                </Popover>
-              ) : undefined
-            }
           />
-        </div>
-      )}
-    </div>
+        ) : mode === "play" ? (
+          <>
+            <CombatBanner campaign={campaign} characterId={c.id} />
+            <ShownMapNotice campaign={campaign} characters={[c]} />
+            {isFrozen(c) && (
+              <Note tone="warn">
+                <span className="flex flex-wrap items-center gap-3">
+                  {c.status === "dead" ? t("{name} died. Their sheet is kept as it was.", { name: c.name }) : t("{name} has retired. Their sheet is kept as it was.", { name: c.name })}
+                  <Button size="sm" onClick={() => onChange(setStatus(c, "active"))}>
+                    {t("Bring them back")}
+                  </Button>
+                </span>
+              </Note>
+            )}
+            <div inert={isFrozen(c)} className={cx("lg:min-h-0 lg:flex-1", isFrozen(c) && "pointer-events-none opacity-60")}>
+              <PlayView character={c} registry={registry} onChange={save} />
+            </div>
+          </>
+        ) : mode === "sheet" ? (
+          // The sheet scrolls inside its own area below the banner.
+          <div className="relative md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 md:pb-20">
+            {finished && (
+              <Note tone="ok" className="mb-4">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <span className="min-w-0 flex-1">{t("Your character is ready. You can still change anything in Build.")}</span>
+                  <Button size="sm" variant="primary" onClick={() => (setFinished(false), setMode("play"))}>
+                    {t("Go to Play")} <ChevronRight />
+                  </Button>
+                </span>
+              </Note>
+            )}
+            <SheetView character={c} registry={registry} onChange={onChange} />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
+            {campaign && <CampaignNote campaign={campaign} level={level} />}
+            {/* Turned on from the ⋯ menu; while on, a reminder sits here with a way to turn it off. */}
+            {showOtherEditions && otherEditions.length > 0 && onShowOtherEditions && (
+              <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-3 py-1.5", showOtherEditions ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
+                <Switch id="other-editions" checked onCheckedChange={onShowOtherEditions} />
+                <label htmlFor="other-editions" className="min-w-0 flex-1 cursor-pointer">
+                  <span className="font-medium">{t("Show content from other editions")}</span>
+                  <span className={cx("block text-sm text-ink-soft", !showOtherEditions && "sr-only")}>
+                    {showOtherEditions
+                      ? campaign
+                        ? t("Lists now also show {editions}, grouped by edition. Your GM has to approve anything you take from them.", { editions: otherEditions.join(", ") })
+                        : t("Lists now also show {editions}, grouped by edition.", { editions: otherEditions.join(", ") })
+                      : t("Off by default so the editions don't get mixed up. It turns off again when you leave this character.")}
+                  </span>
+                </label>
+              </div>
+            )}
+            {mixed.length > 0 && <MixNote mixed={mixed} campaign={campaign} characterId={c.id} />}
+            <BuildSteps
+              sections={visible}
+              todo={todo}
+              current={current}
+              onStep={setStep}
+              statusOf={statusOf}
+              onFinish={() => {
+                setFinished(true);
+                setMode("sheet");
+              }}
+              undo={
+                <Button onClick={undo} disabled={!canUndo} title={canUndo ? t("Takes back your last change to this character") : t("Nothing to undo yet")}>
+                  <Undo2 /> <span className="max-sm:sr-only">{t("Undo")}</span>
+                </Button>
+              }
+              action={
+                level === 0 && classes.length > 0 ? (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="gold" size="sm">
+                        <Zap /> {t("Quick build")}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="flex w-80 flex-col gap-3">
+                      <p className="text-sm text-ink-soft">
+                        {t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}
+                      </p>
+                      <SelectBox
+                        aria-label={t("Class for a quick start")}
+                        placeholder={t("Choose a class…")}
+                        value={quickClass}
+                        onValueChange={setQuickClass}
+                        options={classes.map((k) => ({ value: k.ref, label: k.name }))}
+                      />
+                      <Button variant="primary" disabled={!quickClass} onClick={() => run(() => quickStart(c, quickClass, registry))}>
+                        {t("Build me a ready character")}
+                      </Button>
+                    </PopoverContent>
+                  </Popover>
+                ) : undefined
+              }
+            />
+          </div>
+        )}
+      </div>
+    </WorldRefsProvider>
   );
 }
 
@@ -1104,8 +1118,8 @@ function CampaignNote({ campaign: k, level }: { campaign: Campaign; level: numbe
 }
 
 /**
- * A campaign character's place in its world: where they spent their background, and where they are now and
- * what they're doing. Places come from the campaign's world (what this device can see of it); the name is
+ * A campaign character's place in its world: where they spent their background (where they are now lives
+ * in the Notebook). Places come from the campaign's world (what this device can see of it); the name is
  * kept too, so the sheet says it even without the world.
  */
 function CampaignStory({ c, campaign, onChange }: { c: Character; campaign: Campaign; onChange: (story: Character["story"]) => void }) {
@@ -1117,8 +1131,6 @@ function CampaignStory({ c, campaign, onChange }: { c: Character; campaign: Camp
     return e ? (up ? `${e.name} · ${up}` : e.name) : "";
   };
   const placeOptions = [{ value: NO_PLACE, label: t("Not set") }, ...places.map((e) => ({ value: e.id, label: label(e.id) || t("Untitled") }))];
-  const now = c.story.now ?? { place: "", doing: "", note: "" };
-  const setNow = (patch: Partial<typeof now>) => onChange({ ...c.story, now: { ...now, ...patch } });
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line p-3">
       <h4 className="font-serif text-lg font-bold">{t("In {campaign}", { campaign: campaign.name })}</h4>
@@ -1135,31 +1147,7 @@ function CampaignStory({ c, campaign, onChange }: { c: Character; campaign: Camp
           options={placeOptions}
         />
       </label>
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t("Now")}</span>
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm text-ink-soft">{t("Where")}</span>
-            <SelectBox
-              aria-label={t("Where they are now")}
-              value={now.entryId ?? NO_PLACE}
-              onValueChange={(v) => {
-                const e = entries.find((x) => x.id === v);
-                setNow(e ? { entryId: e.id, place: e.name } : { entryId: undefined, place: "" });
-              }}
-              options={placeOptions}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm text-ink-soft">{t("Doing")}</span>
-            <input className={inputClass} placeholder={t("Hunting the cult, guarding a caravan…")} value={now.doing} onChange={(e) => setNow({ doing: e.target.value })} />
-          </label>
-        </div>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-ink-soft">{t("Note")}</span>
-          <input className={inputClass} placeholder={t("Owes the harbourmaster 20 gp…")} value={now.note} onChange={(e) => setNow({ note: e.target.value })} />
-        </label>
-      </div>
+      <p className="text-sm text-ink-soft">{t("Where they are now, and what they're doing, is in the Notebook.")}</p>
     </section>
   );
 }

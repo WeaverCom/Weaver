@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { MentionText } from "./mentions";
+import { MentionArea } from "./mentions";
 import { AlertTriangle, ChevronRight, Dices, Eye, EyeOff, Heart, Info, Pin, Plus, Trash2, X } from "lucide-react";
 import { handoutsFor, type Campaign, type Handout } from "../core/campaign";
 import {
@@ -299,7 +301,7 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
               {openId === h.id && (
                 <div className="flex flex-col gap-2 border-t border-line p-3">
                   <input aria-label={t("Title")} className={cx(inputClass, "font-serif font-bold")} value={h.title} onChange={(e) => update({ ...h, title: e.target.value || h.title })} />
-                  <textarea aria-label={t("Text")} rows={6} className={cx(inputClass, "font-serif")} value={h.body} onChange={(e) => update({ ...h, body: e.target.value })} />
+                  <MentionArea aria-label={t("Text")} rows={6} className={cx(inputClass, "font-serif")} value={h.body} onChange={(e) => update({ ...h, body: e.target.value })} />
                   {h.kind === "quest" && (
                     <Field label={t("Status")} className="max-w-[10rem]">
                       <SelectBox
@@ -376,7 +378,9 @@ export function HandoutsReader({ campaign: c, characterIds }: { campaign: Campai
                       {h.title}
                       {h.kind === "quest" && <Badge tone={h.status === "done" ? "official" : "neutral"}>{t(h.status)}</Badge>}
                     </p>
-                    <p className="mt-1 whitespace-pre-line font-serif">{h.body}</p>
+                    <p className="mt-1 whitespace-pre-line font-serif">
+                      <MentionText text={h.body} />
+                    </p>
                   </article>
                 ))
               }

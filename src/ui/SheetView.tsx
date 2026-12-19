@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import { MentionText } from "./mentions";
 import { useState, type ReactNode } from "react";
 import { ClassicSheet } from "./ClassicSheet";
 import { PrintFrame } from "./PrintFrame";
@@ -298,7 +299,9 @@ export const SHEET_SECTIONS: SheetSection[] = [
             [t("Background spent in"), m.story.backgroundPlace?.name ?? ""],
             [t("Now"), [m.story.now?.place, m.story.now?.doing, m.story.now?.note].filter(Boolean).join(" · ")],
           ] as [string, string][]
-        ).filter(([, v]) => v)}
+        )
+          .filter(([, v]) => v)
+          .map(([k, v]) => [k, <MentionText key={k} text={v} />])}
       />
     ),
   },

@@ -708,6 +708,9 @@ export default function App() {
   /** The folded side bar: icons for the pages, initials for the characters, with their names on hover. */
   const miniRail = (
     <div className="flex flex-col items-center gap-3">
+      <span title={t("Weaver")} className="pt-1">
+        <WeaveMark />
+      </span>
       <button
         type="button"
         onClick={() => setMini(false)}

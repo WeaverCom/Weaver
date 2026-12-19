@@ -5,6 +5,8 @@
  * the maps, and the web of relations. Players see only what's been revealed to their characters; the GM
  * can look through any character's eyes.
  */
+import { MentionArea, MentionText } from "../mentions";
+import { mapPlaceOf, moveCharacterTo, spotOf } from "../../core/whereabouts";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -449,7 +451,9 @@ export function WorldReader({
                         {entry.fields.map((f) => (
                           <div key={f.id}>
                             <dt className="font-serif text-sm font-bold text-ink-soft">{f.label}</dt>
-                            <dd className="font-serif text-[1.02rem] whitespace-pre-line">{f.value}</dd>
+                            <dd className="font-serif text-[1.02rem] whitespace-pre-line">
+                              <MentionText text={f.value} />
+                            </dd>
                           </div>
                         ))}
                       </dl>
@@ -489,6 +493,14 @@ export function WorldEditor({
 }) {
   const lore = c.lore;
   const setLore = (next: Partial<Lore>) => onSave(touch({ ...c, lore: { ...lore, ...next } }));
+  // Players who say (in their notebook) they're somewhere the map doesn't show them: offer to move their pin.
+  const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
+  const moves = c.party.flatMap((p) => {
+    const want = p.story.now?.entryId;
+    if (!want || declined.has(`${p.id}:${want}`) || mapPlaceOf(lore.entries, p.id)?.entryId === want || !spotOf(lore.entries, want)) return [];
+    const place = lore.entries.find((e) => e.id === want);
+    return place ? [{ character: p, place }] : [];
+  });
   const [mode, setMode] = useState<WorldMode>("entries");
   const [full, setFull] = useState(false);
   const [selected, setSelected] = useState<string | null>(lore.entries[0]?.id ?? null);
@@ -616,6 +628,26 @@ export function WorldEditor({
           {seeAs}
           <FullButton full={full} onToggle={setFull} hidden={mode === "map"} />
         </div>
+        {moves.map(({ character: p, place }) => (
+          <Note key={`${p.id}:${place.id}`} tone="info">
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="min-w-0 flex-1">{t("{name} says they're in {place}.", { name: p.name, place: place.name })}</span>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  const entries = moveCharacterTo(lore.entries, p, place.id);
+                  if (entries) setLore({ entries });
+                }}
+              >
+                <MapPin /> {t("Move their pin there")}
+              </Button>
+              <Button size="sm" variant="quiet" onClick={() => setDeclined((s) => new Set([...s, `${p.id}:${place.id}`]))}>
+                {t("Not now")}
+              </Button>
+            </span>
+          </Note>
+        ))}
         {c.veiled && (
           <Note tone="warn">
             <span className="inline-flex items-center gap-2">
@@ -1047,7 +1079,7 @@ function EntryEditor({
                 <Trash2 className="size-4" />
               </button>
             </div>
-            <textarea
+            <MentionArea
               rows={2}
               aria-label={f.label}
               className={cx(inputClass, "font-serif")}
@@ -1084,7 +1116,7 @@ function EntryEditor({
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">{t("Your notes")}</span>
         <span className="text-xs text-ink-soft">{t("Only you ever see these.")}</span>
-        <textarea rows={2} className={inputClass} value={entry.dmNote} onChange={(e) => updateEntry({ dmNote: e.target.value })} />
+        <MentionArea rows={2} className={inputClass} value={entry.dmNote} onChange={(e) => updateEntry({ dmNote: e.target.value })} />
       </label>
     </section>
   );

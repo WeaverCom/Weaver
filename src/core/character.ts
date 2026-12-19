@@ -114,6 +114,27 @@ export const PlayEffect = z.object({
 });
 export type PlayEffect = z.infer<typeof PlayEffect>;
 
+/**
+ * A notebook page. "now" holds where the character is and what they're doing (from Story's `now`) above its
+ * text; "log" is dated entries, newest first; "text" is free text (headings, "- [ ]" checklists, references);
+ * "section" holds other pages and sections.
+ */
+export const NotePage = z.object({
+  id: z.string().max(100),
+  title: z.string().max(120),
+  kind: z.enum(["now", "text", "log", "section"]).default("text"),
+  /** The section it sits in (sections hold pages and other sections). */
+  parentId: z.string().max(100).optional(),
+  /** Filled in from the campaign above the player's own text: its quests, the people or the places met. */
+  auto: z.enum(["quests", "people", "places"]).optional(),
+  text: z.string().max(50_000).default(""),
+  entries: z
+    .array(z.object({ id: z.string().max(100), date: z.string().max(40), text: z.string().max(20_000) }))
+    .max(2000)
+    .default([]),
+});
+export type NotePage = z.infer<typeof NotePage>;
+
 export const Character = z.preprocess(
   migrateCharacterShape,
   z.object({
@@ -358,6 +379,8 @@ export const Character = z.preprocess(
           .optional(),
       })
       .default({ backstory: "", personality: "", goals: "", campaignNotes: "", alignment: "" }),
+    /** The player's notebook: pages they shape themselves (core/notebook.ts). Absent until first opened. */
+    notebook: z.object({ pages: z.array(NotePage).max(200) }).optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
   }),

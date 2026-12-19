@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { MentionArea } from "./mentions";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Character } from "../core/character";
 import { inventoryItem } from "../core/modifiers";
@@ -1374,7 +1375,7 @@ function ActiveTab({ c, registry, onChange }: TabProps) {
             <Button variant="primary" disabled={!name.trim()} onClick={add}>
               {t("Add effect")}
             </Button>
-            <textarea
+            <MentionArea
               aria-label={t("What it does")}
               rows={2}
               placeholder={t("What it does: duration, advantage on…, resistance to…")}
@@ -1537,7 +1538,7 @@ export function CompanionsTab({ c, registry, onChange }: TabProps) {
                     <input className={cx(inputClass, "min-w-0 flex-1")} value={x.speed ?? ""} onChange={(e) => onChange(updateCompanion(c, x.id, { speed: e.target.value }))} />
                   </label>
                 </div>
-                <textarea
+                <MentionArea
                   aria-label={t("Notes")}
                   rows={2}
                   placeholder={t("Notes")}

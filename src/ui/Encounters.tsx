@@ -2,6 +2,7 @@
  * Prepared fights: the GM sets up encounters ahead of time (foes from the compendium, the world, or just
  * a name) and loads one into the combat tracker when the fight begins. They never leave the GM's device.
  */
+import { MentionArea } from "./mentions";
 import { useState } from "react";
 import { Play, Plus, Save as SaveIcon, Swords, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -251,7 +252,7 @@ function EncounterEditor({
         }}
       />
       <Field label={t("Your notes")}>
-        <textarea rows={2} className={inputClass} value={e.notes} placeholder={t("Tactics, terrain, treasure…")} onChange={(ev) => set({ notes: ev.target.value })} />
+        <MentionArea rows={2} className={inputClass} value={e.notes} placeholder={t("Tactics, terrain, treasure…")} onChange={(ev) => set({ notes: ev.target.value })} />
       </Field>
       <div>
         <Button
