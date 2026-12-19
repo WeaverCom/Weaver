@@ -70,19 +70,62 @@ export interface CharacterFiles {
 
 const NOT_INHERITED = ["srd", "srd52", "basicRules", "basicRules2024", "reprintedAs", "page", "otherSources", "referenceSources"];
 
-/** Resolves `_copy` (shallow merge, own fields win). Copies of copies are followed up to 5 levels. */
+type ArrOp = { mode: string; index?: number; items?: unknown; replace?: unknown; names?: unknown };
+
+/** The name of an array element, for `_mod` operations that find one by name. */
+const elName = (x: unknown) => (typeof x === "string" ? x : x && typeof x === "object" ? (x as Raw).name : undefined);
+
+/**
+ * Applies a copy's `_mod` to the merged entry: the array operations the data format uses to add, insert,
+ * replace or remove elements of a field ("entries" mostly: the extra feature a variant background brings).
+ * Text replacements ("*") and other modes are left out; the copy keeps the base's text there.
+ */
+export function applyMods(x: Raw, mod: Raw | undefined): Raw {
+  if (!mod) return x;
+  const out: Raw = { ...x };
+  for (const [prop, ops] of Object.entries(mod)) {
+    if (prop === "*" || prop === "_") continue;
+    for (const op of (Array.isArray(ops) ? ops : [ops]) as ArrOp[]) {
+      if (!op || typeof op !== "object") continue;
+      const arr: unknown[] = Array.isArray(out[prop]) ? [...out[prop]] : [];
+      const items = op.items === undefined ? [] : Array.isArray(op.items) ? op.items : [op.items];
+      if (op.mode === "appendArr") out[prop] = [...arr, ...items];
+      else if (op.mode === "prependArr") out[prop] = [...items, ...arr];
+      else if (op.mode === "insertArr") out[prop] = [...arr.slice(0, op.index ?? arr.length), ...items, ...arr.slice(op.index ?? arr.length)];
+      else if (op.mode === "replaceArr") {
+        const r = op.replace;
+        const i = typeof r === "object" && r && typeof (r as Raw).index === "number" ? (r as Raw).index : arr.findIndex((e) => elName(e) === r);
+        if (i >= 0) out[prop] = [...arr.slice(0, i), ...items, ...arr.slice(i + 1)];
+      } else if (op.mode === "removeArr") {
+        const gone = new Set((Array.isArray(op.names) ? op.names : op.names !== undefined ? [op.names] : items.map(elName)).map(String));
+        out[prop] = arr.filter((e) => !gone.has(String(elName(e))));
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * One entry that copies another (`_copy`): the base's fields, the copy's own fields over them, then the copy's
+ * `_mod`. Like the data format, a copy doesn't inherit the base's publication flags (SRD, reprints, page)
+ * unless `_preserve`d.
+ */
+export function mergeCopy(own: Raw, base: Raw): Raw {
+  const { _copy, ...mine } = own;
+  const preserve: Raw = _copy?._preserve ?? {};
+  const inherited = { ...base };
+  for (const k of NOT_INHERITED) if (!preserve[k]) delete inherited[k];
+  return applyMods({ ...inherited, ...mine }, _copy?._mod);
+}
+
+/** Resolves `_copy` (shallow merge, own fields win, then `_mod`). Copies of copies are followed up to 5 levels. */
 function resolveCopies(list: Raw[], match: (a: Raw, ref: Raw) => boolean): Raw[] {
   const resolve = (x: Raw, depth = 0): Raw => {
     if (!x._copy || depth > 5) return x;
     const base = list.find((y) => y !== x && match(y, x._copy));
     if (!base) return x;
     const resolvedBase = resolve(base, depth + 1);
-    const { _copy, ...own } = x;
-    // Like the community data format: a copy doesn't inherit the base's publication flags (SRD, reprints, page) unless `_preserve`d.
-    const preserve: Raw = _copy._preserve ?? {};
-    const inherited = { ...resolvedBase };
-    for (const k of NOT_INHERITED) if (!preserve[k]) delete inherited[k];
-    return { ...inherited, ...own, _featureClassSource: resolvedBase._featureClassSource ?? resolvedBase.classSource };
+    return { ...mergeCopy(x, resolvedBase), _featureClassSource: resolvedBase._featureClassSource ?? resolvedBase.classSource };
   };
   return list.map((x) => resolve(x));
 }
@@ -478,8 +521,9 @@ export function convertClasses(files: CharacterFiles, core: CoreIndex): Entity[]
   /** Empty key parts mean "same as the subclass": class source of the original, subclass source. */
   const lookupSub = (ref: string, defaultClassSource: string, defaultSubSource: string) => {
     const [name, cls, clsSrc, short, subSrc, level, src] = ref.split("|");
-    const sub = subSrc || defaultSubSource;
-    return sfIdx.get(lc(`${name}|${cls}|${clsSrc || defaultClassSource}|${short}|${sub}|${level}|${src || sub}`));
+    const find = (sub: string) => sfIdx.get(lc(`${name}|${cls}|${clsSrc || defaultClassSource}|${short}|${sub}|${level}|${src || sub}`));
+    // A blank subclass source means the core rulebook in the data format (a book's subclass reusing core features).
+    return find(subSrc || defaultSubSource) ?? (subSrc ? undefined : find("PHB"));
   };
   const R = core.spellRenames;
   const toFeature = (f: Raw) => enrichFeature({ level: Number(f.level), name: renderTags(f.name, R), description: renderEntries(f.entries, R) });
@@ -709,11 +753,19 @@ function featFromKey(key: string, core: CoreIndex): { ref: string; note?: string
   return { ref: core.ids.has(`feat:${id}`) ? `${core.packId}:${id}` : id, ...(note ? { note: titleCase(note) } : {}) };
 }
 
-/** 2014 backgrounds list their feature as an entry named "Feature: Name". */
+/**
+ * 2014 backgrounds list their feature as an entry named "Feature: Name"; a variant adds its own, named like
+ * "<Place> Feature: <Name>" (kept as "<Name> (<Place>)").
+ */
 export function backgroundFeatures(b: Raw, core: CoreIndex): { name: string; description: string }[] {
+  const FEATURE = /^(.*?)\s*\bfeature:\s*/i;
   return (b.entries ?? [])
-    .filter((e: unknown): e is Raw => !!e && typeof e === "object" && typeof (e as Raw).name === "string" && /^feature:/i.test((e as Raw).name))
-    .map((e: Raw) => ({ name: renderTags(e.name.replace(/^feature:\s*/i, "")), description: renderEntries(e.entries ?? [], core.spellRenames) }));
+    .filter((e: unknown): e is Raw => !!e && typeof e === "object" && typeof (e as Raw).name === "string" && FEATURE.test((e as Raw).name))
+    .map((e: Raw) => {
+      const where = FEATURE.exec(e.name)?.[1]?.trim();
+      const name = renderTags(e.name.replace(FEATURE, ""));
+      return { name: where ? `${name} (${renderTags(where)})` : name, description: renderEntries(e.entries ?? [], core.spellRenames) };
+    });
 }
 
 export function convertBackgrounds(backgrounds: Raw[], core: CoreIndex): Entity[] {
@@ -736,7 +788,7 @@ export function convertBackgrounds(backgrounds: Raw[], core: CoreIndex): Entity[
       ),
       tags: [String(b.source)],
       abilityOptions: abilityFrom.filter((a) => ABILITIES.includes(a as Ability)) as Ability[],
-      skillProficiencies: keys(b.skillProficiencies?.[0]).map(titleCase),
+      skillProficiencies: skillsFrom(b.skillProficiencies).fixed,
       toolProficiencies: keys(b.toolProficiencies?.[0]).map(titleCase),
       features: backgroundFeatures(b, core),
       ...(feat ? { featRef: feat.ref } : {}),
