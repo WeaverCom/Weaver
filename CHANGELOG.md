@@ -6,6 +6,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Notebook: drag pages and sections in the list with the mouse, onto the edge of a row to go before or after
+  it, or onto a section to go inside.
+- What the GM hands out lands in the character's equipment by itself, with a note saying what came and the
+  new rows lighting up in Play → Equipment. The GM's list shows "received" or "on its way".
+- Items with charges (wands, staffs, rings…) show them as uses in Play, back on a long rest when the item
+  says so; you can give any item your own number of charges in Build. Potions, scrolls, ammunition and food
+  have a "Use one" button that lowers the quantity.
+- A warning when a background gives nothing to play with (no feature, skills, tools, ability increases or
+  feat), when you pick one and when you make one in the Workshop.
 - The assistant helps in the Workshop too (the Assistant button there). It reads your packs and rulesets,
   knows the exact format of every kind of entry, and can set up new packs, new rulesets (variants or
   your own game systems), entries and pack details. Every change is a card you apply (or "Apply all");
@@ -89,7 +98,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   compact, the floating Undo is a round icon, and the dice button is smaller.
 - In Play, tapping an ability opens a pop-up with its full description, uses and rolls.
 - Rows of tabs that don't fit scroll sideways on their own, fade at the edge that has more, and keep the
-  chosen tab in view.
+  chosen tab in view (on phones they wrap onto more lines instead).
 - Settings shows one section at a time (Appearance, Language, Assistant, Sync, Backup, Updates, About), picked
   from a list beside it, or from a row of tabs on phones, with shorter explanations.
 - Less scrolling, more of the screen used: the content area is wider; long page introductions show two lines
@@ -109,6 +118,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
   rest. Columns of actions and spell cards follow the space they get, not the window.
 
 ### Fixed
+- Text cut short with "…" now says there's more: a trait in the overview ends with "more", what didn't fit
+  is named at the bottom with "Show all", "Read more" appears whenever text is actually hidden, and two-line
+  summaries show their full text on hover. "More about" shows each trait's whole text.
+- Converted books: entries that copy one from another book (some backgrounds and subclasses) get everything
+  they copy plus their own additions, instead of coming out empty. Skill names keep their
+  capitals ("Sleight of Hand").
+- Phones: the bottom bar fits Build, Sheet, Play and Notebook; rows of tabs wrap onto more lines instead of
+  hiding some past the edge; the floating Undo sits in the left corner and hides when there's nothing to undo,
+  so it no longer stacks over the dice button; attack notes sit under each attack's name; equipment rows and
+  the campaign's connection note no longer squeeze their text to a word a line.
 - Foes added to the combat tracker before the fight starts are no longer sent to players; they see the
   fight once the GM starts it.
 - Play no longer makes the whole page scroll sideways on a phone.
