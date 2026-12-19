@@ -6,8 +6,9 @@
  * A backup file is treated as untrusted on restore (it may come from someone else): every part is checked with
  * the same schema and security scan as a character file or a pack.
  */
-import { Character } from "./character";
-import { Campaign } from "./campaign";
+import { Character, CHARACTER_RECORD } from "./character";
+import { Campaign, CAMPAIGN_RECORD } from "./campaign";
+import { isNewer } from "./versions";
 import { parsePackJson, PackImportError } from "./importPack";
 import { blockMessage, scanValue } from "./packSecurity";
 import type { Pack } from "./schema";
@@ -52,6 +53,8 @@ export interface ParsedBackup {
   packs: BackupPack[];
   /** Parts that couldn't be read, by name, so the player knows what's missing. */
   skipped: string[];
+  /** Characters and campaigns saved by a newer Weaver (by name), left out until Weaver is updated. */
+  newer: string[];
 }
 
 export function parseBackup(text: string): ParsedBackup {
@@ -71,17 +74,19 @@ export function parseBackup(text: string): ParsedBackup {
   const people = { characters: list("characters"), campaigns: list("campaigns") };
   const unsafe = blockMessage(scanValue(people), "This backup");
   if (unsafe) throw new BackupError(unsafe);
+  // Records from a newer Weaver are left out (and listed): read here they'd lose what this version doesn't know.
+  const newer: string[] = [];
   const characters: Character[] = [];
   for (const c of people.characters) {
     const r = Character.safeParse(c);
     if (r.success) characters.push(r.data);
-    else skipped.push(name(c));
+    else (isNewer(CHARACTER_RECORD, c) ? newer : skipped).push(name(c));
   }
   const campaigns: Campaign[] = [];
   for (const c of people.campaigns) {
     const r = Campaign.safeParse(c);
     if (r.success) campaigns.push(r.data);
-    else skipped.push(name(c));
+    else (isNewer(CAMPAIGN_RECORD, c) ? newer : skipped).push(name(c));
   }
 
   // Packs: exactly like importing a pack file.
@@ -95,7 +100,7 @@ export function parseBackup(text: string): ParsedBackup {
       skipped.push(`${name(p)}${e instanceof PackImportError ? ` (${e.message})` : ""}`);
     }
   }
-  return { createdAt: typeof raw.createdAt === "string" ? raw.createdAt : "", characters, campaigns, packs, skipped };
+  return { createdAt: typeof raw.createdAt === "string" ? raw.createdAt : "", characters, campaigns, packs, skipped, newer };
 }
 
 /** What a restore changes: things the device doesn't have, and things the backup has a newer copy of. */

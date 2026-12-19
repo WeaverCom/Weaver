@@ -18,6 +18,7 @@ import { Character, HpMethod, totalLevel } from "./character";
 import { Ruleset } from "./schema";
 import { emptyLore, Lore, RoleDef, shareableLore } from "./lore";
 import { msg } from "../i18n";
+import { defineFormat, NEWER, upgrade } from "./versions";
 
 export const CAMPAIGN_FORMAT = "weaver.campaign";
 export const CAMPAIGN_VERSION = 1;
@@ -175,7 +176,12 @@ export const Encounter = z.object({
 });
 export type Encounter = z.infer<typeof Encounter>;
 
-export const Campaign = z.object({
+/** The campaign's saved format (core/versions.ts). No changes yet. */
+export const CAMPAIGN_RECORD = defineFormat({ kind: "campaign", field: "v", current: 1, steps: [] });
+
+const CampaignShape = z.object({
+  /** The saved format (CAMPAIGN_RECORD); a newer one is refused, so it's never read as if it were current. */
+  v: z.number().int().max(CAMPAIGN_RECORD.current, NEWER).default(CAMPAIGN_RECORD.current),
   id: z.string().min(1),
   name: z.string().min(1).max(200),
   ruleset: Ruleset,
@@ -235,6 +241,7 @@ export const Campaign = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
 });
+export const Campaign = z.preprocess((raw) => upgrade(CAMPAIGN_RECORD, raw), CampaignShape);
 export type Campaign = z.infer<typeof Campaign>;
 
 export function newCampaign(name: string, ruleset: string): Campaign {

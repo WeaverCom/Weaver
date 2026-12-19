@@ -17,8 +17,9 @@
  * its last look, and a player writes a character only when it changed since it was last sent.
  */
 import { trustedRulesSigner } from "./handover";
-import { Character } from "./character";
-import { Campaign, joinCampaign, mergeParty, sharedCampaign, type LockedSection } from "./campaign";
+import { Character, CHARACTER_RECORD } from "./character";
+import { isNewer } from "./versions";
+import { Campaign, CAMPAIGN_RECORD, joinCampaign, mergeParty, sharedCampaign, type LockedSection } from "./campaign";
 import { seal, unseal, type Signer } from "./seal";
 import type { SyncStore } from "./sync";
 
@@ -50,6 +51,8 @@ export interface CampaignCursor {
 
 export type Notice =
   | { kind: "rejected-rules" }
+  /** Something in the shared storage was saved by a newer Weaver (a character, or the campaign itself): left alone. */
+  | { kind: "newer"; name: string }
   | { kind: "rejected-character"; character: Character; signer?: string }
   | { kind: "blocked"; characterId: string; name: string }
   /** GM: a player's update changed decisions the GM locked; the GM's copy of those was kept. */
@@ -93,6 +96,10 @@ export async function syncCampaign(
         continue;
       }
       const ch = opened && Character.safeParse(opened.value);
+      if (!ch?.success && opened && isNewer(CHARACTER_RECORD, opened.value)) {
+        out.notices.push({ kind: "newer", name: String((opened.value as { name?: unknown }).name ?? "") });
+        continue;
+      }
       if (!ch?.success || ch.data.ruleset !== c.ruleset) continue;
       const pinned = keys[ch.data.id];
       if ((c.link?.dmKey && !opened!.signer) || (pinned && pinned !== opened!.signer)) {
@@ -120,7 +127,8 @@ export async function syncCampaign(
   if (text !== undefined) {
     const opened = await unseal(text, { key });
     const remote = opened && Campaign.safeParse(opened.value);
-    if (!remote?.success || remote.data.id !== c.id || !(await trustedRulesSigner(c.link, remote.data, opened!.signer))) out.notices.push({ kind: "rejected-rules" });
+    if (!remote?.success && opened && isNewer(CAMPAIGN_RECORD, opened.value)) out.notices.push({ kind: "newer", name: c.name });
+    else if (!remote?.success || remote.data.id !== c.id || !(await trustedRulesSigner(c.link, remote.data, opened!.signer))) out.notices.push({ kind: "rejected-rules" });
     else if (remote.data.updatedAt > c.updatedAt) {
       out.campaign = joinCampaign(c, remote.data);
       // A hand-over we just verified: from now on the new GM's key is the one we trust.

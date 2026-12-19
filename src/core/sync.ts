@@ -13,8 +13,9 @@
  *
  * Merge rule: per record, the newest `updatedAt` wins; a deletion wins over any older edit.
  */
-import { Character } from "./character";
-import { Campaign } from "./campaign";
+import { Character, CHARACTER_RECORD } from "./character";
+import { Campaign, CAMPAIGN_RECORD } from "./campaign";
+import { isNewer, type Format } from "./versions";
 import type { ZodType } from "zod";
 
 /** What a sync provider must do. Paths use "/" and are relative to the provider's root. */
@@ -44,6 +45,11 @@ export interface SyncResult {
   received: number;
   /** Files in the folder that couldn't be read (damaged, or from a newer Weaver). Left untouched. */
   skipped: string[];
+  /**
+   * Records saved by a newer Weaver (by name). Left untouched, and never overwritten from this device, even
+   * by an older copy of the same record here: that would replace them with a cut-down copy.
+   */
+  newer: string[];
 }
 
 async function readJson(store: SyncStore, path: string): Promise<unknown> {
@@ -54,7 +60,7 @@ async function readJson(store: SyncStore, path: string): Promise<unknown> {
 const newest = (a: string | undefined, b: string | undefined) => (!a ? b : !b ? a : a > b ? a : b);
 
 export async function syncWith(store: SyncStore, local: LocalData): Promise<SyncResult> {
-  const result: SyncResult = { save: { characters: [], campaigns: [] }, remove: { characters: [], campaigns: [] }, tombstones: { ...local.tombstones }, sent: 0, received: 0, skipped: [] };
+  const result: SyncResult = { save: { characters: [], campaigns: [] }, remove: { characters: [], campaigns: [] }, tombstones: { ...local.tombstones }, sent: 0, received: 0, skipped: [], newer: [] };
 
   let remoteTombs: Record<string, string> = {};
   try {
@@ -65,20 +71,28 @@ export async function syncWith(store: SyncStore, local: LocalData): Promise<Sync
   }
   for (const [id, at] of Object.entries(remoteTombs)) result.tombstones[id] = newest(result.tombstones[id], at)!;
 
-  async function one<T extends { id: string; updatedAt: string }>(dir: string, schema: ZodType<T>, local: T[], save: T[], remove: string[]) {
+  async function one<T extends { id: string; updatedAt: string }>(dir: string, schema: ZodType<T>, format: Format, local: T[], save: T[], remove: string[]) {
     const remote = new Map<string, T>();
+    /** Ids of records from a newer Weaver: hands off. */
+    const held = new Set<string>();
     for (const name of await store.list(dir)) {
       if (!name.endsWith(".json")) continue;
       try {
-        const r = schema.safeParse(await readJson(store, `${dir}/${name}`));
+        const raw = await readJson(store, `${dir}/${name}`);
+        const r = schema.safeParse(raw);
         if (r.success) remote.set(r.data.id, r.data);
-        else result.skipped.push(`${dir}/${name}`);
+        else if (isNewer(format, raw)) {
+          const x = raw as { id?: unknown; name?: unknown };
+          held.add(typeof x.id === "string" ? x.id : name.replace(/\.json$/, ""));
+          result.newer.push(typeof x.name === "string" ? x.name : name);
+        } else result.skipped.push(`${dir}/${name}`);
       } catch {
         result.skipped.push(`${dir}/${name}`);
       }
     }
     const localById = new Map(local.map((x) => [x.id, x]));
     for (const id of new Set([...localById.keys(), ...remote.keys()])) {
+      if (held.has(id)) continue;
       const l = localById.get(id);
       const r = remote.get(id);
       const deletedAt = result.tombstones[id];
@@ -98,8 +112,8 @@ export async function syncWith(store: SyncStore, local: LocalData): Promise<Sync
     }
   }
 
-  await one("characters", Character as unknown as ZodType<Character>, local.characters, result.save.characters, result.remove.characters);
-  await one("campaigns", Campaign as unknown as ZodType<Campaign>, local.campaigns, result.save.campaigns, result.remove.campaigns);
+  await one("characters", Character as unknown as ZodType<Character>, CHARACTER_RECORD, local.characters, result.save.characters, result.remove.characters);
+  await one("campaigns", Campaign as unknown as ZodType<Campaign>, CAMPAIGN_RECORD, local.campaigns, result.save.campaigns, result.remove.campaigns);
 
   const changed = Object.keys(result.tombstones).some((id) => remoteTombs[id] !== result.tombstones[id]);
   if (changed) await store.write("deleted.json", JSON.stringify(result.tombstones, null, 2));

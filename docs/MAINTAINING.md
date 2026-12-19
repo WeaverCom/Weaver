@@ -59,10 +59,27 @@ Private reports arrive under Security → Advisories and at theweavercom@gmail.c
 work on the fix in the advisory's private fork, request a CVE from the advisory if it applies, and publish the
 advisory together with the release. See SECURITY.md for the promises made to reporters.
 
+## Saved formats
+
+Every saved character and campaign carries a format number (`v`), and character files and backups carry
+their own. The number counts changes to the saved shape, not releases. Reading a record runs the upgrade
+steps it hasn't had yet, in order, so files from any older Weaver open in the current one; a record from a
+newer Weaver is never read as if it were current, so an older Weaver can't save or sync over it with a
+cut-down copy. See `src/core/versions.ts`.
+
+To change a saved shape (renaming, moving or removing a field; adding a field with a default needs no step):
+
+1. In `CHARACTER_RECORD` (`src/core/character.ts`) or `CAMPAIGN_RECORD` (`src/core/campaign.ts`), raise
+   `current` and add the step from the old version to the new one.
+2. Add a sample in the new format: `npm run format-sample -- src/core/fixtures/formats/character-v<n>-campaign-v<m>-backup.json`.
+   Keep the older samples: `src/core/versions.test.ts` opens every one and checks nothing is lost.
+3. Say in `CHANGELOG.md` that the release changes the format (older releases won't open records saved by it).
+
 ## Releases
 
 1. Update `CHANGELOG.md` (move "Unreleased" under the new version) and the version in `package.json`,
-   `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
+   `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Add the release's sample backup:
+   `npm run format-sample -- src/core/fixtures/formats/weaver-<version>-backup.json`.
 2. Merge to `main`, then tag: `git tag v0.2.0 && git push origin v0.2.0`.
 3. The **Release** workflow builds Windows, macOS and Linux installers and the portable HTML file into a
    **draft** release and names them by system: `Weaver-<version>-Windows-setup.exe`, `-Windows.msi`,

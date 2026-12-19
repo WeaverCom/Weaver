@@ -11,7 +11,8 @@
  */
 import { blockMessage, scanValue } from "./packSecurity";
 import { z } from "zod";
-import { Character } from "./character";
+import { Character, CHARACTER_RECORD } from "./character";
+import { isNewer } from "./versions";
 import type { PackManifest } from "./schema";
 
 export const FILE_FORMAT = "weaver.characters";
@@ -79,6 +80,8 @@ export interface ParsedImport {
   olderPacks: { id: string; installed: string; needed: string }[];
   /** Characters that failed validation (by name), skipped. */
   skipped: string[];
+  /** Characters saved by a newer Weaver (by name), left out: this version can't read them without losing parts. */
+  newer: string[];
 }
 
 const versionCmp = (a: string, b: string) => {
@@ -117,12 +120,20 @@ export function parseCharacterFile(text: string, installed: PackManifest[]): Par
   if (!env.success) throw new ImportError("The file is damaged or incomplete.");
   const characters: Character[] = [];
   const skipped: string[] = [];
+  const newer: string[] = [];
   for (const c of env.data.characters) {
     const r = Character.safeParse(c);
     if (r.success) characters.push(r.data);
-    else skipped.push(String((c as Raw)?.name ?? "unnamed"));
+    else (isNewer(CHARACTER_RECORD, c) ? newer : skipped).push(String((c as Raw)?.name ?? "unnamed"));
   }
-  if (characters.length === 0) throw new ImportError(skipped.length ? "None of the characters in this file could be read." : "No characters in this file.");
+  if (characters.length === 0)
+    throw new ImportError(
+      newer.length && !skipped.length
+        ? "This file was made by a newer version of Weaver. Update Weaver to open it."
+        : skipped.length || newer.length
+          ? "None of the characters in this file could be read."
+          : "No characters in this file.",
+    );
 
   const listed = env.data.packs.filter((p): p is PackReference => !!p && typeof p === "object" && typeof (p as Raw).id === "string");
   const installedById = new Map(installed.map((m) => [m.id, m]));
@@ -132,6 +143,7 @@ export function parseCharacterFile(text: string, installed: PackManifest[]): Par
   return {
     characters,
     skipped,
+    newer,
     missingPacks: [...needed.values()].filter((p) => !installedById.has(p.id)),
     olderPacks: [...needed.values()]
       .filter((p) => installedById.has(p.id) && versionCmp(installedById.get(p.id)!.version, p.version) < 0)

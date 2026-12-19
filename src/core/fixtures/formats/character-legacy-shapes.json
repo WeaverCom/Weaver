@@ -1,0 +1,292 @@
+{
+  "id": "fixture0-legacy",
+  "name": "Old Shapes",
+  "ruleset": "5e-2024",
+  "campaignRoles": {},
+  "abilityScores": {
+    "str": 8,
+    "dex": 14,
+    "con": 16,
+    "int": 15,
+    "wis": 12,
+    "cha": 10
+  },
+  "abilityGen": {
+    "method": "standard-array",
+    "base": {
+      "int": 15,
+      "con": 14,
+      "dex": 13,
+      "wis": 12,
+      "cha": 10,
+      "str": 8
+    },
+    "backgroundBonus": {
+      "con": 2,
+      "dex": 1
+    },
+    "speciesBonus": {}
+  },
+  "encumbrance": "off",
+  "status": "active",
+  "xp": 0,
+  "claimedGifts": [],
+  "sys": {
+    "stats": {},
+    "values": {},
+    "ranks": {},
+    "picks": [],
+    "tracks": {},
+    "level": 1
+  },
+  "companions": [],
+  "levelLog": [
+    "srd-5-2:wizard"
+  ],
+  "classes": [
+    {
+      "classRef": "srd-5-2:wizard",
+      "level": 1
+    }
+  ],
+  "hp": {
+    "method": "average",
+    "rolls": {},
+    "adjust": 0
+  },
+  "skills": {
+    "picks": [
+      {
+        "skill": "Arcana",
+        "source": "class"
+      },
+      {
+        "skill": "History",
+        "source": "class"
+      }
+    ],
+    "expertise": []
+  },
+  "feats": [],
+  "spells": [
+    {
+      "ref": "srd-5-2:acid-splash",
+      "source": "srd-5-2:wizard",
+      "kind": "cantrip"
+    },
+    {
+      "ref": "srd-5-2:chill-touch",
+      "source": "srd-5-2:wizard",
+      "kind": "cantrip"
+    },
+    {
+      "ref": "srd-5-2:dancing-lights",
+      "source": "srd-5-2:wizard",
+      "kind": "cantrip"
+    },
+    {
+      "ref": "srd-5-2:alarm",
+      "source": "srd-5-2:wizard",
+      "kind": "prepared"
+    },
+    {
+      "ref": "srd-5-2:burning-hands",
+      "source": "srd-5-2:wizard",
+      "kind": "prepared"
+    },
+    {
+      "ref": "srd-5-2:charm-person",
+      "source": "srd-5-2:wizard",
+      "kind": "prepared"
+    },
+    {
+      "ref": "srd-5-2:chromatic-orb",
+      "source": "srd-5-2:wizard",
+      "kind": "prepared"
+    }
+  ],
+  "optionalFeatures": [],
+  "equipment": {
+    "armorRef": "srd-5-2:item-leather-armor",
+    "shieldRef": "srd-5-2:item-shield"
+  },
+  "inventory": [
+    {
+      "id": "b4127211-46f6-46f5-b25e-630f910d7087",
+      "ref": "srd-5-2:item-robe",
+      "name": "",
+      "quantity": 1,
+      "equipped": false,
+      "attuned": false,
+      "notes": "",
+      "modifiers": []
+    },
+    {
+      "id": "329f8d43-82ff-46d8-88e4-02fbb1db9bd6",
+      "name": "Spellbook",
+      "quantity": 1,
+      "equipped": false,
+      "attuned": false,
+      "notes": "",
+      "modifiers": []
+    },
+    {
+      "id": "50620e78-fe05-47a8-a23f-b8d074c045b9",
+      "ref": "srd-5-2:item-scholars-pack",
+      "name": "",
+      "quantity": 1,
+      "equipped": false,
+      "attuned": false,
+      "notes": "",
+      "modifiers": []
+    },
+    {
+      "id": "347d449c-5102-4e60-ab65-04b51ad4ebae",
+      "ref": "srd-5-2:item-arrows-20",
+      "name": "",
+      "quantity": 1,
+      "equipped": false,
+      "attuned": false,
+      "notes": "",
+      "modifiers": []
+    },
+    {
+      "id": "13126129-2027-4bee-9010-1390afc7cfe0",
+      "ref": "srd-5-2:item-dice-set",
+      "name": "",
+      "quantity": 1,
+      "equipped": false,
+      "attuned": false,
+      "notes": "",
+      "modifiers": []
+    },
+    {
+      "id": "e4b3b742-ee96-4fdb-92f3-0e1c2486c9db",
+      "ref": "srd-5-2:item-healers-kit",
+      "name": "",
+      "quantity": 1,
+      "equipped": false,
+      "attuned": false,
+      "notes": "",
+      "modifiers": []
+    },
+    {
+      "id": "30d69125-8b8e-497a-a6e9-4d4143258573",
+      "ref": "srd-5-2:item-quiver",
+      "name": "",
+      "quantity": 1,
+      "equipped": false,
+      "attuned": false,
+      "notes": "",
+      "modifiers": []
+    },
+    {
+      "id": "45907091-9b35-4018-b157-51e8e31a3db5",
+      "ref": "srd-5-2:item-travelers-clothes",
+      "name": "",
+      "quantity": 1,
+      "equipped": false,
+      "attuned": false,
+      "notes": "",
+      "modifiers": []
+    }
+  ],
+  "custom": {
+    "features": [],
+    "proficiencies": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "languages": [],
+      "saves": []
+    },
+    "attacks": [],
+    "notes": "",
+    "bonuses": {
+      "ac": 1,
+      "initiative": 2,
+      "speed": 0,
+      "saves": 0
+    }
+  },
+  "coins": {
+    "pp": 0,
+    "gp": 19,
+    "ep": 0,
+    "sp": 0,
+    "cp": 0
+  },
+  "startingEquipment": {
+    "srd-5-2:wizard": {
+      "picks": [
+        "A"
+      ],
+      "itemIds": [
+        "3c7cbee1-0b35-4169-bb68-9c86a8bc6d29",
+        "39c01bec-e738-44ea-9ec2-275e26114c1c",
+        "b4127211-46f6-46f5-b25e-630f910d7087",
+        "329f8d43-82ff-46d8-88e4-02fbb1db9bd6",
+        "50620e78-fe05-47a8-a23f-b8d074c045b9"
+      ],
+      "coins": 500
+    },
+    "srd-5-2:soldier": {
+      "picks": [
+        "A"
+      ],
+      "itemIds": [
+        "4b53e221-ef22-413e-baf7-ced6427600b8",
+        "b5739a1e-a6a3-4f10-bf0d-3b01fc0f15da",
+        "347d449c-5102-4e60-ab65-04b51ad4ebae",
+        "13126129-2027-4bee-9010-1390afc7cfe0",
+        "e4b3b742-ee96-4fdb-92f3-0e1c2486c9db",
+        "30d69125-8b8e-497a-a6e9-4d4143258573",
+        "45907091-9b35-4018-b157-51e8e31a3db5"
+      ],
+      "coins": 1400
+    }
+  },
+  "play": {
+    "hpTemp": 0,
+    "deathSaves": {
+      "success": 0,
+      "fail": 0
+    },
+    "slotsUsed": [],
+    "pactSlotsUsed": 0,
+    "resourcesUsed": {},
+    "hitDiceUsed": {},
+    "conditions": [],
+    "exhaustion": 0,
+    "heroicInspiration": false,
+    "toggles": {},
+    "effects": [],
+    "stable": false,
+    "round": 0,
+    "trackDurations": false
+  },
+  "appearance": {
+    "fields": [],
+    "description": ""
+  },
+  "log": [],
+  "accent": "",
+  "pins": [],
+  "layout": {},
+  "sheet": {
+    "order": [],
+    "hidden": []
+  },
+  "story": {
+    "backstory": "Grew up by the river.",
+    "personality": "Curious.",
+    "goals": "",
+    "campaignNotes": "",
+    "alignment": ""
+  },
+  "createdAt": "2026-12-01T10:00:00.000Z",
+  "updatedAt": "2026-12-01T10:00:00.000Z",
+  "speciesRef": "srd-5-2:dragonborn",
+  "speciesVariantId": "draconic-ancestor-black",
+  "backgroundRef": "srd-5-2:soldier"
+}

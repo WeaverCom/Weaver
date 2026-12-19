@@ -84,7 +84,9 @@ describe("weapon proficiency text", () => {
 
 describe("migration of older characters", () => {
   it("moves armor/shield into the inventory and bonuses into modifiers", () => {
-    const old = { ...make("fighter", 1), equipment: { armorRef: item("Chain Mail").ref, shieldRef: item("Shield").ref }, custom: { bonuses: { ac: 1, initiative: 2, speed: 0, saves: 0 } } };
+    // Saved before format numbers existed: no `v`, so every upgrade step runs.
+    const { v: _v, ...current } = make("fighter", 1);
+    const old = { ...current, equipment: { armorRef: item("Chain Mail").ref, shieldRef: item("Shield").ref }, custom: { bonuses: { ac: 1, initiative: 2, speed: 0, saves: 0 } } };
     const c = Character.parse(old);
     expect(c.inventory.map((e) => e.ref)).toEqual([item("Chain Mail").ref, item("Shield").ref]);
     expect(c.custom.modifiers).toEqual([
