@@ -2871,5 +2871,10 @@
   "Used up when used": "Se gasta al usarlo",
   "A potion, scroll or ammunition: Play offers to use one, lowering the quantity.": "Una poción, pergamino o munición: en Jugar puedes usar uno y baja la cantidad.",
   "Uses the item holds, counted in Play (a wand's 7 charges, back at dawn: long rest).": "Usos que tiene el objeto, contados en Jugar (las 7 cargas de una varita, de vuelta al amanecer: descanso largo).",
+  "{entry} gives nothing to play with: add a feature, skills, tools, ability increases or a feat.": "{entry} no da nada para jugar: añade un rasgo, habilidades, herramientas, aumentos de característica o una dote.",
+  "This background gives nothing yet": "Este trasfondo aún no da nada",
+  "A character who takes it gets no feature, skills, tools, ability increases or feat. Add at least one so it does something at the table.": "Quien lo elija no recibe rasgo, habilidades, herramientas, aumentos de característica ni dote. Añade al menos uno para que haga algo en la mesa.",
+  "{name} gives nothing to play with": "{name} no da nada para jugar",
+  "Its book only describes it: no feature, skills, tools, ability increases or feat. You can keep it for the story, pick another one, or ask your GM what it gives and add that under Adjustments.": "Su libro solo lo describe: sin rasgo, habilidades, herramientas, aumentos de característica ni dote. Puedes quedártelo por la historia, elegir otro o preguntar a tu GM qué da y añadirlo en Ajustes.",
   "What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.": "Lo que halló el grupo. Entrega cosas a un personaje: llegan a su equipo la próxima vez que se abra su hoja."
 }

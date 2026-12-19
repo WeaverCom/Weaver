@@ -726,3 +726,13 @@ describe("items with uses", () => {
   });
 });
 
+import { backgroundGivesNothing } from "./character";
+
+describe("backgrounds that give nothing", () => {
+  it("is empty only without features, skills, tools, ability increases and feat", () => {
+    expect(backgroundGivesNothing({ features: [], skillProficiencies: [], toolProficiencies: [], abilityOptions: [] })).toBe(true);
+    expect(backgroundGivesNothing({ skillProficiencies: ["Stealth"] })).toBe(false);
+    expect(backgroundGivesNothing({ featRef: "alert" })).toBe(false);
+    expect(reg.all("background").filter((b) => backgroundGivesNothing(b))).toEqual([]);
+  });
+});

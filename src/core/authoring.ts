@@ -8,6 +8,7 @@ import { ContentRegistry, RegistryError } from "./registry";
 import { isPrivatePack } from "./importPack";
 import { Entity, Pack, SCHEMA_VERSION, type EntityKind, type EntityInput, type PackManifest } from "./schema";
 import { authoringFor, DEFAULT_RULESET, packFitsRuleset, rulesetDef, type Authoring, type AuthoringSource } from "./rulesets";
+import { backgroundGivesNothing } from "./character";
 import { t } from "../i18n";
 
 export const KIND_LABELS: Record<EntityKind, string> = {
@@ -225,6 +226,7 @@ export function validatePack(raw: unknown, others: Pack[]): ValidationReport {
     if (!e.description && e.kind !== "class" && e.kind !== "creature") warnings.push(t("{entry} has no description.", { entry: where }));
     if (e.kind === "subclass" && !e.playstyle) warnings.push(t("{entry}: add playstyle hints so the assistant can recommend it.", { entry: where }));
     if ((e.kind === "class" || e.kind === "subclass") && e.features.some((f) => !f.description)) warnings.push(t("{entry}: some features have no text.", { entry: where }));
+    if (e.kind === "background" && backgroundGivesNothing(e)) warnings.push(t("{entry} gives nothing to play with: add a feature, skills, tools, ability increases or a feat.", { entry: where }));
   }
   return { errors, warnings };
 }

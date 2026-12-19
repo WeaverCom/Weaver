@@ -546,6 +546,14 @@ export function withFeats(c: Character, feats: Character["feats"]): Character {
   return { ...c, feats, abilityScores: scoresWithFeats(abilityGenOf(c), feats), updatedAt: new Date().toISOString() };
 }
 
+/**
+ * A background that gives nothing to play with: no feature, skill, tool, ability increase or feat (only its
+ * story, maybe some gear). Some books' backgrounds come out like that; the player and the author are told.
+ */
+export function backgroundGivesNothing(bg: { features?: unknown[]; skillProficiencies?: unknown[]; toolProficiencies?: unknown[]; abilityOptions?: unknown[]; featRef?: string }): boolean {
+  return !bg.features?.length && !bg.skillProficiencies?.length && !bg.toolProficiencies?.length && !bg.abilityOptions?.length && !bg.featRef;
+}
+
 /** Changing background resets its ability bonuses (they depend on the background). */
 export function setBackground(c: Character, backgroundRef: string | undefined): Character {
   const gen = c.abilityGen ? { ...c.abilityGen, backgroundBonus: {} } : undefined;

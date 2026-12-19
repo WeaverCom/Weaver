@@ -37,6 +37,7 @@ import {
   proficiencyBonus,
   setAbilityGen,
   setBackground,
+  backgroundGivesNothing,
   setSpecies,
   speciesBonusSources,
   totalLevel,
@@ -277,7 +278,18 @@ export function CharacterView({
       id: "background",
       title: t("Background"),
       intro: t("What your character did before adventuring. It gives skills, a talent and some gear."),
-      node: <Picker noun={t("background")} items={registry.all("background")} value={c.backgroundRef} registry={registry} onChoose={(ref) => onChange(setBackground(c, ref))} />,
+      node: (
+        <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+          {background && backgroundGivesNothing(background) && (
+            <Note tone="warn" title={t("{name} gives nothing to play with", { name: txName(background) })}>
+              {t(
+                "Its book only describes it: no feature, skills, tools, ability increases or feat. You can keep it for the story, pick another one, or ask your GM what it gives and add that under Adjustments.",
+              )}
+            </Note>
+          )}
+          <Picker noun={t("background")} items={registry.all("background")} value={c.backgroundRef} registry={registry} onChoose={(ref) => onChange(setBackground(c, ref))} />
+        </div>
+      ),
     },
     {
       id: "abilities",
