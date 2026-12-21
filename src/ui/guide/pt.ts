@@ -236,7 +236,7 @@ const pt: GuideText = {
       {
         title: "Cole as regras de proteção do Weaver",
         body: [
-          { p: "Estas regras garantem que só você pode ver e alterar os seus dados." },
+          { p: "Estas regras garantem que só o próprio utilizador pode ver e alterar os seus dados." },
           { action: "copy-rules" as const },
           { tip: "Vai reutilizar o projeto da campanha? Faça este passo na mesma: as regras têm agora uma parte para os seus dispositivos e, sem ela, o Firebase recusa o acesso." },
           {
@@ -261,7 +261,7 @@ const pt: GuideText = {
               "Cole o código em **Cole um código do seu outro dispositivo** e clique em **Usar este código**.",
             ],
           },
-          { warn: "Quem tiver esse código pode ler os seus dados sincronizados e agir como você. Envie-o só a si mesmo." },
+          { warn: "Quem tiver esse código pode ler os seus dados sincronizados e fazer-se passar por si. Envie-o só a si mesmo." },
           { p: "As alterações chegam aos outros dispositivos em cerca de meio minuto enquanto o Weaver estiver aberto." },
         ],
       },
