@@ -5,6 +5,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- The desktop app can now only read and write files and folders you pick in a system dialog (a file you
+  save, a sync folder, a shared campaign folder), and keeps access to those after a restart. Before, it could
+  reach anything in your home folder. A sync folder chosen with an older version asks you to pick it again
+  once ("Reconnect").
+- The desktop app's security policy now also blocks plugins, frames and form submissions, like the website's.
+- A new check in CI (`npm run audit:network`) fails if code that talks to the network appears anywhere except
+  the known places (your AI provider, your own Firebase, registries you add, the update check), if anything
+  but your own Firebase gets requests that write to a server, or if the desktop app gains sockets or HTTP
+  libraries. Weaver listens on no port and exposes no endpoint.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

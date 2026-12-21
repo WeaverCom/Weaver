@@ -5,6 +5,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Copy, FolderSync, KeyRound, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
+import { isTauri } from "@tauri-apps/api/core";
 import { syncWith, type LocalData, type SyncResult, type SyncStore } from "../core/sync";
 import { Identity, identityCode, parseIdentityCode, type PersonalSync } from "../core/identity";
 import { newCampaignKey } from "../core/seal";
@@ -315,7 +316,9 @@ export function SyncSettings() {
             {t("Folder: {name}", { name: f.name })}
             {f.status === "ready" && !s.cloud && status}
           </p>
-          {f.status === "needs-permission" && <Note tone="warn">{t("The browser needs your permission again to use this folder.")}</Note>}
+          {f.status === "needs-permission" && (
+            <Note tone="warn">{isTauri() ? t("Pick this folder again so Weaver can use it.") : t("The browser needs your permission again to use this folder.")}</Note>
+          )}
           <div className="flex flex-wrap gap-2">
             {f.status === "needs-permission" ? (
               <Button variant="primary" onClick={reconnect}>
