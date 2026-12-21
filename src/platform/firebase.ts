@@ -12,7 +12,15 @@
  * Layout: campaigns/{campaignId}                 { data, owner, syncedAt }
  *         campaigns/{campaignId}/members/{uid}   { name, status: pending|approved|declined, requestedAt }
  *         campaigns/{campaignId}/characters/{id} { data, owner, syncedAt }
+ *         campaigns/{campaignId}/parts/{uid~record~write~n} { data, owner, syncedAt }
  * `data` is a sealed record (core/seal.ts): encrypted with the campaign key and signed.
+ *
+ * Firestore keeps at most 1 MiB in a document, and a campaign with maps, or a character with a portrait, is
+ * often bigger. Such a record is split: its own document holds the first part in `bigData` (not `data`, so
+ * Weaver 0.3 and earlier never read half a record) with the number of parts and a write id, and the rest go
+ * in `parts`, named after the writer's sign-in (nobody can take or block someone else's), the record and
+ * the write. Parts are written first and the record's document last; the previous write's parts are
+ * deleted after, so a reader never mixes two writes.
  */
 import { getIdentity, saveIdentity } from "./identityStore";
 import type { CampaignLink } from "../core/campaign";
@@ -48,6 +56,15 @@ service cloud.firestore {
         allow update, delete: if isDm(campaignId);
       }
 
+      // Parts of records too big for one document, named "<writer's uid>~...".
+      match /parts/{partId} {
+        allow read: if isDm(campaignId) || isMember(campaignId);
+        allow create, update: if request.auth != null && partId.split("~")[0] == request.auth.uid
+                              && request.resource.data.owner == request.auth.uid
+                              && (isDm(campaignId) || isMember(campaignId));
+        allow delete: if isDm(campaignId) || (request.auth != null && resource.data.owner == request.auth.uid);
+      }
+
       match /characters/{characterId} {
         allow read: if isDm(campaignId) || isMember(campaignId);
         allow create: if isMember(campaignId) && request.resource.data.owner == request.auth.uid;
@@ -73,6 +90,8 @@ export function parseFirebaseConfig(text: string): FirebaseLink | undefined {
 }
 
 export class FirebaseError extends Error {}
+/** The person's synced space holds data sealed with another key (an earlier connection, or another device's). */
+export class WrongKeyError extends FirebaseError {}
 class DeniedError extends FirebaseError {}
 
 async function call(fetchImpl: typeof fetch, url: string, init: RequestInit, missingOk = false): Promise<Response> {
@@ -156,6 +175,12 @@ export interface FirebaseTransport extends CampaignTransport {
   removeMember(uid: string): Promise<void>;
 }
 
+/**
+ * What each record's document holds, as last written or read on this device: its split head, or null when
+ * it's whole. Lets a write know which old parts to delete without reading the document first every time.
+ */
+const knownHeads = new Map<string, { v: string; n: number; first: string; owner: string } | null>();
+
 export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: { fetchImpl?: typeof fetch; identity?: IdentityAccess } = {}): FirebaseTransport {
   const fetchImpl = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const who = opts.identity ?? defaultIdentity;
@@ -181,6 +206,112 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
       }),
     });
   }
+  /** A split record's head: its write id, part count, first part and who wrote it. */
+  type Head = { v: string; n: number; first: string; owner: string };
+  const headOf = (d: Doc | undefined): Head | undefined => {
+    const f = d?.fields;
+    return f?.bigData?.stringValue !== undefined ? { v: f.v?.stringValue ?? "", n: Number(f.parts?.stringValue) || 1, first: f.bigData.stringValue, owner: f.owner?.stringValue ?? "" } : undefined;
+  };
+  const partName = (owner: string, of: string, v: string, i: number) => `${campaignPath}/parts/${encodeURIComponent(`${owner}~${of}~${v}~${i}`)}`;
+  async function getDoc(path: string): Promise<Doc | undefined> {
+    const res = await req(`${api}/${path}`, {}, true);
+    return res.status === 404 ? undefined : ((await res.json()) as Doc);
+  }
+  /** The text of a stored record, joining its parts; undefined when a part is gone (a newer write replaced it). */
+  const cacheKey = (path: string) => `${link.projectId}/${path}`;
+  async function textOf(d: Doc, of: string): Promise<string | undefined> {
+    const h = headOf(d);
+    knownHeads.set(cacheKey(d.name.split("/documents/").pop() ?? d.name), h ?? null);
+    if (!h) return d.fields?.data?.stringValue;
+    const out = [h.first];
+    for (let i = 1; i < h.n; i++) {
+      let part: Doc | undefined;
+      try {
+        part = await getDoc(partName(h.owner, of, h.v, i));
+      } catch (e) {
+        if (e instanceof DeniedError) throw rulesOutdated();
+        throw e;
+      }
+      if (!part) return undefined;
+      out.push(part.fields?.data?.stringValue ?? "");
+    }
+    return out.join("");
+  }
+  /** Whether this sign-in is the campaign's GM or an approved player. */
+  async function allowedHere(uid: string): Promise<boolean> {
+    try {
+      const c = await getDoc(campaignPath);
+      if (c?.fields?.owner?.stringValue === uid) return true;
+      return (await getDoc(`${campaignPath}/members/${uid}`))?.fields?.status?.stringValue === "approved";
+    } catch {
+      return false;
+    }
+  }
+  const deletes = (h: Head | undefined, of: string) => (h ? Array.from({ length: h.n - 1 }, (_, k) => ({ delete: `${root}/${partName(h.owner, of, h.v, k + 1)}` })) : []);
+  async function commit(writes: unknown[]) {
+    await req(`${api}:commit`, { method: "POST", body: JSON.stringify({ writes }) });
+  }
+  /**
+   * Writes a record to its document, split over parts when it doesn't fit. `before` is the document as it
+   * was (for the parts to delete after).
+   */
+  async function putData(path: string, of: string, text: string) {
+    const { uid } = await signIn(link, fetchImpl, who);
+    // What the document holds now: remembered, or read once (missing, or not readable yet, counts as new).
+    let before: Head | undefined;
+    let exists = true;
+    if (knownHeads.has(cacheKey(path))) before = knownHeads.get(cacheKey(path)) ?? undefined;
+    else {
+      try {
+        const d = await getDoc(path);
+        exists = !!d;
+        before = headOf(d);
+      } catch (e) {
+        if (!(e instanceof DeniedError)) throw e;
+        exists = false;
+      }
+    }
+    const stamp = [{ fieldPath: "syncedAt", setToServerValue: "REQUEST_TIME" }];
+    if (text.length <= PART_CHARS) {
+      await commitData(path, text);
+      knownHeads.set(cacheKey(path), null);
+    } else {
+      const chunks: string[] = [];
+      for (let i = 0; i < text.length; i += PART_CHARS) chunks.push(text.slice(i, i + PART_CHARS));
+      const v = crypto.randomUUID().slice(0, 8);
+      const partWrites = chunks.slice(1).map((c, k) => ({
+        update: { name: `${root}/${partName(uid, of, v, k + 1)}`, fields: { data: { stringValue: c }, owner: { stringValue: uid } } },
+        updateTransforms: stamp,
+      }));
+      const head = {
+        update: { name: `${root}/${path}`, fields: { bigData: { stringValue: chunks[0] }, parts: { stringValue: String(chunks.length) }, v: { stringValue: v }, owner: { stringValue: uid } } },
+        updateTransforms: stamp,
+      };
+      const mine: Head = { v, n: chunks.length, first: chunks[0], owner: uid };
+      // A campaign's parts can only be written once the campaign exists (they check who its GM is): a new
+      // one gets its document first. Nobody has joined it yet, so nobody reads it half-written.
+      const headFirst = of === "campaign" && !exists;
+      if (headFirst) await commit([head]);
+      try {
+        for (let i = 0; i < partWrites.length; i += PARTS_PER_COMMIT) await commit(partWrites.slice(i, i + PARTS_PER_COMMIT));
+      } catch (e) {
+        // Refused to the GM or an approved player: the rules are the old ones. Anyone else: the usual refusal.
+        if (e instanceof DeniedError && (await allowedHere(uid))) throw rulesOutdated();
+        throw e;
+      }
+      if (!headFirst) {
+        try {
+          await commit([head]);
+        } catch (e) {
+          // The record isn't ours to write: take back the parts just written.
+          await commit(deletes(mine, of)).catch(() => undefined);
+          throw e;
+        }
+      }
+      knownHeads.set(cacheKey(path), mine);
+    }
+    if (before) await commit(deletes(before, of)).catch(() => undefined);
+  }
   async function query(collectionId: string, where?: object): Promise<Doc[]> {
     const res = await req(`${api}/${campaignPath}:runQuery`, { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId }], ...(where && { where }) } }) });
     const rows: { document?: Doc }[] = await res.json();
@@ -199,19 +330,22 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
     },
     async readCampaign() {
       try {
-        const res = await req(`${api}/${campaignPath}`, {}, true);
-        if (res.status === 404) return undefined;
-        return ((await res.json()) as Doc).fields?.data?.stringValue;
+        // A split campaign whose parts were just replaced by a newer write: read it again.
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const d = await getDoc(campaignPath);
+          if (!d) return undefined;
+          const text = await textOf(d, "campaign");
+          if (text !== undefined) return text;
+        }
+        throw new FirebaseError(msg("The campaign is being updated. Syncing again in a moment."));
       } catch (e) {
         if (e instanceof DeniedError) throw new NotApprovedError(msg("Waiting for your GM to approve this device."));
         throw e;
       }
     },
     async writeCampaign(text) {
-      if (text.length > 900_000)
-        throw new FirebaseError(msg("The campaign is too big for Firebase (over 1 MB), usually because of large pictures. Remove or replace a few pictures, or connect with a shared folder instead."));
       try {
-        await commitData(campaignPath, text);
+        await putData(campaignPath, "campaign", text);
       } catch (e) {
         if (e instanceof DeniedError)
           throw new FirebaseError(msg("This campaign belongs to another device. Use the computer that connected it, or copy that computer's transfer code here (Settings)."));
@@ -220,15 +354,19 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
     },
     async listCharacters(since) {
       const where = since ? { fieldFilter: { field: { fieldPath: "syncedAt" }, op: "GREATER_THAN", value: { timestampValue: since } } } : undefined;
-      return (await query("characters", where)).map((d) => ({
-        id: d.name.split("/").pop()!,
-        text: d.fields?.data?.stringValue ?? "",
-        stamp: normStamp(d.fields?.syncedAt?.timestampValue ?? d.updateTime ?? "1970-01-01T00:00:00Z"),
-      }));
+      const out: { id: string; text: string; stamp: string }[] = [];
+      for (const d of await query("characters", where)) {
+        const id = decodeURIComponent(d.name.split("/").pop()!);
+        // A part gone means a newer write of it came after this query: the next round picks that one up.
+        const text = await textOf(d, `c-${id}`);
+        if (text === undefined) continue;
+        out.push({ id, text, stamp: normStamp(d.fields?.syncedAt?.timestampValue ?? d.updateTime ?? "1970-01-01T00:00:00Z") });
+      }
+      return out;
     },
     async writeCharacter(id, text) {
       try {
-        await commitData(`${campaignPath}/characters/${encodeURIComponent(id)}`, text);
+        await putData(`${campaignPath}/characters/${encodeURIComponent(id)}`, `c-${id}`, text);
       } catch (e) {
         if (!(e instanceof DeniedError)) throw e;
         if ((await t.joinStatus()) === "approved") throw new OwnedElsewhereError(msg("This character was first sent from another device. Ask your GM to unlock it."));
@@ -236,7 +374,11 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
       }
     },
     async removeCharacter(id) {
-      await req(`${api}/${campaignPath}/characters/${encodeURIComponent(id)}`, { method: "DELETE" }, true);
+      const path = `${campaignPath}/characters/${encodeURIComponent(id)}`;
+      const h = headOf(await getDoc(path).catch(() => undefined));
+      await req(`${api}/${path}`, { method: "DELETE" }, true);
+      if (h) await commit(deletes(h, `c-${id}`)).catch(() => undefined);
+      knownHeads.delete(cacheKey(path));
     },
     async joinStatus() {
       const { uid } = await signIn(link, fetchImpl, who);
@@ -294,7 +436,17 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
  */
 export interface PersonalStore extends SyncStore {
   refresh(): Promise<void>;
+  /** Deletes everything in the person's synced space (to start over when its key is lost). */
+  clear(): Promise<void>;
 }
+
+/** Parts were refused to someone allowed to write: the project has the rules from before records could be split. */
+const rulesOutdated = () =>
+  new FirebaseError(
+    msg(
+      "This campaign's Firebase needs Weaver's latest security rules to hold big pictures. The GM copies them again from Weaver (connecting the campaign shows them) and publishes them in Firebase → Firestore → Rules.",
+    ),
+  );
 
 /** Characters of sealed text per document: well under 1 MiB with the field names and path. */
 export const PART_CHARS = 800_000;
@@ -392,7 +544,7 @@ export function personalStore(link: PersonalSync, opts: { fetchImpl?: typeof fet
         if (data === undefined) continue;
         const opened = await unseal(data, { key: link.key });
         if (typeof opened?.value === "string") files.set(path, opened.value);
-        else throw new FirebaseError(msg("Your synced data can't be read with this device's key. Copy the transfer code from a device that syncs, and paste it here."));
+        else throw new WrongKeyError(msg("Your synced data can't be read with this device's key. Copy the transfer code from a device that syncs, and paste it here."));
       }
     },
     async list(dir) {
@@ -429,6 +581,20 @@ export function personalStore(link: PersonalSync, opts: { fetchImpl?: typeof fet
         split.set(path, { stamp: "", v, n: chunks.length, first: chunks[0] });
       }
       files.set(path, text);
+    },
+    async clear() {
+      const at = await base();
+      const res = await req(`${api}/${at}:runQuery`, {
+        method: "POST",
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "files" }], select: { fields: [{ fieldPath: "__name__" }] } } }),
+      });
+      const names = ((await res.json()) as { document?: Doc }[]).flatMap((r) => (r.document ? [r.document.name] : []));
+      for (let i = 0; i < names.length; i += 400) await commit(names.slice(i, i + 400).map((name) => ({ delete: name })));
+      files.clear();
+      whole.clear();
+      split.clear();
+      parts.clear();
+      cursor = undefined;
     },
     async remove(path) {
       const at = await base();

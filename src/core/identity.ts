@@ -7,7 +7,16 @@
 import { keygenAsync, etc } from "@noble/ed25519";
 import { z } from "zod";
 
-export const FirebaseSignIn = z.object({ uid: z.string(), refreshToken: z.string(), createdAt: z.string() });
+export const FirebaseSignIn = z.object({
+  uid: z.string(),
+  refreshToken: z.string(),
+  createdAt: z.string(),
+  /**
+   * The key of this sign-in's own synced space (people/{uid}), kept when the person stops syncing so that
+   * connecting the same project again can still read what's there.
+   */
+  syncKey: z.string().optional(),
+});
 
 /**
  * The person's own Firebase project for syncing their devices, and the key their records are encrypted
@@ -40,7 +49,12 @@ export function mergeIdentity(a: Identity, b: Identity): Identity {
   for (const id of Object.keys(firebase)) {
     const x = a.firebase[id];
     const y = b.firebase[id];
-    if (x && y) firebase[id] = x.createdAt <= y.createdAt ? x : y;
+    if (x && y) {
+      const [keep, other] = x.createdAt <= y.createdAt ? [x, y] : [y, x];
+      // A kept sync key survives whichever copy wins, when both are the same sign-in (it opens that space only).
+      const syncKey = keep.syncKey ?? (other.uid === keep.uid ? other.syncKey : undefined);
+      firebase[id] = syncKey ? { ...keep, syncKey } : keep;
+    }
   }
   // The newest link wins, so moving to another project reaches every device.
   const ps = [a.personalSync, b.personalSync].filter((x) => !!x).sort((x, y) => (x.createdAt < y.createdAt ? 1 : -1))[0];

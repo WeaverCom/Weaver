@@ -26,6 +26,16 @@ describe("identity", () => {
     expect(mergeIdentity(a, b).personalSync).toBeUndefined();
   });
 
+  it("keeps the key of a stopped sync for the same sign-in only", async () => {
+    const a = { ...(await newIdentity()), createdAt: "2026-01-01T00:00:00.000Z" };
+    const b = { ...(await newIdentity()), createdAt: "2026-02-01T00:00:00.000Z" };
+    a.firebase = { p1: { uid: "u", refreshToken: "ra", createdAt: "2026-01-01T00:00:00.000Z" } };
+    b.firebase = { p1: { uid: "u", refreshToken: "rb", createdAt: "2026-03-01T00:00:00.000Z", syncKey: "k" } };
+    expect(mergeIdentity(a, b).firebase.p1).toMatchObject({ refreshToken: "ra", syncKey: "k" });
+    b.firebase.p1.uid = "other";
+    expect(mergeIdentity(a, b).firebase.p1.syncKey).toBeUndefined();
+  });
+
   it("round-trips the code and rejects other text", async () => {
     const me = await newIdentity();
     expect(parseIdentityCode(identityCode(me))).toEqual(me);
