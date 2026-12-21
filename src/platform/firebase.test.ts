@@ -4,7 +4,7 @@ import { newCharacter } from "../core/character";
 import { newIdentity, type Identity } from "../core/identity";
 import { NotApprovedError, OwnedElsewhereError, syncCampaign } from "../core/campaignSync";
 import { newCampaignKey } from "../core/seal";
-import { firebaseTransport, parseFirebaseConfig, personalStore, type IdentityAccess } from "./firebase";
+import { firebaseTransport, parseFirebaseConfig, PART_CHARS, personalStore, type IdentityAccess } from "./firebase";
 import { syncWith } from "../core/sync";
 
 type Fields = Record<string, { stringValue?: string; timestampValue?: string }>;
@@ -59,10 +59,18 @@ function fakeFirebase(opts: { anonymousOff?: boolean } = {}) {
     if (url.endsWith(":commit")) {
       const { writes } = JSON.parse(String(init?.body));
       for (const w of writes) {
+        if (w.delete) {
+          const path = decodeURIComponent(w.delete.split("/documents/")[1]);
+          if (!canWrite(path, uid, undefined)) return denied();
+          docs.delete(path);
+          continue;
+        }
         const path = decodeURIComponent(w.update.name.split("/documents/")[1]);
         const existing = docs.get(path);
         if (w.currentDocument?.exists === false && existing) return json(400, { error: { status: "FAILED_PRECONDITION" } });
         if (w.currentDocument?.exists === true && !existing) return json(404, { error: { status: "NOT_FOUND" } });
+        // Firestore's own limit: 1 MiB per document (field values plus names; close enough here).
+        if (JSON.stringify(w.update.fields).length > 1_048_576) return json(400, { error: { status: "INVALID_ARGUMENT", message: "Document exceeds maximum size" } });
         let next: Fields = w.updateMask ? { ...existing, ...Object.fromEntries(w.updateMask.fieldPaths.map((f: string) => [f, w.update.fields[f]])) } : { ...w.update.fields };
         for (const tr of w.updateTransforms ?? []) next = { ...next, [tr.fieldPath]: { timestampValue: `2026-01-01T00:00:${String(++clock).padStart(2, "0")}.5Z` } };
         if (!canWrite(path, uid, next)) return denied();
@@ -247,5 +255,73 @@ describe("Firebase for one person's devices", () => {
     const wrongKey = await device();
     wrongKey.save({ ...wrongKey.me, firebase: pc.me.firebase });
     await expect(personalStore({ ...link, key: newCampaignKey() }, { fetchImpl: fb.fetchImpl, identity: wrongKey }).refresh()).rejects.toThrow(/key/);
+  });
+
+  /** A character with a picture big enough to need several documents. */
+  const bigHero = (name: string, updatedAt: string) => {
+    let picture = "data:image/jpeg;base64,";
+    // Random, so it can't be compressed: about 1.9 MB once encrypted and sealed.
+    while (picture.length < 1_400_000) picture += Math.random().toString(36).slice(2);
+    const c = newCharacter("srd-5-2");
+    return { ...c, id: "big", name, updatedAt, appearance: { ...c.appearance, portrait: picture } };
+  };
+  const twoDevices = async (fb: ReturnType<typeof fakeFirebase>) => {
+    const pc = await device();
+    const phone = await device();
+    const pcStore = personalStore(link, { fetchImpl: fb.fetchImpl, identity: pc });
+    await pcStore.refresh();
+    phone.save({ ...phone.me, firebase: pc.me.firebase });
+    return { pcStore, phoneStore: personalStore(link, { fetchImpl: fb.fetchImpl, identity: phone }) };
+  };
+
+  it("syncs a character too big for one Firebase document, in parts", async () => {
+    const fb = fakeFirebase();
+    const { pcStore, phoneStore } = await twoDevices(fb);
+    const hero = bigHero("Blair", "2026-01-02T00:00:00Z");
+    await syncWith(pcStore, { characters: [hero], campaigns: [], tombstones: {} });
+    const docs = [...fb.docs.keys()].filter((k) => k.includes("characters~big.json"));
+    expect(docs.length).toBeGreaterThan(2);
+    for (const k of docs) expect(fb.docs.get(k)!.data!.stringValue!.length).toBeLessThanOrEqual(PART_CHARS);
+
+    await phoneStore.refresh();
+    const got = await syncWith(phoneStore, { characters: [], campaigns: [], tombstones: {} });
+    expect(got.save.characters[0]?.name).toBe("Blair");
+    expect(got.save.characters[0]?.appearance.portrait).toBe(hero.appearance.portrait);
+
+    // It shrinks again (the picture removed): one document, and the parts are gone.
+    const small = { ...hero, name: "Blair II", appearance: { ...hero.appearance, portrait: undefined }, updatedAt: "2026-01-03T00:00:00Z" };
+    await syncWith(phoneStore, { characters: [small], campaigns: [], tombstones: {} });
+    expect([...fb.docs.keys()].filter((k) => k.includes("~~big"))).toEqual([]);
+    await pcStore.refresh();
+    const back = await syncWith(pcStore, { characters: [hero], campaigns: [], tombstones: {} });
+    expect(back.save.characters[0]?.name).toBe("Blair II");
+  });
+
+  it("keeps the previous copy while a split write is still going on", async () => {
+    const fb = fakeFirebase();
+    const { pcStore, phoneStore } = await twoDevices(fb);
+    await syncWith(pcStore, { characters: [bigHero("First", "2026-01-02T00:00:00Z")], campaigns: [], tombstones: {} });
+    await phoneStore.refresh();
+    expect((await syncWith(phoneStore, { characters: [], campaigns: [], tombstones: {} })).save.characters[0]?.name).toBe("First");
+
+    // A newer head whose parts haven't all arrived: the phone keeps "First" rather than reading half a file.
+    await syncWith(pcStore, { characters: [bigHero("Second", "2026-01-03T00:00:00Z")], campaigns: [], tombstones: {} });
+    const lastPart = [...fb.docs.keys()]
+      .filter((k) => /~~big~~\d+$/.test(k))
+      .sort()
+      .at(-1)!;
+    fb.docs.delete(lastPart);
+    await phoneStore.refresh();
+    expect(await phoneStore.read("characters/big.json")).toContain('"First"');
+  });
+
+  it("uses the newest copy when an older Weaver wrote the file whole", async () => {
+    const fb = fakeFirebase();
+    const { pcStore, phoneStore } = await twoDevices(fb);
+    await syncWith(pcStore, { characters: [bigHero("Split", "2026-01-02T00:00:00Z")], campaigns: [], tombstones: {} });
+    // An older Weaver doesn't see the split copy and writes its own, later.
+    await pcStore.write("characters/big.json", JSON.stringify({ ...newCharacter("srd-5-2"), id: "big", name: "Whole", updatedAt: "2026-01-04T00:00:00Z" }));
+    await phoneStore.refresh();
+    expect(await phoneStore.read("characters/big.json")).toContain('"Whole"');
   });
 });

@@ -284,10 +284,25 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
  * The person's own devices, through their own Firebase project: the files a sync folder would hold,
  * one document each under people/{uid}/files, encrypted with the key in their identity. Reads stay low:
  * `refresh()` fetches only what changed since the last call; list and read are served from what it got.
+ *
+ * Firestore keeps at most 1 MiB in a document, and a character or world with a few pictures is bigger. A
+ * file that doesn't fit is split: a head document (`<id>~~big`, with the first part, the number of parts
+ * and a write id) and part documents (`<id>~~big~~1`, `~~2`…). Parts are written first and the head last,
+ * so a file is only read once every part of that write is there. Heads have no `path` field, which
+ * Weaver 0.3 and earlier skip, so an older Weaver never overwrites them; when a file exists both ways
+ * (an older device wrote it whole), the most recently written copy is used.
  */
 export interface PersonalStore extends SyncStore {
   refresh(): Promise<void>;
 }
+
+/** Characters of sealed text per document: well under 1 MiB with the field names and path. */
+export const PART_CHARS = 800_000;
+/** Parts per commit: Firestore takes up to 10 MiB in one request. */
+const PARTS_PER_COMMIT = 8;
+
+type Copy = { stamp: string; data: string };
+type BigCopy = { stamp: string; v: string; n: number; first: string };
 
 export function personalStore(link: PersonalSync, opts: { fetchImpl?: typeof fetch; identity?: IdentityAccess } = {}): PersonalStore {
   const fetchImpl = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
@@ -296,27 +311,86 @@ export function personalStore(link: PersonalSync, opts: { fetchImpl?: typeof fet
   const root = `projects/${link.projectId}/databases/(default)/documents`;
   const api = `https://firestore.googleapis.com/v1/${root}`;
   const files = new Map<string, string>();
+  /** The latest whole copy and the latest split copy of each file, as last seen. */
+  const whole = new Map<string, Copy>();
+  const split = new Map<string, BigCopy>();
+  /** Parts seen so far, by `path|write id|index`; they can arrive in an earlier refresh than their head. */
+  const parts = new Map<string, string>();
   let cursor: string | undefined;
   const docId = (path: string) => path.replaceAll("/", "~");
+  const bigId = (path: string, i = 0) => `${docId(path)}~~big${i ? `~~${i}` : ""}`;
+  const partKey = (path: string, v: string, i: number) => `${path}|${v}|${i}`;
 
   async function req(url: string, init: RequestInit = {}, missingOk = false) {
     const s = await signIn(fb, fetchImpl, who);
     return call(fetchImpl, url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${s.idToken}`, "Content-Type": "application/json" } }, missingOk);
   }
   const base = async () => `people/${(await signIn(fb, fetchImpl, who)).uid}`;
+  const commit = (writes: unknown[]) => req(`${api}:commit`, { method: "POST", body: JSON.stringify({ writes }) });
+  const stamped = (name: string, fields: Record<string, Value>) => ({ update: { name, fields }, updateTransforms: [{ fieldPath: "syncedAt", setToServerValue: "REQUEST_TIME" }] });
+
+  /** All parts of a split copy joined, fetching any this device hasn't seen; undefined if one is missing. */
+  async function joinParts(path: string, b: BigCopy): Promise<string | undefined> {
+    const out = [b.first];
+    for (let i = 1; i < b.n; i++) {
+      let data = parts.get(partKey(path, b.v, i));
+      if (data === undefined) {
+        const res = await req(`${api}/${await base()}/files/${bigId(path, i)}`, {}, true);
+        if (res.status === 404) return undefined;
+        const f = ((await res.json()) as Doc).fields;
+        if (f?.v?.stringValue !== b.v) return undefined;
+        data = f?.data?.stringValue ?? "";
+        parts.set(partKey(path, b.v, i), data);
+      }
+      out.push(data);
+    }
+    return out.join("");
+  }
+
+  /** Deletes for the parts of an earlier split write that the new one doesn't overwrite. */
+  async function staleParts(path: string, keep: number) {
+    const old = split.get(path);
+    const at = await base();
+    const out: unknown[] = [];
+    for (let i = Math.max(1, keep); i < (old?.n ?? 0); i++) out.push({ delete: `${root}/${at}/files/${bigId(path, i)}` });
+    return out;
+  }
 
   return {
     async refresh() {
       const where = cursor ? { fieldFilter: { field: { fieldPath: "syncedAt" }, op: "GREATER_THAN", value: { timestampValue: cursor } } } : undefined;
       const res = await req(`${api}/${await base()}:runQuery`, { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "files" }], ...(where && { where }) } }) });
       const rows: { document?: Doc }[] = await res.json();
+      const changed = new Set<string>();
       for (const { document: d } of rows) {
         if (!d) continue;
-        const path = d.fields?.path?.stringValue;
-        const stamp = d.fields?.syncedAt?.timestampValue;
-        if (stamp && (!cursor || normStamp(stamp) > normStamp(cursor))) cursor = stamp;
-        if (!path) continue;
-        const opened = await unseal(d.fields?.data?.stringValue ?? "", { key: link.key });
+        const f = d.fields ?? {};
+        const raw = f.syncedAt?.timestampValue;
+        if (raw && (!cursor || normStamp(raw) > normStamp(cursor))) cursor = raw;
+        const stamp = normStamp(raw ?? d.updateTime ?? "1970-01-01T00:00:00Z");
+        const data = f.data?.stringValue ?? "";
+        const path = f.path?.stringValue;
+        const head = f.bigPath?.stringValue;
+        const partOf = f.partOf?.stringValue;
+        if (path) {
+          whole.set(path, { stamp, data });
+          changed.add(path);
+        } else if (head) {
+          split.set(head, { stamp, v: f.v?.stringValue ?? "", n: Number(f.parts?.stringValue) || 1, first: data });
+          changed.add(head);
+        } else if (partOf) parts.set(partKey(partOf, f.v?.stringValue ?? "", Number(f.index?.stringValue)), data);
+      }
+      for (const path of changed) {
+        const w = whole.get(path);
+        const b = split.get(path);
+        let data: string | undefined;
+        if (b && (!w || b.stamp > w.stamp)) {
+          data = await joinParts(path, b);
+          // A part is missing (that write is still going on): keep what this device has until next time.
+          if (data === undefined) continue;
+        } else data = w?.data;
+        if (data === undefined) continue;
+        const opened = await unseal(data, { key: link.key });
         if (typeof opened?.value === "string") files.set(path, opened.value);
         else throw new FirebaseError(msg("Your synced data can't be read with this device's key. Copy the transfer code from a device that syncs, and paste it here."));
       }
@@ -330,22 +404,40 @@ export function personalStore(link: PersonalSync, opts: { fetchImpl?: typeof fet
     },
     async write(path, text) {
       const data = await seal(text, { key: link.key });
-      if (data.length > 900_000) throw new FirebaseError(msg("A character or campaign is too big for Firebase (over 1 MB), usually because of large pictures."));
-      await req(`${api}:commit`, {
-        method: "POST",
-        body: JSON.stringify({
-          writes: [
-            {
-              update: { name: `${root}/${await base()}/files/${docId(path)}`, fields: { path: { stringValue: path }, data: { stringValue: data } } },
-              updateTransforms: [{ fieldPath: "syncedAt", setToServerValue: "REQUEST_TIME" }],
-            },
-          ],
-        }),
-      });
+      const at = `${root}/${await base()}/files`;
+      if (data.length <= PART_CHARS) {
+        // Fits in one document. A split copy left from when it was bigger goes, so it can't win later.
+        const old = split.get(path);
+        await commit([
+          stamped(`${at}/${docId(path)}`, { path: { stringValue: path }, data: { stringValue: data } }),
+          ...(old ? [{ delete: `${at}/${bigId(path)}` }, ...(await staleParts(path, 0))] : []),
+        ]);
+        split.delete(path);
+      } else {
+        const chunks: string[] = [];
+        for (let i = 0; i < data.length; i += PART_CHARS) chunks.push(data.slice(i, i + PART_CHARS));
+        const v = crypto.randomUUID();
+        const partWrites = chunks
+          .slice(1)
+          .map((c, k) => stamped(`${at}/${bigId(path, k + 1)}`, { partOf: { stringValue: path }, v: { stringValue: v }, index: { stringValue: String(k + 1) }, data: { stringValue: c } }));
+        for (let i = 0; i < partWrites.length; i += PARTS_PER_COMMIT) await commit(partWrites.slice(i, i + PARTS_PER_COMMIT));
+        // The head last: until it's written, other devices keep using the previous copy.
+        await commit([
+          stamped(`${at}/${bigId(path)}`, { bigPath: { stringValue: path }, v: { stringValue: v }, parts: { stringValue: String(chunks.length) }, data: { stringValue: chunks[0] } }),
+          ...(await staleParts(path, chunks.length)),
+        ]);
+        split.set(path, { stamp: "", v, n: chunks.length, first: chunks[0] });
+      }
       files.set(path, text);
     },
     async remove(path) {
-      await req(`${api}/${await base()}/files/${docId(path)}`, { method: "DELETE" }, true);
+      const at = await base();
+      await req(`${api}/${at}/files/${docId(path)}`, { method: "DELETE" }, true);
+      if (split.has(path)) {
+        await commit([{ delete: `${root}/${at}/files/${bigId(path)}` }, ...(await staleParts(path, 0))]);
+        split.delete(path);
+      }
+      whole.delete(path);
       files.delete(path);
     },
   };
