@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { installFocusRescue } from "./ui/focusRescue";
 import { abilityGenOf, newCharacter, setAbilityGen, type Character } from "./core/character";
 import { ContentRegistry, RegistryError } from "./core/registry";
 import { Pack } from "./core/schema";
@@ -136,6 +137,7 @@ export default function App() {
   useEffect(() => {
     if (!isTauri()) void navigator.storage?.persist?.().catch(() => false);
   }, []);
+  useEffect(() => installFocusRescue(), []);
   const dismissWebNotice = () => {
     setWebNotice(false);
     try {

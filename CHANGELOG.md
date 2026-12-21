@@ -16,6 +16,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   but your own Firebase gets requests that write to a server, or if the desktop app gains sockets or HTTP
   libraries. Weaver listens on no port and exposes no endpoint.
 
+### Fixed
+- Keyboard and screen-reader users no longer lose their place: when the control in use goes away (creating a
+  campaign opens it, a dialog closes onto a new page) focus moves to the page's heading, and when it turns
+  off (Take damage once the amount is used) focus goes back to the field before it. Confirmation dialogs give
+  focus back to the button that opened them.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
