@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 - Everything Weaver saves (characters, campaigns, packs, backups, character, campaign and GM transfer files)
   carries a format number, and each change to how it's saved comes with an upgrade step, so files from every
