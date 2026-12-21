@@ -4,14 +4,14 @@
  * devices and handles anything that needs a decision, and where a player connects their device.
  */
 import { useState, useSyncExternalStore } from "react";
-import { FolderSync, RefreshCw, Unplug, UserCheck, UserX } from "lucide-react";
+import { Copy, ExternalLink, FolderSync, RefreshCw, Unplug, UserCheck, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { mergeParty, touch, type Campaign, type LockedSection } from "../core/campaign";
 import type { Character } from "../core/character";
 import { folderTransport, NotApprovedError, syncCampaign, type CampaignCursor, type CampaignTransport, type Notice } from "../core/campaignSync";
 import { newCampaignKey } from "../core/seal";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder } from "../platform/syncFolder";
-import { firebaseTransport, parseFirebaseConfig, type FirebaseTransport, type Member } from "../platform/firebase";
+import { FIRESTORE_RULES, firebaseTransport, parseFirebaseConfig, type FirebaseTransport, type Member } from "../platform/firebase";
 import { getIdentity } from "../platform/identityStore";
 import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ConnectWizard, type WizardKind } from "./guide/ConnectWizard";
@@ -484,6 +484,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
             </Button>
           )}
           {dm && c.link.kind === "firebase" && <MembersButton campaign={c} />}
+          {dm && c.link.kind === "firebase" && <RulesButtons projectId={c.link.projectId} />}
           {dm && (
             <Button size="sm" onClick={unlink}>
               <Unplug /> {t("Disconnect")}
@@ -492,6 +493,28 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
         </div>
       </section>
       {assistant}
+    </>
+  );
+}
+
+/** GM, Firebase: the security rules to publish again when Weaver's change (and where to paste them). */
+function RulesButtons({ projectId }: { projectId: string }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(FIRESTORE_RULES);
+      toast.success(t("Rules copied. Now paste them in Firebase."));
+    } catch {
+      toast.error(t("Couldn't copy the rules."));
+    }
+  };
+  return (
+    <>
+      <Button size="sm" onClick={() => void copy()}>
+        <Copy /> {t("Copy the security rules")}
+      </Button>
+      <Button size="sm" variant="quiet" onClick={() => window.open(`https://console.firebase.google.com/project/${encodeURIComponent(projectId)}/firestore/rules`, "_blank", "noopener")}>
+        <ExternalLink /> {t("Open the rules in Firebase")}
+      </Button>
     </>
   );
 }

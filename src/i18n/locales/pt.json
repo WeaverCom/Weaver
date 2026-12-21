@@ -2962,6 +2962,9 @@
   "Replace with this device's data": "Substituir pelos dados deste dispositivo",
   "Replace with this device's data…": "Substituir pelos dados deste dispositivo…",
   "Your Firebase now holds this device's data.": "O seu Firebase tem agora os dados deste dispositivo.",
-  "This campaign's Firebase needs Weaver's latest security rules to hold big pictures. The GM copies them again from Weaver (connecting the campaign shows them) and publishes them in Firebase → Firestore → Rules.": "O Firebase desta campanha precisa das regras de segurança mais recentes do Weaver para guardar imagens grandes. O Mestre copia-as de novo do Weaver (ao ligar a campanha são mostradas) e publica-as em Firebase → Firestore → Rules.",
-  "The campaign is being updated. Syncing again in a moment.": "A campanha está a ser atualizada. Volta a sincronizar dentro de momentos."
+  "The campaign is being updated. Syncing again in a moment.": "A campanha está a ser atualizada. Volta a sincronizar dentro de momentos.",
+  "This campaign's Firebase needs Weaver's latest security rules to hold big pictures. The GM copies them (\"Copy the security rules\", below) and publishes them in Firebase (\"Open the rules in Firebase\": paste, then Publish).": "O Firebase desta campanha precisa das regras de segurança mais recentes do Weaver para guardar imagens grandes. O Mestre copia-as (\"Copiar as regras de segurança\", abaixo) e publica-as no Firebase (\"Abrir as regras no Firebase\": colar e depois Publish).",
+  "Copy the security rules": "Copiar as regras de segurança",
+  "Open the rules in Firebase": "Abrir as regras no Firebase",
+  "Couldn't copy the rules.": "Não foi possível copiar as regras."
 }
