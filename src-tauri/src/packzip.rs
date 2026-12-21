@@ -21,14 +21,18 @@ pub struct Unpacked {
 
 fn allowed(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
-    name == "pack.json" || [".png", ".jpg", ".jpeg", ".webp"].iter().any(|ext| lower.ends_with(ext))
+    name == "pack.json"
+        || [".png", ".jpg", ".jpeg", ".webp"]
+            .iter()
+            .any(|ext| lower.ends_with(ext))
 }
 
 pub fn unpack(bytes: &[u8]) -> Result<Unpacked, String> {
     if bytes.len() > MAX_FILE_BYTES {
         return Err("file is too large".into());
     }
-    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| "could not read zip file".to_string())?;
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
+        .map_err(|_| "could not read zip file".to_string())?;
     if archive.len() > MAX_ENTRIES {
         return Err("zip has too many entries".into());
     }
@@ -37,7 +41,9 @@ pub fn unpack(bytes: &[u8]) -> Result<Unpacked, String> {
     let mut assets = std::collections::BTreeMap::new();
     let mut rejected = Vec::new();
     for i in 0..archive.len() {
-        let mut file = archive.by_index(i).map_err(|_| "could not read zip entry".to_string())?;
+        let mut file = archive
+            .by_index(i)
+            .map_err(|_| "could not read zip entry".to_string())?;
         if file.is_dir() {
             continue;
         }
@@ -48,29 +54,49 @@ pub fn unpack(bytes: &[u8]) -> Result<Unpacked, String> {
         };
         let raw_name = name.into_owned();
         // enclosed_name() rejects absolute paths and `..`; also refuse backslashes and drive letters.
-        let safe = file.enclosed_name().is_some() && !raw_name.contains('\\') && !raw_name.contains(':');
+        let safe =
+            file.enclosed_name().is_some() && !raw_name.contains('\\') && !raw_name.contains(':');
         if !safe || !allowed(&raw_name) {
             rejected.push(raw_name);
             continue;
         }
         let remaining = MAX_UNZIPPED_BYTES - total;
-        let cap = if raw_name == "pack.json" { remaining.min(MAX_JSON_BYTES) } else { remaining };
+        let cap = if raw_name == "pack.json" {
+            remaining.min(MAX_JSON_BYTES)
+        } else {
+            remaining
+        };
         let mut buf = Vec::new();
         // Read at most cap + 1 bytes: if we get more than cap, the entry is too big, whatever it claims.
-        (&mut file).take(cap + 1).read_to_end(&mut buf).map_err(|_| "could not unpack zip entry".to_string())?;
+        (&mut file)
+            .take(cap + 1)
+            .read_to_end(&mut buf)
+            .map_err(|_| "could not unpack zip entry".to_string())?;
         if buf.len() as u64 > cap {
-            return Err(if raw_name == "pack.json" { "pack.json is too large".into() } else { "zip is too large when unpacked".into() });
+            return Err(if raw_name == "pack.json" {
+                "pack.json is too large".into()
+            } else {
+                "zip is too large when unpacked".into()
+            });
         }
         total += buf.len() as u64;
         if raw_name == "pack.json" {
-            pack_json = Some(String::from_utf8(buf).map_err(|_| "pack.json is not valid UTF-8".to_string())?);
+            pack_json = Some(
+                String::from_utf8(buf).map_err(|_| "pack.json is not valid UTF-8".to_string())?,
+            );
         } else {
-            assets.insert(raw_name, base64::engine::general_purpose::STANDARD.encode(&buf));
+            assets.insert(
+                raw_name,
+                base64::engine::general_purpose::STANDARD.encode(&buf),
+            );
         }
     }
     if !rejected.is_empty() {
         rejected.truncate(10);
-        return Err(format!("zip contains files that are not allowed:\n{}", rejected.join("\n")));
+        return Err(format!(
+            "zip contains files that are not allowed:\n{}",
+            rejected.join("\n")
+        ));
     }
     let pack_json = pack_json.ok_or("zip must contain pack.json at its root")?;
     Ok(Unpacked { pack_json, assets })
@@ -95,7 +121,8 @@ mod tests {
         {
             let mut w = zip::ZipWriter::new(&mut out);
             for (name, data) in files {
-                w.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+                w.start_file(*name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
                 w.write_all(data).unwrap();
             }
             w.finish().unwrap();
@@ -113,8 +140,16 @@ mod tests {
 
     #[test]
     fn rejects_scripts_and_traversal() {
-        assert!(unpack(&make_zip(&[("pack.json", b"{}"), ("evil.js", b"x")])).unwrap_err().contains("not allowed"));
-        assert!(unpack(&make_zip(&[("pack.json", b"{}"), ("../x.png", b"x")])).unwrap_err().contains("not allowed"));
+        assert!(
+            unpack(&make_zip(&[("pack.json", b"{}"), ("evil.js", b"x")]))
+                .unwrap_err()
+                .contains("not allowed")
+        );
+        assert!(
+            unpack(&make_zip(&[("pack.json", b"{}"), ("../x.png", b"x")]))
+                .unwrap_err()
+                .contains("not allowed")
+        );
     }
 
     #[test]
@@ -129,7 +164,9 @@ mod tests {
     /// Opt-in: WEAVER_TEST_ZIPS=DIR unpacks every .zip in DIR (e.g. zips of private packs made with a local script).
     #[test]
     fn unpacks_external_zips_if_given() {
-        let Ok(dir) = std::env::var("WEAVER_TEST_ZIPS") else { return };
+        let Ok(dir) = std::env::var("WEAVER_TEST_ZIPS") else {
+            return;
+        };
         let mut count = 0;
         for entry in std::fs::read_dir(&dir).unwrap() {
             let path = entry.unwrap().path();
@@ -147,6 +184,10 @@ mod tests {
 
     #[test]
     fn needs_pack_json() {
-        assert!(unpack(&make_zip(&[("a.png", b"x")])).unwrap_err().contains("pack.json"));
+        assert!(
+            unpack(&make_zip(&[("a.png", b"x")]))
+                .unwrap_err()
+                .contains("pack.json")
+        );
     }
 }

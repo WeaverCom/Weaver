@@ -150,8 +150,5 @@ jobs:
         run: cargo test --locked
       - name: Formatting
         run: cargo fmt --check
-        # Advisory until the code base has had its first formatting pass in CI.
-        continue-on-error: true
       - name: Clippy
-        run: cargo clippy --locked --all-targets
-        continue-on-error: true
+        run: cargo clippy --locked --all-targets -- -D warnings
