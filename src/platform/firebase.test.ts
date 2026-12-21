@@ -4,7 +4,7 @@ import { newCharacter } from "../core/character";
 import { newIdentity, type Identity } from "../core/identity";
 import { NotApprovedError, OwnedElsewhereError, syncCampaign } from "../core/campaignSync";
 import { newCampaignKey } from "../core/seal";
-import { firebaseTransport, parseFirebaseConfig, PART_CHARS, personalStore, type IdentityAccess } from "./firebase";
+import { firebaseTransport, parseFirebaseConfig, PART_CHARS, personalStore, WrongKeyError, type IdentityAccess } from "./firebase";
 import { syncWith } from "../core/sync";
 
 type Fields = Record<string, { stringValue?: string; timestampValue?: string }>;
@@ -254,7 +254,17 @@ describe("Firebase for one person's devices", () => {
     expect(await stranger.list("characters")).toEqual([]);
     const wrongKey = await device();
     wrongKey.save({ ...wrongKey.me, firebase: pc.me.firebase });
-    await expect(personalStore({ ...link, key: newCampaignKey() }, { fetchImpl: fb.fetchImpl, identity: wrongKey }).refresh()).rejects.toThrow(/key/);
+    const lost = personalStore({ ...link, key: newCampaignKey() }, { fetchImpl: fb.fetchImpl, identity: wrongKey });
+    await expect(lost.refresh()).rejects.toThrow(WrongKeyError);
+
+    // Starting over: everything there is deleted (whole and split files), then the new key works.
+    await pcStore.write("characters/b.json", "x".repeat(PART_CHARS * 2));
+    await lost.clear();
+    expect([...fb.docs.keys()].filter((k) => k.startsWith("people/"))).toEqual([]);
+    await lost.refresh();
+    await lost.write("characters/a.json", "{}");
+    await lost.refresh();
+    expect(await lost.read("characters/a.json")).toBe("{}");
   });
 
   /** A character with a picture big enough to need several documents. */

@@ -73,6 +73,8 @@ export function parseFirebaseConfig(text: string): FirebaseLink | undefined {
 }
 
 export class FirebaseError extends Error {}
+/** The person's synced space holds data sealed with another key (an earlier connection, or another device's). */
+export class WrongKeyError extends FirebaseError {}
 class DeniedError extends FirebaseError {}
 
 async function call(fetchImpl: typeof fetch, url: string, init: RequestInit, missingOk = false): Promise<Response> {
@@ -294,6 +296,8 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
  */
 export interface PersonalStore extends SyncStore {
   refresh(): Promise<void>;
+  /** Deletes everything in the person's synced space (to start over when its key is lost). */
+  clear(): Promise<void>;
 }
 
 /** Characters of sealed text per document: well under 1 MiB with the field names and path. */
@@ -392,7 +396,7 @@ export function personalStore(link: PersonalSync, opts: { fetchImpl?: typeof fet
         if (data === undefined) continue;
         const opened = await unseal(data, { key: link.key });
         if (typeof opened?.value === "string") files.set(path, opened.value);
-        else throw new FirebaseError(msg("Your synced data can't be read with this device's key. Copy the transfer code from a device that syncs, and paste it here."));
+        else throw new WrongKeyError(msg("Your synced data can't be read with this device's key. Copy the transfer code from a device that syncs, and paste it here."));
       }
     },
     async list(dir) {
@@ -429,6 +433,20 @@ export function personalStore(link: PersonalSync, opts: { fetchImpl?: typeof fet
         split.set(path, { stamp: "", v, n: chunks.length, first: chunks[0] });
       }
       files.set(path, text);
+    },
+    async clear() {
+      const at = await base();
+      const res = await req(`${api}/${at}:runQuery`, {
+        method: "POST",
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "files" }], select: { fields: [{ fieldPath: "__name__" }] } } }),
+      });
+      const names = ((await res.json()) as { document?: Doc }[]).flatMap((r) => (r.document ? [r.document.name] : []));
+      for (let i = 0; i < names.length; i += 400) await commit(names.slice(i, i + 400).map((name) => ({ delete: name })));
+      files.clear();
+      whole.clear();
+      split.clear();
+      parts.clear();
+      cursor = undefined;
     },
     async remove(path) {
       const at = await base();

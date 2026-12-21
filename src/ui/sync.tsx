@@ -15,7 +15,7 @@ import { dataKey } from "../storage/keyring";
 import { db } from "../storage/db";
 import { adoptVault, takeNewerVault } from "../storage/protection";
 import { getIdentity, mergeInIdentity, replaceIdentity, saveIdentity } from "../platform/identityStore";
-import { parseFirebaseConfig, personalStore, type PersonalStore } from "../platform/firebase";
+import { parseFirebaseConfig, personalStore, WrongKeyError, type PersonalStore } from "../platform/firebase";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder, type FolderState } from "../platform/syncFolder";
 import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ask } from "./confirm";
@@ -31,6 +31,8 @@ interface State {
   loaded: boolean;
   lastSync?: Date;
   error?: string;
+  /** The error is Firebase data this device can't open (sealed with a key it doesn't have). */
+  wrongKey?: boolean;
   /** The folder (or Firebase) is protected with a password this device doesn't use yet: its vault, to open. */
   locked?: Vault;
   /** Records there saved by a newer Weaver, by name: left alone until this one is updated. */
@@ -101,7 +103,7 @@ export async function syncNow(): Promise<void> {
     again = true;
     return;
   }
-  setState({ busy: true, error: undefined });
+  setState({ busy: true, error: undefined, wrongKey: false });
   try {
     const stores: SyncStore[] = [];
     if (state.folder.status === "ready") stores.push(state.folder.store);
@@ -125,7 +127,7 @@ export async function syncNow(): Promise<void> {
       toast.warning(t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: list.join(", ") }));
     setState({ lastSync: new Date(), newer: list });
   } catch (e) {
-    setState({ error: errorText(e) });
+    setState({ error: errorText(e), wrongKey: e instanceof WrongKeyError });
   } finally {
     setState({ busy: false });
   }
@@ -215,12 +217,17 @@ async function connectCloud(config: string): Promise<boolean> {
     toast.error(t('That doesn\'t look like the Firebase code. Copy everything from "const firebaseConfig" to the closing "};" and paste it again.'));
     return false;
   }
-  const link: PersonalSync = { apiKey: parsed.apiKey, projectId: parsed.projectId, key: newCampaignKey(), createdAt: new Date().toISOString() };
+  // Connecting a project this identity used before: reuse its key, so what's there can still be read.
+  const me = await getIdentity();
+  const known = me.personalSync?.projectId === parsed.projectId ? me.personalSync.key : me.firebase[parsed.projectId]?.syncKey;
+  const link: PersonalSync = { apiKey: parsed.apiKey, projectId: parsed.projectId, key: known ?? newCampaignKey(), createdAt: new Date().toISOString() };
   try {
     await personalStore(link).refresh(); // signs in and reads: checks sign-in, database and rules
   } catch (e) {
-    toast.error(errorText(e));
-    return false;
+    if (!(e instanceof WrongKeyError && (await startOver(link)))) {
+      if (!(e instanceof WrongKeyError)) toast.error(errorText(e));
+      return false;
+    }
   }
   await saveIdentity({ ...(await getIdentity()), personalSync: link });
   await loadCloud();
@@ -230,10 +237,44 @@ async function connectCloud(config: string): Promise<boolean> {
   return true;
 }
 
+/**
+ * The data in the person's Firebase was sealed with a key this device doesn't have: from before they last
+ * stopped syncing on a device that no longer has it, or from another device's connection. Offers to replace
+ * it with this device's data. True when it was replaced.
+ */
+async function startOver(link: PersonalSync): Promise<boolean> {
+  const ok = await ask({
+    title: t("Your Firebase has data this device can't open"),
+    body: t(
+      "It was saved with another key: from an earlier connection, or by another device. If another device still syncs, copy its transfer code here instead (Settings → Sync between devices). Otherwise, replace it with what's on this device: what's in Firebase now is deleted, and this device's characters and campaigns are sent again.",
+    ),
+    action: t("Replace with this device's data"),
+    danger: true,
+  });
+  if (!ok) return false;
+  try {
+    await personalStore(link).clear();
+    return true;
+  } catch (e) {
+    toast.error(errorText(e));
+    return false;
+  }
+}
+
+/** From the sync panel, after a sync failed on data this device can't open. */
+async function replaceCloudData() {
+  if (!cloud || !(await startOver(cloud.link))) return;
+  cloud = { link: cloud.link, store: personalStore(cloud.link) };
+  await syncNow();
+  if (!state.error) toast.success(t("Your Firebase now holds this device's data."));
+}
+
 async function disconnectCloud() {
   if (!(await ask({ title: t("Stop syncing?"), body: t("Your characters stay on this device and in Firebase. Nothing is deleted."), action: t("Stop syncing") }))) return;
-  const { personalSync: _, ...rest } = await getIdentity();
-  await saveIdentity(rest);
+  const { personalSync: link, ...rest } = await getIdentity();
+  // Keep the key with the project's sign-in: connecting again later can still read what's in Firebase.
+  const signIn = link && rest.firebase[link.projectId];
+  await saveIdentity(signIn ? { ...rest, firebase: { ...rest.firebase, [link.projectId]: { ...signIn, syncKey: link.key } } } : rest);
   await loadCloud();
   setState({ lastSync: undefined, error: undefined });
 }
@@ -361,6 +402,13 @@ export function SyncSettings() {
       {s.locked && <LockedSync />}
       {!!s.newer?.length && <Note tone="warn">{t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: s.newer.join(", ") })}</Note>}
       {s.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
+      {s.wrongKey && s.cloud && (
+        <div>
+          <Button variant="danger" onClick={() => void replaceCloudData()}>
+            {t("Replace with this device's data…")}
+          </Button>
+        </div>
+      )}
       <ConnectWizard kind={wizard ? "personal" : null} onClose={() => setWizard(false)} onChooseFolder={async () => false} onConnectFirebase={connectCloud} onShareFile={async () => {}} />
     </section>
   );
