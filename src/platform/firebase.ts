@@ -444,7 +444,7 @@ export interface PersonalStore extends SyncStore {
 const rulesOutdated = () =>
   new FirebaseError(
     msg(
-      "This campaign's Firebase needs Weaver's latest security rules to hold big pictures. The GM copies them again from Weaver (connecting the campaign shows them) and publishes them in Firebase → Firestore → Rules.",
+      'This campaign\'s Firebase needs Weaver\'s latest security rules to hold big pictures. The GM copies them ("Copy the security rules", below) and publishes them in Firebase ("Open the rules in Firebase": paste, then Publish).',
     ),
   );
 
