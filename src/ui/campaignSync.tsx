@@ -394,7 +394,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
             <Button
               variant="primary"
               onClick={async () => {
-                await reconnectFolder(folderKey(c.id));
+                await reconnectFolder(folderKey(c.id), t("Shared campaign folder"));
                 await syncCampaignsNow(c.id);
               }}
             >

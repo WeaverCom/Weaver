@@ -17,14 +17,6 @@
     "fs:allow-exists",
     "fs:allow-remove",
     "updater:default",
-    "process:allow-restart",
-    {
-      "identifier": "fs:scope",
-      "allow": [
-        {
-          "path": "$HOME/**"
-        }
-      ]
-    }
+    "process:allow-restart"
   ]
 }

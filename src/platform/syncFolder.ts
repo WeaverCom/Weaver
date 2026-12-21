@@ -3,6 +3,11 @@
  * OneDrive, Syncthing...). Desktop app: a normal path, through the Tauri fs plugin. Browser: the File
  * System Access API (Chrome and Edge), whose folder handle is kept in IndexedDB; the browser asks again
  * for permission after a restart, which needs a click ("Reconnect").
+ *
+ * The desktop app can only touch folders the user picked in a dialog (no blanket access to the home folder):
+ * the dialog adds the picked folder to the fs scope and the persisted-scope plugin keeps it across restarts.
+ * A folder saved before that (or whose grant was lost) shows as "needs-permission"; reconnecting opens the
+ * picker on it again.
  */
 import { isTauri } from "@tauri-apps/api/core";
 import { get, set, del, createStore } from "idb-keyval";
@@ -99,19 +104,40 @@ async function pathStore(root: string): Promise<SyncStore> {
   };
 }
 
+/** Whether the desktop app may use this folder (the user picked it in a dialog). */
+async function pathAllowed(path: string): Promise<boolean> {
+  const fs = await import("@tauri-apps/plugin-fs");
+  try {
+    await fs.exists(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Desktop: pick a folder in the system dialog, which also grants the app access to it. */
+async function pickPath(key: string, title: string, defaultPath?: string): Promise<FolderState | undefined> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const path = await open({ directory: true, multiple: false, title, ...(defaultPath ? { defaultPath } : {}) });
+  if (typeof path !== "string") return undefined;
+  await set(key, { kind: "path", path } satisfies Saved, store);
+  return loadFolder(key);
+}
+
 /** The saved folder, ready to use if permission is still granted. */
 export async function loadFolder(key = KEY): Promise<FolderState> {
   if (!folderSyncSupported()) return { status: "unsupported" };
   const saved = await get<Saved>(key, store);
   if (!saved) return { status: "none" };
-  if (saved.kind === "path") return { status: "ready", name: saved.path, store: await pathStore(saved.path) };
+  if (saved.kind === "path") return (await pathAllowed(saved.path)) ? { status: "ready", name: saved.path, store: await pathStore(saved.path) } : { status: "needs-permission", name: saved.path };
   const h = saved.handle as DirHandle;
   return (await h.queryPermission({ mode: "readwrite" })) === "granted" ? { status: "ready", name: saved.name, store: handleStore(h) } : { status: "needs-permission", name: saved.name };
 }
 
 /** After a browser restart: ask for permission again (must run from a click). */
-export async function reconnectFolder(key = KEY): Promise<FolderState> {
+export async function reconnectFolder(key = KEY, title = "Weaver sync folder"): Promise<FolderState> {
   const saved = await get<Saved>(key, store);
+  if (saved?.kind === "path") return (await pickPath(key, title, saved.path)) ?? loadFolder(key);
   if (saved?.kind !== "handle") return loadFolder(key);
   const h = saved.handle as DirHandle;
   return (await h.requestPermission({ mode: "readwrite" })) === "granted" ? { status: "ready", name: saved.name, store: handleStore(h) } : { status: "needs-permission", name: saved.name };
@@ -119,13 +145,7 @@ export async function reconnectFolder(key = KEY): Promise<FolderState> {
 
 /** Let the user pick the folder (must run from a click). Returns undefined if they cancelled. */
 export async function chooseFolder(key = KEY, title = "Weaver sync folder"): Promise<FolderState | undefined> {
-  if (isTauri()) {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const path = await open({ directory: true, multiple: false, title });
-    if (typeof path !== "string") return undefined;
-    await set(key, { kind: "path", path } satisfies Saved, store);
-    return loadFolder(key);
-  }
+  if (isTauri()) return pickPath(key, title);
   if (!("showDirectoryPicker" in window)) return { status: "unsupported" };
   try {
     const handle = await (window as unknown as { showDirectoryPicker(o: { mode: "readwrite"; id?: string }): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker({

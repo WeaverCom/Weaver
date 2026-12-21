@@ -36,8 +36,12 @@ the content of packs people choose to install (report those under "Report conten
 
 - Packs are data only. Every import is checked against the schema and a security scan (no markup, scripts,
   links or unsafe images; size, depth and count limits; zip bombs stopped while unpacking).
-- No server and no telemetry. Network calls go only to services the user sets up: their AI provider, their
-  Firebase project, registries they add.
+- No server and no telemetry. Weaver listens on no port and exposes no endpoint, on the website or the
+  desktop app. Network calls go only to services the user sets up: their AI provider, their Firebase
+  project, registries they add, plus the update check (a read from GitHub, which can be turned off). Requests
+  that write to a server go only to the user's own Firebase (and the AI provider, through its SDK). A CI
+  check (`npm run audit:network`) fails if network code appears anywhere else, or if the desktop app gains
+  sockets or HTTP libraries.
 - Shared campaign data is encrypted with a key that is only in the campaign file, and signed by its writer.
 - Optional password protection (Settings → Password). A random 256-bit data key encrypts the person's
   records (AES-GCM, each bound to where it's stored): characters, campaigns, notes, assistant chats, their
@@ -51,14 +55,15 @@ the content of packs people choose to install (report those under "Report conten
   unsealed are ignored.
 - The desktop app keeps API keys in the system keychain. The website keeps them in the browser's storage for
   this site; use a browser profile you trust, or the desktop app, if that matters to you.
-- The website and the desktop app run with a strict Content-Security-Policy (no inline or remote scripts).
+- The website and the desktop app run with a strict Content-Security-Policy (no inline or remote scripts, no
+  plugins, no form submissions).
+- The desktop app can only read and write files and folders the user picked in a system dialog. Those
+  grants are remembered across restarts; nothing else on the disk is reachable.
 
 ### Known limitations
 
 - The website is served from `weavercom.github.io`, an origin shared with any other GitHub Pages site of the
   WeaverCom organization. The organization publishes only this project there.
-- The desktop app may read and write files in the user's home folder, so that a sync folder chosen once keeps
-  working after a restart. Narrowing this is planned.
 - Desktop builds are not code-signed yet.
 - Password protection guards data at rest (a copied profile, backup or sync folder, a lost device while
   Weaver is closed). It can't protect against harmful software running on the device while Weaver is

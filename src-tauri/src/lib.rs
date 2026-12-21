@@ -7,9 +7,11 @@ mod secrets;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        // Save dialog for character export; the path the user picks is added to the fs scope by the dialog plugin.
+        // File access: no folder is allowed up front. The dialog plugin adds what the user picks (a file to
+        // save, a sync folder) to the fs scope, and persisted-scope keeps those grants across restarts.
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_persisted_scope::init())
         // In-place updates (signed; the public key is in tauri.conf.json) and the restart that finishes them.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
