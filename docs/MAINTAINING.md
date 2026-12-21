@@ -131,8 +131,5 @@ The builds are unsigned, so macOS and Windows warn on first open. When you have 
 
 ## Hardening still open
 
-- Pin third-party actions to full commit SHAs (Dependabot keeps them updated afterwards); the OpenSSF
-  Scorecard lists each one.
-- Make `cargo fmt --check` and `cargo clippy` blocking in `ci.yml` once they pass (they are advisory now).
 - Narrow the desktop app's file access (`src-tauri/capabilities/default.json`) from the whole home folder to
   folders the user picks, keeping them across restarts.
