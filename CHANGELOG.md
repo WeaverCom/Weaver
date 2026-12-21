@@ -17,6 +17,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   libraries. Weaver listens on no port and exposes no endpoint.
 
 ### Fixed
+- Syncing your devices through your own Firebase no longer fails with "too big for Firebase (over 1 MB)":
+  a character or campaign with large pictures is split over several documents. Weaver 0.3 and earlier don't
+  see the split copies (and never overwrite them); update every device to get them.
 - Keyboard and screen-reader users no longer lose their place: when the control in use goes away (creating a
   campaign opens it, a dialog closes onto a new page) focus moves to the page's heading, and when it turns
   off (Take damage once the amount is used) focus goes back to the field before it. Confirmation dialogs give
