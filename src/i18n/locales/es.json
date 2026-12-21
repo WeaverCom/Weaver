@@ -1475,7 +1475,6 @@
   "Story flags": "Hitos de la historia",
   "Switches you flip as the story moves on (\"Met the Baron\"). Entries can be revealed when a flag is on. Players never see their names.": "Interruptores que activas según avanza la historia (\"Conocieron al Barón\"). Las entradas pueden revelarse cuando un hito está activo. Los jugadores nunca ven sus nombres.",
   "Text": "Texto",
-  "The campaign is too big for Firebase (over 1 MB), usually because of large pictures. Remove or replace a few pictures, or connect with a shared folder instead.": "La campaña es demasiado grande para Firebase (más de 1 MB), normalmente por imágenes grandes. Quita o reemplaza algunas imágenes, o conecta con una carpeta compartida.",
   "The player chooses": "El jugador elige",
   "Things a character is in this campaign only: where they're from, a guild, a secret cult. You can reveal world entries to characters with a given role.": "Cosas que un personaje es solo en esta campaña: de dónde viene, un gremio, un culto secreto. Puedes revelar entradas del mundo a personajes con cierto rol.",
   "this entry": "esta entrada",
@@ -2962,5 +2961,7 @@
   "It was saved with another key: from an earlier connection, or by another device. If another device still syncs, copy its transfer code here instead (Settings → Sync between devices). Otherwise, replace it with what's on this device: what's in Firebase now is deleted, and this device's characters and campaigns are sent again.": "Se guardaron con otra clave: de una conexión anterior o de otro dispositivo. Si otro dispositivo aún sincroniza, copia aquí su código de transferencia (Ajustes → Sincronizar entre dispositivos). Si no, reemplázalos por lo que hay en este dispositivo: lo que hay ahora en Firebase se borra y los personajes y campañas de este dispositivo se envían de nuevo.",
   "Replace with this device's data": "Reemplazar por los datos de este dispositivo",
   "Replace with this device's data…": "Reemplazar por los datos de este dispositivo…",
-  "Your Firebase now holds this device's data.": "Tu Firebase tiene ahora los datos de este dispositivo."
+  "Your Firebase now holds this device's data.": "Tu Firebase tiene ahora los datos de este dispositivo.",
+  "This campaign's Firebase needs Weaver's latest security rules to hold big pictures. The GM copies them again from Weaver (connecting the campaign shows them) and publishes them in Firebase → Firestore → Rules.": "El Firebase de esta campaña necesita las reglas de seguridad más recientes de Weaver para guardar imágenes grandes. El GM las copia de nuevo desde Weaver (al conectar la campaña se muestran) y las publica en Firebase → Firestore → Rules.",
+  "The campaign is being updated. Syncing again in a moment.": "La campaña se está actualizando. Se sincronizará de nuevo en un momento."
 }

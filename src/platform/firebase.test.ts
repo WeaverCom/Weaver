@@ -13,7 +13,7 @@ type Fields = Record<string, { stringValue?: string; timestampValue?: string }>;
  * A fake Firebase: anonymous sign-up, token refresh, and a Firestore that applies the same checks as
  * FIRESTORE_RULES (owner, GM, approved member). Counts document reads like Firestore bills them.
  */
-function fakeFirebase(opts: { anonymousOff?: boolean } = {}) {
+function fakeFirebase(opts: { anonymousOff?: boolean; oldRules?: boolean } = {}) {
   const docs = new Map<string, Fields>();
   const refresh = new Map<string, string>(); // refresh token -> uid
   let users = 0;
@@ -35,6 +35,11 @@ function fakeFirebase(opts: { anonymousOff?: boolean } = {}) {
     const existing = docs.get(path);
     if (parts.length === 2) return existing ? isDm(path, uid) && (!next || next.owner?.stringValue === existing.owner?.stringValue) : next?.owner?.stringValue === uid;
     if (parts[2] === "members") return existing ? isDm(path, uid) : parts[3] === uid && next?.status?.stringValue === "pending";
+    if (parts[2] === "parts") {
+      if (opts.oldRules) return false;
+      if (!next) return isDm(path, uid) || existing?.owner?.stringValue === uid;
+      return parts[3].split("~")[0] === uid && next.owner?.stringValue === uid && (isDm(path, uid) || isMember(path, uid));
+    }
     if (!next) return isDm(path, uid) || existing?.owner?.stringValue === uid;
     if (!existing) return isMember(path, uid) && next.owner?.stringValue === uid;
     return isMember(path, uid) && existing.owner?.stringValue === uid && next.owner?.stringValue === uid;
@@ -205,6 +210,63 @@ describe("Firebase campaign channel", () => {
       { signer: copy.signing },
     );
     expect(r.sent).toBe(1);
+  });
+
+  /** A sealed-looking text this long needs several documents. */
+  const big = (tag: string) => `${tag}:${"x".repeat(PART_CHARS * 2 + 1000)}`;
+  async function approvedParty(fb: ReturnType<typeof fakeFirebase>, projectId: string) {
+    const dmDev = await device();
+    const p1 = await device();
+    const p2 = await device();
+    const link = { ...base, projectId, key: newCampaignKey(), dmKey: dmDev.me.signing.publicKey };
+    const id = newCampaign("T", "5e-2024").id;
+    const dmT = firebaseTransport(link, id, { fetchImpl: fb.fetchImpl, identity: dmDev });
+    const t1 = firebaseTransport(link, id, { fetchImpl: fb.fetchImpl, identity: p1 });
+    const t2 = firebaseTransport(link, id, { fetchImpl: fb.fetchImpl, identity: p2 });
+    return { dmT, t1, t2, approve: async (t: typeof t1) => (await t.requestJoin("P"), await dmT.setMember(await t.uid(), "approved")) };
+  }
+  const partDocs = (fb: ReturnType<typeof fakeFirebase>) => [...fb.docs.keys()].filter((k) => k.includes("/parts/"));
+
+  it("stores a campaign and characters too big for one document, in parts", async () => {
+    const fb = fakeFirebase();
+    const { dmT, t1, approve } = await approvedParty(fb, "proj-big");
+    await dmT.writeCampaign(big("campaign-1")); // the first write, before the campaign exists
+    await approve(t1);
+    expect(await t1.readCampaign()).toBe(big("campaign-1"));
+    for (const [k, d] of fb.docs) if (k.startsWith("campaigns/")) expect(JSON.stringify(d).length).toBeLessThan(1_048_576);
+
+    // A new write replaces the old parts; the old record's parts are gone afterwards.
+    await dmT.writeCampaign(big("campaign-2"));
+    expect(await t1.readCampaign()).toBe(big("campaign-2"));
+    expect(partDocs(fb)).toHaveLength(2);
+
+    await t1.writeCharacter("hero", big("hero-1"));
+    expect((await dmT.listCharacters()).find((r) => r.id === "hero")?.text).toBe(big("hero-1"));
+    // Back under the limit: one document, no parts left for it.
+    await t1.writeCharacter("hero", "small");
+    expect((await dmT.listCharacters()).find((r) => r.id === "hero")?.text).toBe("small");
+    await dmT.removeCharacter("hero");
+    await dmT.writeCampaign("small campaign");
+    expect(partDocs(fb)).toEqual([]);
+  });
+
+  it("someone else can't write a big record, and outdated rules are explained", async () => {
+    const fb = fakeFirebase();
+    const { dmT, t1, t2, approve } = await approvedParty(fb, "proj-big2");
+    await dmT.writeCampaign("small");
+    await approve(t1);
+    await approve(t2);
+    await t1.writeCharacter("hero", big("mine"));
+    await expect(t2.writeCharacter("hero", big("theirs"))).rejects.toThrow(OwnedElsewhereError);
+    // The refused write leaves no parts behind, and the record is untouched.
+    expect(partDocs(fb)).toHaveLength(2);
+    expect((await dmT.listCharacters())[0].text).toBe(big("mine"));
+    // A player can't write the campaign, big or not.
+    await expect(t1.writeCampaign(big("nope"))).rejects.toThrow(/another device/);
+
+    const old = fakeFirebase({ oldRules: true });
+    const party = await approvedParty(old, "proj-old");
+    await expect(party.dmT.writeCampaign(big("c"))).rejects.toThrow(/latest security rules/);
   });
 
   it("explains a project with anonymous sign-in off", async () => {

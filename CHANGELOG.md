@@ -20,6 +20,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Syncing your devices through your own Firebase no longer fails with "too big for Firebase (over 1 MB)":
   a character or campaign with large pictures is split over several documents. Weaver 0.3 and earlier don't
   see the split copies (and never overwrite them); update every device to get them.
+- Campaigns synced through the GM's Firebase no longer fail with "The campaign is too big for Firebase": a
+  campaign with maps, or a character with a big portrait, is split the same way. **GMs: copy the security
+  rules from Weaver again and publish them** (Firebase → Firestore → Rules); until then, big campaigns and
+  characters say so when they sync. Players on Weaver 0.3 and earlier don't receive split campaigns or
+  characters until they update.
 - Stopping sync with your own Firebase and connecting it again no longer leaves your data there unreadable
   ("can't be read with this device's key"): the key is kept and used again. If data there can't be opened
   (saved with a key no device has any more), Weaver offers to replace it with this device's data.
