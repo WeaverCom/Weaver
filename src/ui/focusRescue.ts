@@ -1,0 +1,50 @@
+/**
+ * Keeps keyboard and screen-reader users from getting lost. When the focused control disappears (a dialog
+ * closes and the page it was opened from is replaced, a list item is removed, a view switches) or turns
+ * disabled (a button that needs an amount, once the amount is used up), the browser drops focus to the page
+ * itself: the next Tab starts again from the top and a screen reader announces nothing. Here, focus goes
+ * instead to the nearest control before a disabled one, or to the main heading of what is now on screen.
+ */
+const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1']), [contenteditable='true']";
+
+/** The closest enabled, visible control before `el` in the page. */
+function previousFocusable(doc: Document, el: Element): HTMLElement | undefined {
+  const all = [...doc.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  const at = all.indexOf(el as HTMLElement);
+  for (let i = at - 1; i >= 0; i--) {
+    const c = all[i];
+    if (!c.matches(":disabled") && c.getClientRects().length > 0) return c;
+  }
+  return undefined;
+}
+
+export function installFocusRescue(doc: Document = document): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const onFocusOut = (e: FocusEvent) => {
+    // Focus moved somewhere: nothing to do.
+    if (e.relatedTarget) return;
+    const gone = e.target;
+    clearTimeout(timer);
+    // Let the view finish changing (and a closing dialog try to give focus back) before deciding.
+    timer = setTimeout(() => {
+      if (doc.activeElement && doc.activeElement !== doc.body) return;
+      if (!(gone instanceof Element)) return;
+      if (gone.isConnected) {
+        // Still there and usable: the person clicked somewhere empty, or switched windows. Leave it.
+        if (!gone.matches(":disabled")) return;
+        previousFocusable(doc, gone)?.focus();
+        return;
+      }
+      const main = doc.querySelector("main");
+      const target = main?.querySelector<HTMLElement>("h1, h2") ?? main;
+      if (!target) return;
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    }, 50);
+  };
+  doc.addEventListener("focusout", onFocusOut, true);
+  return () => {
+    clearTimeout(timer);
+    doc.removeEventListener("focusout", onFocusOut, true);
+  };
+}

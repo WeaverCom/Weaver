@@ -376,6 +376,10 @@
     outline: 2px solid var(--indigo);
     outline-offset: 2px;
   }
+  /* A heading that receives focus when the control in use disappeared (ui/focusRescue.ts): no ring on text. */
+  :is(h1, h2)[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
   input,
   select,
   textarea {

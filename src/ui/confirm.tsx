@@ -16,12 +16,13 @@ export interface AskOptions {
   danger?: boolean;
 }
 
-type Request = AskOptions & { resolve: (ok: boolean) => void };
+/** `from` is what had focus when the question was asked; it gets focus back when the dialog closes. */
+type Request = AskOptions & { resolve: (ok: boolean) => void; from: Element | null };
 let show: ((r: Request) => void) | null = null;
 
 export function ask(options: AskOptions): Promise<boolean> {
   if (!show) return Promise.resolve(window.confirm(options.title));
-  return new Promise((resolve) => show!({ ...options, resolve }));
+  return new Promise((resolve) => show!({ ...options, resolve, from: document.activeElement }));
 }
 
 /** Rendered once at the app root; shows the dialogs `ask` requests. */
@@ -40,7 +41,17 @@ export function AskHost() {
   return (
     <AlertDialog open={!!req} onOpenChange={(o) => !o && close(false)}>
       {req && (
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(e) => {
+            // No trigger to go back to (the dialog is opened from code): return focus to what asked, if it's
+            // still there. If it's gone, focusRescue moves focus to the page's heading.
+            const from = req.from;
+            if (from instanceof HTMLElement && from.isConnected && from !== document.body) {
+              e.preventDefault();
+              from.focus();
+            }
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle className="font-serif text-xl">{req.title}</AlertDialogTitle>
             {req.body && <AlertDialogDescription className="max-h-[50vh] overflow-y-auto text-[0.95rem] whitespace-pre-line text-ink-soft">{req.body}</AlertDialogDescription>}
