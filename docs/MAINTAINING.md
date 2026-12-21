@@ -128,8 +128,3 @@ and renew or remove the entry.
 The builds are unsigned, so macOS and Windows warn on first open. When you have certificates, add the secrets
 `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`,
 `APPLE_TEAM_ID`, then pass them to `tauri-action` in `release.yml` (as `env:` entries), and for Windows follow Tauri's signing guide.
-
-## Hardening still open
-
-- Narrow the desktop app's file access (`src-tauri/capabilities/default.json`) from the whole home folder to
-  folders the user picks, keeping them across restarts.
