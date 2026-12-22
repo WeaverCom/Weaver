@@ -14,11 +14,12 @@
 import { z } from "zod";
 import { blockMessage, scanValue } from "./packSecurity";
 import { AbilityMethod, scoresWithFeats } from "./abilities";
-import { Character, HpMethod, totalLevel } from "./character";
+import { Character, HpMethod, Offer, totalLevel } from "./character";
 import { Ruleset } from "./schema";
 import { emptyLore, Lore, RoleDef, shareableLore } from "./lore";
 import { msg } from "../i18n";
 import { defineFormat, isNewer, NEWER, upgrade } from "./versions";
+import { partyBoard } from "./party";
 
 export const CAMPAIGN_FORMAT = "weaver.campaign";
 /** The campaign file's own format (core/versions.ts): the envelope; the campaign inside carries CAMPAIGN_RECORD. */
@@ -101,6 +102,40 @@ export const Gift = StashItem.extend({
   at: z.string(),
 });
 export type Gift = z.infer<typeof Gift>;
+
+/** Who a shared party fact is for: the party member it's about, or everyone in the party. */
+const Audience = z.enum(["them", "party"]);
+
+/** What the party knows of each other (see Campaign.board). */
+export const PartyBoard = z.object({
+  members: z
+    .array(z.object({ id: z.string().max(100), name: z.string().max(200), nickname: z.string().max(80).default("") }))
+    .max(100)
+    .default([]),
+  /** What one character calls another, and how it feels about them, each only when shared. */
+  bonds: z
+    .array(
+      z.object({
+        from: z.string().max(100),
+        to: z.string().max(100),
+        nickname: z.object({ text: z.string().max(80), audience: Audience }).optional(),
+        bond: z.object({ label: z.string().max(80), note: z.string().max(2000), audience: Audience }).optional(),
+      }),
+    )
+    .max(2500)
+    .default([]),
+  /** Offers on their way, each for the character it's addressed to. */
+  offers: z
+    .array(Offer.extend({ from: z.string().max(100) }))
+    .max(5000)
+    .default([]),
+  /** Offers their receivers answered, so the senders can settle them. */
+  answered: z
+    .array(z.object({ by: z.string().max(100), id: z.string().max(100), accepted: z.boolean() }))
+    .max(20000)
+    .default([]),
+});
+export type PartyBoard = z.infer<typeof PartyBoard>;
 
 /** A note the GM shares with all players or chosen characters: a handout, an NPC, or a quest. */
 export const Handout = z.object({
@@ -216,6 +251,12 @@ const CampaignShape = z.object({
   stash: z.object({ items: z.array(StashItem).default([]), gp: z.number().int().min(0).default(0) }).default({ items: [], gp: 0 }),
   /** Items and gold the GM hands to characters; each player takes theirs. */
   gifts: z.array(Gift).default([]),
+  /**
+   * What the party knows of each other, written by the GM's device from the party's characters when it
+   * shares the campaign (core/party.ts `partyBoard`). Only what their players chose to share: anything kept
+   * "only me and the GM" never gets here. Empty on the GM's own copy, which works it out from the party.
+   */
+  board: PartyBoard.default({ members: [], bonds: [], offers: [], answered: [] }),
   handouts: z.array(Handout).default([]),
   combat: Combat.optional(),
   /** GM only: fights prepared ahead of time. Never shared. */
@@ -333,6 +374,7 @@ export const sharedCampaign = (c: Campaign): Campaign => ({
   pinned: [],
   lore: c.veiled ? emptyLore(c.lore) : shareableLore(c.lore),
   handouts: c.veiled ? [] : c.handouts.filter((h) => !h.hidden),
+  board: partyBoard(c.party),
   sessionsHeld: Math.max(c.sessionsHeld, c.sessions.length),
 });
 
@@ -378,6 +420,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     mixes: incoming.mixes,
     lockOverrides: incoming.lockOverrides,
     gifts: incoming.gifts,
+    board: incoming.board,
     handouts: incoming.handouts,
     combat: incoming.combat,
     showing: incoming.showing,

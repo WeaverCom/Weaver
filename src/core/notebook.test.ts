@@ -123,7 +123,7 @@ describe("dragging notebook pages", () => {
     const section = pages.find((p) => p.kind === "section" && p.campaignId === "c1")!;
     expect(section.title).toBe("Curse of the Fen");
     const kids = pages.filter((p) => p.parentId === section.id);
-    expect(kids.map((p) => p.auto ?? p.kind)).toEqual(["quests", "people", "places", "log", "text"]);
+    expect(kids.map((p) => p.auto ?? p.kind)).toEqual(["quests", "people", "places", "party", "log", "text"]);
     // The starter pages that already filled in from a campaign moved in, not twinned.
     expect(pages.filter((p) => p.auto === "quests")).toHaveLength(1);
     for (const p of [section, ...kids]) {

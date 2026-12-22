@@ -400,7 +400,10 @@ export function SheetView({ character: c, registry, onChange }: Props) {
             <img src={c.appearance.portrait} alt={t("Portrait of {name}", { name: h.name })} className="size-20 shrink-0 rounded-full border-2 border-ink object-cover print:size-16" />
           )}
           <div className="min-w-0">
-            <h2 className="font-serif text-4xl font-bold tracking-tight">{h.name}</h2>
+            <h2 className="font-serif text-4xl font-bold tracking-tight">
+              {h.name}
+              {c.nickname.trim() && <span className="ml-2 text-2xl font-normal text-ink-soft italic">“{c.nickname.trim()}”</span>}
+            </h2>
             <p className="mt-1 text-lg">
               {h.classes.map((cl) => `${cl.name} ${cl.level}${cl.subclass ? ` (${cl.subclass})` : ""}`).join(" / ") || t("No class yet")}, {t("level {n}", { n: h.level })}
             </p>

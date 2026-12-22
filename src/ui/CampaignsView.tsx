@@ -2,6 +2,7 @@
  * Campaigns page: make or join a campaign, set its rules, see the party at a glance and keep session
  * notes. See core/campaign.ts for the model and what the shared campaign file contains.
  */
+import { visibleTies } from "../core/party";
 import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -473,6 +474,8 @@ function CampaignPage({
                 <WorldReader
                   lore={playerView(c.lore, revealContext(c, mine))}
                   party={mine.map((m) => ({ id: m.id, name: m.name }))}
+                  members={c.board.members}
+                  ties={visibleTies({ board: c.board, mine }, new Set(mine.map((m) => m.id)))}
                   combat={c.combat}
                   showingId={c.showing?.entryId}
                   empty={
@@ -843,6 +846,7 @@ function Party({ campaign: c, characters, packs, registry, onSave }: { campaign:
                       <button type="button" className="font-serif text-base font-bold text-indigo hover:underline" onClick={() => setOpen(ch.id)}>
                         {ch.name}
                       </button>
+                      {ch.nickname.trim() && <span className="ml-1.5 text-sm text-ink-soft italic">“{ch.nickname.trim()}”</span>}
                       <span className="block text-xs text-ink-soft">
                         {cls || t("Not started")}
                         {isFrozen(ch) ? ` · ${ch.status === "dead" ? t("dead") : t("retired")}` : ""} · {t("updated {date}", { date: ch.updatedAt.slice(0, 10) })}

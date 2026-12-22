@@ -5,6 +5,7 @@ import { folderTransport, syncCampaign, type CampaignCursor } from "./campaignSy
 import { newIdentity } from "./identity";
 import { newCampaignKey, seal } from "./seal";
 import { memoryStore } from "./sync";
+import { inbox, send, setBond } from "./party";
 
 const later = (iso: string, s = 1) => new Date(Date.parse(iso) + s * 1000).toISOString();
 
@@ -47,6 +48,27 @@ describe("campaign sync", () => {
 
     // Unchanged character: nothing is sent again.
     expect((await syncCampaign(T, player, { signer: P.signing, mine: [hero], cursor: pr.cursor })).sent).toBe(0);
+  });
+
+  it("what one player sends another reaches them through the GM's device in one round, secrets kept back", async () => {
+    const s = await setup();
+    const { dmId: D, playerId: P, tr: T } = s;
+    const other = await newIdentity();
+    let r = await syncCampaign(T, s.dm, { signer: D.signing });
+    const a: Character = { ...newCharacter("Blair"), campaignId: s.dm.id };
+    const b: Character = { ...newCharacter("Toren"), campaignId: s.dm.id };
+    const sentA = send(setBond(a, b.id, { label: "secret crush", share: "gm" }), { to: b.id, kind: "note", text: "Meet me at dawn." });
+    await syncCampaign(T, s.player, { signer: P.signing, mine: [sentA] });
+    await syncCampaign(T, s.player, { signer: other.signing, mine: [b] });
+    // The GM's campaign didn't change, but the party did: the board goes out anyway.
+    r = await syncCampaign(T, s.dm, { signer: D.signing, cursor: r.cursor });
+    expect(r.sent).toBe(1);
+    const toren = await syncCampaign(T, s.player, { signer: other.signing, mine: [b] });
+    const board = toren.campaign!.board;
+    expect(inbox(b, board).map((o) => o.text)).toEqual(["Meet me at dawn."]);
+    expect(JSON.stringify(board)).not.toContain("crush");
+    // Nothing new: the GM doesn't write again.
+    expect((await syncCampaign(T, r.campaign!, { signer: D.signing, cursor: r.cursor })).sent).toBe(0);
   });
 
   it("players ignore rules not signed by the GM", async () => {

@@ -66,7 +66,9 @@ export function fitCampaign(c: Character, campaignName?: string): Character {
   const current = c.campaignId;
   const stale = pages.some((p) => p.campaignId && p.campaignId !== current);
   const joining = !!current && !!campaignName && !pages.some((p) => p.campaignId === current && p.kind === "section");
-  if (!stale && !joining) return c;
+  // Campaign sections made before the Party page existed get one.
+  const partyless = !joining && !!current && !pages.some((p) => p.campaignId === current && p.kind === "party");
+  if (!stale && !joining && !partyless) return c;
 
   if (stale) {
     let prev = pages.find((p) => p.holds === "previous");
@@ -79,6 +81,8 @@ export function fitCampaign(c: Character, campaignName?: string): Character {
       if (!p.campaignId || p.campaignId === current) return [p];
       const { campaignId: _, ...rest } = p;
       if (p.kind === "section") return [{ ...rest, parentId: prevId }];
+      // The Party page shows the campaign's party as it is now: nothing of the player's own to keep.
+      if (p.kind === "party") return [];
       if (p.auto) {
         if (!ownText(p)) return [];
         const { auto: __, ...mine } = rest;
@@ -102,10 +106,15 @@ export function fitCampaign(c: Character, campaignName?: string): Character {
       adopt((p) => p.auto === "quests") ?? make("text", t("Quests"), "quests", "- [ ] "),
       adopt((p) => p.auto === "people") ?? make("text", t("People"), "people"),
       adopt((p) => p.auto === "places") ?? make("text", t("Places"), "places"),
+      make("party", t("Party")),
       adopt((p) => p.kind === "log") ?? make("log", t("Session log")),
       make("text", t("Campaign notes")),
     ].map(linked);
     pages = [...pages.filter((p) => !adopted.has(p.id)), section, ...kids];
+  }
+  if (partyless) {
+    const section = pages.find((p) => p.campaignId === current && p.kind === "section");
+    if (section) pages = [...pages, { id: id(), title: t("Party"), kind: "party", campaignId: current, parentId: section.id, text: "", entries: [] }];
   }
   return save(c, pages);
 }

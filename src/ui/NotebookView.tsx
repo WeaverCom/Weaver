@@ -8,11 +8,13 @@
  * dragged in the list: onto the top or bottom edge of a row to go before or after it, onto a section to go in.
  */
 import { useState, type DragEvent } from "react";
-import { ArrowDown, ArrowUp, BookText, BookUser, Check, ChevronRight, Folder, FolderOpen, ListTodo, Lock, Map as MapIcon, Pencil, Plus, ScrollText, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookText, BookUser, Check, ChevronRight, Folder, FolderOpen, ListTodo, Lock, Map as MapIcon, Pencil, Plus, ScrollText, Sparkles, Trash2, Users } from "lucide-react";
 import type { Campaign } from "../core/campaign";
 import type { Character, NotePage } from "../core/character";
 import { addEntry, addPage, autoList, isLocked, moveInto, movePage, notebookPages, placePage, removePage, sectionPath, setPage, toggleCheck } from "../core/notebook";
 import { STORY_FIELDS } from "./fields";
+import { PartyPage } from "./Party";
+import type { ContentRegistry } from "../core/registry";
 import { mapPlaceOf } from "../core/whereabouts";
 import { Badge, Button, cx, inputClass, SelectBox } from "./kit";
 import { ask } from "./confirm";
@@ -23,9 +25,9 @@ import { t } from "@/i18n";
 const NO_PLACE = "__none__";
 const TOP = "__top__";
 type Where = "before" | "after" | "inside";
-const ICONS = { now: MapIcon, text: BookText, log: ScrollText, section: Folder, story: BookUser } as const;
+const ICONS = { now: MapIcon, text: BookText, log: ScrollText, section: Folder, story: BookUser, party: Users } as const;
 
-export function NotebookView({ character: c, campaign, onChange }: { character: Character; campaign?: Campaign; onChange: (c: Character) => void }) {
+export function NotebookView({ character: c, campaign, registry, onChange }: { character: Character; campaign?: Campaign; registry: ContentRegistry; onChange: (c: Character) => void }) {
   const pages = notebookPages(c);
   const [openId, setOpenId] = useState<string | undefined>(pages[0]?.id);
   const page = pages.find((p) => p.id === openId) ?? pages[0];
@@ -285,6 +287,8 @@ export function NotebookView({ character: c, campaign, onChange }: { character: 
                 {page.auto && <AutoPart c={c} campaign={campaign} page={page} update={update} fixed={campaignPage} />}
                 {page.kind === "story" ? (
                   <StoryPage key={page.id} c={c} onChange={onChange} />
+                ) : page.kind === "party" ? (
+                  <PartyPage c={c} campaign={campaign} registry={registry} onChange={onChange} />
                 ) : page.kind === "log" ? (
                   <LogPage c={c} page={page} onChange={onChange} update={update} />
                 ) : (

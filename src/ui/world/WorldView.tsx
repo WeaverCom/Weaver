@@ -71,6 +71,8 @@ import { RevealControl, type RevealOptions } from "./RevealControl";
 import { EntryTree } from "./EntryTree";
 import { MapView } from "./MapView";
 import { RelationGraph } from "./RelationGraph";
+import { isPartyNode, PartySide, withParty } from "./partyGraph";
+import { type Tie, visibleTies } from "../../core/party";
 import { RelationsEditor, RelationsList } from "./Relations";
 import { iconOf, TYPE_ICONS } from "./icons";
 import { KindMenu } from "./KindMenu";
@@ -378,11 +380,16 @@ export function WorldReader({
   party = [],
   combat,
   showingId,
+  members = [],
+  ties = [],
 }: {
   lore: Lore;
   description?: string;
   empty?: ReactNode;
   party?: { id: string; name: string }[];
+  /** The party and what they call and think of each other, as far as this reader may see: drawn in the graph. */
+  members?: { id: string; name: string; nickname?: string }[];
+  ties?: Tie[];
   /** The fight, for tokens on its map. */
   combat?: Combat;
   showingId?: string;
@@ -392,6 +399,8 @@ export function WorldReader({
   const [typeId, setTypeId] = useState<string>("all");
   const [open, setOpen] = useState<string | null>(null);
   const [mapStart, setMapStart] = useState<string | undefined>();
+  const [partyPick, setPartyPick] = useState<string | undefined>();
+  const graph = withParty(lore, members, ties);
   const family = typeId === "all" ? undefined : kindFamily(lore.types, typeId);
   const shown = lore.entries.filter((e) => !family || family.has(e.typeId));
   const entry = lore.entries.find((e) => e.id === open) ?? shown[0];
@@ -420,19 +429,26 @@ export function WorldReader({
             {mode === "map" && <MapView key={mapStart} entries={lore.entries} party={party} startId={mapStart} onOpenEntry={openEntry} combat={combat} showingId={showingId} />}
             {mode === "graph" && (
               <RelationGraph
-                entries={lore.entries}
-                types={lore.types}
-                selected={entry?.id}
-                onSelect={setOpen}
+                entries={graph.entries}
+                types={graph.types}
+                selected={partyPick ?? entry?.id}
+                onSelect={(id) => {
+                  setPartyPick(isPartyNode(id) ? id : undefined);
+                  if (!isPartyNode(id)) setOpen(id);
+                }}
                 side={
-                  entry && (
-                    <>
-                      <p className="font-serif text-xl font-bold">{entry.name}</p>
-                      <RelationsList entry={entry} entries={lore.entries} onOpen={setOpen} />
-                      <Button size="sm" className="w-fit" onClick={() => openEntry(entry.id)}>
-                        {t("Open entry")}
-                      </Button>
-                    </>
+                  partyPick ? (
+                    <PartySide id={partyPick} members={members} ties={ties} />
+                  ) : (
+                    entry && (
+                      <>
+                        <p className="font-serif text-xl font-bold">{entry.name}</p>
+                        <RelationsList entry={entry} entries={lore.entries} onOpen={setOpen} />
+                        <Button size="sm" className="w-fit" onClick={() => openEntry(entry.id)}>
+                          {t("Open entry")}
+                        </Button>
+                      </>
+                    )
                   )
                 }
               />
@@ -493,6 +509,9 @@ export function WorldEditor({
 }) {
   const lore = c.lore;
   const setLore = (next: Partial<Lore>) => onSave(touch({ ...c, lore: { ...lore, ...next } }));
+  // The GM sees every tie in the party, secrets included.
+  const ties = visibleTies({ party }, "dm");
+  const [partyPick, setPartyPick] = useState<string | undefined>();
   // Players who say (in their notebook) they're somewhere the map doesn't show them: offer to move their pin.
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
   const moves = c.party.flatMap((p) => {
@@ -573,7 +592,15 @@ export function WorldEditor({
             </Button>
           </span>
         </Note>
-        <WorldReader lore={view} description={c.description} party={people} combat={c.combat ? sharedCombat(c.combat) : undefined} showingId={c.showing?.entryId} />
+        <WorldReader
+          lore={view}
+          description={c.description}
+          party={people}
+          combat={c.combat ? sharedCombat(c.combat) : undefined}
+          showingId={c.showing?.entryId}
+          members={party}
+          ties={visibleTies({ party }, new Set(ch ? [ch.id] : []))}
+        />
       </div>
     );
   }
@@ -711,28 +738,37 @@ export function WorldEditor({
 
         {mode === "graph" && (
           <RelationGraph
-            entries={lore.entries}
-            types={lore.types}
-            selected={entry?.id}
-            onSelect={setSelected}
+            entries={withParty(lore, party, ties).entries}
+            types={withParty(lore, party, ties).types}
+            selected={partyPick ?? entry?.id}
+            onSelect={(id) => {
+              setPartyPick(isPartyNode(id) ? id : undefined);
+              if (!isPartyNode(id)) setSelected(id);
+            }}
             onLink={(from, to, label) => {
+              // Party members' ties are their players' to write.
+              if (isPartyNode(from) || isPartyNode(to)) return;
               const src = lore.entries.find((e) => e.id === from);
               if (!src) return;
               updateEntry(from, { links: [...src.links, { id: newId(), to, label, reveal: { mode: "inherit" } }] });
               setSelected(from);
             }}
             side={
-              entry && (
-                <>
-                  <div className="flex items-start gap-2">
-                    <p className="flex-1 font-serif text-xl font-bold">{entry.name || t("Untitled")}</p>
-                    <RevealControl compact value={entry.reveal} onChange={(r) => r.mode !== "inherit" && updateEntry(entry.id, { reveal: r })} opts={opts} />
-                  </div>
-                  <RelationsEditor entry={entry} entries={lore.entries} opts={opts} onChange={(links) => updateEntry(entry.id, { links })} onOpen={setSelected} />
-                  <Button size="sm" className="w-fit" onClick={() => openEntry(entry.id)}>
-                    {t("Open entry")}
-                  </Button>
-                </>
+              partyPick ? (
+                <PartySide id={partyPick} members={party} ties={ties} />
+              ) : (
+                entry && (
+                  <>
+                    <div className="flex items-start gap-2">
+                      <p className="flex-1 font-serif text-xl font-bold">{entry.name || t("Untitled")}</p>
+                      <RevealControl compact value={entry.reveal} onChange={(r) => r.mode !== "inherit" && updateEntry(entry.id, { reveal: r })} opts={opts} />
+                    </div>
+                    <RelationsEditor entry={entry} entries={lore.entries} opts={opts} onChange={(links) => updateEntry(entry.id, { links })} onOpen={setSelected} />
+                    <Button size="sm" className="w-fit" onClick={() => openEntry(entry.id)}>
+                      {t("Open entry")}
+                    </Button>
+                  </>
+                )
               )
             }
           />

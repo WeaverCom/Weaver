@@ -25,6 +25,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
   moves the character's own pages to "Previous campaigns"; what came from the GM (their quests, people and
   places) stays with the GM. Characters saved by this version open only in this version or later.
 - The Sheet shows the Appearance portrait next to the character's name.
+- Characters can have a nickname, shown beside their name.
+- A Party page in the campaign's Notebook section: what you call each party member and how you feel about
+  them (each kept to you and the GM, shared with them, or with the whole party; kept to you and the GM by
+  default, and then it never leaves the GM's device), plus notes, items, gold, healing, Heroic Inspiration
+  and the Help action to send them. The receiver takes or turns down what's sent; an item or gold leaves your
+  inventory when you send it and comes back if it's turned down. What others call you stays hidden until you
+  choose to see it. Play shows what's waiting and quick help for allies. Everything travels through the
+  GM's device, so it arrives when the GM's Weaver syncs.
+- The world graph shows the party and the ties between them, only as far as each player may see; the GM
+  sees all, and "See as" shows what one character sees.
 - Session log entries read like a page, with people and places as pills; Edit turns an entry back into text.
 
 ### Fixed
