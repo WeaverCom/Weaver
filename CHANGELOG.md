@@ -35,6 +35,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   GM's device, so it arrives when the GM's Weaver syncs.
 - The world graph shows the party and the ties between them, only as far as each player may see; the GM
   sees all, and "See as" shows what one character sees.
+- Putting a character that already plays in one campaign into another asks whether to make a copy (a
+  separate character for the new campaign: same build and story, its own play and notebook) or move it.
+  This includes the GM's "Add one of your characters", which used to put the same character in two
+  parties. Character lists and the banner show the campaign a character plays in.
+- Advantage and disadvantage also apply to the dice bag: two dice are rolled and the higher (or lower) kept.
+- Notifications have a close button.
 - Session log entries read like a page, with people and places as pills; Edit turns an entry back into text.
 
 ### Fixed

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Character, newCharacter } from "./character";
-import { addEntry, addPage, fitCampaign, isLocked, movePage, notebookPages, removePage, setPage, toggleCheck } from "./notebook";
+import { addEntry, addPage, copyForCampaign, fitCampaign, isLocked, movePage, notebookPages, removePage, setPage, toggleCheck } from "./notebook";
 
 describe("notebook", () => {
   it("starts with 5e pages, keeping the old campaign notes", () => {
@@ -158,5 +158,18 @@ describe("dragging notebook pages", () => {
     // Leaving the campaign altogether archives it too.
     c = fitCampaign({ ...c, campaignId: undefined });
     expect(notebookPages(c).filter((p) => p.parentId === prev.id)).toHaveLength(2);
+  });
+
+  it("copies a character for another campaign without the old campaign's pages or play", () => {
+    let c: Character = fitCampaign({ ...newCharacter("A"), campaignId: "c1", story: { ...newCharacter("A").story, backstory: "Born in the fen.", campaignNotes: "GM secret" } }, "Fen");
+    c = { ...c, claimedGifts: ["g1"], campaignRoles: { r: "v" }, play: { ...c.play, hpTemp: 5 } };
+    c = { ...c, party: { ...c.party, outbox: [{ id: "o", to: "x", at: "2026-01-01", kind: "gold", text: "", gp: 5 }] } };
+    const copy = copyForCampaign(c, "c2");
+    expect(copy.id).not.toBe(c.id);
+    expect(copy).toMatchObject({ campaignId: "c2", claimedGifts: [], campaignRoles: {}, story: { backstory: "Born in the fen.", campaignNotes: "" } });
+    expect(copy.play.hpTemp).toBe(0);
+    expect(copy.party.outbox).toEqual([]);
+    expect(copy.notebook).toBeUndefined();
+    expect(notebookPages(fitCampaign(copy, "Sky")).some((p) => p.title === "Fen")).toBe(false);
   });
 });

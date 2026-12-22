@@ -11,7 +11,7 @@
  */
 import type { Handout } from "./campaign";
 import { handoutsFor } from "./campaign";
-import type { Character, NotePage } from "./character";
+import { type Character, newCharacter, type NotePage } from "./character";
 import type { LoreEntry } from "./lore";
 import { splitMentions } from "./mentions";
 import { searchKey } from "./lore";
@@ -267,4 +267,30 @@ export function autoList(c: Character, campaign: CampaignLike | undefined, auto:
   const onMap = new Set(entries.flatMap((m) => [...m.pins.map((p) => p.entryId), ...(m.map?.regions.map((r) => r.entryId) ?? [])]).filter(Boolean));
   for (const e of entries) if (named(e) && (PLACES.has(iconOf(e)) || onMap.has(e.id)) && !PEOPLE.has(iconOf(e))) add({ name: e.name, note: t("Mentioned in your notes") });
   return out;
+}
+
+/**
+ * A copy of the character for another campaign: a separate character with the same build, inventory and
+ * story (backstory, personality, goals and the player's own story sections), starting fresh in play (hit
+ * points, slots, conditions) and with a new notebook. Nothing of the old campaign comes along: its pages,
+ * its roles and places, the GM's gifts already taken, a level waiting for approval, what it thinks of that
+ * party and what it sent them (items and gold on their way stay with the original, so nothing is doubled).
+ */
+export function copyForCampaign(c: Character, campaignId: string): Character {
+  const now = new Date().toISOString();
+  const { campaignNotes: _, backgroundPlace: __, now: ___, ...story } = c.story;
+  return {
+    ...c,
+    id: crypto.randomUUID(),
+    campaignId,
+    campaignRoles: {},
+    claimedGifts: [],
+    levelRequest: undefined,
+    party: { bonds: [], outbox: [], answered: [] },
+    play: newCharacter(c.name, c.ruleset).play,
+    story: { ...story, campaignNotes: "" },
+    notebook: undefined,
+    createdAt: now,
+    updatedAt: now,
+  };
 }

@@ -463,7 +463,7 @@ function CampaignPage({
             {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
             {section === "party" &&
               (dm ? (
-                <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} />
+                <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} />
               ) : (
                 <PlayerCharacters campaign={c} characters={characters} onNewCharacter={onNewCharacter} onOpenCharacter={onOpenCharacter} onAssign={onAssign} onUpdateCharacter={onUpdateCharacter} />
               ))}
@@ -693,7 +693,22 @@ function PlayerCharacters({
   );
 }
 
-function Party({ campaign: c, characters, packs, registry, onSave }: { campaign: Campaign; characters: Character[]; packs: StoredPack[]; registry: ContentRegistry; onSave: (c: Campaign) => void }) {
+function Party({
+  campaign: c,
+  characters,
+  packs,
+  registry,
+  onSave,
+  onAssign,
+}: {
+  campaign: Campaign;
+  characters: Character[];
+  packs: StoredPack[];
+  registry: ContentRegistry;
+  onSave: (c: Campaign) => void;
+  /** Puts one of your characters in this campaign (asked to copy or move when it plays in another). */
+  onAssign: (characterId: string, campaignId: string | undefined) => void;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   const member = c.party.find((m) => m.id === open);
   /** A homebrew system shows its own numbers in the party table instead of 5e's. */
@@ -772,10 +787,7 @@ function Party({ campaign: c, characters, packs, registry, onSave }: { campaign:
             aria-label={t("Add one of your characters")}
             placeholder={t("Add one of your characters…")}
             value=""
-            onValueChange={(id) => {
-              const x = characters.find((ch) => ch.id === id);
-              if (x) onSave(mergeParty(c, [x], openSections).campaign);
-            }}
+            onValueChange={(id) => onAssign(id, c.id)}
             options={own.map((x) => ({ value: x.id, label: x.name }))}
           />
         )}
@@ -915,8 +927,11 @@ function Party({ campaign: c, characters, packs, registry, onSave }: { campaign:
                         title={t("Remove from the party")}
                         className="inline-grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
                         onClick={async () => {
-                          if (await ask({ title: t("Remove {name} from the party?", { name: ch.name }), action: t("Remove"), danger: true }))
+                          if (await ask({ title: t("Remove {name} from the party?", { name: ch.name }), action: t("Remove"), danger: true })) {
                             onSave({ ...c, party: c.party.filter((m) => m.id !== ch.id) });
+                            // Your own character leaves the campaign too, or it would join the party again when saved.
+                            if (characters.some((x) => x.id === ch.id && x.campaignId === c.id)) onAssign(ch.id, undefined);
+                          }
                         }}
                       >
                         <Trash2 className="size-4" />

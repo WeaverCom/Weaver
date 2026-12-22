@@ -1,7 +1,7 @@
 /**
  * The dice tray in Play: every roll button (initiative, attacks, damage, checks) drops its dice here,
  * where the result tumbles in with how it was worked out. It also holds a dice bag for any other
- * roll, and the advantage / disadvantage switch for the next d20.
+ * roll, and the advantage / disadvantage switch for the next roll (a d20 test, or a die from the bag).
  */
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -75,6 +75,25 @@ export function rollDice(label: string, text: string | DiceFormula, critical = f
   const f = typeof text === "string" ? parseDice(text) : text;
   if (!f) return;
   push({ label, result: rollFormula(f, rollDie, critical), formula: formatFormula(f, critical), critical });
+}
+
+/**
+ * A die from the bag. With advantage or disadvantage, two are rolled and the higher (or lower) kept, and the
+ * setting goes back to normal, like a d20 test.
+ */
+export function rollBag(die: number) {
+  if (mode === "normal") return rollDice(`d${die}`, `1d${die}`);
+  if (die === 20) return rollTest("d20", 0);
+  const a = rollDie(die);
+  const b = rollDie(die);
+  const high = mode === "advantage";
+  const kept = high ? Math.max(a, b) : Math.min(a, b);
+  mode = "normal";
+  push({
+    label: `d${die}`,
+    result: { dice: [{ die, value: kept }], modifier: 0, total: kept },
+    note: high ? t("Advantage: rolled {a} and {b}, kept the higher.", { a, b }) : t("Disadvantage: rolled {a} and {b}, kept the lower.", { a, b }),
+  });
 }
 
 /** A roll from a homebrew system (pool, roll-under, bands…), already worked out: shown in the tray like any other. */
@@ -277,8 +296,8 @@ export function DiceTray({
   const last = list[0];
   const modes: [D20Mode, string, string][] = [
     ["normal", t("Normal"), t("Roll one d20.")],
-    ["advantage", t("Advantage"), t("Roll two d20s and keep the higher.")],
-    ["disadvantage", t("Disadvantage"), t("Roll two d20s and keep the lower.")],
+    ["advantage", t("Advantage"), t("Roll two and keep the higher: a d20 test, or a die from the bag.")],
+    ["disadvantage", t("Disadvantage"), t("Roll two and keep the lower: a d20 test, or a die from the bag.")],
   ];
   return (
     <div className="no-print fixed right-4 bottom-[calc(1rem+var(--bottom-bar,0px))] z-40 flex flex-col items-end gap-3">
@@ -305,8 +324,8 @@ export function DiceTray({
             {last ? <Featured roll={last} /> : <p className="rounded-xl border border-dashed border-line p-3 text-sm text-ink-soft">{t("Use a roll button on your sheet, or pick a die below.")}</p>}
 
             <div>
-              <p className="mb-1 text-xs font-medium text-ink-soft">{t("Next d20 roll")}</p>
-              <div role="radiogroup" aria-label={t("Next d20 roll")} className="grid grid-cols-3 gap-1 rounded-lg bg-sunken p-1">
+              <p className="mb-1 text-xs font-medium text-ink-soft">{t("Next roll")}</p>
+              <div role="radiogroup" aria-label={t("Next roll")} className="grid grid-cols-3 gap-1 rounded-lg bg-sunken p-1">
                 {modes.map(([v, label, hint]) => (
                   <Tooltip key={v}>
                     <TooltipTrigger asChild>
@@ -350,7 +369,7 @@ export function DiceTray({
                   <button
                     key={d}
                     type="button"
-                    onClick={() => rollDice(`d${d}`, `1d${d}`)}
+                    onClick={() => rollBag(d)}
                     aria-label={t("Roll a d{n}", { n: d })}
                     className="flex flex-col items-center rounded-lg py-1 text-indigo transition-colors hover:bg-indigo-wash"
                   >

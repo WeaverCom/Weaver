@@ -88,6 +88,8 @@ interface Props {
   otherEditions?: string[];
   /** Campaigns it could join (same rules). */
   campaigns?: Campaign[];
+  /** Picks the campaign it plays in; one already in another campaign is asked whether to copy or move. */
+  onCampaign?: (campaignId: string | undefined) => void;
 }
 
 export function CharacterView({
@@ -100,6 +102,7 @@ export function CharacterView({
   onToggleAssistant,
   campaign,
   campaigns = [],
+  onCampaign,
   showOtherEditions = false,
   onShowOtherEditions,
   otherEditions = [],
@@ -225,7 +228,7 @@ export function CharacterView({
             className="w-auto min-w-[12rem]"
             aria-label={t("Campaign")}
             value={c.campaignId ?? "none"}
-            onValueChange={(v) => update({ campaignId: v === "none" ? undefined : v })}
+            onValueChange={(v) => (onCampaign ? onCampaign(v === "none" ? undefined : v) : update({ campaignId: v === "none" ? undefined : v }))}
             options={[
               { value: "none", label: t("None") },
               ...campaigns.map((x) => ({ value: x.id, label: x.name })),
@@ -654,7 +657,7 @@ export function CharacterView({
                 <p className="text-sm text-rail-soft">
                   {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
                   {subtitle.length > 0 && ` · ${subtitle.join(" · ")}`}
-                  {` · ${t(rules.name)}`}
+                  {` · ${campaign ? campaign.name : t(rules.name)}`}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
