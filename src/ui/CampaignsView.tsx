@@ -28,6 +28,7 @@ import {
   UserPlus,
   Users,
   type LucideIcon,
+  Presentation,
 } from "lucide-react";
 import { toast } from "sonner";
 import { campaignFile, CampaignFileError, characterLocked, joinCampaign, mergeParty, newCampaign, parseCampaignFile, touch, type Campaign, type SessionNote } from "../core/campaign";
@@ -54,6 +55,7 @@ import type { StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
 import { saveTextFile } from "../platform/files";
 import { useMedia } from "@/hooks/use-media";
+import { displayUrl } from "./DisplayScreen";
 import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox, Paged } from "./kit";
 import { partyFace } from "./Portrait";
 import { ask } from "./confirm";
@@ -386,33 +388,44 @@ function CampaignPage({
   return (
     // `@` in any text box of the campaign suggests its world and party.
     <WorldRefsProvider refs={worldRefsOf(c)}>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 max-md:gap-3">
         <div>
           <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-indigo">
             <ChevronLeft className="size-4" /> {t("All campaigns")}
           </button>
         </div>
-        <header className="flex flex-wrap items-start gap-3">
-          <div className="min-w-[14rem] flex-1">
+        <header className="flex flex-wrap items-start gap-3 max-md:flex-nowrap max-md:items-center max-md:gap-2">
+          <div className="min-w-0 flex-1 md:min-w-[14rem]">
             {dm ? (
               <input
                 aria-label={t("Campaign name")}
-                className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold hover:border-line focus:border-indigo focus:outline-none"
+                className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold hover:border-line focus:border-indigo focus:outline-none max-md:text-2xl"
                 value={c.name}
                 onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })}
               />
             ) : (
-              <h2 className="font-serif text-4xl font-bold">{c.name}</h2>
+              <h2 className="truncate font-serif text-4xl font-bold max-md:text-2xl">{c.name}</h2>
             )}
-            <p className="text-ink-soft">
+            <p className="text-ink-soft max-md:truncate max-md:text-xs">
               {dm ? t("You're the GM") : t("You're a player")} · {t(rulesetDef(c.ruleset).name)}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 max-md:gap-1">
             <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} hint={t("Takes back the last change to this campaign")} />
             {dm && (
-              <Button variant="primary" onClick={share}>
-                <Download /> {t("Share with players")}
+              // A second window for the TV at the table: the shown map, whose turn it is, the party.
+              <Button
+                onClick={() => window.open(displayUrl(c.id), `weaver-display-${c.id}`, "popup")}
+                aria-label={t("Display for the table")}
+                title={t("Display for the table")}
+                className="px-2.5 max-md:hidden"
+              >
+                <Presentation />
+              </Button>
+            )}
+            {dm && (
+              <Button variant="primary" onClick={share} aria-label={t("Share with players")} className="max-md:px-2.5">
+                <Download /> <span className="max-md:hidden">{t("Share with players")}</span>
               </Button>
             )}
             <DropdownMenu>
@@ -460,7 +473,7 @@ function CampaignPage({
             ))}
           </nav>
 
-          <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
+          <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:gap-3 max-md:p-3.5">
             {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
             {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
             {section === "party" &&
@@ -508,7 +521,8 @@ function CampaignPage({
 
 function SectionTitle({ title, hint }: { title: string; hint?: string }) {
   return (
-    <div className="mb-1">
+    // Phones: the section dropdown above already names it.
+    <div className="mb-1 max-md:sr-only">
       <h3 className="font-serif text-2xl font-bold">{title}</h3>
       {hint && <p className="max-w-[68ch] text-ink-soft">{hint}</p>}
     </div>
@@ -540,7 +554,7 @@ function Overview({
       {dm ? (
         <label className="flex flex-col gap-1">
           <span className="font-serif text-xl font-bold">{t("Description")}</span>
-          <span className="text-sm text-ink-soft">{t("What players read first about the campaign. Always shown to them.")}</span>
+          <span className="text-sm text-ink-soft max-md:hidden">{t("What players read first about the campaign. Always shown to them.")}</span>
           <MentionArea
             rows={4}
             className={cx(inputClass, "font-serif text-[1.05rem]")}
@@ -764,7 +778,7 @@ function Party({
   const stat = (v: string | number | undefined) => <td className="px-2 py-1.5 text-center font-serif text-lg font-bold">{v ?? "–"}</td>;
   return (
     <div className="flex flex-col gap-3">
-      <p className="max-w-[68ch] text-ink-soft">
+      <p className="max-w-[68ch] text-ink-soft max-md:hidden">
         {c.link
           ? t("Your players' characters in this campaign appear here by themselves. You can still add character files by hand.")
           : t("Add the character files your players send you. Adding a newer file of the same character updates it.")}
@@ -1011,7 +1025,7 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <h4 className="font-medium">{t("Allowed books")}</h4>
-        <p className="max-w-[68ch] text-sm text-ink-soft">{t("The core rules are always allowed. Players only see content from the books you tick here while building.")}</p>
+        <p className="max-w-[68ch] text-sm text-ink-soft max-md:hidden">{t("The core rules are always allowed. Players only see content from the books you tick here while building.")}</p>
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
@@ -1117,7 +1131,7 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
         <input type="checkbox" className="mt-1 size-4" checked={r.lockCharacters} onChange={(e) => set({ lockCharacters: e.target.checked })} />
         <span>
           <span className="font-medium">{t("Lock finished characters")}</span>
-          <span className="block text-sm text-ink-soft">
+          <span className="block text-sm text-ink-soft max-md:hidden">
             {t(
               "Off by default. Players can't change decisions already made (species, background, class, feats, skills, expertise, hit points). A new level opens only its own choices. Slots, hit points, rests and items stay free.",
             )}
@@ -1128,7 +1142,7 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
         <input type="checkbox" className="mt-1 size-4" checked={r.approveLevelUps} onChange={(e) => set({ approveLevelUps: e.target.checked })} />
         <span>
           <span className="font-medium">{t("I approve every level-up")}</span>
-          <span className="block text-sm text-ink-soft">{t("Off by default. Players ask from their sheet and can only take the level once you approve it.")}</span>
+          <span className="block text-sm text-ink-soft max-md:hidden">{t("Off by default. Players ask from their sheet and can only take the level once you approve it.")}</span>
         </span>
       </label>
       <Field label={t("How the table levels up")} className="max-w-xs">
@@ -1228,7 +1242,7 @@ function GmPhoneHint() {
         setHidden(true);
       }}
     >
-      {t("Running a game is easier on a computer: the world, maps, the fight and the party table need room. Your players are fine on their phones.")}
+      {t("GM tools work best on a computer.")}
     </Note>
   );
 }

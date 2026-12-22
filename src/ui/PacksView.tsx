@@ -88,7 +88,7 @@ function InstalledCheck({ packs }: { packs: StoredPack[] }) {
     <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={run}>{t("Check installed packs for problems")}</Button>
-        <span className="text-sm text-ink-soft">{t("Looks for scripts, hidden characters, odd links and ids that pose as official ones.")}</span>
+        <span className="text-sm text-ink-soft max-md:hidden">{t("Looks for scripts, hidden characters, odd links and ids that pose as official ones.")}</span>
       </div>
       {report &&
         (report.length === 0 ? (
@@ -307,7 +307,7 @@ export function PacksView({ packs, onChange }: Props) {
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
         <section className="rounded-md border border-line bg-surface p-4">
           <h3 className="font-serif text-xl font-bold">{t("Add packs")}</h3>
-          <p className="mb-3 max-w-[72ch] text-sm text-ink-soft">
+          <p className="mb-3 max-w-[72ch] text-sm text-ink-soft max-md:hidden">
             {t(
               "Choose one or more Weaver packs (.zip or .json): you'll see what each one contains before anything is installed. To convert data files you own into a private pack, select its .json files instead (see below).",
             )}

@@ -1,3 +1,4 @@
+import { announceCampaign, DisplayScreen, displayedCampaign, useCampaignChanges } from "./ui/DisplayScreen";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
 import { copyForCampaign, fitCampaign } from "./core/notebook";
@@ -150,6 +151,10 @@ export default function App() {
   const [packs, setPacks] = useState<StoredPack[]>([]);
   const [characters, setCharacters] = useState<Character[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  // A window opened as the table's display: it shows one campaign and reloads it when the GM's window saves.
+  const [displayId] = useState(displayedCampaign);
+  const reloadDisplayed = useCallback(() => void db.listCampaigns().then(setCampaigns), []);
+  useCampaignChanges(displayId ?? "", reloadDisplayed);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [assistant, setAssistant] = useState<ProviderSettings | undefined>();
   const [loading, setLoading] = useState(true);
@@ -226,6 +231,7 @@ export default function App() {
               }
             }
             await db.saveCampaign(camp);
+            announceCampaign(camp.id);
             setCampaigns((cs) => (cs.some((x) => x.id === camp.id) ? cs.map((x) => (x.id === camp.id ? camp : x)) : [...cs, camp]));
             scheduleSync();
           },
@@ -389,6 +395,7 @@ export default function App() {
     // State first, then disk (see saveCharacter).
     setCampaigns((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
     await db.saveCampaign(c);
+    announceCampaign(c.id);
     scheduleSync();
     scheduleCampaignSync();
   }
@@ -636,6 +643,10 @@ export default function App() {
         </div>
       </div>
     );
+  if (displayId && !startupError) {
+    const shown = campaigns.find((x) => x.id === displayId);
+    if (shown) return <DisplayScreen campaign={shown} registry={campaignViewRegistry(shown)} onClose={() => window.close()} />;
+  }
   if (startupError)
     return (
       <div className="mx-auto max-w-xl p-8">

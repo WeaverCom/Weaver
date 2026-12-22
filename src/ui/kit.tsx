@@ -144,6 +144,7 @@ export function Tabs<T extends string>({
   label,
   className,
   stretch,
+  scroll,
 }: {
   value: T;
   options: [T, ReactNode][];
@@ -152,6 +153,8 @@ export function Tabs<T extends string>({
   className?: string;
   /** Fill the width, every tab the same size (the phone's bottom bar). */
   stretch?: boolean;
+  /** Phones too: one row that scrolls sideways, instead of wrapping onto more lines. */
+  scroll?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
   /** Which sides have tabs hidden past the edge: that side fades, a hint that the row scrolls. */
@@ -201,7 +204,7 @@ export function Tabs<T extends string>({
           ? "[mask-image:linear-gradient(to_left,black_calc(100%-2.5rem),transparent)]"
           : undefined;
   return (
-    // Phones: the tabs wrap onto more lines, so none hides past the edge. Wider screens: one row, which
+    // Phones: the tabs wrap onto more lines, so none hides past the edge (`scroll` keeps one row instead). Wider screens: one row, which
     // scrolls sideways inside itself (with a fade on the hidden side) rather than widening the page.
     // `stretch` (the phone's bottom bar): equal buttons with the icon above a small label, so all fit.
     <UITabs value={value} onValueChange={(v) => onChange(v as T)} className={cx("max-w-full min-w-0", stretch && "w-full", className)}>
@@ -211,8 +214,8 @@ export function Tabs<T extends string>({
         aria-label={label}
         className={cx(
           "h-10 max-w-full justify-start overflow-x-auto border border-line bg-sunken/70 p-1 [scrollbar-width:none] group-data-horizontal/tabs:h-10",
-          stretch ? "w-full group-data-horizontal/tabs:h-auto" : "max-sm:flex-wrap max-sm:overflow-visible max-sm:group-data-horizontal/tabs:h-auto",
-          !stretch && "max-sm:[mask-image:none]",
+          stretch ? "w-full group-data-horizontal/tabs:h-auto" : !scroll && "max-sm:flex-wrap max-sm:overflow-visible max-sm:group-data-horizontal/tabs:h-auto",
+          !stretch && !scroll && "max-sm:[mask-image:none]",
           fade,
         )}
       >
@@ -224,7 +227,7 @@ export function Tabs<T extends string>({
             aria-controls={undefined}
             className={cx(
               "h-full px-3.5 text-[0.95rem] text-ink-soft data-active:bg-card data-active:text-indigo after:rounded-full after:bg-gold-fill group-data-horizontal/tabs:after:inset-x-3 group-data-horizontal/tabs:after:bottom-0.5 data-active:after:opacity-100 dark:data-active:bg-card",
-              stretch ? "min-w-0 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs leading-tight [&_svg]:size-5" : "flex-none max-sm:h-8",
+              stretch ? "min-w-0 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs leading-tight [&_svg]:size-5" : cx("flex-none", !scroll && "max-sm:h-8"),
             )}
           >
             {text}

@@ -499,7 +499,7 @@ export function IdentitySettings() {
           </Button>
         ) : (
           <>
-            <input readOnly aria-label={t("Transfer code")} className={cx(inputClass, "min-w-[16rem] flex-1 font-mono text-xs")} value={shown} onFocus={(e) => e.target.select()} />
+            <input readOnly aria-label={t("Transfer code")} className={cx(inputClass, "min-w-[min(16rem,100%)] flex-1 font-mono text-xs")} value={shown} onFocus={(e) => e.target.select()} />
             <Button
               onClick={async () => {
                 try {
@@ -520,7 +520,7 @@ export function IdentitySettings() {
         <input
           aria-label={t("Paste a code from your other device")}
           placeholder={t("Paste a code from your other device")}
-          className={cx(inputClass, "min-w-[16rem] flex-1 font-mono text-xs")}
+          className={cx(inputClass, "min-w-[min(16rem,100%)] flex-1 font-mono text-xs")}
           value={code}
           onChange={(e) => setCode(e.target.value)}
         />

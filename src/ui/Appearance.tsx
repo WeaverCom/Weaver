@@ -87,7 +87,7 @@ export function AppearanceEditor({ character: c, onChange }: { character: Charac
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start gap-5">
         <PortraitPicker character={c} onChange={set} />
-        <div className="flex min-w-[16rem] flex-1 flex-col gap-2">
+        <div className="flex min-w-[min(16rem,100%)] flex-1 flex-col gap-2">
           {a.fields.length === 0 ? (
             <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-line p-3">
               <p className="text-sm text-ink-soft">{t("Describe what others notice: add your own details, or start from common ones.")}</p>
@@ -330,7 +330,7 @@ export function AppearanceView({ character: c }: { character: Character }) {
   return (
     <div className="flex flex-wrap items-start gap-4">
       {a.portrait && <img src={a.portrait} alt={t("Portrait of {name}", { name: c.name })} className="size-36 rounded-xl border border-line object-cover" />}
-      <div className="flex min-w-[14rem] flex-1 flex-col gap-2">
+      <div className="flex min-w-[min(14rem,100%)] flex-1 flex-col gap-2">
         {fields.length > 0 && (
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             {fields.map((f) => (

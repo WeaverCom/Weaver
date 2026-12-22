@@ -124,7 +124,7 @@ export function LookupButton({ registry, kinds, label, className, actionsFor }: 
   return (
     <>
       <Button variant="secondary" className={className} onClick={() => setOpen(true)}>
-        <BookOpen aria-hidden /> {label ?? t("Look something up")}
+        <BookOpen aria-hidden /> {label ?? <span className="max-sm:sr-only">{t("Look something up")}</span>}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">

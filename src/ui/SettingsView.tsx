@@ -266,7 +266,15 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-5 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
-        <div className="lg:hidden">
+        {/* Phones: one dropdown; tablets: a row of tabs; computers: the list on the left. */}
+        <SelectBox
+          className="md:hidden"
+          aria-label={t("Settings")}
+          value={shown[0]}
+          onValueChange={(v) => setSection(v as SettingsSection)}
+          options={sections.map(([id, label]) => ({ value: id, label }))}
+        />
+        <div className="max-md:hidden lg:hidden">
           <Tabs label={t("Settings")} value={shown[0]} onChange={setSection} options={sections.map(([id, label]) => [id, label])} />
         </div>
         <div className="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">

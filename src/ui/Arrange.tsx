@@ -155,7 +155,7 @@ export function Customize({ character: c, groups, onChange, look = true }: { cha
   return (
     <>
       <Button variant="quiet" size="sm" className="no-print" onClick={() => setOpen(true)} title={t("Choose what shows here, in what order, and the colour")}>
-        <SlidersHorizontal aria-hidden /> {t("Customize")}
+        <SlidersHorizontal aria-hidden /> <span className="max-sm:sr-only">{t("Customize")}</span>
         {any && <span role="img" className="ml-1 size-1.5 rounded-full bg-gold" aria-label={t("Changed from the default")} />}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

@@ -17,7 +17,7 @@ export function RolesEditor({ campaign: c, onSave }: { campaign: Campaign; onSav
   return (
     <div className="flex flex-col gap-2">
       <h4 className="font-medium">{t("Character roles")}</h4>
-      <p className="max-w-[68ch] text-sm text-ink-soft">
+      <p className="max-w-[68ch] text-sm text-ink-soft max-md:hidden">
         {t("Things a character is in this campaign only: where they're from, a guild, a secret cult. You can reveal world entries to characters with a given role.")}
       </p>
       <ul className="flex flex-col gap-2">

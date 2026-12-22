@@ -17,8 +17,45 @@ async function go(page: Page, name: string) {
 
 /** Nothing wider than the screen: the page itself never scrolls sideways. */
 async function fits(page: Page, what: string) {
-  const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+  // Against the screen's own width: a phone widens its window (and shrinks everything) to fit what overflows.
+  const width = page.viewportSize()?.width ?? 0;
+  const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scroll, `${what} is wider than the phone screen`).toBeLessThanOrEqual(width + 1);
+}
+
+/**
+ * Scrolled to the end, no button or box is hidden under the bottom bar, the dice button or anything else that
+ * floats: the last thing on the screen can still be tapped. (Things scrolled up under the top bar are fine.)
+ */
+async function reachable(page: Page, what: string) {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(100);
+  const covered = await page.evaluate(() => {
+    const top = document.querySelector("header.sticky")?.getBoundingClientRect().bottom ?? 0;
+    const out: string[] = [];
+    for (const e of document.querySelectorAll<HTMLElement>("main button, main input, main select, main textarea, main a[href], main [role=combobox]")) {
+      const b = e.getBoundingClientRect();
+      // Not drawn at all (inside a closed disclosure, hidden, see-through): nothing to cover.
+      if (b.width < 2 || b.height < 2 || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest("details:not([open]) > :not(summary)")) continue;
+      const x = b.left + b.width / 2;
+      const y = b.top + b.height / 2;
+      if (y <= top || y >= innerHeight || x <= 0 || x >= innerWidth) continue;
+      // Clipped away by a box that scrolls inside itself: not on screen, so not covered either.
+      let clipped = false;
+      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (getComputedStyle(p).overflow === "visible") continue;
+        const r = p.getBoundingClientRect();
+        if (y < r.top || y > r.bottom || x < r.left || x > r.right) clipped = true;
+      }
+      if (clipped) continue;
+      const hit = document.elementFromPoint(x, y);
+      if (hit && !e.contains(hit) && !hit.contains(e))
+        out.push(`${(e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 40)} under ${(hit.getAttribute("aria-label") || hit.tagName).slice(0, 40)}`);
+    }
+    return out;
+  });
+  expect(covered, `${what}: something floats over the end of the screen`).toEqual([]);
+  await page.evaluate(() => window.scrollTo(0, 0));
 }
 
 test("main screens fit a phone", async ({ page }) => {
@@ -41,6 +78,7 @@ test("main screens fit a phone", async ({ page }) => {
 
   await page.getByRole("tab", { name: /Sheet/ }).click();
   await fits(page, "Character sheet");
+  await reachable(page, "Character sheet");
   await page.screenshot({ path: `${shots}/phone-sheet.png`, fullPage: true });
 
   // The whole table journey: a ready character, then every Play section.
@@ -50,6 +88,7 @@ test("main screens fit a phone", async ({ page }) => {
   await page.getByRole("option", { name: /^Bard/ }).click();
   await page.getByRole("button", { name: "Build me a ready character" }).click();
   await fits(page, "Ready character");
+  await reachable(page, "Build");
   await page.getByRole("tab", { name: /Play/ }).click();
   const sections = page.getByRole("tablist", { name: "Play sections" }).getByRole("tab");
   for (let i = 0; i < (await sections.count()); i++) {
@@ -59,6 +98,7 @@ test("main screens fit a phone", async ({ page }) => {
     // The chosen section scrolls into view inside the row; the page itself never gets wider.
     await expect(tab).toBeInViewport();
     await fits(page, `Play: ${name}`);
+    await reachable(page, `Play: ${name}`);
   }
   await page.screenshot({ path: `${shots}/phone-play.png` });
 
@@ -77,6 +117,14 @@ test("main screens fit a phone", async ({ page }) => {
   await page.getByRole("button", { name: "Create" }).click();
   await fits(page, "Campaign");
   await page.getByRole("combobox", { name: "Campaign section" }).click();
+  await page.getByRole("option", { name: "World" }).click();
+  await page.getByRole("button", { name: "Start with suggested types" }).click();
+  await page.getByRole("combobox", { name: "New entry" }).click();
+  await page.getByRole("option").first().click();
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Western Heartlands of the realm and beyond");
+  await fits(page, "World");
+  await reachable(page, "World");
+  await page.getByRole("combobox", { name: "Campaign section" }).click();
   await page.getByRole("option", { name: "Combat" }).click();
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
   await page
@@ -85,11 +133,13 @@ test("main screens fit a phone", async ({ page }) => {
     .click();
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("");
   await fits(page, "Combat");
+  await reachable(page, "Combat");
   await page.screenshot({ path: `${shots}/phone-combat.png`, fullPage: true });
 
   for (const name of ["Packs", "Workshop", "Settings", "Help"]) {
     await go(page, name);
     await fits(page, name);
+    await reachable(page, name);
   }
   await page.screenshot({ path: `${shots}/phone-settings.png`, fullPage: true });
 });

@@ -183,7 +183,7 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
       <div className="relative flex flex-col gap-4 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
         <div className="flex flex-wrap gap-2">
           <input
-            className={cx(inputClass, "min-w-[14rem] flex-1")}
+            className={cx(inputClass, "min-w-[min(14rem,100%)] flex-1")}
             aria-label={t("Search the compendium")}
             placeholder={t("Search by name…")}
             value={query}

@@ -497,7 +497,7 @@ function PackEditor({
             {t("Add from template")}
           </Button>
           <input
-            className={cx(inputClass, "min-w-[14rem] flex-1")}
+            className={cx(inputClass, "min-w-[min(14rem,100%)] flex-1")}
             aria-label={t("Copy an existing entry")}
             placeholder={t("Or search an entry to copy…")}
             value={copyQuery}

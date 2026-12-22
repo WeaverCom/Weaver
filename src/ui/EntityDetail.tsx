@@ -162,6 +162,8 @@ export function EntityBrief({
   const [cut, setCut] = useState<number | null>(null);
   /** Names of the traits or features past the cut, for the line that says what's left out. */
   const [hidden, setHidden] = useState<string[]>([]);
+  /** Too little room even for the line that says something's left out: the panel's own "More about" says it. */
+  const [cramped, setCramped] = useState(false);
   const clippedRef = useRef(onClipped);
   clippedRef.current = onClipped;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new entry (or the original text) changes what fits, so measure again
@@ -178,6 +180,7 @@ export function EntityBrief({
       while (at > 0 && parts[at - 1].dataset.fit === "head") at--;
       const next = at < 0 ? null : at;
       setCut(next);
+      setCramped(box.clientHeight < (moreLine.current?.offsetHeight || 32) + 8);
       setHidden(next === null ? [] : parts.slice(next).flatMap((el) => (el.dataset.name ? [el.dataset.name] : [])));
       clippedRef.current?.(next !== null);
     };
@@ -228,6 +231,12 @@ export function EntityBrief({
       facts.push([t("Starting feat"), `${name(feat)}${e.featNote ? ` (${e.featNote})` : ""}`]);
       points.push({ name: name(feat), text: blurb(feat, registry, !original) });
     }
+  } else if (e.kind === "spell") {
+    facts.push([t("Spell level"), `${spellLevelName(e.level)} · ${t(e.school)}`]);
+    if (e.castingTime) facts.push([t("Casting time"), [e.castingTime, e.ritual && t("ritual")].filter(Boolean).join(" · ")]);
+    if (e.range) facts.push([t("Range"), e.range]);
+    if (e.components.length) facts.push([t("Components"), e.components.join(", ")]);
+    if (e.duration) facts.push([t("Duration"), [e.duration, e.concentration && t("concentration")].filter(Boolean).join(" · ")]);
   }
   return (
     <article className={cx("flex min-w-0 flex-col gap-4", fit && "min-h-0 flex-1")}>
@@ -301,8 +310,8 @@ export function EntityBrief({
           // Always drawn (so its height is known), shown only when something is left out.
           <p
             ref={moreLine}
-            aria-hidden={cut === null}
-            className={cx("absolute inset-x-0 bottom-0 flex items-baseline gap-2 border-t border-line bg-surface px-5 pt-1.5 pb-1 text-sm text-ink-soft", cut === null && "invisible")}
+            aria-hidden={cut === null || cramped}
+            className={cx("absolute inset-x-0 bottom-0 flex items-baseline gap-2 border-t border-line bg-surface px-5 pt-1.5 pb-1 text-sm text-ink-soft", (cut === null || cramped) && "invisible")}
           >
             <span className="min-w-0 truncate" title={hidden.join(", ")}>
               {hidden.length ? t("Also: {names}.", { names: hidden.join(", ") }) : t("There's more.")}
