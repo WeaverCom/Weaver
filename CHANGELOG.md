@@ -18,7 +18,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - The character's story (backstory, personality, goals) is now a Story page in the Notebook. Every notebook
-  has one; it can be renamed and moved but not removed.
+  has one; it can be renamed and moved but not removed. Add sections of your own to it (a rival, a secret,
+  family), which also show on the Sheet.
 - Joining a campaign adds a section named after it to the Notebook (quests, people, places, a session log,
   campaign notes); those pages can't be removed while the character is in the campaign. Leaving or switching
   moves the character's own pages to "Previous campaigns"; what came from the GM (their quests, people and

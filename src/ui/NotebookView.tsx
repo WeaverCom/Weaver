@@ -559,11 +559,31 @@ function LogPage({ c, page, onChange, update }: { c: Character; page: NotePage; 
   );
 }
 
-/** The Story page: the character's backstory, personality and goals, read like a page; Edit to write. */
+/**
+ * The Story page: the character's backstory, personality and goals, then sections the player adds (a rival,
+ * a secret, a family tree…), read like a page; Edit to write, name, add and remove sections.
+ */
 function StoryPage({ c, onChange }: { c: Character; onChange: (c: Character) => void }) {
-  const empty = STORY_FIELDS.every(([key]) => !c.story[key].trim());
+  const extra = c.story.sections;
+  const empty = STORY_FIELDS.every(([key]) => !c.story[key].trim()) && extra.every((x) => !x.text.trim());
   const [editing, setEditing] = useState(empty);
-  const set = (key: (typeof STORY_FIELDS)[number][0], text: string) => onChange({ ...c, story: { ...c.story, [key]: text }, updatedAt: new Date().toISOString() });
+  const setStory = (story: Partial<Character["story"]>) => onChange({ ...c, story: { ...c.story, ...story }, updatedAt: new Date().toISOString() });
+  const set = (key: (typeof STORY_FIELDS)[number][0], text: string) => setStory({ [key]: text });
+  const setExtra = (id: string, patch: Partial<(typeof extra)[number]>) => setStory({ sections: extra.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+  const addSection = () => {
+    setStory({ sections: [...extra, { id: crypto.randomUUID(), title: t("New section"), text: "" }] });
+    setEditing(true);
+  };
+  const removeSection = async (x: (typeof extra)[number]) => {
+    if (x.text.trim() && !(await ask({ title: t("Remove {page}?", { page: x.title || t("Untitled") }), body: t("Everything written in it goes with it."), action: t("Remove section"), danger: true })))
+      return;
+    setStory({ sections: extra.filter((y) => y.id !== x.id) });
+  };
+  const moveSection = (i: number, by: -1 | 1) => {
+    const list = [...extra];
+    [list[i], list[i + by]] = [list[i + by], list[i]];
+    setStory({ sections: list });
+  };
   return (
     <div className="flex flex-col gap-4">
       {STORY_FIELDS.map(([key, label, hint]) => (
@@ -578,9 +598,41 @@ function StoryPage({ c, onChange }: { c: Character; onChange: (c: Character) => 
           )}
         </section>
       ))}
-      <Button size="sm" variant={editing ? "primary" : "secondary"} className="self-start" onClick={() => setEditing(!editing)}>
-        {editing ? <Check /> : <Pencil />} {editing ? t("Done") : t("Edit")}
-      </Button>
+      {extra.map((x, i) => (
+        <section key={x.id} className="flex flex-col gap-1">
+          {editing ? (
+            <div className="flex items-center gap-1">
+              <input className={cx(inputClass, "max-w-xs font-serif text-lg font-bold")} aria-label={t("Section name")} value={x.title} onChange={(e) => setExtra(x.id, { title: e.target.value })} />
+              <Button size="sm" variant="quiet" className="px-2" aria-label={t("Move up")} title={t("Move up")} disabled={i === 0} onClick={() => moveSection(i, -1)}>
+                <ArrowUp />
+              </Button>
+              <Button size="sm" variant="quiet" className="px-2" aria-label={t("Move down")} title={t("Move down")} disabled={i === extra.length - 1} onClick={() => moveSection(i, 1)}>
+                <ArrowDown />
+              </Button>
+              <Button size="sm" variant="quiet" className="px-2" aria-label={t("Remove section")} title={t("Remove section")} onClick={() => removeSection(x)}>
+                <Trash2 />
+              </Button>
+            </div>
+          ) : (
+            <h4 className="font-serif text-lg font-bold">{x.title || t("Untitled")}</h4>
+          )}
+          {editing ? (
+            <MentionArea className={cx(inputClass, "font-serif")} rows={4} aria-label={x.title || t("Untitled")} value={x.text} onChange={(e) => setExtra(x.id, { text: e.target.value })} />
+          ) : x.text.trim() ? (
+            <Page text={x.text} onTick={(n) => setExtra(x.id, { text: toggleCheck(x.text, n) })} />
+          ) : (
+            <p className="text-ink-soft">{t("Nothing written yet.")}</p>
+          )}
+        </section>
+      ))}
+      <span className="flex flex-wrap gap-2">
+        <Button size="sm" variant={editing ? "primary" : "secondary"} onClick={() => setEditing(!editing)}>
+          {editing ? <Check /> : <Pencil />} {editing ? t("Done") : t("Edit")}
+        </Button>
+        <Button size="sm" variant="quiet" onClick={addSection}>
+          <Plus /> {t("Section")}
+        </Button>
+      </span>
     </div>
   );
 }

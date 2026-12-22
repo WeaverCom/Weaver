@@ -100,7 +100,7 @@ export const CHARACTER_RECORD = defineFormat({
     },
     {
       to: 4,
-      what: "Notebook pages can be the Story page, a campaign's pages (campaignId) or the Previous campaigns section (holds)",
+      what: "Notebook pages can be the Story page, a campaign's pages (campaignId) or the Previous campaigns section (holds); the story can have sections of the player's own (story.sections)",
       // Nothing to change in older records: the Story page is added when the notebook is next opened.
       up: (c: Old) => c,
     },
@@ -392,6 +392,11 @@ export const Character = z.preprocess(
         backstory: z.string().default(""),
         personality: z.string().default(""),
         goals: z.string().default(""),
+        /** Sections the player adds to the Story page, after backstory, personality and goals. */
+        sections: z
+          .array(z.object({ id: z.string().max(100), title: z.string().max(120), text: z.string().max(20_000).default("") }))
+          .max(50)
+          .default([]),
         campaignNotes: z.string().default(""),
         /** One of ALIGNMENTS, or empty when not chosen. */
         alignment: z.string().max(40).default(""),
@@ -410,7 +415,7 @@ export const Character = z.preprocess(
           })
           .optional(),
       })
-      .default({ backstory: "", personality: "", goals: "", campaignNotes: "", alignment: "" }),
+      .default({ backstory: "", personality: "", goals: "", sections: [], campaignNotes: "", alignment: "" }),
     /** The player's notebook: pages they shape themselves (core/notebook.ts). Absent until first opened. */
     notebook: z.object({ pages: z.array(NotePage).max(200) }).optional(),
     createdAt: z.string(),

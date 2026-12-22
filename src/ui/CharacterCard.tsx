@@ -113,7 +113,12 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
   };
 
   const header = sheet?.header;
-  const story = character ? STORY_FIELDS.filter(([k]) => character.story[k]?.trim()) : [];
+  const story = character
+    ? [
+        ...STORY_FIELDS.filter(([k]) => character.story[k]?.trim()).map(([k, label]) => ({ key: k as string, title: t(label), text: character.story[k] })),
+        ...character.story.sections.filter((x) => x.text.trim()).map((x) => ({ key: x.id, title: x.title || t("Untitled"), text: x.text })),
+      ]
+    : [];
 
   return (
     <Dialog open={!!character} onOpenChange={(o) => !o && close()}>
@@ -468,9 +473,9 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                   {shownView === "story" && (
                     <div className="flex flex-col gap-4">
                       <AppearanceView character={character} />
-                      {story.map(([k, label]) => (
-                        <Section key={k} title={t(label)}>
-                          <p className="font-serif text-[1.05rem] whitespace-pre-line">{character.story[k]}</p>
+                      {story.map((x) => (
+                        <Section key={x.key} title={x.title}>
+                          <p className="font-serif text-[1.05rem] whitespace-pre-line">{x.text}</p>
                         </Section>
                       ))}
                       {story.length === 0 && !character.appearance.portrait && !character.appearance.description.trim() && (

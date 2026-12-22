@@ -290,7 +290,13 @@ export const SHEET_SECTIONS: SheetSection[] = [
   {
     id: "story",
     title: msg("Story"),
-    isEmpty: (m) => !Object.values({ ...m.story, backgroundPlace: m.story.backgroundPlace?.name, now: [m.story.now?.place, m.story.now?.doing, m.story.now?.note].join("") }).some(Boolean),
+    isEmpty: (m) =>
+      !Object.values({
+        ...m.story,
+        sections: m.story.sections.map((x) => x.text).join(""),
+        backgroundPlace: m.story.backgroundPlace?.name,
+        now: [m.story.now?.place, m.story.now?.doing, m.story.now?.note].join(""),
+      }).some(Boolean),
     render: (m) => (
       <Rows
         rows={(
@@ -299,6 +305,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
             [t("Backstory"), m.story.backstory],
             [t("Personality"), m.story.personality],
             [t("Goals"), m.story.goals],
+            ...m.story.sections.map((x) => [x.title || t("Untitled"), x.text] as [string, string]),
             [t("Campaign"), m.story.campaignNotes],
             [t("Background spent in"), m.story.backgroundPlace?.name ?? ""],
             [t("Now"), [m.story.now?.place, m.story.now?.doing, m.story.now?.note].filter(Boolean).join(" · ")],
