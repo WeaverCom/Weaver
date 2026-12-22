@@ -273,7 +273,8 @@ export function autoList(c: Character, campaign: CampaignLike | undefined, auto:
  * A copy of the character for another campaign: a separate character with the same build, inventory and
  * story (backstory, personality, goals and the player's own story sections), starting fresh in play (hit
  * points, slots, conditions) and with a new notebook. Nothing of the old campaign comes along: its pages,
- * its roles and places, the GM's gifts already taken, a level waiting for approval.
+ * its roles and places, the GM's gifts already taken, a level waiting for approval, what it thinks of that
+ * party and what it sent them (items and gold on their way stay with the original, so nothing is doubled).
  */
 export function copyForCampaign(c: Character, campaignId: string): Character {
   const now = new Date().toISOString();
@@ -285,6 +286,7 @@ export function copyForCampaign(c: Character, campaignId: string): Character {
     campaignRoles: {},
     claimedGifts: [],
     levelRequest: undefined,
+    party: { bonds: [], outbox: [], answered: [] },
     play: newCharacter(c.name, c.ruleset).play,
     story: { ...story, campaignNotes: "" },
     notebook: undefined,
