@@ -23,7 +23,7 @@
     },
     "party": [
       {
-        "v": 3,
+        "v": 4,
         "id": "00000000-0000-4000-8000-000000000001",
         "name": "Aria Vell",
         "ruleset": "5e-2024",
@@ -340,6 +340,7 @@
           "backstory": "Grew up by the river.",
           "personality": "Curious.",
           "goals": "",
+          "sections": [],
           "campaignNotes": "",
           "alignment": ""
         },

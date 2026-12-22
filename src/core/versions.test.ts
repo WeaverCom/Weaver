@@ -30,7 +30,12 @@ function lost(saved: unknown, loaded: unknown, path = ""): string[] {
     if (!Array.isArray(loaded) || loaded.length !== saved.length) return [`${path}: list changed`];
     return saved.flatMap((x, i) => lost(x, loaded[i], `${path}[${i}]`));
   }
-  return Object.entries(saved).flatMap(([k, v]) => lost(v, (loaded as Record<string, unknown>)[k], `${path}.${k}`));
+  return Object.entries(saved).flatMap(([k, v]) => {
+    const now = (loaded as Record<string, unknown>)[k];
+    // A format number the upgrade raised (records inside records, like a campaign's party) is no loss.
+    if (k === "v" && typeof v === "number" && typeof now === "number" && now >= v) return [];
+    return lost(v, now, `${path}.${k}`);
+  });
 }
 /** A saved record without its format number (which the upgrade sets) and the fields a reader resets on purpose. */
 const without = (x: Record<string, unknown>, ...keys: string[]) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "v" && !keys.includes(k)));

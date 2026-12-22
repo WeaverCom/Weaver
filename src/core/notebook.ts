@@ -3,6 +3,11 @@
  * starts with pages a 5e table uses (what's happening now, quests, people, places, loot and debts, a session
  * log), and takes in the old "Campaign notes" from Story so nothing written there is lost. Quests, People and
  * Places also fill themselves from the campaign (see `autoList`), above what the player writes.
+ *
+ * Some pages can't be removed (`isLocked`): the Story page, which every notebook has, and the pages of the
+ * campaign the character is in (`fitCampaign` makes them when it joins). When it leaves or switches, that
+ * campaign's pages move to "Previous campaigns", minus what came from the GM: their story stays with the
+ * character, the GM's world (quests, people and places they shared) stays with the GM.
  */
 import type { Handout } from "./campaign";
 import { handoutsFor } from "./campaign";
@@ -26,11 +31,83 @@ const id = () => crypto.randomUUID();
 
 /** The notebook's pages: the character's own, or the starter set (with the old campaign notes) if it has none yet. */
 export function notebookPages(c: Character): NotePage[] {
-  if (c.notebook) return c.notebook.pages;
+  if (c.notebook) return withStory(c.notebook.pages);
   // Fixed ids, so the starter pages are the same pages from one look to the next until the notebook is saved.
   const pages: NotePage[] = STARTER.map(([kind, title, text, auto], i) => ({ id: `starter-${i}`, title: t(title), kind, text, entries: [], ...(auto ? { auto } : {}) }));
   if (c.story.campaignNotes.trim()) pages.splice(1, 0, { id: "starter-notes", title: t("Campaign notes"), kind: "text", text: c.story.campaignNotes, entries: [] });
-  return pages;
+  return withStory(pages);
+}
+
+/** Every notebook has a Story page: added at the top the first time, then wherever the player puts it. */
+function withStory(pages: NotePage[]): NotePage[] {
+  if (pages.some((p) => p.kind === "story")) return pages;
+  return [{ id: "story", title: t("Story"), kind: "story", text: "", entries: [] }, ...pages];
+}
+
+/** Pages that can't be removed: the Story page, and the pages of the campaign the character is in. */
+export const isLocked = (c: Character, p: NotePage) => p.kind === "story" || (!!p.campaignId && p.campaignId === c.campaignId);
+
+/** A section is a Previous campaigns section, or one campaign kept in it. */
+export const isArchive = (pages: NotePage[], p: NotePage) => p.holds === "previous" || sectionPath(pages, p.id).some((s) => s.holds === "previous");
+
+/** Whether a page the GM's handouts fill (quests, people, places) holds anything the player wrote. */
+const ownText = (p: NotePage) => p.text.replace(/^\s*[-*] \[ \]\s*$/gm, "").trim() !== "";
+
+/**
+ * Makes the notebook fit the campaign the character is in. Joining: a section named after the campaign, with
+ * Quests, People, Places, a Session log and Campaign notes (pages that already fill in from the campaign, or
+ * an unlinked session log, move into it rather than having twins). Leaving or switching: the old campaign's
+ * section goes into Previous campaigns with the player's own pages; pages only the GM's handouts filled are
+ * dropped, and those the player also wrote on keep that text, no longer filling in. Returns the character
+ * unchanged when it already fits. `campaignName` is needed to join (the section's name).
+ */
+export function fitCampaign(c: Character, campaignName?: string): Character {
+  let pages = notebookPages(c);
+  const current = c.campaignId;
+  const stale = pages.some((p) => p.campaignId && p.campaignId !== current);
+  const joining = !!current && !!campaignName && !pages.some((p) => p.campaignId === current && p.kind === "section");
+  if (!stale && !joining) return c;
+
+  if (stale) {
+    let prev = pages.find((p) => p.holds === "previous");
+    if (!prev) {
+      prev = { id: id(), title: t("Previous campaigns"), kind: "section", holds: "previous", text: "", entries: [] };
+      pages = [...pages, prev];
+    }
+    const prevId = prev.id;
+    pages = pages.flatMap((p): NotePage[] => {
+      if (!p.campaignId || p.campaignId === current) return [p];
+      const { campaignId: _, ...rest } = p;
+      if (p.kind === "section") return [{ ...rest, parentId: prevId }];
+      if (p.auto) {
+        if (!ownText(p)) return [];
+        const { auto: __, ...mine } = rest;
+        return [mine];
+      }
+      return [rest];
+    });
+  }
+
+  if (joining) {
+    const section: NotePage = { id: id(), title: campaignName!, kind: "section", campaignId: current, text: "", entries: [] };
+    const linked = (p: NotePage): NotePage => ({ ...p, campaignId: current, parentId: section.id });
+    const adopted = new Set<string>();
+    const adopt = (match: (p: NotePage) => boolean) => {
+      const found = pages.find((p) => !p.campaignId && !adopted.has(p.id) && !isArchive(pages, p) && match(p));
+      if (found) adopted.add(found.id);
+      return found;
+    };
+    const make = (kind: NotePage["kind"], title: string, auto?: NotePage["auto"], text = ""): NotePage => ({ id: id(), title, kind, text, entries: [], ...(auto ? { auto } : {}) });
+    const kids = [
+      adopt((p) => p.auto === "quests") ?? make("text", t("Quests"), "quests", "- [ ] "),
+      adopt((p) => p.auto === "people") ?? make("text", t("People"), "people"),
+      adopt((p) => p.auto === "places") ?? make("text", t("Places"), "places"),
+      adopt((p) => p.kind === "log") ?? make("log", t("Session log")),
+      make("text", t("Campaign notes")),
+    ].map(linked);
+    pages = [...pages.filter((p) => !adopted.has(p.id)), section, ...kids];
+  }
+  return save(c, pages);
 }
 
 const save = (c: Character, pages: NotePage[]): Character => ({ ...c, notebook: { pages }, updatedAt: new Date().toISOString() });
@@ -47,9 +124,10 @@ export function addPage(c: Character, kind: NotePage["kind"], title: string, par
   return { character: save(c, [...notebookPages(c), page]), id: page.id };
 }
 
-/** Removes a page; a section's pages and sections move up to where the section was. */
+/** Removes a page; a section's pages and sections move up to where the section was. Locked pages stay. */
 export function removePage(c: Character, pageId: string): Character {
   const gone = notebookPages(c).find((p) => p.id === pageId);
+  if (!gone || isLocked(c, gone)) return c;
   return save(
     c,
     notebookPages(c)

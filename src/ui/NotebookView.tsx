@@ -8,10 +8,11 @@
  * dragged in the list: onto the top or bottom edge of a row to go before or after it, onto a section to go in.
  */
 import { useState, type DragEvent } from "react";
-import { ArrowDown, ArrowUp, BookText, Check, ChevronRight, Folder, FolderOpen, ListTodo, Map as MapIcon, Pencil, Plus, ScrollText, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookText, BookUser, Check, ChevronRight, Folder, FolderOpen, ListTodo, Lock, Map as MapIcon, Pencil, Plus, ScrollText, Sparkles, Trash2 } from "lucide-react";
 import type { Campaign } from "../core/campaign";
 import type { Character, NotePage } from "../core/character";
-import { addEntry, addPage, autoList, moveInto, movePage, notebookPages, placePage, removePage, sectionPath, setPage, toggleCheck } from "../core/notebook";
+import { addEntry, addPage, autoList, isLocked, moveInto, movePage, notebookPages, placePage, removePage, sectionPath, setPage, toggleCheck } from "../core/notebook";
+import { STORY_FIELDS } from "./fields";
 import { mapPlaceOf } from "../core/whereabouts";
 import { Badge, Button, cx, inputClass, SelectBox } from "./kit";
 import { ask } from "./confirm";
@@ -22,7 +23,7 @@ import { t } from "@/i18n";
 const NO_PLACE = "__none__";
 const TOP = "__top__";
 type Where = "before" | "after" | "inside";
-const ICONS = { now: MapIcon, text: BookText, log: ScrollText, section: Folder } as const;
+const ICONS = { now: MapIcon, text: BookText, log: ScrollText, section: Folder, story: BookUser } as const;
 
 export function NotebookView({ character: c, campaign, onChange }: { character: Character; campaign?: Campaign; onChange: (c: Character) => void }) {
   const pages = notebookPages(c);
@@ -55,6 +56,10 @@ export function NotebookView({ character: c, campaign, onChange }: { character: 
     onChange(removePage(c, page.id));
     setOpenId(page.parentId ?? pages.find((p) => p.id !== page.id)?.id);
   };
+  /** The Story page and the campaign's pages can't be removed (core/notebook.ts). */
+  const locked = !!page && isLocked(c, page);
+  /** A campaign's pages keep filling in from it. */
+  const campaignPage = !!page?.campaignId && page.campaignId === c.campaignId;
   const siblings = page ? pages.filter((p) => p.parentId === page.parentId) : [];
   const path = page ? sectionPath(pages, page.id) : [];
   const childrenOf = (id: string | undefined) => pages.filter((p) => p.parentId === id || (!id && p.parentId && !pages.some((x) => x.id === p.parentId)));
@@ -208,7 +213,7 @@ export function NotebookView({ character: c, campaign, onChange }: { character: 
                   options={[{ value: TOP, label: t("Not in a section") }, ...sections.map((s) => ({ value: s.id, label: s.title || t("Untitled") }))]}
                 />
               )}
-              {page.kind === "text" && (
+              {page.kind === "text" && !(campaignPage && page.auto) && (
                 <SelectBox
                   size="sm"
                   className="w-auto"
@@ -248,16 +253,27 @@ export function NotebookView({ character: c, campaign, onChange }: { character: 
               >
                 <ArrowDown />
               </Button>
-              <Button
-                size="sm"
-                variant="quiet"
-                className="px-2"
-                aria-label={page.kind === "section" ? t("Remove section") : t("Remove page")}
-                title={page.kind === "section" ? t("Remove section") : t("Remove page")}
-                onClick={remove}
-              >
-                <Trash2 />
-              </Button>
+              {locked ? (
+                <span
+                  className="grid size-8 place-items-center text-ink-soft"
+                  role="img"
+                  aria-label={page.kind === "story" ? t("Always kept") : t("Kept while in this campaign")}
+                  title={page.kind === "story" ? t("Always kept") : t("Kept while in this campaign")}
+                >
+                  <Lock className="size-4" />
+                </span>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  className="px-2"
+                  aria-label={page.kind === "section" ? t("Remove section") : t("Remove page")}
+                  title={page.kind === "section" ? t("Remove section") : t("Remove page")}
+                  onClick={remove}
+                >
+                  <Trash2 />
+                </Button>
+              )}
             </span>
           </header>
           <div className="flex flex-col gap-4 p-4 md:min-h-0 md:flex-1 md:overflow-y-auto">
@@ -266,8 +282,14 @@ export function NotebookView({ character: c, campaign, onChange }: { character: 
             ) : (
               <>
                 {page.kind === "now" && <NowFields c={c} campaign={campaign} onChange={onChange} />}
-                {page.auto && <AutoPart c={c} campaign={campaign} page={page} update={update} />}
-                {page.kind === "log" ? <LogPage c={c} page={page} onChange={onChange} update={update} /> : <TextPage key={page.id} page={page} update={update} startEditing={!page.text.trim()} />}
+                {page.auto && <AutoPart c={c} campaign={campaign} page={page} update={update} fixed={campaignPage} />}
+                {page.kind === "story" ? (
+                  <StoryPage key={page.id} c={c} onChange={onChange} />
+                ) : page.kind === "log" ? (
+                  <LogPage c={c} page={page} onChange={onChange} update={update} />
+                ) : (
+                  <TextPage key={page.id} page={page} update={update} startEditing={!page.text.trim()} />
+                )}
               </>
             )}
           </div>
@@ -302,16 +324,18 @@ function SectionPage({ items, onOpen }: { items: NotePage[]; onOpen: (id: string
 }
 
 /** What the page fills in by itself from the campaign (quests, people, places), above the player's own text. */
-function AutoPart({ c, campaign, page, update }: { c: Character; campaign?: Campaign; page: NotePage; update: (p: NotePage) => void }) {
+function AutoPart({ c, campaign, page, update, fixed }: { c: Character; campaign?: Campaign; page: NotePage; update: (p: NotePage) => void; fixed?: boolean }) {
   const items = autoList(c, campaign, page.auto);
   const label = { quests: t("Quests from your GM"), people: t("People you know"), places: t("Places you know") }[page.auto ?? "quests"];
   return (
     <section className="flex flex-col gap-2 rounded-lg border border-gold/50 bg-gold-wash/30 p-3">
       <h4 className="flex items-center gap-1.5 text-sm font-semibold">
         <Sparkles aria-hidden className="size-3.5 text-gold" /> {label}
-        <button type="button" className="ml-auto text-xs font-normal text-ink-soft hover:text-indigo hover:underline" onClick={() => update({ ...page, auto: undefined })}>
-          {t("Stop filling in")}
-        </button>
+        {!fixed && (
+          <button type="button" className="ml-auto text-xs font-normal text-ink-soft hover:text-indigo hover:underline" onClick={() => update({ ...page, auto: undefined })}>
+            {t("Stop filling in")}
+          </button>
+        )}
       </h4>
       {items.length === 0 ? (
         <p className="text-sm text-ink-soft">
@@ -466,42 +490,149 @@ function Page({ text, onTick }: { text: string; onTick: (n: number) => void }) {
   );
 }
 
-/** Dated entries, newest first; each one a text box with references. */
+/** Dated entries, newest first. Each reads like a page (references as pills); Edit turns it into a text box. */
 function LogPage({ c, page, onChange, update }: { c: Character; page: NotePage; onChange: (c: Character) => void; update: (p: NotePage) => void }) {
   const setEntry = (id: string, patch: Partial<NotePage["entries"][number]>) => update({ ...page, entries: page.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+  /** The entry being written: a new one opens for writing, the others read until Edit. */
+  const [editing, setEditing] = useState<string | undefined>();
+  const newEntry = () => {
+    const next = addEntry(c, page.id);
+    onChange(next);
+    setEditing(notebookPages(next).find((p) => p.id === page.id)?.entries[0]?.id);
+  };
   return (
     <div className="flex flex-col gap-3">
-      <Button size="sm" variant="primary" className="self-start" onClick={() => onChange(addEntry(c, page.id))}>
+      <Button size="sm" variant="primary" className="self-start" onClick={newEntry}>
         <ListTodo /> {t("New entry")}
       </Button>
       {page.entries.length === 0 && <p className="text-ink-soft">{t("One entry per session: what happened, who you met, what's next.")}</p>}
-      {page.entries.map((e) => (
-        <article key={e.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
-          <div className="flex items-center gap-2">
-            <input type="date" className={cx(inputClass, "w-auto")} aria-label={t("Date")} value={e.date} onChange={(ev) => setEntry(e.id, { date: ev.target.value })} />
-            <Button
-              size="sm"
-              variant="quiet"
-              className="ml-auto px-2"
-              aria-label={t("Remove entry")}
-              title={t("Remove entry")}
-              onClick={async () => {
-                if (e.text.trim() && !(await ask({ title: t("Remove this entry?"), action: t("Remove"), danger: true }))) return;
-                update({ ...page, entries: page.entries.filter((x) => x.id !== e.id) });
-              }}
-            >
-              <Trash2 />
-            </Button>
-          </div>
-          <MentionArea
-            className={cx(inputClass, "font-serif")}
-            rows={4}
-            aria-label={t("Entry for {date}", { date: e.date })}
-            value={e.text}
-            onChange={(ev) => setEntry(e.id, { text: ev.target.value })}
-          />
-        </article>
+      {page.entries.map((e) => {
+        const writing = editing === e.id || !e.text.trim();
+        return (
+          <article key={e.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
+            <div className="flex items-center gap-2">
+              <input type="date" className={cx(inputClass, "w-auto")} aria-label={t("Date")} value={e.date} onChange={(ev) => setEntry(e.id, { date: ev.target.value })} />
+              <span className="ml-auto flex items-center gap-0.5">
+                {writing ? (
+                  e.text.trim() && (
+                    <Button size="sm" variant="quiet" onClick={() => setEditing(undefined)}>
+                      <Check /> {t("Done")}
+                    </Button>
+                  )
+                ) : (
+                  <Button size="sm" variant="quiet" className="px-2" aria-label={t("Edit entry")} title={t("Edit entry")} onClick={() => setEditing(e.id)}>
+                    <Pencil />
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  className="px-2"
+                  aria-label={t("Remove entry")}
+                  title={t("Remove entry")}
+                  onClick={async () => {
+                    if (e.text.trim() && !(await ask({ title: t("Remove this entry?"), action: t("Remove"), danger: true }))) return;
+                    update({ ...page, entries: page.entries.filter((x) => x.id !== e.id) });
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              </span>
+            </div>
+            {writing ? (
+              <MentionArea
+                autoFocus={editing === e.id}
+                className={cx(inputClass, "font-serif")}
+                rows={4}
+                aria-label={t("Entry for {date}", { date: e.date })}
+                placeholder={t("What happened. @ for people and places.")}
+                value={e.text}
+                onChange={(ev) => setEntry(e.id, { text: ev.target.value })}
+              />
+            ) : (
+              <Page text={e.text} onTick={(n) => setEntry(e.id, { text: toggleCheck(e.text, n) })} />
+            )}
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The Story page: the character's backstory, personality and goals, then sections the player adds (a rival,
+ * a secret, a family tree…), read like a page; Edit to write, name, add and remove sections.
+ */
+function StoryPage({ c, onChange }: { c: Character; onChange: (c: Character) => void }) {
+  const extra = c.story.sections;
+  const empty = STORY_FIELDS.every(([key]) => !c.story[key].trim()) && extra.every((x) => !x.text.trim());
+  const [editing, setEditing] = useState(empty);
+  const setStory = (story: Partial<Character["story"]>) => onChange({ ...c, story: { ...c.story, ...story }, updatedAt: new Date().toISOString() });
+  const set = (key: (typeof STORY_FIELDS)[number][0], text: string) => setStory({ [key]: text });
+  const setExtra = (id: string, patch: Partial<(typeof extra)[number]>) => setStory({ sections: extra.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+  const addSection = () => {
+    setStory({ sections: [...extra, { id: crypto.randomUUID(), title: t("New section"), text: "" }] });
+    setEditing(true);
+  };
+  const removeSection = async (x: (typeof extra)[number]) => {
+    if (x.text.trim() && !(await ask({ title: t("Remove {page}?", { page: x.title || t("Untitled") }), body: t("Everything written in it goes with it."), action: t("Remove section"), danger: true })))
+      return;
+    setStory({ sections: extra.filter((y) => y.id !== x.id) });
+  };
+  const moveSection = (i: number, by: -1 | 1) => {
+    const list = [...extra];
+    [list[i], list[i + by]] = [list[i + by], list[i]];
+    setStory({ sections: list });
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      {STORY_FIELDS.map(([key, label, hint]) => (
+        <section key={key} className="flex flex-col gap-1">
+          <h4 className="font-serif text-lg font-bold">{t(label)}</h4>
+          {editing ? (
+            <MentionArea className={cx(inputClass, "font-serif")} rows={4} aria-label={t(label)} placeholder={t(hint)} value={c.story[key]} onChange={(e) => set(key, e.target.value)} />
+          ) : c.story[key].trim() ? (
+            <Page text={c.story[key]} onTick={(n) => set(key, toggleCheck(c.story[key], n))} />
+          ) : (
+            <p className="text-ink-soft">{t(hint)}</p>
+          )}
+        </section>
       ))}
+      {extra.map((x, i) => (
+        <section key={x.id} className="flex flex-col gap-1">
+          {editing ? (
+            <div className="flex items-center gap-1">
+              <input className={cx(inputClass, "max-w-xs font-serif text-lg font-bold")} aria-label={t("Section name")} value={x.title} onChange={(e) => setExtra(x.id, { title: e.target.value })} />
+              <Button size="sm" variant="quiet" className="px-2" aria-label={t("Move up")} title={t("Move up")} disabled={i === 0} onClick={() => moveSection(i, -1)}>
+                <ArrowUp />
+              </Button>
+              <Button size="sm" variant="quiet" className="px-2" aria-label={t("Move down")} title={t("Move down")} disabled={i === extra.length - 1} onClick={() => moveSection(i, 1)}>
+                <ArrowDown />
+              </Button>
+              <Button size="sm" variant="quiet" className="px-2" aria-label={t("Remove section")} title={t("Remove section")} onClick={() => removeSection(x)}>
+                <Trash2 />
+              </Button>
+            </div>
+          ) : (
+            <h4 className="font-serif text-lg font-bold">{x.title || t("Untitled")}</h4>
+          )}
+          {editing ? (
+            <MentionArea className={cx(inputClass, "font-serif")} rows={4} aria-label={x.title || t("Untitled")} value={x.text} onChange={(e) => setExtra(x.id, { text: e.target.value })} />
+          ) : x.text.trim() ? (
+            <Page text={x.text} onTick={(n) => setExtra(x.id, { text: toggleCheck(x.text, n) })} />
+          ) : (
+            <p className="text-ink-soft">{t("Nothing written yet.")}</p>
+          )}
+        </section>
+      ))}
+      <span className="flex flex-wrap gap-2">
+        <Button size="sm" variant={editing ? "primary" : "secondary"} onClick={() => setEditing(!editing)}>
+          {editing ? <Check /> : <Pencil />} {editing ? t("Done") : t("Edit")}
+        </Button>
+        <Button size="sm" variant="quiet" onClick={addSection}>
+          <Plus /> {t("Section")}
+        </Button>
+      </span>
     </div>
   );
 }

@@ -290,7 +290,13 @@ export const SHEET_SECTIONS: SheetSection[] = [
   {
     id: "story",
     title: msg("Story"),
-    isEmpty: (m) => !Object.values({ ...m.story, backgroundPlace: m.story.backgroundPlace?.name, now: [m.story.now?.place, m.story.now?.doing, m.story.now?.note].join("") }).some(Boolean),
+    isEmpty: (m) =>
+      !Object.values({
+        ...m.story,
+        sections: m.story.sections.map((x) => x.text).join(""),
+        backgroundPlace: m.story.backgroundPlace?.name,
+        now: [m.story.now?.place, m.story.now?.doing, m.story.now?.note].join(""),
+      }).some(Boolean),
     render: (m) => (
       <Rows
         rows={(
@@ -299,6 +305,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
             [t("Backstory"), m.story.backstory],
             [t("Personality"), m.story.personality],
             [t("Goals"), m.story.goals],
+            ...m.story.sections.map((x) => [x.title || t("Untitled"), x.text] as [string, string]),
             [t("Campaign"), m.story.campaignNotes],
             [t("Background spent in"), m.story.backgroundPlace?.name ?? ""],
             [t("Now"), [m.story.now?.place, m.story.now?.doing, m.story.now?.note].filter(Boolean).join(" · ")],
@@ -388,12 +395,17 @@ export function SheetView({ character: c, registry, onChange }: Props) {
           </div>
         )}
 
-        <header className="border-b-2 border-ink pb-3 print:pb-2">
-          <h2 className="font-serif text-4xl font-bold tracking-tight">{h.name}</h2>
-          <p className="mt-1 text-lg">
-            {h.classes.map((cl) => `${cl.name} ${cl.level}${cl.subclass ? ` (${cl.subclass})` : ""}`).join(" / ") || t("No class yet")}, {t("level {n}", { n: h.level })}
-          </p>
-          <p className="text-ink-soft">{[h.species && `${h.species}${h.lineage ? ` (${h.lineage})` : ""}`, h.size, h.background].filter(Boolean).join(", ")}</p>
+        <header className="flex items-center gap-4 border-b-2 border-ink pb-3 print:pb-2">
+          {c.appearance?.portrait && (
+            <img src={c.appearance.portrait} alt={t("Portrait of {name}", { name: h.name })} className="size-20 shrink-0 rounded-full border-2 border-ink object-cover print:size-16" />
+          )}
+          <div className="min-w-0">
+            <h2 className="font-serif text-4xl font-bold tracking-tight">{h.name}</h2>
+            <p className="mt-1 text-lg">
+              {h.classes.map((cl) => `${cl.name} ${cl.level}${cl.subclass ? ` (${cl.subclass})` : ""}`).join(" / ") || t("No class yet")}, {t("level {n}", { n: h.level })}
+            </p>
+            <p className="text-ink-soft">{[h.species && `${h.species}${h.lineage ? ` (${h.lineage})` : ""}`, h.size, h.background].filter(Boolean).join(", ")}</p>
+          </div>
         </header>
 
         {/* Wide screens: the shorter sections sit in two columns; the ones laid out in a grid of their own span both. */}
