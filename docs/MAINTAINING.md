@@ -82,11 +82,13 @@ To change a saved shape (renaming, moving or removing a field; adding a field wi
 2. Write the current samples again: `npm run format-sample -- src/core/fixtures/formats/latest`. Keep the
    release samples (`weaver-<version>-*`): `src/core/versions.test.ts` opens every one and checks nothing
    is lost.
-3. Say in `CHANGELOG.md` that the release changes a format (older releases won't open what it saves).
+3. Say in a changelog fragment (`changelog.d/`) that the release changes a format (older releases won't
+   open what it saves).
 
 ## Releases
 
-1. Update `CHANGELOG.md` (move "Unreleased" under the new version) and the version in `package.json`,
+1. Run `npm run changelog` (moves the fragments in `changelog.d/` into "Unreleased"), then update
+   `CHANGELOG.md` (move "Unreleased" under the new version) and the version in `package.json`,
    `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Add the release's sample files:
    `npm run format-sample -- src/core/fixtures/formats/weaver-<version>`.
 2. Merge to `main`, then tag: `git tag v0.2.0 && git push origin v0.2.0`.

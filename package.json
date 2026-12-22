@@ -33,6 +33,7 @@
     "schema": "tsx scripts/gen-schema.ts",
     "audit:network": "tsx scripts/check-network.ts",
     "i18n": "tsx scripts/i18n.ts",
+    "changelog": "tsx scripts/changelog.ts",
     "format-sample": "tsx scripts/format-sample.ts",
     "sign": "tsx scripts/sign-pack.ts",
     "build:portable": "WEAVER_EXTRA_PACKS= vite build --config vite.portable.config.ts && mv dist-portable/index.html dist-portable/Weaver.html",

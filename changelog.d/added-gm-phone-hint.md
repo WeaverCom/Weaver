@@ -1,0 +1,1 @@
+- On a phone, the GM's campaign page suggests running the game from a computer, once (it can be dismissed).

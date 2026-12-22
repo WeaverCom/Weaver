@@ -430,6 +430,7 @@ function CampaignPage({
         </header>
 
         {!dm && <ShownMapNotice campaign={c} characters={mine} />}
+        {dm && <GmPhoneHint />}
         <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
           {/* Phones: one dropdown instead of a strip of tabs that scrolls sideways. */}
           {!roomy && (
@@ -1205,5 +1206,28 @@ function Sessions({ campaign: c, registry, onSave }: { campaign: Campaign; regis
         }
       </Paged>
     </div>
+  );
+}
+
+const PHONE_HINT = "weaver.gmPhoneHint";
+
+/**
+ * On a phone, running a game (the world, maps, the fight, the party table) is cramped: the GM is told once
+ * that a computer works better. Dismissed for good. A phone here is a touch screen with a narrow window.
+ */
+function GmPhoneHint() {
+  const [hidden, setHidden] = useState(() => localStorage.getItem(PHONE_HINT) === "dismissed");
+  const phone = typeof window !== "undefined" && window.matchMedia("(pointer: coarse) and (max-width: 767px)").matches;
+  if (hidden || !phone) return null;
+  return (
+    <Note
+      tone="info"
+      onDismiss={() => {
+        localStorage.setItem(PHONE_HINT, "dismissed");
+        setHidden(true);
+      }}
+    >
+      {t("Running a game is easier on a computer: the world, maps, the fight and the party table need room. Your players are fine on their phones.")}
+    </Note>
   );
 }
