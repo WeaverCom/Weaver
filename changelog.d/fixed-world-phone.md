@@ -1,0 +1,1 @@
+- World on phones: long entry names no longer make the whole page wider than the screen (it shrank everything); entries sit in one card, and field names get their own line.

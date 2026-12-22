@@ -17,7 +17,9 @@ async function go(page: Page, name: string) {
 
 /** Nothing wider than the screen: the page itself never scrolls sideways. */
 async function fits(page: Page, what: string) {
-  const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+  // Against the screen's own width: a phone widens its window (and shrinks everything) to fit what overflows.
+  const width = page.viewportSize()?.width ?? 0;
+  const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scroll, `${what} is wider than the phone screen`).toBeLessThanOrEqual(width + 1);
 }
 
@@ -114,6 +116,14 @@ test("main screens fit a phone", async ({ page }) => {
   await page.getByRole("dialog").getByRole("textbox").first().fill("Phone test");
   await page.getByRole("button", { name: "Create" }).click();
   await fits(page, "Campaign");
+  await page.getByRole("combobox", { name: "Campaign section" }).click();
+  await page.getByRole("option", { name: "World" }).click();
+  await page.getByRole("button", { name: "Start with suggested types" }).click();
+  await page.getByRole("combobox", { name: "New entry" }).click();
+  await page.getByRole("option").first().click();
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Western Heartlands of the realm and beyond");
+  await fits(page, "World");
+  await reachable(page, "World");
   await page.getByRole("combobox", { name: "Campaign section" }).click();
   await page.getByRole("option", { name: "Combat" }).click();
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");

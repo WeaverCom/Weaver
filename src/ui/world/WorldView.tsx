@@ -457,10 +457,10 @@ export function WorldReader({
             {mode === "entries" && (
               <>
                 <KindChips types={lore.types} value={typeId} onChange={setTypeId} allLabel={t("Everything")} />
-                <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
                   <EntryTree entries={lore.entries} types={lore.types} selected={entry?.id} onSelect={setOpen} matches={typeId === "all" ? undefined : shown} />
                   {entry && (
-                    <article className="flex min-w-0 flex-col gap-3 stitched rounded-xl border border-line bg-surface p-4">
+                    <article className="flex min-w-0 flex-col gap-3 stitched rounded-xl border border-line bg-surface p-4 max-md:border-0 max-md:border-t max-md:rounded-none max-md:bg-transparent max-md:px-0 max-md:pb-0 max-md:after:hidden">
                       <Breadcrumb entries={lore.entries} id={entry.id} onOpen={setOpen} />
                       <h4 className="font-serif text-2xl font-bold">{entry.name}</h4>
                       {entry.image && <Picture entry={entry} onOpenMap={() => openMap(entry.id)} />}
@@ -779,7 +779,7 @@ export function WorldEditor({
         )}
 
         {mode === "entries" && (
-          <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
             <aside className="flex flex-col gap-2.5">
               <KindChips
                 types={lore.types}
@@ -974,8 +974,9 @@ function EntryEditor({
     onSave(next);
     toast.success(t("Added {name} to {fight}.", { name: entry.name, fight: next.encounters.find((x) => x.id === id)?.name ?? "" }));
   };
+  // Phones: already inside the campaign's card, so no second card around it (it only ate the width).
   return (
-    <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-4">
+    <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-4 max-md:border-0 max-md:border-t max-md:rounded-none max-md:bg-transparent max-md:px-0 max-md:pb-0 max-md:after:hidden">
       <div className="flex flex-col gap-1">
         <Breadcrumb
           entries={lore.entries}
@@ -1102,10 +1103,10 @@ function EntryEditor({
       <ul className="flex flex-col gap-3">
         {entry.fields.map((f) => (
           <li key={f.id} className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 aria-label={t("Field name")}
-                className={cx(inputClass, "h-8 min-w-0 flex-1 text-sm font-semibold")}
+                className={cx(inputClass, "h-8 min-w-0 flex-1 text-sm font-semibold max-sm:basis-full")}
                 value={f.label}
                 onChange={(e) => updateEntry({ fields: entry.fields.map((x) => (x.id === f.id ? { ...x, label: e.target.value } : x)) })}
               />
