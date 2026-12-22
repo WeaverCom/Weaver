@@ -2966,5 +2966,11 @@
   "This campaign's Firebase needs Weaver's latest security rules to hold big pictures. The GM copies them (\"Copy the security rules\", below) and publishes them in Firebase (\"Open the rules in Firebase\": paste, then Publish).": "El Firebase de esta campaña necesita las reglas de seguridad más recientes de Weaver para guardar imágenes grandes. El GM las copia (\"Copiar las reglas de seguridad\", abajo) y las publica en Firebase (\"Abrir las reglas en Firebase\": pegar y luego Publish).",
   "Copy the security rules": "Copiar las reglas de seguridad",
   "Open the rules in Firebase": "Abrir las reglas en Firebase",
-  "Couldn't copy the rules.": "No se pudieron copiar las reglas."
+  "Couldn't copy the rules.": "No se pudieron copiar las reglas.",
+  "Always kept": "Se queda siempre",
+  "Backstory, personality and goals are written on the Story page of the Notebook.": "La historia personal, la personalidad y los objetivos se escriben en la página Historia del Cuaderno.",
+  "Edit entry": "Editar entrada",
+  "Kept while in this campaign": "Se queda mientras esté en esta campaña",
+  "Previous campaigns": "Campañas anteriores",
+  "What happened. @ for people and places.": "Qué pasó. @ para personas y lugares."
 }

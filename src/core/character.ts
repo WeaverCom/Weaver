@@ -60,7 +60,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 3,
+  current: 4,
   steps: [
     {
       to: 2,
@@ -98,6 +98,12 @@ export const CHARACTER_RECORD = defineFormat({
         return { ...c, custom: { ...rest, modifiers: mods } };
       },
     },
+    {
+      to: 4,
+      what: "Notebook pages can be the Story page, a campaign's pages (campaignId) or the Previous campaigns section (holds)",
+      // Nothing to change in older records: the Story page is added when the notebook is next opened.
+      up: (c: Old) => c,
+    },
   ],
 });
 
@@ -132,12 +138,21 @@ export type PlayEffect = z.infer<typeof PlayEffect>;
 /**
  * A notebook page. "now" holds where the character is and what they're doing (from Story's `now`) above its
  * text; "log" is dated entries, newest first; "text" is free text (headings, "- [ ]" checklists, references);
- * "section" holds other pages and sections.
+ * "section" holds other pages and sections; "story" shows the character's story (backstory, personality,
+ * goals), and can't be removed.
  */
 export const NotePage = z.object({
   id: z.string().max(100),
   title: z.string().max(120),
-  kind: z.enum(["now", "text", "log", "section"]).default("text"),
+  kind: z.enum(["now", "text", "log", "section", "story"]).default("text"),
+  /**
+   * The campaign this page belongs to: its section and the pages made with it (quests, people, places,
+   * session log, notes). They can't be removed while the character is in that campaign; when it leaves,
+   * they move to Previous campaigns.
+   */
+  campaignId: z.string().max(100).optional(),
+  /** The Previous campaigns section, where pages of campaigns the character left are kept. */
+  holds: z.enum(["previous"]).optional(),
   /** The section it sits in (sections hold pages and other sections). */
   parentId: z.string().max(100).optional(),
   /** Filled in from the campaign above the player's own text: its quests, the people or the places met. */

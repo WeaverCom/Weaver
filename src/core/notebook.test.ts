@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { newCharacter } from "./character";
-import { addEntry, addPage, movePage, notebookPages, removePage, setPage, toggleCheck } from "./notebook";
+import { type Character, newCharacter } from "./character";
+import { addEntry, addPage, fitCampaign, isLocked, movePage, notebookPages, removePage, setPage, toggleCheck } from "./notebook";
 
 describe("notebook", () => {
   it("starts with 5e pages, keeping the old campaign notes", () => {
     const c = newCharacter("A");
-    expect(notebookPages(c).map((p) => p.kind)).toEqual(["now", "text", "text", "text", "text", "log"]);
+    expect(notebookPages(c).map((p) => p.kind)).toEqual(["story", "now", "text", "text", "text", "text", "log"]);
     const noted = { ...c, story: { ...c.story, campaignNotes: "Met the duke." } };
-    expect(notebookPages(noted)[1]).toMatchObject({ kind: "text", text: "Met the duke." });
+    expect(notebookPages(noted)[2]).toMatchObject({ kind: "text", text: "Met the duke." });
     // The same pages each time they're looked at, before anything is saved.
     expect(notebookPages(c).map((p) => p.id)).toEqual(notebookPages(c).map((p) => p.id));
   });
@@ -105,5 +105,58 @@ describe("dragging notebook pages", () => {
     expect(notebookPages(c).find((p) => p.id === ids[4])?.parentId).toBe(sec.id);
     expect(placePage(c, sec.id, ids[3], "before")).toBe(c);
     expect(placePage(c, ids[1], ids[2], "inside")).toBe(c);
+  });
+
+  it("keeps the Story page: added to old notebooks, never removed, moved where the player likes", () => {
+    let c = newCharacter("A");
+    c = { ...c, notebook: { pages: [{ id: "x", title: "Mine", kind: "text", text: "", entries: [] }] } };
+    expect(notebookPages(c).map((p) => p.kind)).toEqual(["story", "text"]);
+    c = movePage(c, "story", 1);
+    expect(notebookPages(c).map((p) => p.id)).toEqual(["x", "story"]);
+    expect(removePage(c, "story")).toBe(c);
+  });
+
+  it("adds the campaign's pages on joining, locked while in it", () => {
+    let c: Character = { ...newCharacter("A"), campaignId: "c1" };
+    c = fitCampaign(c, "Curse of the Fen");
+    const pages = notebookPages(c);
+    const section = pages.find((p) => p.kind === "section" && p.campaignId === "c1")!;
+    expect(section.title).toBe("Curse of the Fen");
+    const kids = pages.filter((p) => p.parentId === section.id);
+    expect(kids.map((p) => p.auto ?? p.kind)).toEqual(["quests", "people", "places", "log", "text"]);
+    // The starter pages that already filled in from a campaign moved in, not twinned.
+    expect(pages.filter((p) => p.auto === "quests")).toHaveLength(1);
+    for (const p of [section, ...kids]) {
+      expect(isLocked(c, p)).toBe(true);
+      expect(removePage(c, p.id)).toBe(c);
+    }
+    // Saving again changes nothing.
+    expect(fitCampaign(c, "Curse of the Fen")).toBe(c);
+  });
+
+  it("keeps the player's own pages in Previous campaigns on switching, not the GM's", () => {
+    let c: Character = fitCampaign({ ...newCharacter("A"), campaignId: "c1" }, "Fen");
+    const section = notebookPages(c).find((p) => p.kind === "section" && p.campaignId === "c1")!;
+    const kids = notebookPages(c).filter((p) => p.parentId === section.id);
+    const log = kids.find((p) => p.kind === "log")!;
+    c = addEntry(c, log.id, "2026-12-01");
+    const people = kids.find((p) => p.auto === "people")!;
+    c = setPage(c, { ...people, text: "Ana owes me." });
+    c = fitCampaign({ ...c, campaignId: "c2" }, "Sky");
+    const pages = notebookPages(c);
+    const prev = pages.find((p) => p.holds === "previous")!;
+    const old = pages.find((p) => p.id === section.id)!;
+    expect(old).toMatchObject({ parentId: prev.id, title: "Fen" });
+    expect(old.campaignId).toBeUndefined();
+    const left = pages.filter((p) => p.parentId === old.id);
+    // Quests and places only the GM filled are gone; People keeps what the player wrote, no longer filling in.
+    expect(left.map((p) => p.title)).toEqual(["People", "Session log", "Campaign notes"]);
+    expect(left.every((p) => !p.auto && !isLocked(c, p))).toBe(true);
+    expect(left.find((p) => p.kind === "log")?.entries).toHaveLength(1);
+    // The new campaign got its own pages.
+    expect(pages.some((p) => p.kind === "section" && p.campaignId === "c2")).toBe(true);
+    // Leaving the campaign altogether archives it too.
+    c = fitCampaign({ ...c, campaignId: undefined });
+    expect(notebookPages(c).filter((p) => p.parentId === prev.id)).toHaveLength(2);
   });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
+import { fitCampaign } from "./core/notebook";
 import { abilityGenOf, newCharacter, setAbilityGen, type Character } from "./core/character";
 import { ContentRegistry, RegistryError } from "./core/registry";
 import { Pack } from "./core/schema";
@@ -362,7 +363,9 @@ export default function App() {
   }, [characters, recent]);
   const railCharacters = showAllCharacters ? byRecent : byRecent.slice(0, 1);
 
-  async function saveCharacter(c: Character) {
+  async function saveCharacter(next: Character) {
+    // Joining, leaving or switching a campaign reshapes the notebook (its campaign pages; core/notebook.ts).
+    const c = fitCampaign(next, campaigns.find((x) => x.id === next.campaignId)?.name);
     // State first, then disk: a controlled input that waits on the write snaps back to its old value
     // in between, which drops fast keystrokes and cancels dead-key accents (~ + a = ã).
     setCharacters((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));

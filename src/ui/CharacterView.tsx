@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, Tabs, SelectBox } from "./kit";
+import { Badge, Button, Clamp, cx, Disclosure, Note, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { removeLevel } from "../core/levelDown";
 import { FloatingUndo } from "./DiceTray";
@@ -7,7 +7,7 @@ import { loadUndo, saveUndo } from "./undoStore";
 import { useUndoKeys } from "./undoKeys";
 import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, NotebookPen, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2, Undo2, Zap } from "lucide-react";
 import { NotebookView } from "./NotebookView";
-import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
+import { WorldRefsProvider, worldRefsOf } from "./mentions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { openFlag } from "./flags";
 import { AppearanceEditor } from "./Appearance";
@@ -64,7 +64,6 @@ import { Sigil } from "./Sigil";
 import type { ChoiceSection } from "../core/choices";
 import { castingSources, grantedSpells, spellChoiceSlots } from "../core/spellcasting";
 import { t, tn } from "@/i18n";
-import { STORY_FIELDS } from "./fields";
 
 type SectionId = ChoiceSection | "customize" | "appearance" | "story";
 /** Sections after the main steps: useful, but nothing a new character must decide. */
@@ -504,15 +503,7 @@ export function CharacterView({
             />
           </label>
           {campaign && <CampaignStory c={c} campaign={campaign} onChange={(story) => update({ story })} />}
-          <div className="grid gap-4 md:grid-cols-2">
-            {STORY_FIELDS.map(([key, label, hint]) => (
-              <label key={key} className="flex flex-col gap-1">
-                <span className="text-sm font-medium">{t(label)}</span>
-                <span className="text-sm text-ink-soft">{t(hint)}</span>
-                <MentionArea className={cx(inputClass, "font-serif")} rows={4} value={c.story[key]} onChange={(e) => update({ story: { ...c.story, [key]: e.target.value } })} />
-              </label>
-            ))}
-          </div>
+          <p className="text-sm text-ink-soft">{t("Backstory, personality and goals are written on the Story page of the Notebook.")}</p>
         </div>
       ),
     },
