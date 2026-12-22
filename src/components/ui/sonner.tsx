@@ -35,7 +35,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          toast: "cn-toast !pr-9",
+          // A plain X in the top right corner, big enough to hit, instead of the small badge on the corner.
+          closeButton:
+            "!left-auto !right-1.5 !top-1.5 !transform-none !size-6 !border-0 !bg-transparent !text-muted-foreground hover:!bg-muted hover:!text-foreground",
         },
       }}
       {...props}

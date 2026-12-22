@@ -3018,5 +3018,15 @@
   "{tie} (secret)": "{tie} (secreto)",
   "{who} calls them “{nick}”": "{who} chama-lhe “{nick}”",
   "{who} calls you “{nick}”": "{who} chama-lhe “{nick}”",
-  "How you feel: trusts, rival…": "O que sente: confia, rival…"
+  "How you feel: trusts, rival…": "O que sente: confia, rival…",
+  "A copy is a separate character for {to}: the same build and story, with its own play and notebook from now on. Moving takes {name} out of {from}; the pages from there go to Previous campaigns.": "Uma cópia é uma personagem à parte para {to}: a mesma construção e história, com o seu próprio jogo e caderno a partir de agora. Mover tira {name} de {from}; as páginas de lá vão para Campanhas anteriores.",
+  "Make a copy": "Fazer uma cópia",
+  "Move": "Mover",
+  "Next roll": "Próximo lançamento",
+  "Roll two and keep the higher: a d20 test, or a die from the bag.": "Lança dois e fica com o mais alto: um teste de d20 ou um dado do saco.",
+  "Roll two and keep the lower: a d20 test, or a die from the bag.": "Lança dois e fica com o mais baixo: um teste de d20 ou um dado do saco.",
+  "another campaign": "outra campanha",
+  "this campaign": "esta campanha",
+  "{name} already plays in {from}": "{name} já joga em {from}",
+  "{name} for {to} is a separate character now.": "{name} para {to} é agora uma personagem à parte."
 }

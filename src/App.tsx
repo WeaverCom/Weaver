@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
-import { fitCampaign } from "./core/notebook";
+import { copyForCampaign, fitCampaign } from "./core/notebook";
 import { abilityGenOf, newCharacter, setAbilityGen, type Character } from "./core/character";
 import { ContentRegistry, RegistryError } from "./core/registry";
 import { Pack } from "./core/schema";
@@ -25,7 +25,7 @@ import { setContentTranslations, txName, useContentVersion } from "@/i18n/conten
 import { Button, cx, Note, SelectBox } from "./ui/kit";
 import { RulesProvider } from "./ui/rules";
 import { Sigil } from "./ui/Sigil";
-import { ask, AskHost } from "./ui/confirm";
+import { ask, AskHost, choose } from "./ui/confirm";
 import { FlagHost, openFlags, useFlags } from "./ui/flags";
 import { CampaignsView } from "./ui/CampaignsView";
 import { HelpView } from "./ui/HelpView";
@@ -370,8 +370,9 @@ export default function App() {
     // in between, which drops fast keystrokes and cancels dead-key accents (~ + a = ã).
     setCharacters((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
     await db.saveCharacter(c);
-    // A character this device runs in its own campaign: the GM's party copy follows it here, without waiting for a sync.
-    const own = campaigns.find((x) => x.id === c.campaignId && x.role === "dm" && x.party.some((p) => p.id === c.id));
+    // A character this device runs in its own campaign: the GM's party copy follows it here (and it joins the
+    // party when it's put in the campaign), without waiting for a sync.
+    const own = campaigns.find((x) => x.id === c.campaignId && x.role === "dm");
     if (own) {
       const merged = mergeParty(own, [c], (ch) => choicesToMake(ch, fullRegistryRef.current ?? registryForRef.current(own.ruleset), own).map((x) => x.section)).campaign;
       if (merged !== own) {
@@ -398,9 +399,37 @@ export default function App() {
     scheduleSync();
   }
 
+  /**
+   * Puts a character in a campaign (or none). One already in another campaign is asked about: a copy for the
+   * new campaign is a separate character (core/notebook.ts `copyForCampaign`); moving takes it out of the old
+   * one, whose pages go to Previous campaigns.
+   */
   async function assignCharacter(id: string, campaignId: string | undefined) {
     const c = (await db.listCharacters()).find((x) => x.id === id);
-    if (c) await saveCharacter({ ...c, campaignId, updatedAt: new Date().toISOString() });
+    if (!c || c.campaignId === campaignId) return;
+    if (c.campaignId && campaignId) {
+      const from = campaigns.find((x) => x.id === c.campaignId)?.name ?? t("another campaign");
+      const to = campaigns.find((x) => x.id === campaignId)?.name ?? t("this campaign");
+      const answer = await choose({
+        title: t("{name} already plays in {from}", { name: c.name, from }),
+        body: t(
+          "A copy is a separate character for {to}: the same build and story, with its own play and notebook from now on. Moving takes {name} out of {from}; the pages from there go to Previous campaigns.",
+          { name: c.name, from, to },
+        ),
+        action: t("Make a copy"),
+        alternative: t("Move"),
+      });
+      if (!answer) return;
+      if (answer === "action") {
+        const copy = copyForCampaign(c, campaignId);
+        await saveCharacter(copy);
+        setSelectedId(copy.id);
+        setTab("character");
+        toast(t("{name} for {to} is a separate character now.", { name: c.name, to }));
+        return;
+      }
+    }
+    await saveCharacter({ ...c, campaignId, updatedAt: new Date().toISOString() });
   }
 
   /** Apply what a sync brought: save newer records, remove ones deleted elsewhere, then reload. */
@@ -543,7 +572,9 @@ export default function App() {
       })
       .filter(Boolean)
       .join(" / ");
-    return `${lvl ? (cls ? t("Level {n} {classes}", { n: lvl, classes: cls }) : t("Level {n}", { n: lvl })) : t("Not started")}, ${rulesetShort(c.ruleset)}`;
+    // The campaign it plays in tells apart copies of one character made for different campaigns.
+    const where = campaigns.find((x) => x.id === c.campaignId)?.name ?? rulesetShort(c.ruleset);
+    return `${lvl ? (cls ? t("Level {n} {classes}", { n: lvl, classes: cls }) : t("Level {n}", { n: lvl })) : t("Not started")}, ${where}`;
   };
   const goTo = (t: Tab) => {
     setTab(t);
@@ -885,6 +916,7 @@ export default function App() {
                     onToggleAssistant={() => setAssistantOpen((o) => !o)}
                     campaign={campaignOf(selected)}
                     campaigns={campaigns.filter((x) => x.ruleset === selected.ruleset)}
+                    onCampaign={(campaignId) => void assignCharacter(selected.id, campaignId)}
                   />
                 ) : (
                   // An empty banner, waiting for a name: the same cloth every character's header is woven on.
@@ -973,7 +1005,7 @@ export default function App() {
       />
       <AskHost />
       <FlagHost />
-      <Toaster position={roomy ? "bottom-right" : "top-center"} richColors={false} />
+      <Toaster position={roomy ? "bottom-right" : "top-center"} richColors={false} closeButton />
     </TooltipProvider>
   );
 }

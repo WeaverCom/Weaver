@@ -14,15 +14,24 @@ export interface AskOptions {
   cancel?: string;
   /** Destructive actions get a red button. */
   danger?: boolean;
+  /** A second way to go ahead, beside the main one ("Move" beside "Make a copy"). See `choose`. */
+  alternative?: string;
 }
 
+type Answer = "action" | "alternative" | null;
 /** `from` is what had focus when the question was asked; it gets focus back when the dialog closes. */
-type Request = AskOptions & { resolve: (ok: boolean) => void; from: Element | null };
+type Request = AskOptions & { resolve: (answer: Answer) => void; from: Element | null };
 let show: ((r: Request) => void) | null = null;
+
+/** Asks, then says which button was pressed: the main action, the alternative, or neither (cancelled). */
+export function choose(options: AskOptions & { alternative: string }): Promise<Answer> {
+  if (!show) return Promise.resolve(window.confirm(options.title) ? "action" : null);
+  return new Promise((resolve) => show!({ ...options, resolve, from: document.activeElement }));
+}
 
 export function ask(options: AskOptions): Promise<boolean> {
   if (!show) return Promise.resolve(window.confirm(options.title));
-  return new Promise((resolve) => show!({ ...options, resolve, from: document.activeElement }));
+  return new Promise((resolve) => show!({ ...options, resolve: (a) => resolve(a === "action"), from: document.activeElement }));
 }
 
 /** Rendered once at the app root; shows the dialogs `ask` requests. */
@@ -34,12 +43,12 @@ export function AskHost() {
       show = null;
     };
   }, []);
-  const close = (ok: boolean) => {
-    req?.resolve(ok);
+  const close = (answer: Answer) => {
+    req?.resolve(answer);
     setReq(null);
   };
   return (
-    <AlertDialog open={!!req} onOpenChange={(o) => !o && close(false)}>
+    <AlertDialog open={!!req} onOpenChange={(o) => !o && close(null)}>
       {req && (
         <AlertDialogContent
           onCloseAutoFocus={(e) => {
@@ -57,8 +66,13 @@ export function AskHost() {
             {req.body && <AlertDialogDescription className="max-h-[50vh] overflow-y-auto text-[0.95rem] whitespace-pre-line text-ink-soft">{req.body}</AlertDialogDescription>}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => close(false)}>{req.cancel ?? t("Cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => close(true)} className={req.danger ? "bg-destructive text-primary-foreground hover:bg-destructive/90" : undefined}>
+            <AlertDialogCancel onClick={() => close(null)}>{req.cancel ?? t("Cancel")}</AlertDialogCancel>
+            {req.alternative && (
+              <AlertDialogAction variant="outline" onClick={() => close("alternative")}>
+                {req.alternative}
+              </AlertDialogAction>
+            )}
+            <AlertDialogAction onClick={() => close("action")} className={req.danger ? "bg-destructive text-primary-foreground hover:bg-destructive/90" : undefined}>
               {req.action}
             </AlertDialogAction>
           </AlertDialogFooter>
