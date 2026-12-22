@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
 import { copyForCampaign, fitCampaign } from "./core/notebook";
 import { abilityGenOf, newCharacter, setAbilityGen, type Character } from "./core/character";
@@ -399,6 +399,38 @@ export default function App() {
     scheduleSync();
   }
 
+  /** A Build step for the character screen to open (the portrait notice's button), once. */
+  const [openStep, setOpenStep] = useState<{ characterId: string; step: "appearance" }>();
+  const clearOpenStep = useCallback(() => setOpenStep(undefined), []);
+
+  /**
+   * Once per character, joining a campaign with no portrait suggests adding one: the GM sees it in the party
+   * and on the map.
+   */
+  function suggestPortrait(c: Character) {
+    if (c.appearance.portrait) return;
+    const key = `weaver.portraitSuggested.${c.id}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch {
+      return;
+    }
+    toast(t("Add a portrait for {name}?", { name: c.name }), {
+      description: t("Your GM sees it in the party and on the map."),
+      duration: 10000,
+      closeButton: true,
+      action: {
+        label: t("Add a portrait"),
+        onClick: () => {
+          setSelectedId(c.id);
+          setTab("character");
+          setOpenStep({ characterId: c.id, step: "appearance" });
+        },
+      },
+    });
+  }
+
   /**
    * Puts a character in a campaign (or none). One already in another campaign is asked about: a copy for the
    * new campaign is a separate character (core/notebook.ts `copyForCampaign`); moving takes it out of the old
@@ -426,10 +458,12 @@ export default function App() {
         setSelectedId(copy.id);
         setTab("character");
         toast(t("{name} for {to} is a separate character now.", { name: c.name, to }));
+        suggestPortrait(copy);
         return;
       }
     }
     await saveCharacter({ ...c, campaignId, updatedAt: new Date().toISOString() });
+    if (campaignId) suggestPortrait(c);
   }
 
   /** Apply what a sync brought: save newer records, remove ones deleted elsewhere, then reload. */
@@ -925,6 +959,8 @@ export default function App() {
                     campaign={campaignOf(selected)}
                     campaigns={campaigns.filter((x) => x.ruleset === selected.ruleset)}
                     onCampaign={(campaignId) => void assignCharacter(selected.id, campaignId)}
+                    openStep={openStep?.characterId === selected.id ? openStep.step : undefined}
+                    onOpenedStep={clearOpenStep}
                   />
                 ) : (
                   // An empty banner, waiting for a name: the same cloth every character's header is woven on.

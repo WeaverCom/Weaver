@@ -8,6 +8,7 @@ import type { Campaign } from "../../core/campaign";
 import type { Character } from "../../core/character";
 import { playerView } from "../../core/lore";
 import { Button, Note } from "../kit";
+import { partyFace } from "../Portrait";
 import { MapView } from "./MapView";
 import { revealContext } from "./WorldView";
 import { t } from "@/i18n";
@@ -49,7 +50,7 @@ export function ShownMapNotice({ campaign: c, characters }: { campaign?: Campaig
         <MapView
           key={showing.since}
           entries={lore.entries}
-          party={characters.map((ch) => ({ id: ch.id, name: ch.name }))}
+          party={characters.map(partyFace)}
           startId={entry.id}
           startFull
           onExitFull={() => setOpen(false)}

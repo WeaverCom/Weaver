@@ -7,6 +7,7 @@ import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import { deriveSheet, type SheetModel } from "../core/sheet";
 import { Button, cx, Disclosure, fmtMod, RulesText, spellLevelName, Stat } from "./kit";
+import { Portrait } from "./Portrait";
 import { msg, t } from "@/i18n";
 import { txPart } from "@/i18n/content";
 
@@ -400,9 +401,7 @@ export function SheetView({ character: c, registry, onChange }: Props) {
         )}
 
         <header className="flex items-center gap-4 border-b-2 border-ink pb-3 print:pb-2">
-          {c.appearance?.portrait && (
-            <img src={c.appearance.portrait} alt={t("Portrait of {name}", { name: h.name })} className="size-20 shrink-0 rounded-full border-2 border-ink object-cover print:size-16" />
-          )}
+          {c.appearance?.portrait && <Portrait look={c.appearance} size="lg" alt={t("Portrait of {name}", { name: h.name })} />}
           <div className="min-w-0">
             <h2 className="font-serif text-4xl font-bold tracking-tight">
               {h.name}

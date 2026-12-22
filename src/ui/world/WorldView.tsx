@@ -58,6 +58,7 @@ import { totalLevel, type Character } from "../../core/character";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button, cx, Disclosure, inputClass, Note, SelectBox, Tabs } from "../kit";
+import { type PartyFace, partyFace } from "../Portrait";
 import { ask } from "../confirm";
 import type { ContentRegistry } from "../../core/registry";
 import type { Pack } from "../../core/schema";
@@ -386,7 +387,7 @@ export function WorldReader({
   lore: Lore;
   description?: string;
   empty?: ReactNode;
-  party?: { id: string; name: string }[];
+  party?: PartyFace[];
   /** The party and what they call and think of each other, as far as this reader may see: drawn in the graph. */
   members?: { id: string; name: string; nickname?: string }[];
   ties?: Tie[];
@@ -531,7 +532,7 @@ export function WorldEditor({
   const [fromCompendium, setFromCompendium] = useState(false);
   const [manageKinds, setManageKinds] = useState(false);
   const entry = lore.entries.find((e) => e.id === selected);
-  const people = useMemo(() => party.map((p) => ({ id: p.id, name: p.name })), [party]);
+  const people = useMemo(() => party.map(partyFace), [party]);
   const opts: RevealOptions = useMemo(() => ({ characters: people, flags: lore.flags, roles: c.roles, entries: lore.entries.filter((e) => e.id !== selected) }), [people, lore, c.roles, selected]);
   const updateEntry = (id: string, patch: Partial<LoreEntry>) => setLore({ entries: lore.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
   const openEntry = (id: string) => {

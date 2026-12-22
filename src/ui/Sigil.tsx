@@ -7,6 +7,7 @@
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import { cx } from "./kit";
+import { Portrait } from "./Portrait";
 
 /** Heraldic colors ("tinctures") and the two metals that go on them. */
 const COLORS = ["#2f4f9e", "#a6303b", "#2f7a4b", "#6b3f8f", "#2b2d3a", "#a5552a", "#7a2a44", "#1f6f78"];
@@ -28,16 +29,8 @@ export function Sigil({ character: c, registry, size = "md", className }: { char
   const initial = c.name.trim().charAt(0).toUpperCase() || "?";
   const clip = `sigil-${c.id}`;
   const dims = { sm: "h-7 w-6", md: "h-11 w-10", lg: "h-[4.5rem] w-16" }[size];
-  // The player's own portrait, when they've added one, replaces the generated shield.
-  if (c.appearance?.portrait)
-    return (
-      <img
-        src={c.appearance.portrait}
-        alt=""
-        aria-hidden
-        className={cx("shrink-0 rounded-lg border border-line object-cover shadow-sm", { sm: "size-7", md: "size-11", lg: "size-[4.5rem]" }[size], className)}
-      />
-    );
+  // The player's own portrait, when they've added one, replaces the generated shield, in the frame they chose.
+  if (c.appearance?.portrait) return <Portrait look={c.appearance} size={size} className={className} />;
   return (
     <svg viewBox="0 0 44 52" aria-hidden className={cx("shrink-0 drop-shadow-sm", dims, className)}>
       <defs>

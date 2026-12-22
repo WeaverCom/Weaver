@@ -10,6 +10,7 @@ import { ancestors, type LoreEntry, type Pin, type PinTone } from "../../core/lo
 import { declutter } from "./declutter";
 import { centroid, compactFog, describeLength, distance, pathLength, regionAt, regionShown, round2, snapToGrid, type FogStroke, type MapData, type MapPoint } from "../../core/mapData";
 import { Button, cx } from "../kit";
+import { type PartyFace, Portrait } from "../Portrait";
 import { colorValue, iconOf, onColorValue, TONE_CLASS } from "./icons";
 import { usePanZoom } from "./panZoom";
 import { t, tn } from "@/i18n";
@@ -53,8 +54,10 @@ export function inFogClear(x: number, y: number, strokes: FogStroke[], aspect: n
 }
 
 /** One pin's look: a party token, a coloured marker, or the classic map pin (with a stack when it opens another map). */
-function PinMark({ pin, target, partyName, selected }: { pin: Pin; target?: LoreEntry; partyName?: string; selected?: boolean }) {
+function PinMark({ pin, target, partyName, face, selected }: { pin: Pin; target?: LoreEntry; partyName?: string; face?: PartyFace; selected?: boolean }) {
   const ring = selected ? "ring-3 ring-indigo ring-offset-1 ring-offset-surface" : "ring-2 ring-surface";
+  // A party member with a portrait: their framed portrait, like everywhere else they show.
+  if (pin.characterId && face?.look) return <Portrait look={face.look} size="token" className={cx(selected && "rounded-full ring-3 ring-indigo ring-offset-1 ring-offset-surface")} />;
   if (pin.characterId)
     return <span className={cx("grid size-8 place-items-center rounded-full bg-gold-fill text-xs font-bold text-on-gold shadow", ring)}>{initials(partyName ?? pin.label ?? "?") || "?"}</span>;
   if (pin.icon) {
@@ -91,7 +94,7 @@ export interface StageProps {
   entry: LoreEntry;
   map: MapData;
   entries: LoreEntry[];
-  party: { id: string; name: string }[];
+  party: PartyFace[];
   /** The GM sees hidden things through the fog; players don't see past it. */
   gm: boolean;
   tool: Tool;
@@ -534,7 +537,8 @@ export function MapStage(p: StageProps) {
 
           {visiblePins.map((pin) => {
             const target = pin.entryId ? p.entries.find((x) => x.id === pin.entryId) : undefined;
-            const who = pin.characterId ? p.party.find((x) => x.id === pin.characterId)?.name : undefined;
+            const face = pin.characterId ? p.party.find((x) => x.id === pin.characterId) : undefined;
+            const who = face?.name;
             const label = pin.label || who || target?.name;
             const pos = posOf("pin", pin.id, pin.x, pin.y);
             const anchor = pin.characterId || pin.icon ? "-translate-y-1/2" : "-translate-y-full";
@@ -551,7 +555,7 @@ export function MapStage(p: StageProps) {
                 className={cx("group absolute origin-top-left hover:z-10 focus-visible:z-10", editing && tool === "select" && !pin.locked && "cursor-move")}
               >
                 <span className={cx("absolute -translate-x-1/2", anchor)}>
-                  <PinMark pin={pin} target={target} partyName={who} selected={sel?.kind === "pin" && sel.id === pin.id} />
+                  <PinMark pin={pin} target={target} partyName={who} face={face} selected={sel?.kind === "pin" && sel.id === pin.id} />
                   {label && (
                     // A name with no room shows on hover or focus.
                     <span
@@ -575,6 +579,7 @@ export function MapStage(p: StageProps) {
                 const pos = posOf("token", x.id, x.pos!.x, x.pos!.y);
                 const now = x.id === p.currentToken;
                 const down = x.hp !== undefined && x.hp <= 0;
+                const look = x.characterId ? p.party.find((m) => m.id === x.characterId)?.look : undefined;
                 return (
                   <button
                     key={x.id}
@@ -589,15 +594,20 @@ export function MapStage(p: StageProps) {
                         : { left: `${pos.x}%`, top: `${pos.y}%`, width: 32, height: 32, fontSize: 12, transform: `translate(-50%, -50%) scale(${1 / pz.view.s})` }
                     }
                     className={cx(
-                      "absolute grid place-items-center overflow-hidden rounded-full border-2 font-bold shadow-md",
-                      x.characterId ? "border-surface bg-gold-fill text-on-gold" : "border-surface bg-madder text-surface",
+                      "absolute grid place-items-center rounded-full font-bold",
+                      // With a portrait, the frame is the token's edge.
+                      look
+                        ? ""
+                        : x.characterId
+                          ? "overflow-hidden border-2 border-surface bg-gold-fill text-on-gold shadow-md"
+                          : "overflow-hidden border-2 border-surface bg-madder text-surface shadow-md",
                       now && "ring-4 ring-indigo",
                       sel?.kind === "token" && sel.id === x.id && "outline-3 outline-offset-2 outline-indigo",
                       down && "opacity-50 grayscale",
                       editing && "cursor-move",
                     )}
                   >
-                    <span className="leading-none">{initials(x.name) || "?"}</span>
+                    {look ? <Portrait look={look} size="fill" /> : <span className="leading-none">{initials(x.name) || "?"}</span>}
                   </button>
                 );
               })}

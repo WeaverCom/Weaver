@@ -55,6 +55,7 @@ import type { Pack } from "../core/schema";
 import { saveTextFile } from "../platform/files";
 import { useMedia } from "@/hooks/use-media";
 import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox, Paged } from "./kit";
+import { partyFace } from "./Portrait";
 import { ask } from "./confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -474,7 +475,7 @@ function CampaignPage({
               ) : (
                 <WorldReader
                   lore={playerView(c.lore, revealContext(c, mine))}
-                  party={mine.map((m) => ({ id: m.id, name: m.name }))}
+                  party={mine.map(partyFace)}
                   members={c.board.members}
                   ties={visibleTies({ board: c.board, mine }, new Set(mine.map((m) => m.id)))}
                   combat={c.combat}
