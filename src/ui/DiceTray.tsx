@@ -63,10 +63,9 @@ const push = (r: Omit<TrayRoll, "id">) => {
   for (const l of rollListeners) l({ label: r.label, total: r.result.total, detail: d || undefined });
 };
 
-/** A D20 Test with the current advantage setting, which then goes back to normal. */
+/** A D20 Test with the current advantage setting, which stays until changed. */
 export function rollTest(label: string, bonus: number, critDamage?: TrayRoll["critDamage"]) {
   const result = rollD20(bonus, mode, rollDie);
-  mode = "normal";
   push({ label, result, ...(critDamage && result.natural === 20 ? { critDamage } : {}) });
 }
 
@@ -78,8 +77,8 @@ export function rollDice(label: string, text: string | DiceFormula, critical = f
 }
 
 /**
- * A die from the bag. With advantage or disadvantage, two are rolled and the higher (or lower) kept, and the
- * setting goes back to normal, like a d20 test.
+ * A die from the bag. With advantage or disadvantage, two are rolled and the higher (or lower) kept; the
+ * setting stays, like for a d20 test.
  */
 export function rollBag(die: number) {
   if (mode === "normal") return rollDice(`d${die}`, `1d${die}`);
@@ -88,7 +87,6 @@ export function rollBag(die: number) {
   const b = rollDie(die);
   const high = mode === "advantage";
   const kept = high ? Math.max(a, b) : Math.min(a, b);
-  mode = "normal";
   push({
     label: `d${die}`,
     result: { dice: [{ die, value: kept }], modifier: 0, total: kept },

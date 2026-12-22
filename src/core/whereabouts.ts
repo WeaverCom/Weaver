@@ -1,17 +1,30 @@
 /**
  * Where a character is, between the GM's map and the character's notebook. A party member's pin on a map
- * puts them in the smallest drawn area (with an entry) around it, else in the map's own place; that wins
+ * puts them at a place whose pin is right beside it, else in the smallest drawn area (with an entry) around
+ * it, else in the map's own place; that wins
  * over what the player wrote. When the player names a place the map doesn't show them in, the GM is offered
  * to move the pin there.
  */
 import type { LoreEntry, Pin } from "./lore";
 import { centroid, insidePolygon, polygonArea } from "./mapData";
 
+/** How close (in % of the map) a character's pin must be to a place's pin to be there: moveCharacterTo puts it 1.5 % away on each side. */
+const NEAR = 3;
+
 /** The place a character's pin puts them in, on any map of the world. */
 export function mapPlaceOf(entries: LoreEntry[], characterId: string): { entryId: string; name: string; mapId: string } | undefined {
   for (const map of entries) {
     const pin = map.pins.find((p) => p.characterId === characterId);
     if (!pin) continue;
+    // Right beside a place's pin: there (the nearest one, if several).
+    let near: { entryId: string; d: number } | undefined;
+    for (const p of map.pins) {
+      if (!p.entryId) continue;
+      const d = Math.hypot(p.x - pin.x, p.y - pin.y);
+      if (d <= NEAR && (!near || d < near.d)) near = { entryId: p.entryId, d };
+    }
+    const nearName = near && entries.find((e) => e.id === near.entryId)?.name;
+    if (near && nearName) return { entryId: near.entryId, name: nearName, mapId: map.id };
     let best: { entryId: string; area: number } | undefined;
     for (const r of map.map?.regions ?? []) {
       if (!r.entryId || !insidePolygon([pin.x, pin.y], r.points)) continue;

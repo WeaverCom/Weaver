@@ -126,7 +126,11 @@ export const SHEET_SECTIONS: SheetSection[] = [
         <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
           {m.skills.map((s) => (
             <li key={s.skill} className="flex items-baseline gap-2 border-b border-line/60 py-1">
-              <span aria-hidden className={cx("inline-block size-2.5 shrink-0 rounded-full border", s.expertise ? "border-gold bg-gold" : s.proficient ? "border-indigo bg-indigo" : "border-line")} />
+              {/* Filled with a thick border, not a background: printing drops backgrounds, and the dots would print empty. */}
+              <span
+                aria-hidden
+                className={cx("inline-block size-2.5 shrink-0 rounded-full", s.expertise ? "border-[5px] border-gold" : s.proficient ? "border-[5px] border-indigo" : "border border-line")}
+              />
               <span className={cx("w-8 text-right", s.proficient && "font-bold")}>{fmt(s.modifier)}</span>
               <span className={cx("flex-1", s.proficient && "font-bold")}>
                 {t(s.skill)}
@@ -138,11 +142,11 @@ export const SHEET_SECTIONS: SheetSection[] = [
         </ul>
         <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-ink-soft">
           <span>
-            <span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border border-indigo bg-indigo" />
+            <span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border-[5px] border-indigo" />
             {t("Trained")}
           </span>
           <span>
-            <span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border border-gold bg-gold" />
+            <span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border-[5px] border-gold" />
             {t("Expertise")}
           </span>
         </p>

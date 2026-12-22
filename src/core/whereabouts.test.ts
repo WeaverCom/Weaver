@@ -28,9 +28,17 @@ describe("whereabouts", () => {
     expect(mapPlaceOf(world, "aria")).toBeUndefined();
   });
 
+  it("puts a character whose pin is right beside a place's pin at that place", () => {
+    const at = (x: number, y: number) =>
+      world.map((e) => (e.id === "coast" ? { ...e, pins: [...e.pins, { id: "c", x, y, label: "Aria", characterId: "aria", reveal: { mode: "inherit" as const } }] } : e));
+    expect(mapPlaceOf(at(72, 71), "aria")).toMatchObject({ entryId: "waterdeep", name: "Waterdeep" });
+    expect(mapPlaceOf(at(80, 80), "aria")).toMatchObject({ entryId: "coast" });
+  });
+
   it("moves (or adds) the character's pin beside a place's pin or area", () => {
     const moved = moveCharacterTo(world, { id: "aria", name: "Aria" }, "waterdeep")!;
-    expect(mapPlaceOf(moved, "aria")).toMatchObject({ mapId: "coast" });
+    // Moved there, it says so: the GM's "move their pin" notice goes away.
+    expect(mapPlaceOf(moved, "aria")).toMatchObject({ mapId: "coast", entryId: "waterdeep" });
     const pin = moved.find((e) => e.id === "coast")!.pins.find((p) => p.characterId === "aria")!;
     expect([pin.x, pin.y]).toEqual([71.5, 71.5]);
     const again = moveCharacterTo(moved, { id: "aria", name: "Aria" }, "luskan")!;

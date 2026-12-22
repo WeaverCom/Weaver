@@ -2880,6 +2880,7 @@
   "{name} was first sent from another device. Ask your GM to unlock it (Party tab, the key icon on its row), or copy your transfer code from your other device (Settings).": "{name} was first sent from another device. Ask your GM to unlock it (Party tab, the key icon on its row), or copy your transfer code from your other device (Settings).",
   "{name} with advantage": "{name} with advantage",
   "{name} with disadvantage": "{name} with disadvantage",
+  "{name}'s pin is in {place} now.": "{name}'s pin is in {place} now.",
   "{name}, from the {list} list": "{name}, from the {list} list",
   "{name}, level {n}, {how}": "{name}, level {n}, {how}",
   "{name}: attack": "{name}: attack",
