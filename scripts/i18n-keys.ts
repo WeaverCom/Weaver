@@ -57,3 +57,8 @@ export function englishSource(src: string): Record<string, string> {
   }
   return out;
 }
+
+/** The same object with its keys in the order en.json uses (plain code-unit order). */
+export function sortedByKey<T>(data: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.entries(data).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}

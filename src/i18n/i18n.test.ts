@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { decodeLiteral, englishSource, interfaceKeys } from "../../scripts/i18n-keys";
+import { decodeLiteral, englishSource, interfaceKeys, sortedByKey } from "../../scripts/i18n-keys";
 import { CATALOGS, fromI18next, LOCALES, type Catalog } from "./index";
 
 const SRC = join(__dirname, "..");
@@ -36,6 +36,12 @@ describe("translations", () => {
   it("the English source file translators use is up to date (run `npm run i18n`)", () => {
     const saved = JSON.parse(readFileSync(join(SRC, "i18n/locales/en.json"), "utf8"));
     expect(saved).toEqual(englishSource(SRC));
+  });
+  it("translations are sorted by key, so pull requests don't all add at the end (run `npm run i18n`)", () => {
+    for (const file of ["pt.json", "es.json"]) {
+      const keys = Object.keys(JSON.parse(readFileSync(join(SRC, "i18n/locales", file), "utf8")));
+      expect(keys, file).toEqual(Object.keys(sortedByKey(Object.fromEntries(keys.map((k) => [k, 0])))));
+    }
   });
   it("reads i18next plural forms and skips untranslated entries", () => {
     expect(fromI18next({ a: "A", "{n} cats_one": "{n} gato", "{n} cats_other": "{n} gatos", empty: "" })).toEqual({ a: "A", "{n} cats": { one: "{n} gato", other: "{n} gatos" } });

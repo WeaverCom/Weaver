@@ -52,6 +52,8 @@ jobs:
         run: npm test
       - name: Network audit (no server, no data sent without the user setting it up)
         run: npm run audit:network
+      - name: Changelog fragments are well formed
+        run: npm run changelog -- --check
       - name: Bundled and example packs are valid and safe
         run: npm run validate:packs
       - name: Pack JSON schema is up to date

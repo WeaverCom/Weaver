@@ -53,6 +53,8 @@ CI runs all of this, plus the Rust tests, CodeQL and a dependency review, on eve
   it is safe.
 - **Privacy.** No analytics, telemetry or remote calls that the user didn't set up themselves.
 - **Commits.** Small, focused, with a message that says why. Pull requests are squash-merged.
+- **Changelog.** Add a fragment in `changelog.d/` (see its README) instead of editing `CHANGELOG.md`, so
+  pull requests don't conflict over it.
 
 ## Using AI tools
 
