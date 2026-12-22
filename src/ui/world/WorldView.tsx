@@ -664,7 +664,10 @@ export function WorldEditor({
                 variant="primary"
                 onClick={() => {
                   const entries = moveCharacterTo(lore.entries, p, place.id);
-                  if (entries) setLore({ entries });
+                  if (!entries) return;
+                  setLore({ entries });
+                  // The place may be on another map than the one open: say it's done.
+                  toast.success(t("{name}'s pin is in {place} now.", { name: p.name, place: place.name }));
                 }}
               >
                 <MapPin /> {t("Move their pin there")}

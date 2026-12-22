@@ -491,6 +491,14 @@ export default function App() {
       return;
     await db.deleteCharacter(id);
     setCharacters((cs) => cs.filter((c) => c.id !== id));
+    // A character in a campaign this device runs: its party copy goes too, or it stays behind as a leftover.
+    const own = campaigns.find((x) => x.role === "dm" && x.party.some((p) => p.id === id) && characters.some((c) => c.id === id && c.campaignId === x.id));
+    if (own) {
+      const { [id]: _, ...keys } = own.keys;
+      const next = { ...own, party: own.party.filter((p) => p.id !== id), keys, updatedAt: new Date().toISOString() };
+      setCampaigns((cs) => cs.map((x) => (x.id === next.id ? next : x)));
+      await db.saveCampaign(next);
+    }
     scheduleSync();
     scheduleCampaignSync();
     setSelectedId(null);

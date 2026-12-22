@@ -1,0 +1,1 @@
+- The dice tray's "Next roll" choice (advantage or disadvantage) stays after a roll, until changed.

@@ -2927,6 +2927,7 @@
   "{name} was first sent from another device. Ask your GM to unlock it (Party tab, the key icon on its row), or copy your transfer code from your other device (Settings).": "{name} se envió primero desde otro dispositivo. Pide a tu GM que lo desbloquee (pestaña Grupo, icono de llave en su fila), o copia tu código de traspaso del otro dispositivo (Ajustes).",
   "{name} with advantage": "{name} con ventaja",
   "{name} with disadvantage": "{name} con desventaja",
+  "{name}'s pin is in {place} now.": "El pin de {name} está ahora en {place}.",
   "{name}, from the {list} list": "{name}, de la lista de {list}",
   "{name}, level {n}, {how}": "{name}, nivel {n}, {how}",
   "{name}: attack": "{name}: ataque",

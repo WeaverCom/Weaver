@@ -1,0 +1,1 @@
+- Deleting a character that plays in a campaign you run also takes it out of that campaign's party.

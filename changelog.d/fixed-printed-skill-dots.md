@@ -1,0 +1,1 @@
+- Printed sheets fill the dots of trained and expertise skills, instead of printing them empty.

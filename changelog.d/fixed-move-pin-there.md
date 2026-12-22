@@ -1,0 +1,1 @@
+- The GM's "Move their pin there" works as expected: the character counts as being at the place, so the notice goes away, and a message confirms the move.
