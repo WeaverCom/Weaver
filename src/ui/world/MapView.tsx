@@ -31,6 +31,7 @@ import { currentCombatant } from "../../core/campaignTools";
 import { ancestors, newId, type EntryType, type LoreEntry, type Pin } from "../../core/lore";
 import { centroid, emptyMap, type MapData, type MapPoint } from "../../core/mapData";
 import { Button, cx, SelectBox, Tabs } from "../kit";
+import type { PartyFace } from "../Portrait";
 import { ask } from "../confirm";
 import { setLiveSync } from "../campaignSync";
 import type { RevealOptions } from "./RevealControl";
@@ -44,7 +45,7 @@ import { t } from "@/i18n";
 
 export interface MapViewProps {
   entries: LoreEntry[];
-  party: { id: string; name: string }[];
+  party: PartyFace[];
   /** The map to show first (give the view a `key` with it to switch maps from outside). */
   startId?: string;
   /** GM: changes an entry (its pins, map data, visibility). Absent for players. */

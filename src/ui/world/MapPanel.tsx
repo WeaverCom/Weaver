@@ -11,6 +11,7 @@ import { KindMenu } from "./KindMenu";
 import { centroid, describeLength, pathLength, pinTree, type MapData, type PinNode, type MapLabel, type Region, type Route } from "../../core/mapData";
 import { Switch } from "@/components/ui/switch";
 import { Button, Chip, cx, inputClass, SelectBox, usePaged } from "../kit";
+import type { PartyFace } from "../Portrait";
 import { RevealControl, type RevealOptions } from "./RevealControl";
 import { colorValue, TONE_CLASS, TYPE_ICONS } from "./icons";
 import type { Layers, Selection } from "./MapStage";
@@ -111,7 +112,7 @@ export interface EditorProps {
   entry: LoreEntry;
   map: MapData;
   entries: LoreEntry[];
-  party: { id: string; name: string }[];
+  party: PartyFace[];
   opts?: RevealOptions;
   selected: Selection;
   aspect: number;
@@ -372,7 +373,7 @@ export function ItemsList({
   entry: LoreEntry;
   map: MapData;
   entries: LoreEntry[];
-  party: { id: string; name: string }[];
+  party: PartyFace[];
   tokens: Combatant[];
   aspect: number;
   layers: Layers;

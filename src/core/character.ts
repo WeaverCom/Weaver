@@ -409,10 +409,19 @@ export const Character = z.preprocess(
     appearance: z
       .object({
         portrait: z.string().max(1_500_000).refine(isSafeImageUrl, "must be a picture (PNG, JPEG, WebP or GIF) embedded as a data URL").optional(),
+        /**
+         * The portrait's cut for round tokens and frames: the point kept in view (0–100 % of the picture
+         * from the left / top) and how far it's zoomed in. Missing = the middle, not zoomed.
+         */
+        crop: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100), zoom: z.number().min(1).max(4) }).optional(),
+        /** The frame around the portrait (ui/Portrait.tsx FRAMES); "" = the plain one. */
+        frame: z.string().max(40).default(""),
+        /** The frame's colour: "#rrggbb", or "" for the frame's own colours. */
+        frameColor: z.union([z.literal(""), z.string().regex(/^#[0-9a-f]{6}$/i)]).default(""),
         fields: z.array(z.object({ id: z.string(), label: z.string().max(80), value: z.string().max(500) })).default([]),
         description: z.string().max(20000).default(""),
       })
-      .default({ fields: [], description: "" }),
+      .default({ fields: [], description: "", frame: "", frameColor: "" }),
     /** What happened in Play, newest last (core/activity.ts). Travels with the character to a connected GM. */
     log: z.array(ActivityEvent).max(500).default([]),
     /** Accent colour for this character's screens: an ACCENTS id, a "#rrggbb" colour, or "" for the look's own. */

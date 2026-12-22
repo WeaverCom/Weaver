@@ -5,13 +5,34 @@ import { removeLevel } from "../core/levelDown";
 import { FloatingUndo } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
 import { useUndoKeys } from "./undoKeys";
-import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, NotebookPen, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2, Undo2, Zap } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Dices,
+  Download,
+  Ellipsis,
+  Flag,
+  ImagePlus,
+  Lock,
+  Pencil,
+  NotebookPen,
+  PencilRuler,
+  Printer,
+  ScrollText,
+  Sparkles,
+  Swords,
+  Trash2,
+  Undo2,
+  Zap,
+} from "lucide-react";
 import { NotebookView } from "./NotebookView";
 import { PartyStrip, useOffersSettle } from "./Party";
 import { WorldRefsProvider, worldRefsOf } from "./mentions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { openFlag } from "./flags";
-import { AppearanceEditor } from "./Appearance";
+import { AppearanceEditor, PortraitStudio } from "./Appearance";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { choicesToMake, mixedEntries, mixStatus, type MixedEntry } from "../core/mixing";
 import { Switch } from "@/components/ui/switch";
 import { applyCampaignRules, campaignAbilityMethods, LOCKED_SECTIONS, lockedSections, lockViolations, type Campaign } from "../core/campaign";
@@ -90,6 +111,9 @@ interface Props {
   campaigns?: Campaign[];
   /** Picks the campaign it plays in; one already in another campaign is asked whether to copy or move. */
   onCampaign?: (campaignId: string | undefined) => void;
+  /** Open this Build step (a notice's "Add a portrait"), then say so with onOpenedStep, so it happens once. */
+  openStep?: SectionId;
+  onOpenedStep?: () => void;
 }
 
 export function CharacterView({
@@ -103,6 +127,8 @@ export function CharacterView({
   campaign,
   campaigns = [],
   onCampaign,
+  openStep,
+  onOpenedStep,
   showOtherEditions = false,
   onShowOtherEditions,
   otherEditions = [],
@@ -120,6 +146,14 @@ export function CharacterView({
   /** Just finished the build: the sheet says so, and points on to Play. */
   const [finished, setFinished] = useState(false);
   const [step, setStep] = useState<SectionId | null>(null);
+  /** The portrait dialog, opened from the icon in the banner. */
+  const [studio, setStudio] = useState(false);
+  useEffect(() => {
+    if (!openStep) return;
+    setMode("build");
+    setStep(openStep);
+    onOpenedStep?.();
+  }, [openStep, onOpenedStep]);
   /** Set to the new level on a level up: once the saved character reaches it, go to the next open choice. */
   const [jumpAt, setJumpAt] = useState<number | null>(null);
   /**
@@ -211,11 +245,20 @@ export function CharacterView({
   );
   const todoSections = new Set<string>(todo.map((t) => t.section));
   const statusOf = (id: SectionId): "todo" | "done" | undefined =>
-    todoSections.has(id) ? "todo" : ["basics", "background", "abilities", "classes"].includes(id) || (level > 0 && !EXTRAS.has(id)) ? "done" : undefined;
+    // Appearance is optional: ticked once there's a portrait, never in the way of Play.
+    id === "appearance"
+      ? c.appearance.portrait
+        ? "done"
+        : undefined
+      : todoSections.has(id)
+        ? "todo"
+        : ["basics", "background", "abilities", "classes"].includes(id) || (level > 0 && !EXTRAS.has(id))
+          ? "done"
+          : undefined;
   const pb = proficiencyBonus(Math.max(1, level));
 
   /** Every editor on the build page, by section id. The wizard reuses these for pending choices. */
-  const sections: { id: SectionId; title: string; intro?: ReactNode; hidden?: boolean; rules?: string[]; extra?: ReactNode; node: ReactNode }[] = [
+  const sections: { id: SectionId; title: string; hint?: string; intro?: ReactNode; hidden?: boolean; rules?: string[]; extra?: ReactNode; node: ReactNode }[] = [
     {
       id: "basics",
       title: t("Species"),
@@ -490,6 +533,7 @@ export function CharacterView({
       id: "appearance",
       title: t("Appearance"),
       intro: t("What your character looks like. Your GM sees this too."),
+      hint: c.appearance.portrait ? undefined : t("Recommended: add a portrait"),
       node: <AppearanceEditor character={c} onChange={onChange} />,
     },
     {
@@ -623,7 +667,37 @@ export function CharacterView({
           {/* The banner: the character's name woven into indigo cloth, with a gold thread along the top. */}
           <div className="weave bg-rail text-rail-ink">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 md:px-5">
-              <Sigil character={c} registry={registry} size="md" className="hidden sm:block" />
+              {/* The character's icon: click it on any screen to change the portrait, its cut, frame and colour. */}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={c.appearance.portrait ? t("Change the portrait") : t("Add a portrait")}
+                    onClick={() => setStudio(true)}
+                    className="group relative shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-gold-rail"
+                  >
+                    <Sigil character={c} registry={registry} size="md" className="transition-[filter] group-hover:brightness-110" />
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "absolute -right-1.5 -bottom-1 grid size-5 place-items-center rounded-full border border-rail bg-gold-fill text-rail shadow transition-opacity",
+                        // With a portrait the badge shows on hover or focus only; without one it invites one.
+                        c.appearance.portrait && "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+                      )}
+                    >
+                      {c.appearance.portrait ? <Pencil className="size-3" strokeWidth={2.5} /> : <ImagePlus className="size-3" strokeWidth={2.5} />}
+                    </span>
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>{c.appearance.portrait ? t("Change the portrait") : t("Add a portrait")}</TooltipContent>
+              </Tooltip>
+              <Dialog open={studio} onOpenChange={setStudio}>
+                <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+                  <DialogTitle className="font-serif text-2xl font-bold">{t("Portrait")}</DialogTitle>
+                  <DialogDescription className="text-ink-soft">{t("How {name} shows everywhere: sidebar, sheet, party and map.", { name: c.name })}</DialogDescription>
+                  <PortraitStudio character={c} onChange={onChange} />
+                </DialogContent>
+              </Dialog>
               <div className="min-w-0 flex-1 basis-[14rem]">
                 <div className="flex items-center gap-1">
                   <input
@@ -878,6 +952,8 @@ export function CharacterView({
 interface StepSection {
   id: SectionId;
   title: string;
+  /** Under the title in the list of steps, when nothing is left to choose there (Appearance's nudge). */
+  hint?: string;
   intro?: ReactNode;
   rules?: string[];
   /** Beside the title (the species step's campaign). */
@@ -955,7 +1031,11 @@ function BuildSteps({
           </span>
           <span className="min-w-0">
             <span className={cx("block font-medium", on && "text-indigo")}>{s.title}</span>
-            {left.length > 0 && <span className="block text-xs text-ink-soft">{left.length === 1 ? left[0].label : tn(left.length, "{n} thing to choose", "{n} things to choose")}</span>}
+            {left.length > 0 ? (
+              <span className="block text-xs text-ink-soft">{left.length === 1 ? left[0].label : tn(left.length, "{n} thing to choose", "{n} things to choose")}</span>
+            ) : (
+              s.hint && <span className="block text-xs text-gold">{s.hint}</span>
+            )}
           </span>
         </button>
       </li>
