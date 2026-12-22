@@ -45,6 +45,8 @@ export interface CampaignCursor {
   pushedAt?: string;
   /** GM: newest change stamp seen. */
   seenAt?: string;
+  /** GM: a fingerprint of the party board last written (it changes with the party, not the campaign's updatedAt). */
+  boardSig?: string;
   /** Player: updatedAt of each character last sent. */
   sent: Record<string, string>;
 }
@@ -78,11 +80,15 @@ export async function syncCampaign(
   const key = c.link?.key;
 
   if (c.role === "dm") {
-    if (!cursor.pushedAt || c.updatedAt > cursor.pushedAt) {
-      await t.writeCampaign(await seal(sharedCampaign(c), { key, signer: opts.signer }));
-      cursor.pushedAt = c.updatedAt;
+    // The campaign goes first when it changed: a new one has to exist before its characters can be read.
+    const push = async (camp: Campaign) => {
+      const shared = sharedCampaign(camp);
+      await t.writeCampaign(await seal(shared, { key, signer: opts.signer }));
+      cursor.pushedAt = camp.updatedAt;
+      cursor.boardSig = fingerprint(JSON.stringify(shared.board));
       out.sent++;
-    }
+    };
+    if (!cursor.pushedAt || c.updatedAt > cursor.pushedAt) await push(c);
     const keys = { ...c.keys };
     const accepted: Character[] = [];
     const removedIds: string[] = [];
@@ -120,6 +126,9 @@ export async function syncCampaign(
     }
     const pinsChanged = JSON.stringify(keys) !== JSON.stringify(c.keys);
     if (out.received || pinsChanged) out.campaign = { ...merged, keys };
+    // What the players sent each other (the party board) goes out in the same round it arrived.
+    const final = out.campaign ?? c;
+    if (final.updatedAt > (cursor.pushedAt ?? "") || fingerprint(JSON.stringify(sharedCampaign(final).board)) !== cursor.boardSig) await push(final);
     return out;
   }
 
@@ -177,4 +186,14 @@ export function folderTransport(store: SyncStore): CampaignTransport {
     writeCharacter: (id, text) => store.write(`characters/${id}.json`, text),
     removeCharacter: (id) => store.remove(`characters/${id}.json`),
   };
+}
+
+/** A short, stable fingerprint of a text (FNV-1a), to tell whether something changed. */
+function fingerprint(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36) + text.length.toString(36);
 }

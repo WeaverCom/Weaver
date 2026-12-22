@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Badge, Button, Clamp, cx, Disclosure, Note, Tabs, SelectBox } from "./kit";
+import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { removeLevel } from "../core/levelDown";
 import { FloatingUndo } from "./DiceTray";
@@ -7,6 +7,7 @@ import { loadUndo, saveUndo } from "./undoStore";
 import { useUndoKeys } from "./undoKeys";
 import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Lock, NotebookPen, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2, Undo2, Zap } from "lucide-react";
 import { NotebookView } from "./NotebookView";
+import { PartyStrip, useOffersSettle } from "./Party";
 import { WorldRefsProvider, worldRefsOf } from "./mentions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { openFlag } from "./flags";
@@ -112,6 +113,7 @@ export function CharacterView({
   const [mode, setMode] = useState<"build" | "sheet" | "play" | "notebook">("build");
   const worldRefs = useMemo(() => worldRefsOf(campaign), [campaign]);
   useGiftsArrive(c, campaign, registry, save);
+  useOffersSettle(c, campaign, save);
   /** Just finished the build: the sheet says so, and points on to Play. */
   const [finished, setFinished] = useState(false);
   const [step, setStep] = useState<SectionId | null>(null);
@@ -494,6 +496,11 @@ export function CharacterView({
       node: (
         <div className="flex flex-col gap-4">
           <label className="flex max-w-xs flex-col gap-1">
+            <span className="text-sm font-medium">{t("Nickname")}</span>
+            <span className="text-sm text-ink-soft">{t("What the party calls them. Shown beside their name.")}</span>
+            <input className={inputClass} maxLength={80} value={c.nickname} onChange={(e) => update({ nickname: e.target.value })} />
+          </label>
+          <label className="flex max-w-xs flex-col gap-1">
             <span className="text-sm font-medium">{t("Alignment")}</span>
             <span className="text-sm text-ink-soft">{t("How they see right and wrong. Optional, and nothing in the rules depends on it.")}</span>
             <SelectBox
@@ -642,6 +649,7 @@ export function CharacterView({
                       <TooltipContent>{t("Random name")}</TooltipContent>
                     </Tooltip>
                   )}
+                  {c.nickname.trim() && <span className="truncate font-serif text-lg text-gold-rail italic">“{c.nickname.trim()}”</span>}
                 </div>
                 <p className="text-sm text-rail-soft">
                   {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
@@ -751,7 +759,7 @@ export function CharacterView({
         {/* Sheet: Undo floats in the corner. Build has it beside Back and Next; Play has its own, above the dice button. */}
         {mode === "sheet" && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
         {mode === "notebook" ? (
-          <NotebookView character={c} campaign={campaign} onChange={onChange} />
+          <NotebookView character={c} campaign={campaign} registry={registry} onChange={onChange} />
         ) : mode === "play" && todo.length > 0 ? (
           <PlayGate
             todo={todo}
@@ -765,6 +773,7 @@ export function CharacterView({
           <>
             <CombatBanner campaign={campaign} characterId={c.id} />
             <ShownMapNotice campaign={campaign} characters={[c]} />
+            {!isFrozen(c) && <PartyStrip c={c} campaign={campaign} registry={registry} onChange={save} />}
             {isFrozen(c) && (
               <Note tone="warn">
                 <span className="flex flex-wrap items-center gap-3">

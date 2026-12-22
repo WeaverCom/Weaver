@@ -14,15 +14,16 @@ import {
 } from "./campaign";
 
 describe("campaigns", () => {
-  it("shares rules only: no party, no session notes", () => {
+  it("shares rules and who's in the party, but no character sheets or session notes", () => {
     const c = newCampaign("Tuesday group", "5e-2024");
     c.rules.allowedPacks = ["local-xyz"];
     c.party = [newCharacter("Mira")];
     c.sessions = [{ id: "s1", date: "2026-01-01", title: "One", notes: "secret GM notes" }];
     const text = campaignFile(c);
     expect(text).not.toContain("secret GM notes");
-    expect(text).not.toContain("Mira");
     const joined = parseCampaignFile(text);
+    expect(joined.party).toEqual([]);
+    expect(joined.board.members.map((m) => m.name)).toEqual(["Mira"]);
     expect(joined.role).toBe("player");
     expect(joined.rules.allowedPacks).toEqual(["local-xyz"]);
     expect(joined.id).toBe(c.id);

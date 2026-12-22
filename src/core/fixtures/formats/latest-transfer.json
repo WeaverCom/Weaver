@@ -23,7 +23,7 @@
     },
     "party": [
       {
-        "v": 4,
+        "v": 5,
         "id": "00000000-0000-4000-8000-000000000001",
         "name": "Aria Vell",
         "ruleset": "5e-2024",
@@ -56,6 +56,12 @@
         "status": "active",
         "xp": 0,
         "claimedGifts": [],
+        "nickname": "",
+        "party": {
+          "bonds": [],
+          "outbox": [],
+          "answered": []
+        },
         "sys": {
           "stats": {},
           "values": {},
@@ -358,6 +364,12 @@
       "gp": 0
     },
     "gifts": [],
+    "board": {
+      "members": [],
+      "bonds": [],
+      "offers": [],
+      "answered": []
+    },
     "handouts": [],
     "encounters": [],
     "veiled": false,

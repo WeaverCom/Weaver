@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 4,
+      "v": 5,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
       "ruleset": "5e-2024",
@@ -37,6 +37,12 @@
       "status": "active",
       "xp": 0,
       "claimedGifts": [],
+      "nickname": "",
+      "party": {
+        "bonds": [],
+        "outbox": [],
+        "answered": []
+      },
       "sys": {
         "stats": {},
         "values": {},
@@ -332,7 +338,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 4,
+      "v": 5,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
       "ruleset": "5e-2014",
@@ -362,6 +368,12 @@
       "status": "active",
       "xp": 0,
       "claimedGifts": [],
+      "nickname": "",
+      "party": {
+        "bonds": [],
+        "outbox": [],
+        "answered": []
+      },
       "sys": {
         "stats": {},
         "values": {},

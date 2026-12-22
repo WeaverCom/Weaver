@@ -28,6 +28,18 @@
       "gp": 0
     },
     "gifts": [],
+    "board": {
+      "members": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Aria Vell",
+          "nickname": ""
+        }
+      ],
+      "bonds": [],
+      "offers": [],
+      "answered": []
+    },
     "handouts": [],
     "encounters": [],
     "veiled": false,

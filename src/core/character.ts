@@ -60,7 +60,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 4,
+  current: 5,
   steps: [
     {
       to: 2,
@@ -104,8 +104,49 @@ export const CHARACTER_RECORD = defineFormat({
       // Nothing to change in older records: the Story page is added when the notebook is next opened.
       up: (c: Old) => c,
     },
+    {
+      to: 5,
+      what: "A nickname, and what the character keeps about its party (party: nicknames, relationships, offers sent, offers answered); notebook pages can be a Party page",
+      // Nothing to change: the new fields start empty.
+      up: (c: Old) => c,
+    },
   ],
 });
+
+/**
+ * Who sees something a character keeps about a party member: only its player and the GM (never leaves the
+ * GM's device), the party member too, or the whole party.
+ */
+export const PartyShare = z.enum(["gm", "them", "party"]);
+export type PartyShare = z.infer<typeof PartyShare>;
+
+/** What a character calls a party member, and how it feels about them, each shared as its player chooses. */
+export const Bond = z.object({
+  characterId: z.string().max(100),
+  nickname: z.string().max(80).default(""),
+  nicknameShare: PartyShare.default("gm"),
+  /** The player's own words: "trusts", "owes me 20 gp", "rival". */
+  label: z.string().max(80).default(""),
+  note: z.string().max(2000).default(""),
+  share: PartyShare.default("gm"),
+});
+export type Bond = z.infer<typeof Bond>;
+
+/**
+ * Something a character sends a party member: a note, an item or gold (held here, out of the inventory, until
+ * it's answered), healing, Heroic Inspiration, or the Help action. It reaches them through the GM's device.
+ */
+export const Offer = z.object({
+  id: z.string().max(100),
+  to: z.string().max(100),
+  at: z.string().max(40),
+  kind: z.enum(["note", "item", "gold", "heal", "inspiration", "help"]),
+  text: z.string().max(5000).default(""),
+  item: InventoryEntry.optional(),
+  gp: z.number().int().min(0).max(10_000_000).optional(),
+  amount: z.number().int().min(0).max(10_000).optional(),
+});
+export type Offer = z.infer<typeof Offer>;
 
 /** A familiar, mount, summon or wild-shape form the character brings along. */
 export const Companion = z.object({
@@ -144,7 +185,7 @@ export type PlayEffect = z.infer<typeof PlayEffect>;
 export const NotePage = z.object({
   id: z.string().max(100),
   title: z.string().max(120),
-  kind: z.enum(["now", "text", "log", "section", "story"]).default("text"),
+  kind: z.enum(["now", "text", "log", "section", "story", "party"]).default("text"),
   /**
    * The campaign this page belongs to: its section and the pages made with it (quests, people, places,
    * session log, notes). They can't be removed while the character is in that campaign; when it leaves,
@@ -194,6 +235,20 @@ export const Character = z.preprocess(
     levelRequest: z.number().int().min(2).max(20).optional(),
     /** Ids of gifts from the GM already taken into the inventory (Campaign.gifts). */
     claimedGifts: z.array(z.string()).default([]),
+    /** What the party calls this character, shown beside the name. */
+    nickname: z.string().max(80).default(""),
+    /** What this character keeps about its party (core/party.ts). */
+    party: z
+      .object({
+        bonds: z.array(Bond).max(50).default([]),
+        outbox: z.array(Offer).max(200).default([]),
+        /** Offers from party members this character took or turned down, by id (newest last). */
+        answered: z
+          .array(z.object({ id: z.string().max(100), accepted: z.boolean() }))
+          .max(1000)
+          .default([]),
+      })
+      .default({ bonds: [], outbox: [], answered: [] }),
     /** Data for characters of a homebrew game system (core/system.ts); unused by 5e rulesets. */
     sys: z
       .object({
