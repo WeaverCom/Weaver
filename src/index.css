@@ -355,22 +355,41 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    background-color: var(--ground);
+  }
   html,
   body {
-    /* Linen: a faint warp and weft in the page's own ink, so the ground reads as cloth, not a flat fill. */
-    background-color: var(--ground);
-    background-image:
-      repeating-linear-gradient(0deg, color-mix(in oklab, var(--ink) 3.6%, transparent) 0 1px, transparent 1px 4px),
-      repeating-linear-gradient(90deg, color-mix(in oklab, var(--ink) 2.8%, transparent) 0 1px, transparent 1px 5px),
-      repeating-linear-gradient(45deg, color-mix(in oklab, var(--indigo) 1.6%, transparent) 0 1px, transparent 1px 9px);
     color: var(--ink);
     font-family: var(--sans);
     font-size: calc(var(--base-size) * var(--scale, 1));
     line-height: var(--leading, 1.55);
   }
+  /* Phones: what scrolls into view (a focused box, a chosen step) stops below the sticky top bar and above
+     the bottom bar, instead of under them. */
+  @media (max-width: 47.99rem) {
+    html {
+      scroll-padding-top: 4rem;
+      scroll-padding-bottom: 5rem;
+    }
+  }
   /* Numbers line up in columns everywhere (scores, bonuses, HP). */
   body {
     font-variant-numeric: lining-nums tabular-nums;
+  }
+  /* Linen: a faint warp and weft in the page's own ink, so the ground reads as cloth, not a flat fill. One
+     layer fixed to the screen, drawn once: painted on the page itself, every scroll repainted it (stutters on
+     phones and in a browser's phone preview). */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(0deg, color-mix(in oklab, var(--ink) 3.6%, transparent) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, color-mix(in oklab, var(--ink) 2.8%, transparent) 0 1px, transparent 1px 5px),
+      repeating-linear-gradient(45deg, color-mix(in oklab, var(--indigo) 1.6%, transparent) 0 1px, transparent 1px 9px);
   }
   :focus-visible {
     outline: 2px solid var(--indigo);
@@ -597,6 +616,9 @@
   }
   body {
     background: #fff !important;
+  }
+  body::before {
+    display: none;
   }
   .print-frame {
     display: table !important;

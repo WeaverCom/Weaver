@@ -64,7 +64,7 @@ export function FindBox<F extends Findable>({ items, onPick, placeholder, classN
         </button>
       )}
       {query.trim() && (
-        <div id={list} role="listbox" className="absolute top-full left-0 z-20 mt-1 flex w-full min-w-[14rem] flex-col rounded-md border border-line bg-surface p-1 shadow-md">
+        <div id={list} role="listbox" className="absolute top-full left-0 z-20 mt-1 flex w-full min-w-[min(14rem,100%)] flex-col rounded-md border border-line bg-surface p-1 shadow-md">
           {found.map((f, i) => (
             <div
               key={f.id}

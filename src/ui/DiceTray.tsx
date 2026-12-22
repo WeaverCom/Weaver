@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { createPortal } from "react-dom";
 import { Undo2, X } from "lucide-react";
 import { formatFormula, parseDice, rollD20, rollFormula, type D20Mode, type D20Result, type DiceFormula, type RollResult } from "../core/dice";
 import { t } from "@/i18n";
@@ -246,6 +247,8 @@ export function UndoButton({
   hint,
   onRedo,
   canRedo,
+  rail,
+  keys = true,
 }: {
   onUndo: () => void;
   canUndo: boolean;
@@ -253,9 +256,26 @@ export function UndoButton({
   /** Redo, by keyboard only (Ctrl+Shift+Z or Ctrl+Y). */
   onRedo?: () => void;
   canRedo?: boolean;
+  /** An icon in the character's banner (phones) instead of a floating button. */
+  rail?: boolean;
+  /** Ctrl+Z works too; off where the screen already listens for it. */
+  keys?: boolean;
 }) {
   // Ctrl+Z does the same as the button.
-  useUndoKeys({ undo: onUndo, canUndo, redo: onRedo, canRedo });
+  useUndoKeys(keys ? { undo: onUndo, canUndo, redo: onRedo, canRedo } : undefined);
+  if (rail)
+    return (
+      <button
+        type="button"
+        onClick={onUndo}
+        disabled={!canUndo}
+        aria-label={t("Undo")}
+        title={canUndo ? hint : t("Nothing to undo yet")}
+        className="no-print grid size-9 shrink-0 place-items-center rounded-md text-rail-ink hover:bg-rail-raised disabled:opacity-40"
+      >
+        <Undo2 className="size-5" aria-hidden />
+      </button>
+    );
   return (
     <button
       type="button"
@@ -268,6 +288,16 @@ export function UndoButton({
       <Undo2 className="size-4" aria-hidden /> <span className="max-sm:sr-only">{t("Undo")}</span>
     </button>
   );
+}
+
+/** Where a phone shows Undo: an icon in the character's banner, so nothing floats over the page. */
+export const UNDO_SLOT = "character-undo-slot";
+
+/** Undo as an icon in the banner's slot (phones); renders nothing until the slot is there. */
+export function BannerUndo(props: Parameters<typeof UndoButton>[0]) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById(UNDO_SLOT)), []);
+  return slot ? createPortal(<UndoButton {...props} rail />, slot) : null;
 }
 
 /** Undo alone in the corner, for screens without a dice button. */
@@ -298,7 +328,7 @@ export function DiceTray({
     ["disadvantage", t("Disadvantage"), t("Roll two and keep the lower: a d20 test, or a die from the bag.")],
   ];
   return (
-    <div className="no-print fixed right-4 bottom-[calc(1rem+var(--bottom-bar,0px))] z-40 flex flex-col items-end gap-3">
+    <div className="no-print fixed right-4 bottom-[var(--dice-bottom,calc(1rem+var(--bottom-bar,0px)))] z-40 flex flex-col items-end gap-3 max-md:right-3">
       <AnimatePresence>
         {isOpen && (
           <motion.section
@@ -333,7 +363,7 @@ export function DiceTray({
                         aria-checked={m === v}
                         onClick={() => setMode(v)}
                         className={cx(
-                          "truncate rounded-md px-1.5 py-1 text-sm font-medium",
+                          "truncate rounded-md px-1 py-1 text-sm font-medium max-sm:text-xs",
                           m === v ? (v === "advantage" ? "bg-moss text-surface" : v === "disadvantage" ? "bg-madder text-surface" : "bg-card text-ink shadow-xs") : "text-ink-soft hover:text-ink",
                         )}
                       >

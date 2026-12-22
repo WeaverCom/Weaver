@@ -556,7 +556,7 @@ export function WorldEditor({
     return (
       <div className="flex flex-col gap-3 rounded-lg border border-dashed border-line p-5">
         <h4 className="font-serif text-xl font-bold">{t("Build your world")}</h4>
-        <p className="max-w-[68ch] text-ink-soft">
+        <p className="max-w-[68ch] text-ink-soft max-md:hidden">
           {t(
             "Write down the people, places, factions and maps of your campaign, and reveal each piece to your players when the story gets there. Start with some suggested kinds of entry; you can rename, change or delete every one of them.",
           )}

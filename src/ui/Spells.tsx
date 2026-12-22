@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
-import { Button, Count, cx, fmtMod, inputClass, OptionList, OptionRow, RulesText, SelectBox, spellLevelName } from "./kit";
-import { blurb } from "./EntityDetail";
+import { Count, cx, fmtMod, SelectBox, spellLevelName, Tabs } from "./kit";
+import type { IndexedEntity } from "../core/registry";
 import {
   addSpell,
   castingSources,
@@ -23,15 +23,13 @@ import {
 } from "../core/spellcasting";
 import { t } from "@/i18n";
 import { txName } from "@/i18n/content";
-import { sourceLabel } from "./Picker";
+import { Picker } from "./Picker";
 
 interface Props {
   character: Character;
   registry: ContentRegistry;
   onChange: (c: Character) => void;
 }
-
-const fmt = fmtMod;
 
 /** A chosen spell shown as a removable pill. */
 function Taken({ name, title, onRemove }: { name: string; title?: string; onRemove: () => void }) {
@@ -45,49 +43,109 @@ function Taken({ name, title, onRemove }: { name: string; title?: string; onRemo
   );
 }
 
-/** Casting time, range and so on, under the spell name in lists. */
-function SpellText({ sp }: { sp: { castingTime?: string; range?: string; components: string[]; material?: string; duration?: string; description: string; higherLevel?: string } }) {
+/** Spells by level, then name, in the lists to pick from. */
+const byLevel = (a: IndexedEntity, b: IndexedEntity) => (a.kind === "spell" && b.kind === "spell" ? a.level - b.level : 0) || a.name.localeCompare(b.name);
+const levelOf = (e: IndexedEntity) => (e.kind === "spell" ? spellLevelName(e.level) : undefined);
+
+/** Beside the Spells step's title: each class's ability, save DC and attack, and the slots. */
+export function SpellNumbers({ character: c, registry }: Omit<Props, "onChange">) {
+  const sources = castingSources(c, registry);
+  const { slots, pact } = spellSlots(c, registry);
+  if (sources.length === 0 && slots.length === 0 && !pact) return null;
   return (
-    <>
-      <p className="mb-1 text-sm text-ink-soft">{[sp.castingTime, sp.range, sp.components.join(", ") + (sp.material ? ` (${sp.material})` : ""), sp.duration].filter(Boolean).join(" · ")}</p>
-      <RulesText>{sp.description}</RulesText>
-      {sp.higherLevel && (
-        <RulesText className="mt-1">
-          <strong>{t("At higher levels.")}</strong> {sp.higherLevel}
-        </RulesText>
+    <span className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+      {sources.map((s) => (
+        <span key={s.ref} className="flex flex-wrap items-baseline gap-x-3" title={t("{list}, up to level {n}", { list: registry.get(s.spellListRef)?.name ?? s.spellListRef, n: s.maxSpellLevel })}>
+          <strong className="font-serif text-base">{s.name}</strong>
+          <span title={t("The ability your spells use")}>{s.ability.toUpperCase()}</span>
+          <span title={t("What targets roll against to resist your spells")}>
+            <span className="text-ink-soft">{t("Save DC")}</span> <strong>{s.saveDc}</strong>
+          </span>
+          <span title={t("Added to your d20 when a spell makes an attack roll")}>
+            <span className="text-ink-soft">{t("Spell attack")}</span> <strong>{fmtMod(s.attackBonus)}</strong>
+          </span>
+        </span>
+      ))}
+      {(slots.length > 0 || pact) && (
+        <span
+          className="inline-flex overflow-hidden rounded-md border border-line bg-surface"
+          title={t("Spell slots: casting a spell of 1st level or higher uses one. They come back after a long rest.")}
+        >
+          {slots.map((n, i) => (
+            <span key={i} className="flex items-baseline gap-1 border-r border-line px-2 py-0.5 last:border-r-0">
+              <span className="text-xs text-ink-soft">{spellLevelName(i + 1)}</span>
+              <strong>{n}</strong>
+            </span>
+          ))}
+          {pact && (
+            <span className="flex items-baseline gap-1 px-2 py-0.5" title={t("Pact Magic slots come back on a short rest")}>
+              <span className="text-xs text-ink-soft">{t("Pact ({level})", { level: spellLevelName(pact.level) })}</span>
+              <strong>{pact.count}</strong>
+            </span>
+          )}
+        </span>
       )}
-    </>
+    </span>
   );
 }
 
 export function Spells({ character: c, registry, onChange }: Props) {
+  const [tab, setTab] = useState<string>();
   const sources = castingSources(c, registry);
   const granted = grantedSpells(c, registry);
   const choices = spellChoiceSlots(c, registry);
   if (sources.length === 0 && granted.length === 0 && choices.length === 0)
     return <p className="text-ink-soft">{t("No spellcasting yet. It comes from a spellcasting class or subclass, some species, and some feats.")}</p>;
-  const { slots, pact } = spellSlots(c, registry);
   const problems = spellProblems(c, registry);
+  // Every list to pick from (each class's cantrips and prepared spells, then extra picks such as Mystic Arcanum),
+  // one at a time in tabs, so the open one fills the step like the species and background lists.
+  // With more than one list, the tabs name each one and count its picks; the list itself doesn't repeat that.
+  const tabbed = sources.reduce((n, s) => n + (s.cantrips > 0 ? 1 : 0) + (s.prepared > 0 ? 1 : 0), 0) + choices.length > 1;
+  const named = (s: CastingSource, label: string) => (sources.length > 1 ? `${s.name}: ${label}` : label);
+  const lists = [
+    ...sources.flatMap((s) =>
+      (["cantrip", "prepared"] as const)
+        .filter((kind) => (kind === "cantrip" ? s.cantrips : s.prepared) > 0)
+        .map((kind) => {
+          const have = effectiveSpells(c, s, kind, registry).length;
+          const of = kind === "cantrip" ? s.cantrips : s.prepared;
+          return {
+            id: `${s.ref}:${kind}`,
+            label: named(s, kind === "cantrip" ? t("Cantrips") : t("Prepared spells")),
+            have,
+            of,
+            node: <SpellPicker key={`${s.ref}:${kind}`} heading={!tabbed} kind={kind} source={s} character={c} registry={registry} onChange={onChange} />,
+          };
+        }),
+    ),
+    ...choices.map((slot) => ({
+      id: slot.id,
+      label: slot.source,
+      have: slot.chosen.length,
+      of: slot.count,
+      node: <ChoiceView key={slot.id} heading={!tabbed} slot={slot} character={c} registry={registry} onChange={onChange} />,
+    })),
+  ];
+  // The tab picked, else the first list with picks left (so a full list hands over to the next one).
+  const open = lists.find((l) => l.id === tab) ?? lists.find((l) => l.have < l.of) ?? lists[0];
   return (
-    <div className="flex flex-col gap-5">
-      {(slots.length > 0 || pact) && (
-        <div>
-          <p className="mb-1 text-sm text-ink-soft">{t("Spell slots: casting a spell of 1st level or higher uses one. They come back after a long rest.")}</p>
-          <div className="inline-flex flex-wrap overflow-hidden rounded-md border border-line bg-surface">
-            {slots.map((n, i) => (
-              <div key={i} className="flex flex-col items-center border-r border-line px-3 py-1.5 last:border-r-0">
-                <span className="text-xs text-ink-soft">{spellLevelName(i + 1)}</span>
-                <span className="font-serif text-xl font-bold">{n}</span>
-              </div>
-            ))}
-            {pact && (
-              <div className="flex flex-col items-center px-3 py-1.5" title={t("Pact Magic slots come back on a short rest")}>
-                <span className="text-xs text-ink-soft">{t("Pact ({level})", { level: spellLevelName(pact.level) })}</span>
-                <span className="font-serif text-xl font-bold">{pact.count}</span>
-              </div>
-            )}
-          </div>
-        </div>
+    <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+      {lists.length > 1 && (
+        <Tabs
+          scroll
+          label={t("Spells")}
+          value={open.id}
+          onChange={setTab}
+          options={lists.map((l) => [
+            l.id,
+            <span key={l.id} className="inline-flex items-center gap-1.5">
+              {l.label}
+              <span className={cx("rounded-full px-1.5 text-xs font-medium", l.have < l.of ? "bg-gold-wash text-ink" : "text-ink-soft")}>
+                {l.have}/{l.of}
+              </span>
+            </span>,
+          ])}
+        />
       )}
       {problems.length > 0 && (
         <ul className="rounded-md border border-gold/60 bg-gold-wash px-3 py-2 text-sm">
@@ -96,50 +154,38 @@ export function Spells({ character: c, registry, onChange }: Props) {
           ))}
         </ul>
       )}
-      {granted.length > 0 && (
-        <div>
-          <strong>{t("Always available")}</strong>
-          <p className="mb-1.5 text-sm text-ink-soft">{t("Granted by your class, subclass, species or feats. They don't count against your limits.")}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {granted.map((g) => {
-              const def = registry.getKind(g.ref, "spell");
-              return (
-                <span
-                  key={g.ref}
-                  className="rounded-full border border-line bg-surface px-3 py-0.5 text-sm"
-                  title={t("{kind}, from {source}", { kind: g.kind === "innate" ? t("Innate") : g.kind === "known" ? t("Known") : t("Always prepared"), source: g.source })}
-                >
-                  {def ? txName(def) : g.ref} <span className="text-ink-soft">· {g.source}</span>
-                </span>
-              );
-            })}
-          </div>
+      {/* Spells from elsewhere, when there is nothing to pick: in the lists, they show beside the picks. */}
+      {lists.length === 0 && granted.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" title={t("Granted by your class, subclass, species or feats. They don't count against your limits.")}>
+          <span className="mr-1 text-sm font-medium">{t("Always available")}</span>
+          {granted.map((g) => {
+            const def = registry.getKind(g.ref, "spell");
+            return (
+              <span
+                key={g.ref}
+                className="rounded-full border border-line bg-surface px-3 py-0.5 text-sm"
+                title={t("{kind}, from {source}", { kind: g.kind === "innate" ? t("Innate") : g.kind === "known" ? t("Known") : t("Always prepared"), source: g.source })}
+              >
+                {def ? txName(def) : g.ref} <span className="text-ink-soft">· {g.source}</span>
+              </span>
+            );
+          })}
         </div>
       )}
-      {sources.map((s) => (
-        <SourceView key={s.ref} source={s} character={c} registry={registry} onChange={onChange} />
-      ))}
-      {choices.map((slot) => (
-        <ChoiceView key={slot.id} slot={slot} character={c} registry={registry} onChange={onChange} />
-      ))}
+      {open?.node}
     </div>
   );
 }
 
 /** Extra spell picks such as Mystic Arcanum: one list per slot, fixed spell level. */
-function ChoiceView({ slot, character: c, registry, onChange }: Props & { slot: SpellChoiceSlot }) {
-  const [filter, setFilter] = useState("");
+function ChoiceView({ slot, heading = true, character: c, registry, onChange }: Props & { slot: SpellChoiceSlot; heading?: boolean }) {
   const remaining = slot.count - slot.chosen.length;
-  const options =
-    remaining > 0
-      ? spellChoiceOptions(c, slot, registry).filter((sp) => !filter || sp.name.toLowerCase().includes(filter.toLowerCase()) || txName(sp).toLowerCase().includes(filter.toLowerCase()))
-      : [];
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-line bg-surface/50 p-3">
+    <div className="flex flex-col gap-2 lg:min-h-0 lg:flex-1">
       <div className="flex flex-wrap items-baseline gap-2">
-        <strong className="font-serif text-lg">{slot.source}</strong>
+        {heading && <strong className="font-serif text-lg">{slot.source}</strong>}
         <span className="text-sm text-ink-soft">{t("a level {n} {list} spell", { n: slot.spellLevel, list: registry.get(slot.listRef)?.name ?? "" })}</span>
-        <Count have={slot.chosen.length} of={slot.count} />
+        {heading && <Count have={slot.chosen.length} of={slot.count} />}
       </div>
       {slot.chosen.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
@@ -149,65 +195,14 @@ function ChoiceView({ slot, character: c, registry, onChange }: Props & { slot: 
         </div>
       )}
       {remaining > 0 && (
-        <>
-          <input className={cx(inputClass, "max-w-xs")} placeholder={t("Search spells…")} aria-label={t("Search spells")} value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <OptionList empty={options.length === 0} pageKey={filter}>
-            {options.map((sp) => (
-              <OptionRow
-                key={sp.ref}
-                name={txName(sp)}
-                blurb={blurb(sp)}
-                meta={`${t(sp.school)} · ${sourceLabel(registry, sp.packId, c.ruleset)}`}
-                action={
-                  <Button size="sm" variant="primary" onClick={() => onChange(chooseSpell(c, slot, sp.ref, registry))}>
-                    {t("Add")}
-                  </Button>
-                }
-              >
-                <SpellText sp={sp} />
-              </OptionRow>
-            ))}
-          </OptionList>
-        </>
+        <Picker several noun={t("spell")} items={spellChoiceOptions(c, slot, registry)} registry={registry} order={byLevel} onChoose={(ref) => onChange(chooseSpell(c, slot, ref, registry))} />
       )}
     </div>
   );
 }
 
-function SourceView({ source: s, character: c, registry, onChange }: Props & { source: CastingSource }) {
-  const listName = registry.get(s.spellListRef)?.name ?? s.spellListRef;
-  return (
-    <div className="flex flex-col gap-4 rounded-md border border-line bg-surface/50 p-3">
-      <div>
-        <strong className="font-serif text-lg">{s.name}</strong>
-        <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          <div title={t("The ability your spells use")}>
-            <dt className="inline text-ink-soft">{t("Ability")} </dt>
-            <dd className="inline font-medium">{s.ability.toUpperCase()}</dd>
-          </div>
-          <div title={t("What targets roll against to resist your spells")}>
-            <dt className="inline text-ink-soft">{t("Save DC")} </dt>
-            <dd className="inline font-medium">{s.saveDc}</dd>
-          </div>
-          <div title={t("Added to your d20 when a spell makes an attack roll")}>
-            <dt className="inline text-ink-soft">{t("Spell attack")} </dt>
-            <dd className="inline font-medium">{fmt(s.attackBonus)}</dd>
-          </div>
-          <div>
-            <dt className="inline text-ink-soft">{t("Spell list")} </dt>
-            <dd className="inline font-medium">{t("{list}, up to level {n}", { list: listName, n: s.maxSpellLevel })}</dd>
-          </div>
-        </dl>
-      </div>
-      {s.cantrips > 0 && <SpellPicker kind="cantrip" source={s} character={c} registry={registry} onChange={onChange} />}
-      {s.prepared > 0 && <SpellPicker kind="prepared" source={s} character={c} registry={registry} onChange={onChange} />}
-    </div>
-  );
-}
-
-function SpellPicker({ kind, source: s, character: c, registry, onChange }: Props & { kind: "cantrip" | "prepared"; source: CastingSource }) {
-  const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState("");
+/** One kind of spell to pick (cantrips, prepared spells): what's taken, then the same list as species and backgrounds. */
+function SpellPicker({ kind, heading = true, source: s, character: c, registry, onChange }: Props & { kind: "cantrip" | "prepared"; source: CastingSource; heading?: boolean }) {
   const [level, setLevel] = useState<number | "all">("all");
   const chosen = chosenSpells(c, s, kind);
   const dupes = new Map(
@@ -217,30 +212,41 @@ function SpellPicker({ kind, source: s, character: c, registry, onChange }: Prop
   );
   const limit = kind === "cantrip" ? s.cantrips : s.prepared;
   const remaining = limit - effectiveSpells(c, s, kind, registry).length;
-  const options = open
-    ? spellOptions(c, s, kind, registry).filter(
-        (sp) => (level === "all" || sp.level === level) && (!filter || sp.name.toLowerCase().includes(filter.toLowerCase()) || txName(sp).toLowerCase().includes(filter.toLowerCase())),
-      )
-    : [];
+  const given = grantedSpells(c, registry).filter((g) => {
+    const level = registry.getKind(g.ref, "spell")?.level;
+    return level !== undefined && (kind === "cantrip" ? level === 0 : level > 0);
+  });
+  const options = remaining > 0 ? spellOptions(c, s, kind, registry).filter((sp) => level === "all" || sp.level === level) : [];
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <strong>{kind === "cantrip" ? t("Cantrips") : t("Prepared spells")}</strong>
+    <div className="flex flex-col gap-2 lg:min-h-0 lg:flex-1">
+      <div className={cx("flex flex-wrap items-center gap-2", !heading && "sr-only")}>
+        <strong
+          title={
+            kind === "cantrip"
+              ? t("Cantrips are simple spells you can cast as often as you like, without using a slot.")
+              : t("Prepared spells are the ones you can cast using your slots. You can usually change them after a long rest.")
+          }
+        >
+          {kind === "cantrip" ? t("Cantrips") : t("Prepared spells")}
+        </strong>
         <Count have={chosen.length - chosen.filter((x) => dupes.has(x.ref)).length} of={limit} />
-        {remaining > 0 && (
-          <Button size="sm" variant={open ? "primary" : "secondary"} onClick={() => setOpen(!open)}>
-            {open ? t("Close the list") : kind === "cantrip" ? t("Add cantrips") : t("Add spells")}
-          </Button>
-        )}
       </div>
-      <p className="text-sm text-ink-soft">
-        {kind === "cantrip"
-          ? t("Cantrips are simple spells you can cast as often as you like, without using a slot.")
-          : t("Prepared spells are the ones you can cast using your slots. You can usually change them after a long rest.")}
-      </p>
-      {chosen.length > 0 && (
+      {(chosen.length > 0 || given.length > 0) && (
         <div className="flex flex-wrap gap-1.5">
+          {/* Spells of this kind from elsewhere (species, subclass, feats): always there, not counted. */}
+          {given.map((g) => {
+            const def = registry.getKind(g.ref, "spell");
+            return (
+              <span
+                key={g.ref}
+                className="rounded-full border border-line bg-surface px-3 py-0.5 text-sm"
+                title={t("{kind}, from {source}", { kind: g.kind === "innate" ? t("Innate") : g.kind === "known" ? t("Known") : t("Always prepared"), source: g.source })}
+              >
+                {def ? txName(def) : g.ref} <span className="text-ink-soft">· {g.source}</span>
+              </span>
+            );
+          })}
           {chosen.map((sp) => {
             const def = registry.getKind(sp.ref, "spell");
             const by = dupes.get(sp.ref);
@@ -255,11 +261,17 @@ function SpellPicker({ kind, source: s, character: c, registry, onChange }: Prop
           })}
         </div>
       )}
-      {open && remaining > 0 && (
-        <>
-          <div className="flex flex-wrap gap-2">
-            <input className={cx(inputClass, "max-w-xs")} placeholder={t("Search spells…")} aria-label={t("Search spells")} value={filter} onChange={(e) => setFilter(e.target.value)} />
-            {kind === "prepared" && (
+      {remaining > 0 && (
+        <Picker
+          several
+          noun={kind === "cantrip" ? t("cantrip") : t("spell")}
+          items={options}
+          registry={registry}
+          order={byLevel}
+          meta={kind === "prepared" ? levelOf : undefined}
+          onChoose={(ref) => onChange(addSpell(c, s, kind, ref, registry))}
+          filters={
+            kind === "prepared" && s.maxSpellLevel > 1 ? (
               <SelectBox
                 className="w-auto"
                 aria-label={t("Spell level")}
@@ -267,28 +279,9 @@ function SpellPicker({ kind, source: s, character: c, registry, onChange }: Prop
                 onValueChange={(v) => setLevel(v === "all" ? "all" : Number(v))}
                 options={[{ value: "all", label: t("All levels") }, ...Array.from({ length: s.maxSpellLevel }, (_, i) => ({ value: String(i + 1), label: t("Level {n}", { n: i + 1 }) }))]}
               />
-            )}
-          </div>
-          <OptionList empty={options.length === 0} pageKey={filter}>
-            {options.map((sp) => (
-              <OptionRow
-                key={sp.ref}
-                name={txName(sp)}
-                blurb={blurb(sp)}
-                meta={[spellLevelName(sp.level), t(sp.school), sp.concentration && t("concentration"), sp.ritual && t("ritual"), sourceLabel(registry, sp.packId, c.ruleset)]
-                  .filter(Boolean)
-                  .join(" · ")}
-                action={
-                  <Button size="sm" variant="primary" onClick={() => onChange(addSpell(c, s, kind, sp.ref, registry))}>
-                    {t("Add")}
-                  </Button>
-                }
-              >
-                <SpellText sp={sp} />
-              </OptionRow>
-            ))}
-          </OptionList>
-        </>
+            ) : undefined
+          }
+        />
       )}
     </div>
   );

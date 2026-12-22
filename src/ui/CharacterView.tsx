@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { removeLevel } from "../core/levelDown";
-import { FloatingUndo } from "./DiceTray";
+import { FloatingUndo, UNDO_SLOT, UndoButton } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
 import { useUndoKeys } from "./undoKeys";
 import {
@@ -74,7 +74,7 @@ import { HitPoints, HP_METHOD_NAMES } from "./HitPoints";
 import { ENCUMBRANCE_NAMES } from "./Inventory";
 import { Skills } from "./Skills";
 import { Feats } from "./Feats";
-import { Spells } from "./Spells";
+import { SpellNumbers, Spells } from "./Spells";
 import { SheetView } from "./SheetView";
 import { Customize } from "./Customize";
 import { Inventory } from "./Inventory";
@@ -398,7 +398,7 @@ export function CharacterView({
                 })}
               </ul>
               <div className="flex flex-wrap items-end gap-2">
-                <label className="flex min-w-[14rem] flex-1 flex-col gap-1">
+                <label className="flex min-w-[min(14rem,100%)] flex-1 flex-col gap-1">
                   <span className="text-sm font-medium">{t("Class for your next level")}</span>
                   <SelectBox
                     value={levelUpClass}
@@ -489,7 +489,8 @@ export function CharacterView({
       hidden: !hasSpells,
       rules: ["Spell", "Cantrip", "Ritual", "Spell Attack", "Spellcasting Focus"],
       title: t("Spells"),
-      intro: t("Pick the spells your character knows. Cantrips can be cast any time; other spells use spell slots."),
+      // No intro: the tabs name each list and "How this works" explains cantrips and slots, so the list gets the room.
+      extra: <SpellNumbers character={c} registry={registry} />,
       node: <Spells character={c} registry={registry} onChange={onChange} />,
     },
     {
@@ -626,7 +627,18 @@ export function CharacterView({
         [
           "build",
           <>
-            <PencilRuler aria-hidden /> {t("Build")}
+            {phone && todo.length > 0 ? (
+              <span className="relative">
+                <PencilRuler aria-hidden className="size-5" />
+                <span aria-hidden className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold-fill px-1 text-[0.65rem] leading-none font-bold text-rail">
+                  {todo.length}
+                </span>
+              </span>
+            ) : (
+              <PencilRuler aria-hidden />
+            )}{" "}
+            {t("Build")}
+            {phone && todo.length > 0 && <span className="sr-only">{tn(todo.length, "{n} choice to make", "{n} choices to make")}</span>}
           </>,
         ],
         [
@@ -662,11 +674,16 @@ export function CharacterView({
     <WorldRefsProvider refs={worldRefs}>
       {/* Room at the bottom so the floating Undo (and, in Play, the dice button) never covers the last buttons.
           Phones: Build, Sheet and Play sit in a bar at the bottom, in thumb reach; --bottom-bar lifts the floating buttons above it. */}
-      <div className={cx("flex flex-col gap-4 max-md:[--bottom-bar:4.25rem]", mode === "play" && todo.length === 0 ? "max-lg:pb-36 lg:h-full lg:min-h-0" : "max-md:pb-20 md:h-full md:min-h-0")}>
+      <div
+        className={cx(
+          "flex flex-col gap-4 max-md:gap-3 max-md:[--bottom-bar:4.25rem] max-md:[--dice-bottom:max(0.5rem,env(safe-area-inset-bottom))]",
+          mode === "play" && todo.length === 0 ? "max-md:pb-24 md:max-lg:pb-36 lg:h-full lg:min-h-0" : "max-md:pb-24 md:h-full md:min-h-0",
+        )}
+      >
         <header className="no-print overflow-hidden rounded-xl border border-rail-line bg-surface">
           {/* The banner: the character's name woven into indigo cloth, with a gold thread along the top. */}
           <div className="weave bg-rail text-rail-ink">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 md:px-5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 max-md:flex-nowrap max-md:gap-x-2 max-md:px-3 max-md:py-2 md:px-5">
               {/* The character's icon: click it on any screen to change the portrait, its cut, frame and colour. */}
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -676,7 +693,7 @@ export function CharacterView({
                     onClick={() => setStudio(true)}
                     className="group relative shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-gold-rail"
                   >
-                    <Sigil character={c} registry={registry} size="md" className="transition-[filter] group-hover:brightness-110" />
+                    <Sigil character={c} registry={registry} size="md" className="transition-[filter] group-hover:brightness-110 max-md:h-9 max-md:w-8" />
                     <span
                       aria-hidden
                       className={cx(
@@ -698,7 +715,7 @@ export function CharacterView({
                   <PortraitStudio character={c} onChange={onChange} />
                 </DialogContent>
               </Dialog>
-              <div className="min-w-0 flex-1 basis-[14rem]">
+              <div className="min-w-0 flex-1 md:basis-[14rem]">
                 <div className="flex items-center gap-1">
                   <input
                     aria-label={t("Character name")}
@@ -708,10 +725,10 @@ export function CharacterView({
                     onChange={(e) => update({ name: e.target.value || t("Unnamed") })}
                     className={cx(
                       "-ml-1 max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-serif font-bold tracking-tight text-rail-ink hover:border-rail-line focus:border-gold-rail focus:outline-none",
-                      "text-2xl md:text-3xl",
+                      "text-xl md:text-3xl",
                     )}
                   />
-                  {mode === "build" && (
+                  {mode === "build" && !phone && (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
@@ -728,19 +745,29 @@ export function CharacterView({
                   )}
                   {c.nickname.trim() && <span className="truncate font-serif text-lg text-gold-rail italic">“{c.nickname.trim()}”</span>}
                 </div>
-                <p className="text-sm text-rail-soft">
+                <p className="text-sm text-rail-soft max-md:truncate max-md:text-xs">
                   {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
                   {subtitle.length > 0 && ` · ${subtitle.join(" · ")}`}
                   {` · ${campaign ? campaign.name : t(rules.name)}`}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:gap-1">
+                {/* Phones: Undo sits here (Play puts its own in), not floating over the page. */}
+                <div id={UNDO_SLOT} className="contents md:hidden">
+                  {phone && (mode === "build" || mode === "sheet") && (
+                    <UndoButton rail keys={mode === "sheet"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />
+                  )}
+                </div>
                 <Button
                   variant={assistantOpen ? "gold" : "secondary"}
-                  className={assistantOpen ? undefined : "border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line"}
+                  aria-label={phone ? (assistantOpen ? t("Hide assistant") : t("Ask the assistant")) : undefined}
+                  className={cx(
+                    "max-md:px-2.5",
+                    !assistantOpen && "border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line",
+                  )}
                   onClick={onToggleAssistant}
                 >
-                  <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
+                  <Sparkles /> <span className="max-md:hidden">{assistantOpen ? t("Hide assistant") : t("Ask the assistant")}</span>
                 </Button>
                 <DropdownMenu>
                   <Tooltip>
@@ -757,6 +784,11 @@ export function CharacterView({
                     <TooltipContent>{t("More actions")}</TooltipContent>
                   </Tooltip>
                   <DropdownMenuContent align="end" className="w-56">
+                    {phone && mode === "build" && (
+                      <DropdownMenuItem onSelect={() => update({ name: randomName() })}>
+                        <Dices /> {t("Random name")}
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem onSelect={onExport}>
                       <Download /> {t("Export to a file")}
                     </DropdownMenuItem>
@@ -800,7 +832,7 @@ export function CharacterView({
               </div>
             </div>
           </div>
-          <div className={cx("flex flex-wrap items-center gap-3 bg-sunken/50 px-4 py-2 md:px-5", phone && todo.length === 0 && "hidden")}>
+          <div className={cx("flex flex-wrap items-center gap-3 bg-sunken/50 px-4 py-2 md:px-5", phone && "hidden")}>
             {!phone && modeTabs}
             {todo.length > 0 && (
               <button
@@ -823,7 +855,11 @@ export function CharacterView({
         {phone && (
           <nav
             aria-label={t("View")}
-            className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_-12px_rgb(0_0_0/0.25)] backdrop-blur"
+            // In Play the dice button sits at the bar's right end.
+            className={cx(
+              "no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_-12px_rgb(0_0_0/0.25)] backdrop-blur",
+              mode === "play" && todo.length === 0 && "pr-[4.75rem]",
+            )}
           >
             {modeTabs}
           </nav>
@@ -834,7 +870,7 @@ export function CharacterView({
           </Note>
         )}
         {/* Sheet: Undo floats in the corner. Build has it beside Back and Next; Play has its own, above the dice button. */}
-        {mode === "sheet" && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
+        {mode === "sheet" && !phone && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
         {mode === "notebook" ? (
           <NotebookView character={c} campaign={campaign} registry={registry} onChange={onChange} />
         ) : mode === "play" && todo.length > 0 ? (
@@ -911,9 +947,11 @@ export function CharacterView({
                 setMode("sheet");
               }}
               undo={
-                <Button onClick={undo} disabled={!canUndo} title={canUndo ? t("Takes back your last change to this character") : t("Nothing to undo yet")}>
-                  <Undo2 /> <span className="max-sm:sr-only">{t("Undo")}</span>
-                </Button>
+                phone ? undefined : (
+                  <Button onClick={undo} disabled={!canUndo} title={canUndo ? t("Takes back your last change to this character") : t("Nothing to undo yet")}>
+                    <Undo2 /> <span className="max-sm:sr-only">{t("Undo")}</span>
+                  </Button>
+                )
               }
               action={
                 level === 0 && classes.length > 0 ? (
@@ -1044,10 +1082,11 @@ function BuildSteps({
   return (
     // Desktop: the steps on the left and the step on the right both fit the window; only their insides scroll.
     <div className="grid gap-4 md:min-h-0 md:flex-1 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
-      <nav aria-label={t("Build steps")} className="no-print lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-        <div className="mb-3 px-1 lg:px-3">
-          <p className="text-sm font-medium">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</p>
-          <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken [&>div]:bg-gold-fill" />
+      <nav aria-label={t("Build steps")} className="no-print max-lg:flex max-lg:flex-col-reverse max-lg:gap-1.5 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+        {/* Small screens: just a thin bar under the step dropdown. */}
+        <div className="mb-3 px-1 max-lg:mb-0 lg:px-3">
+          <p className="text-sm font-medium max-lg:sr-only">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</p>
+          <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken max-lg:mt-0 max-lg:h-1 [&>div]:bg-gold-fill" />
         </div>
         {/* Small screens: the current step in a dropdown instead of the full list. */}
         <SelectBox
@@ -1069,12 +1108,13 @@ function BuildSteps({
       </nav>
       {sec && (
         <section className="flex min-w-0 flex-col rounded-xl border border-line bg-surface md:min-h-0" aria-labelledby={`step-${sec.id}`}>
-          <header className="flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-line px-4 py-3 md:px-5">
+          {/* Phones: the dropdown above already names the step, so the header keeps only its buttons. */}
+          <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-line px-4 py-3 max-md:py-2 md:px-5", !action && !sec.extra && !sec.rules && "max-md:hidden")}>
             <div className="min-w-0 flex-1">
-              <h3 id={`step-${sec.id}`} className="font-serif text-2xl leading-tight font-bold">
+              <h3 id={`step-${sec.id}`} className="font-serif text-2xl leading-tight font-bold max-md:sr-only">
                 {sec.title}
               </h3>
-              {sec.intro && <p className="text-sm text-ink-soft">{sec.intro}</p>}
+              {sec.intro && <p className="text-sm text-ink-soft max-md:hidden">{sec.intro}</p>}
             </div>
             {sec.extra}
             {action}
@@ -1085,9 +1125,9 @@ function BuildSteps({
             )}
           </header>
           {/* A step that fills it (a picker) doesn't scroll; a longer one does, here and nowhere inside. */}
-          <div className="relative px-4 py-4 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:px-5">{sec.node}</div>
-          {/* At the end of the step; on phones it follows the step's content instead of floating over it. */}
-          <footer className="no-print flex items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-2.5 md:px-5">
+          <div className="relative px-4 py-4 max-md:px-3 max-md:py-3 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:px-5">{sec.node}</div>
+          {/* At the end of the step; on phones it stays in reach just above the bottom bar. */}
+          <footer className="no-print flex items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-2.5 max-md:sticky max-md:bottom-[calc(var(--bottom-bar)+env(safe-area-inset-bottom))] max-md:z-20 max-md:px-3 max-md:py-2 md:px-5">
             {prev ? (
               <Button onClick={() => onStep(prev.id)} aria-label={t("Back: {step}", { step: prev.title })}>
                 <ChevronLeft /> <span className="max-sm:hidden">{t("Back")}</span>

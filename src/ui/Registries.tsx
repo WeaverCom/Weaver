@@ -82,7 +82,7 @@ export function Registries({ packs, onChange }: Props) {
     <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
       <div>
         <h3 className="font-serif text-xl font-bold">{t("Online pack lists")}</h3>
-        <p className="max-w-[72ch] text-sm text-ink-soft">
+        <p className="max-w-[72ch] text-sm text-ink-soft max-md:hidden">
           {t(
             "A pack list (registry) is an index of packs someone publishes online. Add its address to browse and install its packs, and to get updates. Every download is checked against the list's SHA-256 and goes through the same safety checks as a file. Only packs signed with a key built into Weaver are marked Official.",
           )}
@@ -102,7 +102,7 @@ export function Registries({ packs, onChange }: Props) {
       )}
       <div className="flex flex-wrap gap-2">
         <input
-          className={cx(inputClass, "min-w-[16rem] flex-1")}
+          className={cx(inputClass, "min-w-[min(16rem,100%)] flex-1")}
           aria-label={t("Registry URL")}
           placeholder="https://example.org/weaver/index.json"
           value={newUrl}

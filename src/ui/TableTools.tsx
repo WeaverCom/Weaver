@@ -74,7 +74,7 @@ export function LootStash({
   const target = (id: string) => who[id] ?? c.party[0]?.id ?? "";
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-[68ch] text-sm text-ink-soft">{t("What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.")}</p>
+      <p className="max-w-[68ch] text-sm text-ink-soft max-md:hidden">{t("What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.")}</p>
       <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add an item from the compendium")}</span>}>
         <LookupPanel
           registry={registry}
@@ -235,7 +235,7 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
   };
   return (
     <div className="flex flex-col gap-3">
-      <p className="max-w-[68ch] text-sm text-ink-soft">
+      <p className="max-w-[68ch] text-sm text-ink-soft max-md:hidden">
         {t(
           "Notes for your players: a letter, an NPC they met, a quest they took. Choose who reads each one. They are shared with the campaign, so a determined player could read the rest in the data: keep real secrets hidden until it's time.",
         )}

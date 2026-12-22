@@ -320,7 +320,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
         <section className="flex flex-col gap-3 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
           <div>
             <h4 className="font-serif text-xl font-bold">{t("Connect the party")}</h4>
-            <p className="max-w-[68ch] text-ink-soft">
+            <p className="max-w-[68ch] text-ink-soft max-md:hidden">
               {t(
                 "Optional, but it saves a lot of back and forth: your players' characters appear here by themselves, and they get your rule changes automatically. Only you need to set it up. Pick one:",
               )}

@@ -1,9 +1,9 @@
 /**
- * Choose one entry (species, background, class, subclass...) after reading what it is. Options are
+ * Choose an entry (species, background, class, subclass, spells...) after reading what it is. Options are
  * grouped by the book they come from; the right side shows a short, plain overview first, with the
- * full rules one click away.
+ * full rules one click away. With `several`, each pick is added and the list stays open for the next.
  */
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { rulesetDef, RULESETS } from "../core/rulesets";
 import { blurb, EntityBrief, EntityDetail } from "./EntityDetail";
@@ -22,6 +22,17 @@ interface Props {
   value?: string;
   registry: ContentRegistry;
   onChoose: (ref: string) => void;
+  /**
+   * Several picks from one list (spells): Choose becomes Add, nothing collapses to "your pick", and the next
+   * option is shown after each one. The caller leaves the ones already taken out of `items`.
+   */
+  several?: boolean;
+  /** Beside the search box: more ways to narrow the list (a spell level). The caller filters `items`. */
+  filters?: ReactNode;
+  /** Order within a book; by name when left out. */
+  order?: (a: IndexedEntity, b: IndexedEntity) => number;
+  /** A few words beside each option's name (a spell's level). */
+  meta?: (e: IndexedEntity) => string | undefined;
 }
 
 const isCore = (packId: string) => RULESETS.some((r) => r.corePackId === packId);
@@ -30,14 +41,16 @@ const isCore = (packId: string) => RULESETS.some((r) => r.corePackId === packId)
  * Grouped by book: editions kept apart (newest ruleset first, when a list shows several), then the
  * bundled core book, then the rest by name.
  */
-export function groupByBook(items: IndexedEntity[], registry: ContentRegistry): [string, IndexedEntity[]][] {
+export function groupByBook(items: IndexedEntity[], registry: ContentRegistry, order: (a: IndexedEntity, b: IndexedEntity) => number = byName): [string, IndexedEntity[]][] {
   const groups = new Map<string, IndexedEntity[]>();
   for (const it of items) groups.set(it.packId, [...(groups.get(it.packId) ?? []), it]);
   const ruleset = (id: string) => registry.rulesetOf(id) ?? "";
   return [...groups.entries()]
     .sort(([a], [b]) => ruleset(b).localeCompare(ruleset(a)) || Number(isCore(b)) - Number(isCore(a)) || registry.packName(a).localeCompare(registry.packName(b)))
-    .map(([id, list]) => [id, [...list].sort((x, y) => x.name.localeCompare(y.name))]);
+    .map(([id, list]) => [id, [...list].sort(order)]);
 }
+
+const byName = (x: IndexedEntity, y: IndexedEntity) => x.name.localeCompare(y.name);
 
 /** "All the rules": the complete entry, folded away so the overview stays short. */
 function FullRules({ e, registry }: { e: IndexedEntity; registry: ContentRegistry }) {
@@ -77,8 +90,8 @@ const groupByPack = (list: IndexedEntity[]): [string, IndexedEntity[]][] =>
     return out;
   }, []);
 
-export function Picker({ noun, items, value, registry, onChoose }: Props) {
-  const chosen = value ? registry.get(value) : undefined;
+export function Picker({ noun, items, value, registry, onChoose: choose, several, filters, order, meta }: Props) {
+  const chosen = value && !several ? registry.get(value) : undefined;
   const [browsing, setBrowsing] = useState(!chosen);
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState<string | undefined>(value);
@@ -94,12 +107,22 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
     const shown = q ? items.filter((e) => e.name.toLowerCase().includes(q) || txName(e).toLowerCase().includes(q) || registry.packName(e.packId).toLowerCase().includes(q)) : items;
-    return groupByBook(shown, registry);
-  }, [items, query, registry]);
-  const preview = (focus && registry.get(focus)) || groups[0]?.[1][0];
+    return groupByBook(shown, registry, order);
+  }, [items, query, registry, order]);
   const editions = new Set(groups.map(([id]) => registry.rulesetOf(id))).size;
   // The options in pages (books kept in order, each page heading its book again), turned to the one being read.
   const flat = useMemo(() => groups.flatMap(([, list]) => list), [groups]);
+  // Only what the list shows: an option just added (several) or searched away isn't read on.
+  const preview = flat.find((e) => e.ref === focus) ?? flat[0];
+  const chooseLabel = (name: string) => (several ? t("Add {thing}", { thing: name }) : t("Choose {name}", { name }));
+  /** Picks an option; adding one of several moves on to the option after it. */
+  const onChoose = (ref: string) => {
+    if (several) {
+      const i = flat.findIndex((e) => e.ref === ref);
+      setFocus((flat[i + 1] ?? flat[i - 1])?.ref);
+    }
+    choose(ref);
+  };
   const selectedIndex = preview ? flat.findIndex((e) => e.ref === preview.ref) : -1;
   const headed = groups.length > 1;
   // Narrow screens: a few options a page, the step scrolls as a whole.
@@ -200,24 +223,33 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
     );
   }
 
-  if (items.length === 0) {
+  // With filters, an empty list is the filters' doing: keep them on screen so they can be changed back.
+  if (items.length === 0 && !filters) {
     return <p className="rounded-lg border border-dashed border-line p-4 text-ink-soft">No {noun} options in your enabled packs. Turn on a pack in Packs.</p>;
   }
 
-  const many = items.length > 8;
+  const searchable = items.length > 8 || query !== "";
   return (
     // Fills the step and never scrolls: the list in pages on the left, a short overview on the right.
-    <div className="grid shrink-0 overflow-hidden rounded-xl border border-line bg-surface shadow-xs lg:min-h-[26rem] lg:flex-1 lg:shrink lg:grid-cols-[minmax(15rem,19rem)_1fr] lg:grid-rows-[minmax(0,1fr)]">
+    <div
+      className={cx(
+        "grid shrink-0 overflow-hidden rounded-xl border border-line bg-surface shadow-xs lg:flex-1",
+        // Several picks share the step with what's taken, so the list may be shorter (it pages sooner).
+        several ? "lg:min-h-[15rem]" : "lg:min-h-[26rem]",
+        "lg:shrink lg:grid-cols-[minmax(15rem,19rem)_1fr] lg:grid-rows-[minmax(0,1fr)]",
+      )}
+    >
       <div className="flex min-h-0 flex-col">
-        {many && (
-          <div className="border-b border-line p-2">
+        {(searchable || filters) && (
+          <div className="flex flex-wrap gap-2 border-b border-line p-2">
             <input
-              className={inputClass}
+              className={cx(inputClass, "min-w-0 flex-1 basis-40", !searchable && "hidden")}
               placeholder={t("Search {n} options…", { n: items.length })}
               aria-label={t("Search {noun} options", { noun })}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
+            {filters}
           </div>
         )}
         <div ref={listBox} role="listbox" aria-label={`${noun} options`} className="relative lg:min-h-0 lg:flex-1 lg:overflow-hidden">
@@ -235,6 +267,7 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
                 <div key={e.ref} data-measure-row className="flex flex-col border-l-[3px] px-3 py-2">
                   <span className="font-serif text-[1.05rem] leading-tight font-bold">
                     {txName(e)}
+                    {meta?.(e) && <span className="ml-2 font-sans text-xs font-normal">{meta(e)}</span>}
                     {e.ref === value && <span className="ml-2 font-sans text-xs font-normal">{t("your current pick")}</span>}
                   </span>
                   <span className="mt-0.5 line-clamp-2 text-sm leading-snug" title={blurb(e, registry)}>
@@ -267,6 +300,7 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
                   >
                     <span className={cx("font-serif text-[1.05rem] leading-tight font-bold", on && "text-indigo")}>
                       {txName(e)}
+                      {meta?.(e) && <span className="ml-2 font-sans text-xs font-normal text-ink-soft">{meta(e)}</span>}
                       {e.ref === value && <span className="ml-2 font-sans text-xs font-normal text-ink-soft">{t("your current pick")}</span>}
                     </span>
                     <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-ink-soft" title={blurb(e, registry)}>
@@ -300,7 +334,7 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
                   setBrowsing(false);
                 }}
               >
-                {t("Choose {name}", { name: txName(preview) })}
+                {chooseLabel(txName(preview))}
               </Button>
               <span className="text-sm text-ink-soft">{t("You can change this later.")}</span>
             </div>
@@ -332,7 +366,7 @@ export function Picker({ noun, items, value, registry, onChoose }: Props) {
                         setBrowsing(false);
                       }}
                     >
-                      {t("Choose {name}", { name: txName(preview) })}
+                      {chooseLabel(txName(preview))}
                     </Button>
                   </span>
                 }

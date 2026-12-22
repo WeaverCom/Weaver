@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { MentionArea } from "./mentions";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Character } from "../core/character";
@@ -48,7 +48,8 @@ import { Customize, useParts } from "./Arrange";
 import { LOOKUP_KINDS, LookupButton } from "./Lookup";
 import { loadUndo, saveUndo } from "./undoStore";
 import { rollDie } from "./dice";
-import { DiceTray, FloatingUndo, UndoButton, onRoll, rollDice, rollTest } from "./DiceTray";
+import { BannerUndo, DiceTray, FloatingUndo, UndoButton, onRoll, rollDice, rollTest } from "./DiceTray";
+import { useMedia } from "@/hooks/use-media";
 import { newEvents, switchEvents, withEvents } from "../core/activity";
 import { announceToPlayer } from "./activity";
 import { Dices, Lock, Star } from "lucide-react";
@@ -253,12 +254,16 @@ function PlayScreen({ c, registry, onChange: save }: TabProps) {
   ];
   const shownTabs = tabs.filter(([id]) => tabsArr.visible.some((p) => p.id === id)).sort((a, b) => tabsArr.all.findIndex((p) => p.id === a[0]) - tabsArr.all.findIndex((p) => p.id === b[0]));
   const current: PlayTab = shownTabs.some(([id]) => id === tab) ? tab : (shownTabs[0]?.[0] ?? "actions");
+  const phone = useMedia("(max-width: 47.99rem)");
+  const undoHint = t("Takes back the last change to hit points, slots, uses or conditions");
   return (
     <div className="flex flex-col gap-5 lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]">
+      {/* Phones: Undo is an icon in the banner and the dice button sits in the bottom bar, so neither covers the page. */}
+      {phone && <BannerUndo onUndo={undo} canUndo={canUndo} hint={undoHint} />}
       {partsArr.visible.some((p) => p.id === "dice") ? (
-        <DiceTray checks={checks} above={<UndoButton onUndo={undo} canUndo={canUndo} hint={t("Takes back the last change to hit points, slots, uses or conditions")} />} />
+        <DiceTray checks={checks} above={phone ? undefined : <UndoButton onUndo={undo} canUndo={canUndo} hint={undoHint} />} />
       ) : (
-        <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back the last change to hit points, slots, uses or conditions")} />
+        !phone && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={undoHint} />
       )}
       {/* Desktop: hit points and numbers in a column on the left, the sections on the right; each scrolls inside itself, the page doesn't. */}
       <div className="@container relative flex min-w-0 flex-col gap-5 lg:min-h-0 lg:overflow-y-auto">
@@ -267,9 +272,9 @@ function PlayScreen({ c, registry, onChange: save }: TabProps) {
       </div>
       {/* Sized by the space it gets (beside the numbers or full width), not by the window. */}
       <div className="@container flex min-w-0 flex-col gap-4 lg:min-h-0">
-        <div className="flex flex-wrap items-center gap-3">
-          <Tabs label={t("Play sections")} value={current} onChange={setTab} options={shownTabs} />
-          <span className="ml-auto flex items-center gap-2">
+        <div className="flex items-center gap-2 sm:flex-wrap sm:gap-3">
+          <Tabs scroll label={t("Play sections")} value={current} onChange={setTab} options={shownTabs} className="max-sm:flex-1" />
+          <span className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <LookupButton registry={registry} kinds={LOOKUP_KINDS.play} />
             <Customize
               character={c}
@@ -314,12 +319,12 @@ function Vitals({ c, registry, onChange }: TabProps) {
   const conc = c.play.concentration ? registry.get(c.play.concentration) : undefined;
   /** The numbers on the top strip: the player chooses which show, in what order, and how big. */
   const tileList = [
-    { id: "ac", rule: "Armor Class", label: t("Armor Class"), value: sheet.combat.ac as ReactNode, hint: sheet.combat.acSource as string | undefined },
-    { id: "initiative", rule: "Initiative", label: t("Initiative"), value: fmtMod(sheet.combat.initiative) as ReactNode, hint: undefined as string | undefined },
-    { id: "speed", rule: "Speed", label: t("Speed"), value: t("{n} ft", { n: sheet.combat.speed }) as ReactNode, hint: undefined as string | undefined },
-    { id: "passive", rule: "Passive Perception", label: t("Passive Perception"), value: sheet.combat.passivePerception as ReactNode, hint: undefined as string | undefined },
-    { id: "proficiency", rule: "Proficiency Bonus", label: t("Proficiency"), value: fmtMod(sheet.header.proficiencyBonus) as ReactNode, hint: undefined as string | undefined },
-    { id: "level", rule: "Level", label: t("Level"), value: sheet.header.level as ReactNode, hint: undefined as string | undefined },
+    { id: "ac", rule: "Armor Class", label: t("Armor Class"), short: t("AC"), value: sheet.combat.ac as ReactNode, hint: sheet.combat.acSource as string | undefined },
+    { id: "initiative", rule: "Initiative", label: t("Initiative"), short: t("Init."), value: fmtMod(sheet.combat.initiative) as ReactNode, hint: undefined as string | undefined },
+    { id: "speed", rule: "Speed", label: t("Speed"), short: t("Speed"), value: t("{n} ft", { n: sheet.combat.speed }) as ReactNode, hint: undefined as string | undefined },
+    { id: "passive", rule: "Passive Perception", label: t("Passive Perception"), short: t("PP"), value: sheet.combat.passivePerception as ReactNode, hint: undefined as string | undefined },
+    { id: "proficiency", rule: "Proficiency Bonus", label: t("Proficiency"), short: t("Prof."), value: fmtMod(sheet.header.proficiencyBonus) as ReactNode, hint: undefined as string | undefined },
+    { id: "level", rule: "Level", label: t("Level"), short: t("Level"), value: sheet.header.level as ReactNode, hint: undefined as string | undefined },
   ];
   const tiles = useParts(
     c,
@@ -348,12 +353,12 @@ function Vitals({ c, registry, onChange }: TabProps) {
 
   return (
     <section className="grid gap-px overflow-hidden rounded-lg border border-line bg-line @3xl:grid-cols-[1fr_1.15fr]">
-      <div className="bg-surface p-4">
+      <div className="bg-surface p-4 max-sm:p-3">
         <p className="text-sm text-ink-soft">
           <Term rule="Hit Points">{t("Hit points")}</Term>
         </p>
         <p className="font-serif leading-none">
-          <span className={cx("text-5xl font-bold md:text-6xl", hp.current === 0 ? "text-madder" : "text-ink")}>{hp.current}</span>
+          <span className={cx("text-5xl font-bold max-sm:text-4xl md:text-6xl", hp.current === 0 ? "text-madder" : "text-ink")}>{hp.current}</span>
           <span className="ml-1 text-2xl text-ink-soft md:text-3xl">/ {hp.max}</span>
           {hp.temp > 0 && (
             <span className="ml-3 text-2xl text-moss">
@@ -364,21 +369,24 @@ function Vitals({ c, registry, onChange }: TabProps) {
             </span>
           )}
         </p>
-        <div className="mt-3 h-3 w-full max-w-md overflow-hidden rounded-full bg-sunken" aria-hidden>
+        <div className="mt-3 h-3 w-full max-w-md overflow-hidden rounded-full bg-sunken max-sm:mt-2 max-sm:h-2" aria-hidden>
           <div className={cx("yarn h-full rounded-full transition-[width] duration-300", pct > 50 ? "bg-moss" : pct > 0 ? "bg-gold" : "bg-madder")} style={{ width: `${pct}%` }} />
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <input aria-label={t("Amount")} type="number" min={0} placeholder="0" className={cx(inputClass, "w-24 text-lg")} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        {/* Phones: the amount and its buttons in one row, with short names. */}
+        <div className="mt-3 flex flex-wrap items-center gap-2 max-sm:mt-2 max-sm:grid max-sm:grid-cols-[4rem_repeat(3,minmax(0,1fr))] max-sm:gap-1.5">
+          <input aria-label={t("Amount")} type="number" min={0} placeholder="0" className={cx(inputClass, "w-24 text-lg max-sm:w-16")} value={amount} onChange={(e) => setAmount(e.target.value)} />
           <Button
             variant="danger"
             disabled={!n}
+            title={t("Damage uses up temporary hit points first.")}
             onClick={() => {
               onChange(damage(c, n, registry, { crit: hp.current === 0 && crit }));
               setAmount("");
               setCrit(false);
             }}
           >
-            {t("Take damage")}
+            <span className="max-sm:hidden">{t("Take damage")}</span>
+            <span className="sm:hidden">{t("Damage")}</span>
           </Button>
           {hp.current === 0 && (
             <label className="flex items-center gap-1.5 text-sm" title={t("A critical hit on someone who is down counts as two failed death saves.")}>
@@ -403,7 +411,10 @@ function Vitals({ c, registry, onChange }: TabProps) {
               setAmount("");
             }}
           >
-            {t("Set temporary")}
+            <span className="max-sm:hidden">{t("Set temporary")}</span>
+            <span className="sm:hidden" title={t("Set temporary")}>
+              {t("Temp")}
+            </span>
           </Button>
           {hp.temp > 0 && (
             <Button variant="quiet" onClick={() => onChange(clearTempHp(c))}>
@@ -411,7 +422,6 @@ function Vitals({ c, registry, onChange }: TabProps) {
             </Button>
           )}
         </div>
-        <p className="mt-1 text-xs text-ink-soft">{t("Damage uses up temporary hit points first.")}</p>
         {c.play.concentrationCheck && (
           <div className="mt-4 rounded-md border border-gold/60 bg-gold-wash/50 p-3">
             <p className="font-bold">{t("You were hit while concentrating. Make a Constitution saving throw, DC {dc}.", { dc: c.play.concentrationCheck })}</p>
@@ -466,9 +476,14 @@ function Vitals({ c, registry, onChange }: TabProps) {
           </div>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-px bg-line">
+      {/* Phones: every number in one row, with short labels. */}
+      <div className="grid grid-cols-3 gap-px bg-line max-sm:grid-cols-[repeat(var(--tiles),minmax(0,1fr))]" style={{ "--tiles": Math.max(1, tiles.visible.length) } as CSSProperties}>
         {tiles.visible.map((tile) => (
-          <div key={tile.id} className={cx("relative min-w-0 bg-surface px-3 sm:px-4", tiles.isCompact(tile.id) ? "py-1.5" : "py-2.5")}>
+          <div key={tile.id} className={cx("relative min-w-0 bg-surface px-3 max-sm:px-1 max-sm:py-1.5 max-sm:text-center sm:px-4", tiles.isCompact(tile.id) ? "py-1.5" : "py-2.5")}>
+            {tile.id === "initiative" && (
+              // Phones: the whole number rolls initiative.
+              <button type="button" onClick={() => rollTest(t("Initiative"), sheet.combat.initiative)} aria-label={t("Roll initiative")} className="absolute inset-0 sm:hidden" />
+            )}
             {tile.id === "initiative" && (
               <button
                 type="button"
@@ -476,25 +491,32 @@ function Vitals({ c, registry, onChange }: TabProps) {
                 aria-label={t("Roll initiative")}
                 title={t("Roll initiative")}
                 className={cx(
-                  "absolute right-3 grid place-items-center rounded-full border border-indigo/40 bg-indigo-wash/60 text-indigo hover:border-indigo hover:bg-indigo-wash",
+                  "absolute right-3 grid place-items-center rounded-full border border-indigo/40 bg-indigo-wash/60 text-indigo hover:border-indigo hover:bg-indigo-wash max-sm:hidden",
                   tiles.isCompact(tile.id) ? "top-1.5 size-6" : "top-3 size-8",
                 )}
               >
                 <Dices className="size-4" />
               </button>
             )}
-            <p className={cx("font-serif font-bold", tiles.isCompact(tile.id) ? "text-xl" : "text-2xl")}>{tile.value}</p>
-            <p className="text-xs text-ink-soft sm:text-sm">
-              <Term rule={tile.rule}>{tile.label}</Term>
+            <p className={cx("font-serif font-bold whitespace-nowrap max-sm:text-lg", tiles.isCompact(tile.id) ? "text-xl" : "text-2xl", tile.id === "initiative" && "max-sm:text-indigo")}>
+              {tile.value}
+            </p>
+            <p className="truncate text-xs text-ink-soft sm:text-sm">
+              <span className="sm:hidden" title={tile.label}>
+                {tile.short}
+              </span>
+              <Term rule={tile.rule} className="max-sm:hidden">
+                {tile.label}
+              </Term>
             </p>
             {tile.hint && !tiles.isCompact(tile.id) && (
-              <p className="truncate text-xs text-ink-soft" title={tile.hint}>
+              <p className="truncate text-xs text-ink-soft max-sm:hidden" title={tile.hint}>
                 {tile.hint}
               </p>
             )}
           </div>
         ))}
-        <div className="col-span-3 flex flex-wrap items-center gap-x-5 gap-y-2 bg-surface px-4 py-2.5">
+        <div className="col-span-full flex flex-wrap items-center gap-x-5 gap-y-2 bg-surface px-4 py-2.5 max-sm:px-3 max-sm:py-2">
           <label className="flex items-center gap-2">
             <input type="checkbox" className="size-4 [--check:var(--gold)]" checked={c.play.heroicInspiration} onChange={(e) => onChange(setPlay(c, { heroicInspiration: e.target.checked }))} />
             <Term rule="Heroic Inspiration">{t("Heroic Inspiration")}</Term>
@@ -1687,7 +1709,7 @@ function RestTab({ c, registry, onChange }: TabProps) {
         )}
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <SelectBox
-            className="w-auto min-w-[14rem]"
+            className="w-auto min-w-[min(14rem,100%)]"
             aria-label={t("Add condition")}
             value=""
             placeholder={t("Add a condition…")}

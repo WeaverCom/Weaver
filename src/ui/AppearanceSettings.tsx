@@ -288,8 +288,9 @@ export function AppearanceSettings({ part = "look" }: { part?: "look" | "reading
   const showNight = a.mode !== "light";
   return (
     <section className="flex flex-col gap-5 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
+      {/* Phones: the section dropdown above already names it. */}
       {part === "look" ? (
-        <div>
+        <div className="max-md:sr-only">
           <h3 className="font-serif text-2xl font-bold">{t("Appearance")}</h3>
           <p className="mt-1 text-ink-soft">{t("How Weaver looks on this device.")}</p>
         </div>

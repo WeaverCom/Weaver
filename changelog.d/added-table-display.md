@@ -1,0 +1,1 @@
+- Display for the table: in a campaign, the GM opens a second window for the TV. It shows the map you're showing players, whose turn it is in a fight, and the party's hit points, and it follows your changes live. Players only see what they're allowed to see.

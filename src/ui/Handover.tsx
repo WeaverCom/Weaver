@@ -60,13 +60,13 @@ export function HandoverPanel({ campaign: c, onSave }: { campaign: Campaign; onS
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line p-4">
       <h3 className="font-serif text-xl font-bold">{t("Change GM")}</h3>
-      <p className="max-w-[68ch] text-sm text-ink-soft">
+      <p className="max-w-[68ch] text-sm text-ink-soft max-md:hidden">
         {t(
           "Pass the campaign to another GM, or add a co-GM who can run it from their own device. They send you their public key (Settings, or from their campaigns page); you send them the file this makes. It holds the whole campaign, including the party's encryption key, so keep it between the two of you.",
         )}
       </p>
       <div className="flex flex-wrap items-end gap-3">
-        <Field label={t("What should happen")} className="min-w-[14rem]">
+        <Field label={t("What should happen")} className="min-w-[min(14rem,100%)]">
           <SelectBox
             value={mode}
             onValueChange={(v) => setMode(v as TransferMode)}
@@ -76,7 +76,7 @@ export function HandoverPanel({ campaign: c, onSave }: { campaign: Campaign; onS
             ]}
           />
         </Field>
-        <Field label={t("Their public key")} className="min-w-[18rem] flex-1">
+        <Field label={t("Their public key")} className="min-w-[min(18rem,100%)] flex-1">
           <input className={cx(inputClass, "font-mono text-xs")} value={key} onChange={(e) => setKey(e.target.value)} placeholder="64 hex digits" aria-invalid={!!key && !valid} />
         </Field>
         <Button variant="primary" disabled={!valid || busy || c.role !== "dm"} onClick={make}>

@@ -92,7 +92,7 @@ export function SystemView({ character: c, registry, system: sys, onChange, onDe
   return (
     <div className="flex flex-col gap-5">
       <header className="no-print flex flex-wrap items-start gap-4 stitched rounded-xl border border-line bg-surface px-5 py-4 shadow-xs">
-        <div className="min-w-[16rem] flex-1">
+        <div className="min-w-[min(16rem,100%)] flex-1">
           <input
             aria-label={t("Character name")}
             value={c.name}

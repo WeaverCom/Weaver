@@ -1,0 +1,1 @@
+- Smoother scrolling on phones: the page's cloth texture no longer repaints on every scroll.

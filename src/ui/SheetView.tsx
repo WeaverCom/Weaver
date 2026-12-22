@@ -357,17 +357,22 @@ export function SheetView({ character: c, registry, onChange }: Props) {
 
   return (
     <PrintFrame>
-      <div className="flex flex-col gap-6 print:gap-4">
+      <div className="flex flex-col gap-6 max-md:gap-4 print:gap-4">
         {classic && <ClassicSheet model={model} featureText={c.sheet.featureText} onDone={() => setClassic(false)} />}
+        {/* Phones: just Print and Arrange; the paper sheet and its options are for computers. */}
         <div className="no-print flex flex-wrap gap-2">
-          <Button onClick={() => window.print()}>{t("Print or save as PDF")}</Button>
-          <Button onClick={() => setClassic(true)}>{t("Print a paper sheet")}</Button>
-          <label className="flex items-center gap-2 text-sm">
+          <Button onClick={() => window.print()} className="max-md:h-8 max-md:text-sm">
+            {t("Print or save as PDF")}
+          </Button>
+          <Button onClick={() => setClassic(true)} className="max-md:hidden">
+            {t("Print a paper sheet")}
+          </Button>
+          <label className="flex items-center gap-2 text-sm max-md:hidden">
             <input type="checkbox" className="size-4" checked={c.sheet.featureText === "full"} onChange={(e) => setSheet({ featureText: e.target.checked ? "full" : "names" })} />
             {t("Print the full text of features")}
             <span className="text-ink-soft">{c.sheet.featureText === "full" ? t("(longer sheet)") : t("(names only, shorter sheet)")}</span>
           </label>
-          <Button variant={arranging ? "primary" : "secondary"} onClick={() => setArranging(!arranging)}>
+          <Button variant={arranging ? "primary" : "secondary"} onClick={() => setArranging(!arranging)} className="max-md:h-8 max-md:text-sm">
             {arranging ? t("Done arranging") : t("Arrange sections")}
           </Button>
         </div>
