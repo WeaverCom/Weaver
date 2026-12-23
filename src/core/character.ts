@@ -10,6 +10,8 @@ import { defineFormat, NEWER, upgrade } from "./versions";
 import { DEFAULT_RULESET } from "./rulesets";
 import type { ContentRegistry } from "./registry";
 import { ABILITY_NAMES, AbilityGen, DEFAULT_GEN, finalScores, fixedSpeciesBonus, scoresWithFeats } from "./abilities";
+import { list, t } from "../i18n";
+import { txName } from "../i18n/content";
 
 export const ClassLevel = z.object({
   classRef: Ref,
@@ -670,8 +672,11 @@ export function multiclassProblems(c: Character, classRef: string, reg: ContentR
     const ok = ([a, m]: [Ability, number]) => c.abilityScores[a] >= m;
     const met = def.multiclassMinimumAny ? mins.some(ok) : mins.every(ok);
     if (!met) {
-      const need = mins.map(([a, m]) => `${ABILITY_NAMES[a]} ${m}`).join(def.multiclassMinimumAny ? " or " : " and ");
-      problems.push(`${def.name} needs ${need} to multiclass.`);
+      const need = list(
+        mins.map(([a, m]) => `${t(ABILITY_NAMES[a])} ${m}`),
+        def.multiclassMinimumAny ? "disjunction" : "conjunction",
+      );
+      problems.push(t("{class} needs {scores} to multiclass.", { class: txName(def), scores: need }));
     }
   }
   return problems;

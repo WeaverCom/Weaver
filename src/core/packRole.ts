@@ -8,6 +8,7 @@
  */
 import { RULESETS } from "./rulesets";
 import type { Pack } from "./schema";
+import { t } from "../i18n";
 
 export type PackRole = "ruleset" | "expansion";
 
@@ -24,7 +25,7 @@ export function packRole(pack: Pick<Pack, "manifest" | "content">): PackRole {
 export function describeRole(pack: Pick<Pack, "manifest" | "content">): { role: PackRole; summary: string } {
   const role = packRole(pack);
   const sys = pack.content.find((e) => e.kind === "system");
-  if (sys) return { role, summary: "A new game system: it adds its own choice when you start a character or a campaign." };
-  if (role === "ruleset") return { role, summary: "A new set of rules: it adds its own choice when you start a character or a campaign." };
-  return { role, summary: "An expansion: it adds options (subclasses, species, spells, items…) to the rules it builds on." };
+  if (sys) return { role, summary: t("A new game system: it adds its own choice when you start a character or a campaign.") };
+  if (role === "ruleset") return { role, summary: t("A new set of rules: it adds its own choice when you start a character or a campaign.") };
+  return { role, summary: t("An expansion: it adds options (subclasses, species, spells, items…) to the rules it builds on.") };
 }

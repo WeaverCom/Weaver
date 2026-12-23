@@ -11,6 +11,7 @@ import { abilityGenOf, totalLevel, withFeats, type Character } from "./character
 import { scoresWithFeats } from "./abilities";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import type { Ability } from "./schema";
+import { t } from "../i18n";
 
 export interface FeatSlot {
   /** "classRef@level" */
@@ -62,7 +63,7 @@ export function featBlockers(c: Character, feat: IndexedEntity<"feat">, slot: Fe
     const ok = ([a, m]: [Ability, number]) => scores[a] >= m;
     if (!(feat.abilityMinimumAny ? mins.some(ok) : mins.every(ok))) blockers.push(mins.map(([a, m]) => `${ABILITY_NAMES[a]} ${m}`).join(feat.abilityMinimumAny ? " or " : " and "));
   }
-  if (feat.requiresSpellcasting && !c.classes.some((cl) => reg.getKind(cl.classRef, "class")?.spellcastingAbility)) blockers.push("Spellcasting feature");
+  if (feat.requiresSpellcasting && !c.classes.some((cl) => reg.getKind(cl.classRef, "class")?.spellcastingAbility)) blockers.push(t("Spellcasting feature"));
   if (feat.requiresFeature) {
     const has = c.classes.some((cl) => {
       const def = reg.getKind(cl.classRef, "class");
@@ -73,7 +74,7 @@ export function featBlockers(c: Character, feat: IndexedEntity<"feat">, slot: Fe
         [...(def?.optionalFeatureProgression ?? []), ...(sub?.optionalFeatureProgression ?? [])].some((p) => p.name.toLowerCase() === name && (p.known[cl.level - 1] ?? 0) > 0)
       );
     });
-    if (!has) blockers.push(`${feat.requiresFeature} feature`);
+    if (!has) blockers.push(t("{name} feature", { name: feat.requiresFeature }));
   }
   // The feat a background gives counts too: taking it again would waste the pick.
   const bg = c.backgroundRef ? reg.getKind(c.backgroundRef, "background") : undefined;
@@ -135,8 +136,8 @@ export function featIncreaseProblems(c: Character, slot: FeatSlot, reg: ContentR
   const total = entries.reduce((n, [, v]) => n + v, 0);
   const problems: string[] = [];
   if (total !== inc.points) problems.push(`Assign ${inc.points} point${inc.points > 1 ? "s" : ""} (${total} assigned).`);
-  if (entries.some(([a]) => !inc.from.includes(a))) problems.push("Increase an ability from the feat's list.");
-  if (entries.some(([, v]) => v > inc.maxPerAbility)) problems.push(`At most +${inc.maxPerAbility} to one ability.`);
+  if (entries.some(([a]) => !inc.from.includes(a))) problems.push(t("Increase an ability from the feat's list."));
+  if (entries.some(([, v]) => v > inc.maxPerAbility)) problems.push(t("At most +{n} to one ability.", { n: inc.maxPerAbility }));
   const scores = scoresWithFeats(abilityGenOf(c), c.feats);
   for (const [a] of entries) if (scores[a] > inc.cap) problems.push(`${ABILITY_NAMES[a]} can't go above ${inc.cap}.`);
   return problems;

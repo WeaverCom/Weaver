@@ -74,7 +74,7 @@ export function validateBase(gen: AbilityGen): string[] {
 /** `allowed` = the background's three abilities. Empty means no background chosen yet. */
 export function validateBackgroundBonus(gen: AbilityGen, allowed: Ability[]): string[] {
   const entries = Object.entries(gen.backgroundBonus) as [Ability, number][];
-  if (entries.length === 0) return allowed.length ? ["Assign your background's ability bonuses."] : [];
+  if (entries.length === 0) return allowed.length ? [t("Assign your background's ability bonuses.")] : [];
   const errors: string[] = [];
   if (entries.some(([a]) => !allowed.includes(a))) errors.push(t("Background bonuses must go to the background's abilities."));
   const pattern = entries
@@ -105,18 +105,28 @@ export function speciesBonusRules(list: (AbilityBonuses | undefined)[]) {
 /** The fixed part of species increases, applied automatically when the species changes. */
 export const fixedSpeciesBonus = (list: (AbilityBonuses | undefined)[]) => ({ ...speciesBonusRules(list).fixed });
 
+/** Species increases for a ready-made character: the fixed ones, and each choice on the best scores left. */
+export function bestSpeciesBonus(base: Scores, list: (AbilityBonuses | undefined)[]): AbilityGen["speciesBonus"] {
+  const { fixed, choices } = speciesBonusRules(list);
+  const out = { ...fixed };
+  const choice = choices[0];
+  const open = (choice?.from ?? []).filter((a) => !fixed[a]).sort((a, b) => base[b] - base[a]);
+  for (const a of open.slice(0, choice?.count ?? 0)) out[a] = choice!.amount;
+  return out;
+}
+
 /** Checks the chosen species increases: fixed ones present, plus the chosen ones fitting the choice rules. */
 export function validateSpeciesBonus(gen: AbilityGen, list: (AbilityBonuses | undefined)[]): string[] {
   const { fixed, choices } = speciesBonusRules(list);
   const extra: Partial<Record<Ability, number>> = {};
   for (const a of ABILITIES) {
     const diff = (gen.speciesBonus?.[a] ?? 0) - (fixed[a] ?? 0);
-    if (diff < 0) return [`Your species gives ${ABILITY_NAMES[a]} +${fixed[a]}.`];
+    if (diff < 0) return [t("Your species gives {ability} +{n}.", { ability: t(ABILITY_NAMES[a]), n: fixed[a] ?? 0 })];
     if (diff > 0) extra[a] = diff;
   }
   const choice = choices[0];
   const picked = Object.entries(extra) as [Ability, number][];
-  if (!choice) return picked.length ? ["Your species has no ability increases to choose."] : [];
+  if (!choice) return picked.length ? [t("Your species has no ability increases to choose.")] : [];
   const errors: string[] = [];
   if (picked.some(([a]) => !choice.from.includes(a))) errors.push(t("Species increases can go to: {abilities}.", { abilities: choice.from.map((a) => t(ABILITY_NAMES[a])).join(", ") }));
   if (picked.some(([, v]) => v !== choice.amount)) errors.push(t("Each chosen species increase is +{n}.", { n: choice.amount }));

@@ -10,6 +10,7 @@ import { evalFormula, formulaNames } from "./formula";
 import type { SystemEffect, SystemUse } from "./schema";
 import { performRoll, type ResolvedRoll, type Roller } from "./systemRoll";
 import type { ContentRegistry, IndexedEntity } from "./registry";
+import { t } from "../i18n";
 
 export type SystemEntry = IndexedEntity<"system">;
 
@@ -283,7 +284,7 @@ export function statProblems(c: Character, sys: SystemEntry): string[] {
   const budget = statBudgetFor(c, sys);
   if (sys.statMethod === "pool" && budget > 0) {
     const spent = statPointsSpent(c, sys);
-    if (spent > budget) out.push(`You spent ${spent} points but have ${budget}.`);
+    if (spent > budget) out.push(t("You spent {spent} points but have {budget}.", { spent, budget }));
     else if (spent < budget) out.push(`${budget - spent} stat points left to spend.`);
   }
   if (sys.statMethod === "array" && sys.statArray.length) {
@@ -292,12 +293,12 @@ export function statProblems(c: Character, sys: SystemEntry): string[] {
       .map((s) => statValue(c, sys, s.id))
       .sort((a, b) => a - b)
       .join();
-    if (want !== have) out.push(`Assign each of ${sys.statArray.join(", ")} to a stat, once.`);
+    if (want !== have) out.push(t("Assign each of {values} to a stat, once.", { values: sys.statArray.join(", ") }));
   }
   const ranks = rankBudgetFor(c, sys);
   if (ranks > 0) {
     const spent = rankPointsSpent(c, sys);
-    if (spent > ranks) out.push(`You spent ${spent} skill ranks but have ${ranks}.`);
+    if (spent > ranks) out.push(t("You spent {spent} skill ranks but have {ranks}.", { spent, ranks }));
     else if (spent < ranks && sys.skills.length) out.push(`${ranks - spent} skill ranks left to spend.`);
   }
   return out;
@@ -497,7 +498,7 @@ export function stepsOf(sys: SystemEntry): StepDef[] {
   if (sys.stats.length) out.push({ id: "stats", name: "Stats", description: "", kind: "stats", ids: [] });
   if (sys.skills.length) out.push({ id: "skills", name: "Skills", description: "", kind: "skills", ids: [] });
   for (const g of sys.groups) out.push({ id: `group_${g.id}`.slice(0, 31), name: g.name, description: g.description, kind: "group", ids: [g.id] });
-  if (sys.fields.length) out.push({ id: "fields", name: "About your character", description: "", kind: "fields", ids: [] });
+  if (sys.fields.length) out.push({ id: "fields", name: t("About your character"), description: "", kind: "fields", ids: [] });
   return out;
 }
 

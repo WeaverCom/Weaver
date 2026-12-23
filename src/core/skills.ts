@@ -133,9 +133,9 @@ export function skillProblems(c: Character, reg: ContentRegistry): string[] {
     if (bad.length) problems.push(`${slot.label}: ${bad.join(", ")} isn't on the list.`);
   }
   const dupes = c.skills.picks.filter((p) => fixed.has(p.skill as Skill)).map((p) => p.skill);
-  if (dupes.length) problems.push(`Already proficient from another source: ${[...new Set(dupes)].join(", ")}. Pick something else.`);
+  if (dupes.length) problems.push(t("Already proficient from another source: {skills}. Pick something else.", { skills: [...new Set(dupes)].map((s) => t(s)).join(", ") }));
   const allowed = expertiseAllowed(c, reg);
-  if (c.skills.expertise.length > allowed) problems.push(`Expertise in ${c.skills.expertise.length} skills; your features allow ${allowed}.`);
+  if (c.skills.expertise.length > allowed) problems.push(t("Expertise in {n} skills; your features allow {allowed}.", { n: c.skills.expertise.length, allowed }));
   // Picks from slots that no longer exist (e.g. a feat was removed).
   const stale = stalePicks(c, reg);
   if (stale.length) problems.push(`${stale.map((p) => p.skill).join(", ")}: the choice that gave ${stale.length > 1 ? "these" : "this"} is gone. Remove ${stale.length > 1 ? "them" : "it"}.`);
