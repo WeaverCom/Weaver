@@ -16,7 +16,7 @@ import { ImportReview } from "./ui/ImportReview";
 import { Compendium } from "./ui/Compendium";
 import { Workshop } from "./ui/Workshop";
 import { exportCharacters, fileNameFor, ImportError, parseCharacterFile, type ParsedImport } from "./core/exchange";
-import { saveTextFile } from "./platform/files";
+import { FilePasswordHost, openShared, saveShared } from "./ui/filePassword";
 import { importPackFile } from "./platform/packs";
 import { EXTRA_PACKS, EXTRA_PACKS_ID } from "./platform/extraPacks";
 import { isPrivatePack } from "./core/importPack";
@@ -552,7 +552,7 @@ export default function App() {
       packs.map((p) => ({ manifest: p.pack.manifest, private: p.private })),
     );
     try {
-      if (await saveTextFile(fileNameFor(list), JSON.stringify(file, null, 2))) {
+      if (await saveShared(fileNameFor(list), JSON.stringify(file, null, 2), "weaver-characters")) {
         toast.success(list.length === 1 ? t("Exported {name}.", { name: list[0].name }) : tn(list.length, "Exported {n} character.", "Exported {n} characters."));
         try {
           if (list.length === characters.length) localStorage.setItem(BACKUP_KEY, "0");
@@ -565,8 +565,10 @@ export default function App() {
     }
   }
 
-  async function onImportFile(file: File) {
+  async function onImportFile(chosen: File) {
     try {
+      const file = await openShared(chosen);
+      if (!file) return;
       if (file.size > 20 * 1024 * 1024) throw new ImportError(t("This file is too large to be a character file."));
       setPendingImport(
         parseCharacterFile(
@@ -1059,6 +1061,7 @@ export default function App() {
         onCharacter={openCharacter}
       />
       <AskHost />
+      <FilePasswordHost />
       <FlagHost />
       <Toaster position={roomy ? "bottom-right" : "top-center"} richColors={false} closeButton />
     </TooltipProvider>

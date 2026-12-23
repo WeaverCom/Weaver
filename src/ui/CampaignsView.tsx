@@ -53,7 +53,7 @@ import { AbilityMethod } from "../core/abilities";
 import { DEFAULT_RULESET, packFitsRuleset, rulesetDef, rulesetShort, type RulesetDef } from "../core/rulesets";
 import type { StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
-import { saveTextFile } from "../platform/files";
+import { openShared, saveShared } from "./filePassword";
 import { useMedia } from "@/hooks/use-media";
 import { displayUrl } from "./DisplayScreen";
 import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox, Paged } from "./kit";
@@ -95,7 +95,13 @@ interface Props {
 const METHOD_NAMES: Record<AbilityMethod, string> = { "point-buy": msg("Point buy"), "standard-array": msg("Standard array"), manual: msg("Manual") };
 
 async function readFiles(list: FileList): Promise<{ name: string; text: string }[]> {
-  return Promise.all([...list].map(async (f) => ({ name: f.name, text: await f.text() })));
+  // Copied first: the picker is cleared while a password is being typed. One by one, so each file asks in turn.
+  const out: { name: string; text: string }[] = [];
+  for (const chosen of [...list]) {
+    const f = await openShared(chosen);
+    if (f) out.push({ name: f.name, text: await f.text() });
+  }
+  return out;
 }
 
 export function CampaignsView(props: Props) {
@@ -347,7 +353,7 @@ function CampaignPage({
         .trim()
         .replace(/\s+/g, "-") || "campaign"
     }.weaver-campaign.json`;
-    if (await saveTextFile(file, campaignFile(c))) toast.success(t("Saved. Send this file to your players: it holds the rules only, not your notes or the party."));
+    if (await saveShared(file, campaignFile(c), "weaver-campaign")) toast.success(t("Saved. Send this file to your players: it holds the rules only, not your notes or the party."));
   }
 
   async function remove() {

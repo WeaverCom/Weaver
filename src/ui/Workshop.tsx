@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
 import { type Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
-import { saveTextFile } from "../platform/files";
+import { saveShared } from "./filePassword";
 import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetBases, rulesetName, type RulesetDef } from "../core/rulesets";
 import { toast } from "sonner";
 import { Scale, Sparkles } from "lucide-react";
@@ -268,7 +268,7 @@ function PackEditor({
 
   async function exportPack() {
     const text = JSON.stringify(pack, null, 2);
-    if (await saveTextFile(`${m.id}-${m.version}.json`, text)) setExported(await sha256(text));
+    if (await saveShared(`${m.id}-${m.version}.json`, text, "weaver-pack")) setExported(await sha256(text));
   }
 
   const entry = pack.content.find((e) => e.id === selected);

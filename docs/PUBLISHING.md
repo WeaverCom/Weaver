@@ -20,7 +20,7 @@ Whoever creates or shares a pack is responsible for its content. Every pack decl
 
 ## 3. Export and share
 
-Workshop → **Export pack**. Weaver shows the file's **SHA-256**. When you share the file anywhere (forum, Discord, your site), post the SHA-256 next to it so people can compare it in the import screen.
+Workshop → **Export pack**. Weaver shows the file's **SHA-256**. When you share the file anywhere (forum, Discord, your site), post the SHA-256 next to it so people can compare it in the import screen. Choose **Without a password** for a pack you publish: registries only read plain packs.
 
 Use semantic versions: bump **patch** for fixes, **minor** for new content, **major** when you remove or rename ids (characters that use them would lose them).
 

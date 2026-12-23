@@ -148,6 +148,7 @@ Weapon proficiency is matched against proficiency **text**, so "Martial weapons"
 - `packs` lists the packs the characters reference (found by scanning every `pack:id` ref), never their content. Private packs are listed so the importer can say "re-import your own files"; their content never leaves the device.
 - **Versioning:** `MIGRATIONS[n]` upgrades a version-n file by one step; after migrating, characters are validated against the current schema, whose defaults fill fields added later. Version 0 = a bare character object. Files from a newer Weaver are refused with a clear message.
 - **Import review:** shows missing or outdated packs, skips unreadable characters, and asks "replace or keep both" when a character already exists.
+- **Passwords:** every file saved to pass on (characters, campaign, transfer, pack, backup) goes through `saveShared` in `src/ui/filePassword.tsx`, which asks whether to give it a password; every file opened goes through `openShared`, which asks for it. A file with a password is a `weaver-sealed-file` (`src/core/vault.ts`) around the plain file, so the readers and format versions don't change.
 - Saving uses the native save dialog in the desktop app (`tauri-plugin-dialog` + `tauri-plugin-fs`, write permission only, scoped to the path the user picks) and a normal download in a browser.
 
 ## Assistant

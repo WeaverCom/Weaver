@@ -79,6 +79,7 @@ test("saves a backup file with everything in it", async ({ page }) => {
   await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Backup" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save a backup", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save file" }).click();
   const file = await download;
   const text = await (await file.createReadStream()).toArray();
   const backup = JSON.parse(Buffer.concat(text).toString("utf8"));
