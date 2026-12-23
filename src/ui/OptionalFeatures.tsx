@@ -42,10 +42,10 @@ function Slot({ slot, character: c, registry, onChange }: Props & { slot: Option
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline gap-2">
         <strong className="font-serif text-lg">{slot.group}</strong>
-        <span className="text-sm text-ink-soft">from {slot.grantedByName}</span>
+        <span className="text-sm text-ink-soft">{t("from {source}", { source: slot.grantedByName })}</span>
         <Count have={slot.chosen.length} of={slot.allowed} />
       </div>
-      {over && <p className="text-sm text-madder">You have more than your level allows. Remove {-remaining}.</p>}
+      {over && <p className="text-sm text-madder">{t("You have more than your level allows. Remove {n}.", { n: -remaining })}</p>}
       {slot.chosen.length > 0 && (
         <ul className="divide-y divide-line rounded-md border border-indigo/40 bg-surface">
           {slot.chosen.map((ref, i) => {
@@ -54,7 +54,7 @@ function Slot({ slot, character: c, registry, onChange }: Props & { slot: Option
               <OptionRow
                 key={`${ref}-${i}`}
                 name={o ? txName(o) : ref}
-                meta="chosen"
+                meta={t("chosen")}
                 action={
                   <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: o?.name ?? ref })} onClick={() => onChange(removeOptionalFeature(c, slot, ref))}>
                     {t("Remove")}

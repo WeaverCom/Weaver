@@ -372,7 +372,7 @@ function FeatureList({ title, items }: { title: string; items: { name: string; d
         {items.map((f, i) => (
           <li key={`${f.name}-${i}`} className="py-2.5">
             <p className="flex items-baseline gap-2">
-              {f.level !== undefined && <span className="shrink-0 rounded bg-sunken px-1.5 text-xs text-ink-soft">Level {f.level}</span>}
+              {f.level !== undefined && <span className="shrink-0 rounded bg-sunken px-1.5 text-xs text-ink-soft">{t("Level {n}", { n: f.level })}</span>}
               <span className="font-serif font-bold">{f.name}</span>
             </p>
             {f.description ? <Clamp className="mt-0.5" text={f.description} lines={3} /> : <p className="text-sm text-ink-soft">{t("No description in this pack.")}</p>}
@@ -527,7 +527,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
 
       {registry.loreOf(e.ref)[0] && (
         <div className="mt-3">
-          <h4 className="mb-1 text-sm font-bold text-ink-soft">About (from {registry.packName(registry.loreOf(e.ref)[0].packId)})</h4>
+          <h4 className="mb-1 text-sm font-bold text-ink-soft">{t("About (from {source})", { source: registry.packName(registry.loreOf(e.ref)[0].packId) })}</h4>
           <Clamp text={registry.loreOf(e.ref)[0].description} lines={4} />
         </div>
       )}
@@ -554,7 +554,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
         <>
           <FeatureList title={t("Traits")} items={e.traits} />
           {e.variants.map((v) => (
-            <FeatureList key={v.id} title={`${v.name} lineage`} items={v.traits} />
+            <FeatureList key={v.id} title={t("{species} lineage", { species: v.name })} items={v.traits} />
           ))}
         </>
       )}

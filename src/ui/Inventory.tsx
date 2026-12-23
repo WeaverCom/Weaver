@@ -90,7 +90,7 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
       </div>
       {attuned > ATTUNEMENT_LIMIT && (
         <p className="rounded-md border border-gold/60 bg-gold-wash px-3 py-2 text-sm">
-          You're attuned to {attuned} items. The usual limit is {ATTUNEMENT_LIMIT}; check with your GM.
+          {t("You're attuned to {n} items. The usual limit is {limit}; check with your GM.", { n: attuned, limit: ATTUNEMENT_LIMIT })}
         </p>
       )}
       {c.inventory.length === 0 ? (
@@ -123,7 +123,7 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                     <span className="block text-sm text-ink-soft">{facts.join(" · ")}</span>
                   </button>
                   <label className="flex items-center gap-1.5 text-sm">
-                    Qty
+                    {t("Qty")}
                     <input
                       aria-label={t("{name} quantity", { name })}
                       type="number"

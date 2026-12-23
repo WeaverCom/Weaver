@@ -385,12 +385,12 @@ export function CharacterView({
                   const def = registry.getKind(cl.classRef, "class");
                   return (
                     <li key={cl.classRef} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
-                      <span className="font-serif text-xl font-bold">{def?.name ?? cl.classRef}</span>
-                      <span className="text-ink-soft">level {cl.level}</span>
+                      <span className="font-serif text-xl font-bold">{def ? txName(def) : nameFromRef(cl.classRef)}</span>
+                      <span className="text-ink-soft">{t("level {n}", { n: cl.level })}</span>
                       {cl.subclassRef && <Badge tone="official">{registry.get(cl.subclassRef)?.name ?? cl.subclassRef}</Badge>}
                       {def && (
                         <span className="ml-auto text-sm text-ink-soft">
-                          d{def.hitDie} hit die · {registry.packName(def.packId)}
+                          {t("d{die} hit die", { die: def.hitDie })} · {registry.packName(def.packId)}
                         </span>
                       )}
                     </li>
@@ -408,7 +408,7 @@ export function CharacterView({
                         registry.rulesetOf(packId) && registry.rulesetOf(packId) !== c.ruleset
                           ? `${registry.packName(packId)} · ${t(rulesetDef(registry.rulesetOf(packId)!).name)}`
                           : registry.packName(packId),
-                      options: list.map((k) => ({ value: k.ref, label: c.classes.some((cl) => cl.classRef === k.ref) ? t("{name} (current)", { name: k.name }) : k.name })),
+                      options: list.map((k) => ({ value: k.ref, label: c.classes.some((cl) => cl.classRef === k.ref) ? t("{name} (current)", { name: txName(k) }) : txName(k) })),
                     }))}
                   />
                 </label>
@@ -456,8 +456,8 @@ export function CharacterView({
           {pending.map((p) =>
             p.type === "subclass" ? (
               <div key={p.classRef}>
-                <h4 className="font-medium">{p.className} subclass</h4>
-                <p className="mb-2 text-sm text-ink-soft">A specialization for your {p.className}: it shapes most of what you get from now on.</p>
+                <h4 className="font-medium">{t("{class} subclass", { class: nameOf(p.classRef) || p.className })}</h4>
+                <p className="mb-2 text-sm text-ink-soft">{t("A specialization for your {class}: it shapes most of what you get from now on.", { class: nameOf(p.classRef) || p.className })}</p>
                 <Picker
                   noun={t("subclass")}
                   items={p.options.flatMap((ref) => registry.get(ref) ?? [])}
@@ -974,7 +974,7 @@ export function CharacterView({
                         placeholder={t("Choose a class…")}
                         value={quickClass}
                         onValueChange={setQuickClass}
-                        options={classes.map((k) => ({ value: k.ref, label: k.name }))}
+                        options={classes.map((k) => ({ value: k.ref, label: txName(k) }))}
                       />
                       <Button variant="primary" disabled={!quickClass} onClick={() => run(() => quickStart(c, quickClass, registry))}>
                         {t("Build me a ready character")}
@@ -1101,7 +1101,7 @@ function BuildSteps({
           options={order.map((s) => {
             const st = statusOf(s.id);
             const n = steps.indexOf(s);
-            return { value: s.id, disabled: !reachable(s.id), label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? " (to do)" : st === "done" ? " (done)" : ""}` };
+            return { value: s.id, disabled: !reachable(s.id), label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? ` ${t("(to do)")}` : st === "done" ? ` ${t("(done)")}` : ""}` };
           })}
         />
         <ol className="hidden flex-col gap-1 lg:flex">

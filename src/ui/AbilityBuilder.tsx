@@ -23,6 +23,7 @@ import { Info } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ask } from "./confirm";
 import { msg, t, tn } from "@/i18n";
+import { tr } from "@/i18n/rich";
 
 interface Props {
   gen: AbilityGen;
@@ -144,7 +145,7 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
               />
             </div>
             <span className={cx("text-sm whitespace-nowrap", spent > POINT_BUY_BUDGET ? "text-madder" : "text-ink-soft")}>
-              <strong className="text-ink">{POINT_BUY_BUDGET - spent}</strong> of {POINT_BUY_BUDGET} points left
+              {tr("{n} of {total} points left", { n: <strong className="text-ink">{POINT_BUY_BUDGET - spent}</strong>, total: POINT_BUY_BUDGET })}
             </span>
           </div>
         )}

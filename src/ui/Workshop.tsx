@@ -320,7 +320,7 @@ function PackEditor({
               options={[...LICENSES.map((l) => ({ value: l, label: t(l) })), { value: "other", label: t("Other…") }]}
             />
           </Field>
-          <Field label={t("Rules edition")} hint='Any id works, such as a future "5e-2026" or your own system.'>
+          <Field label={t("Rules edition")} hint={t('Any id works, such as a future "5e-2026" or your own system.')}>
             <AutoText value={m.ruleset} onSave={(v) => v.trim() && setManifest({ ruleset: v.trim().toLowerCase() })} />
           </Field>
           <Field label={t("Also works with")} hint={t("Other edition ids this pack fits, separated by commas.")}>
@@ -363,7 +363,7 @@ function PackEditor({
                       setManifest({ dependencies: deps });
                     }}
                   />
-                  {p.pack.manifest.name} {on && <span className="text-ink-soft">version {m.dependencies[id]} or newer</span>}
+                  {p.pack.manifest.name} {on && <span className="text-ink-soft">{t("version {version} or newer", { version: m.dependencies[id] })}</span>}
                 </label>
               );
             })}
@@ -469,15 +469,13 @@ function PackEditor({
             {t("Export pack (.json)")}
           </Button>
           {exported && (
-            <span className="min-w-0 text-sm">
-              Exported. Post this SHA-256 next to the file so people can check it: <code className="break-all">{exported}</code>
-            </span>
+            <span className="min-w-0 text-sm">{tr("Exported. Post this SHA-256 next to the file so people can check it: {hash}", { hash: <code className="break-all">{exported}</code> })}</span>
           )}
         </div>
       </section>
 
       <section className={card}>
-        <h3 className="font-serif text-xl font-bold">Entries ({pack.content.length})</h3>
+        <h3 className="font-serif text-xl font-bold">{t("Entries ({n})", { n: pack.content.length })}</h3>
         <p className="text-sm text-ink-soft">{t("Start from a template, or copy an existing entry and change it. Your own packs and free packs can be copied; private packs can't.")}</p>
         <div className="flex flex-wrap gap-2">
           <SelectBox

@@ -5,7 +5,7 @@ import type { Ability } from "../core/schema";
 import type { ContentRegistry } from "../core/registry";
 import { armorClass, wornArmor } from "../core/sheet";
 import { ModifierEditor } from "./ModifierEditor";
-import { Button, cx, Disclosure, Field, inputClass, RulesText, SelectBox } from "./kit";
+import { Button, cx, Disclosure, Field, inputClass, RulesText, SelectBox, fmtMod } from "./kit";
 import { msg, t } from "@/i18n";
 
 interface Props {
@@ -131,10 +131,7 @@ function CustomAttacks({ attacks, onChange }: { attacks: Custom["attacks"]; onCh
           {attacks.map((a, i) => (
             <li key={`${a.name}-${i}`} className="flex items-center gap-3 px-3 py-1.5">
               <strong className="flex-1">{a.name}</strong>
-              <span>
-                {a.attackBonus >= 0 ? "+" : ""}
-                {a.attackBonus} to hit
-              </span>
+              <span>{t("{bonus} to hit", { bonus: fmtMod(a.attackBonus) })}</span>
               <span className="text-ink-soft">{a.damage}</span>
               <Button
                 size="sm"

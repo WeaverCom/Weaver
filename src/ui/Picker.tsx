@@ -225,7 +225,7 @@ export function Picker({ noun, items, value, registry, onChoose: choose, several
 
   // With filters, an empty list is the filters' doing: keep them on screen so they can be changed back.
   if (items.length === 0 && !filters) {
-    return <p className="rounded-lg border border-dashed border-line p-4 text-ink-soft">No {noun} options in your enabled packs. Turn on a pack in Packs.</p>;
+    return <p className="rounded-lg border border-dashed border-line p-4 text-ink-soft">{t("Nothing to choose from in the packs you have turned on ({noun}). Turn on a pack in Packs.", { noun })}</p>;
   }
 
   const searchable = items.length > 8 || query !== "";
@@ -253,7 +253,7 @@ export function Picker({ noun, items, value, registry, onChoose: choose, several
           </div>
         )}
         <div ref={listBox} role="listbox" aria-label={t("{noun} options", { noun })} className="relative lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-          {groups.length === 0 && <p className="p-3 text-sm text-ink-soft">Nothing matches “{query}”.</p>}
+          {groups.length === 0 && <p className="p-3 text-sm text-ink-soft">{t("Nothing matches “{query}”.", { query })}</p>}
           {wide && (
             // Every option, invisible, at the list's width: how tall each one is decides where pages break.
             <div ref={measurer} aria-hidden className="pointer-events-none invisible absolute inset-x-0 top-0">
@@ -318,7 +318,7 @@ export function Picker({ noun, items, value, registry, onChoose: choose, several
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetContent side="bottom" className="max-h-[85vh] gap-0 rounded-t-xl p-0">
             <SheetTitle className="sr-only">{txName(preview)}</SheetTitle>
-            <SheetDescription className="sr-only">About this {noun}</SheetDescription>
+            <SheetDescription className="sr-only">{t("Details")}</SheetDescription>
             <div className="min-h-0 flex-1 overflow-y-auto p-5 pt-8">
               <EntityBrief e={preview} registry={registry} />
               <div className="mt-4 border-t border-line pt-3">

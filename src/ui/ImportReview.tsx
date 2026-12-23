@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Character } from "../core/character";
 import { asCopy, type ParsedImport } from "../core/exchange";
 import { Button } from "./kit";
-import { t } from "@/i18n";
+import { t, tn } from "@/i18n";
 
 interface Props {
   parsed: ParsedImport;
@@ -19,7 +19,7 @@ export function ImportReview({ parsed, existingIds, onConfirm, onCancel }: Props
   return (
     <section className="rounded-md border border-indigo/50 bg-indigo-wash p-4">
       <p className="text-sm text-ink-soft">{t("Review before importing")}</p>
-      <h3 className="font-serif text-2xl font-bold">{parsed.characters.length === 1 ? parsed.characters[0].name : `${parsed.characters.length} characters`}</h3>
+      <h3 className="font-serif text-2xl font-bold">{parsed.characters.length === 1 ? parsed.characters[0].name : tn(parsed.characters.length, "{n} character", "{n} characters")}</h3>
       {parsed.characters.length > 1 && (
         <ul className="mt-1 list-disc pl-5">
           {parsed.characters.map((c) => (
@@ -33,7 +33,7 @@ export function ImportReview({ parsed, existingIds, onConfirm, onCancel }: Props
           <ul className="mt-1 list-disc pl-5">
             {parsed.missingPacks.map((p) => (
               <li key={p.id}>
-                {p.name} {p.version !== "0.0.0" && `version ${p.version}`}
+                {p.name} {p.version !== "0.0.0" && t("version {version}", { version: p.version })}
                 {p.private && <span className="text-ink-soft"> {t("(a private pack made from your own files: make it again from those files)")}</span>}
               </li>
             ))}
