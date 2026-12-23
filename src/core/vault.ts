@@ -219,7 +219,7 @@ export async function openText(key: CryptoKey, sealed: Sealed, aad: string): Pro
 export const sealJson = (key: CryptoKey, value: unknown, aad: string) => sealText(key, JSON.stringify(value), aad);
 export const openJson = async <T = unknown>(key: CryptoKey, sealed: Sealed, aad: string): Promise<T> => JSON.parse(await openText(key, sealed, aad)) as T;
 
-/** A file sealed with a password on its own (a backup): the vault travels inside it. */
+/** A file sealed with a password on its own (a backup, or a file to pass on): the vault travels inside it. */
 export interface SealedFile {
   format: "weaver-sealed-file";
   v: 1;
@@ -237,6 +237,12 @@ export function isSealedFile(x: unknown): x is SealedFile {
 /** Seals a file with the data key, carrying the vault so the password opens it anywhere. */
 export async function sealFile(key: CryptoKey, vault: Vault, kind: string, text: string): Promise<SealedFile> {
   return { format: "weaver-sealed-file", v: 1, kind, vault, sealed: await sealText(key, text, `file:${kind}`) };
+}
+
+/** Seals a file to pass on with a password of its own: a new key and vault, tied to nothing else. */
+export async function sealWithPassword(kind: string, text: string, password: string, kdf: Kdf = DEFAULT_KDF): Promise<SealedFile> {
+  const key = await newDataKey();
+  return sealFile(key, await makeVault(key, password, kdf), kind, text);
 }
 
 export async function openFile(file: SealedFile, password: string): Promise<string> {

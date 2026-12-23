@@ -9,6 +9,7 @@ import { describeRole, packRole } from "../core/packRole";
 import { db, type StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
 import { Badge, Button, cx, Disclosure, inputClass, Note, SelectBox, Intro, Paged } from "./kit";
+import { openShared } from "./filePassword";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
 import { getLocale, msg, msgn, t, tn } from "@/i18n";
@@ -140,8 +141,14 @@ export function PacksView({ packs, onChange }: Props) {
     setError(null);
     setPending(null);
     setBatch(null);
-    const files = [...list];
+    const chosen = [...list];
     try {
+      const files: File[] = [];
+      for (const c of chosen) {
+        const f = await openShared(c);
+        if (f) files.push(f);
+      }
+      if (files.length === 0) return;
       if (files.length === 1 && !/\.json$/i.test(files[0].name)) {
         const one = await importPackFile(new Uint8Array(await files[0].arrayBuffer()), files[0].name);
         setPending({ ...one, private: isPrivatePack(one.pack) });

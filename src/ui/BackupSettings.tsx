@@ -1,7 +1,8 @@
 /**
  * Back up and restore everything on this device: characters, campaigns and the player's own packs. On the
  * website this is the only safe copy, because the browser can clear its storage. When Weaver is password
- * protected, the backup file is sealed with the same password (core/vault.ts); restoring it asks for it.
+ * protected, the backup file is sealed with the same password (core/vault.ts); otherwise saving asks whether to
+ * give the file a password. Restoring a file with a password asks for it.
  */
 import { useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
@@ -11,13 +12,14 @@ import { BackupError, makeBackup, parseBackup, restorePlan } from "../core/backu
 import { db } from "../storage/db";
 import { saveTextFile } from "../platform/files";
 import { ask } from "./confirm";
-import { Button, cx, inputClass, Note } from "./kit";
-import { isSealedFile, openFile, sealFile, WrongPassword, type SealedFile } from "../core/vault";
+import { openShared, saveShared } from "./filePassword";
+import { Button, Note } from "./kit";
+import { sealFile } from "../core/vault";
 import { dataKey } from "../storage/keyring";
 import { t, tn } from "@/i18n";
 
 /**
- * Saves a backup file of everything (sealed with the password when Weaver is protected). True when saved.
+ * Saves a backup file of everything (sealed with the password when Weaver is protected, else with or without one, as chosen). True when saved.
  * Also used before turning protection on, so there's a copy if the password is ever lost.
  */
 export async function saveBackup(): Promise<boolean> {
@@ -26,8 +28,11 @@ export async function saveBackup(): Promise<boolean> {
   const day = new Date().toISOString().slice(0, 10);
   const key = dataKey();
   const vault = key && (await db.getVault());
-  const text = key && vault ? JSON.stringify(await sealFile(key, vault, "weaver-backup", JSON.stringify(backup))) : JSON.stringify(backup);
-  if (!(await saveTextFile(`weaver-backup-${day}.json`, text, { name: "Weaver backup", ext: "json", mime: "application/json" }))) return false;
+  const name = `weaver-backup-${day}.json`;
+  const type = { name: "Weaver backup", ext: "json", mime: "application/json" };
+  const text = JSON.stringify(backup);
+  const saved = key && vault ? await saveTextFile(name, JSON.stringify(await sealFile(key, vault, "weaver-backup", text)), type) : await saveShared(name, text, "weaver-backup", type);
+  if (!saved) return false;
   localStorage.setItem("weaver.changesSinceBackup", "0");
   toast.success(
     t("Backup saved: {characters}, {campaigns}, {packs}.", {
@@ -42,9 +47,6 @@ export async function saveBackup(): Promise<boolean> {
 export function BackupSettings() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** A sealed backup waiting for its password. */
-  const [sealed, setSealed] = useState<SealedFile | null>(null);
-  const [password, setPassword] = useState("");
 
   async function save() {
     setBusy(true);
@@ -55,34 +57,10 @@ export function BackupSettings() {
     }
   }
 
-  async function restore(file: File) {
+  async function restore(chosen: File) {
     setError(null);
-    const text = await file.text();
-    try {
-      const f = JSON.parse(text);
-      if (isSealedFile(f)) {
-        setSealed(f);
-        return;
-      }
-    } catch {
-      /* not JSON: parseBackup says so below */
-    }
-    await restoreText(text);
-  }
-
-  async function openSealed() {
-    if (!sealed) return;
-    setBusy(true);
-    try {
-      const text = await openFile(sealed, password);
-      setSealed(null);
-      setPassword("");
-      await restoreText(text);
-    } catch (e) {
-      setError(e instanceof WrongPassword ? t("That password isn't right.") : String(e));
-    } finally {
-      setBusy(false);
-    }
+    const file = await openShared(chosen);
+    if (file) await restoreText(await file.text());
   }
 
   async function restoreText(text: string) {
@@ -168,26 +146,6 @@ export function BackupSettings() {
           />
         </label>
       </div>
-      {sealed && (
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void openSealed();
-          }}
-        >
-          <label className="flex flex-col gap-1 text-sm">
-            {t("This backup is sealed with a password. Type it to restore:")}
-            <input autoFocus type="password" autoComplete="current-password" className={cx(inputClass, "max-w-xs")} value={password} onChange={(e) => setPassword(e.target.value)} />
-          </label>
-          <Button type="submit" variant="primary" disabled={!password || busy}>
-            {t("Open backup")}
-          </Button>
-          <Button type="button" variant="quiet" onClick={() => (setSealed(null), setPassword(""))}>
-            {t("Cancel")}
-          </Button>
-        </form>
-      )}
       {error && (
         <Note tone="error" title={t("Couldn't restore")} onDismiss={() => setError(null)}>
           {error}

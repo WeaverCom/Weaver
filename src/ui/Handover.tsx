@@ -4,7 +4,7 @@ import { Copy } from "lucide-react";
 import type { Campaign } from "../core/campaign";
 import { isPublicKey, makeTransfer, stepDown, type TransferMode } from "../core/handover";
 import { getIdentity } from "../platform/identityStore";
-import { saveTextFile } from "../platform/files";
+import { saveShared } from "./filePassword";
 import { Button, cx, Field, inputClass, Note, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { t } from "@/i18n";
@@ -36,7 +36,8 @@ export function HandoverPanel({ campaign: c, onSave }: { campaign: Campaign; onS
     try {
       const me = await getIdentity();
       const text = await makeTransfer(c, mode, key, me.signing);
-      await saveTextFile(`${c.name.replace(/[^\p{L}\p{N}]+/gu, "-")}-transfer.json`, text);
+      // Not saved: nothing to hand over, so nobody steps down.
+      if (!(await saveShared(`${c.name.replace(/[^\p{L}\p{N}]+/gu, "-")}-transfer.json`, text, "weaver-transfer"))) return;
       if (mode === "handover") {
         if (
           await ask({

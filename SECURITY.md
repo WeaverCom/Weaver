@@ -53,6 +53,9 @@ the content of packs people choose to install (report those under "Report conten
   no other way in, and the Weaver project holds nothing that opens anyone's data. The person's sync folder or
   Firebase and their backup files are sealed with the same key, and files dropped into a protected folder
   unsealed are ignored.
+- Files saved to pass on (characters, campaigns, GM transfers, packs, and backups while protection is off)
+  can get a password, asked each time. Each such file has its own random key, sealed the same way (AES-GCM,
+  Argon2id, weak passwords refused), and no recovery code. The file's name and what kind of file it is stay readable.
 - The desktop app keeps API keys in the system keychain. The website keeps them in the browser's storage for
   this site; use a browser profile you trust, or the desktop app, if that matters to you.
 - The website and the desktop app run with a strict Content-Security-Policy (no inline or remote scripts, no
@@ -68,8 +71,8 @@ the content of packs people choose to install (report those under "Report conten
 - Password protection guards data at rest (a copied profile, backup or sync folder, a lost device while
   Weaver is closed). It can't protect against harmful software running on the device while Weaver is
   unlocked. Turning it on doesn't erase older unencrypted copies the browser may keep internally until it
-  compacts its storage. Campaign names cached for campaign sync, and character or campaign files exported to
-  share, stay unencrypted.
+  compacts its storage. Campaign names cached for campaign sync stay unencrypted, and so do
+  files saved to share when the person chooses no password for them.
 
 ## Report content or ask for removal
 

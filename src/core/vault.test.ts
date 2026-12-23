@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { isSealed, isSealedFile, isVault, vaultOutdated, keyId, makeVault, newDataKey, openFile, openJson, openKey, openVault, sealFile, sealJson, sealKey, WrongPassword } from "./vault";
+import {
+  isSealed,
+  isSealedFile,
+  isVault,
+  vaultOutdated,
+  keyId,
+  makeVault,
+  newDataKey,
+  openFile,
+  openJson,
+  openKey,
+  openVault,
+  sealFile,
+  sealJson,
+  sealKey,
+  sealWithPassword,
+  WrongPassword,
+} from "./vault";
 import { protect, reveal, setDataKey } from "../storage/keyring";
 
 // Cheaper than real vaults, so the tests stay quick (the least a vault accepts).
@@ -57,6 +74,17 @@ describe("password vault", () => {
     expect(isSealedFile(JSON.parse(JSON.stringify(file)))).toBe(true);
     expect(await openFile(file, "backup pass")).toBe('{"hello":1}');
     await expect(openFile(file, "nope nope")).rejects.toBeInstanceOf(WrongPassword);
+  });
+
+  it("a file to pass on gets its own key each time, and opens with its password", async () => {
+    const [a, b] = [await sealWithPassword("weaver-characters", "Aria", "file pass", FAST), await sealWithPassword("weaver-characters", "Aria", "file pass", FAST)];
+    expect(isSealedFile(JSON.parse(JSON.stringify(a)))).toBe(true);
+    expect(JSON.stringify(a)).not.toContain("Aria");
+    expect(a.vault.keyId).not.toBe(b.vault.keyId);
+    expect(await openFile(a, "file pass")).toBe("Aria");
+    await expect(openFile(a, "other pass")).rejects.toBeInstanceOf(WrongPassword);
+    // Changed on the way: refused, not opened wrong.
+    await expect(openFile({ ...a, sealed: b.sealed }, "file pass")).rejects.toThrow();
   });
 
   it("an old key sealed with the new one comes back", async () => {
