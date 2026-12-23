@@ -48,7 +48,7 @@ import { HpMethod, totalLevel, type Character } from "../core/character";
 import { HP_METHOD_NAMES } from "./HitPoints";
 import { ENCUMBRANCE_NAMES } from "./Inventory";
 import { ImportError, parseCharacterFile } from "../core/exchange";
-import type { ContentRegistry } from "../core/registry";
+import { nameFromRef, type ContentRegistry } from "../core/registry";
 import { AbilityMethod } from "../core/abilities";
 import { DEFAULT_RULESET, packFitsRuleset, rulesetDef, rulesetShort, type RulesetDef } from "../core/rulesets";
 import type { StoredPack } from "../storage/db";
@@ -400,12 +400,12 @@ function CampaignPage({
             <ChevronLeft className="size-4" /> {t("All campaigns")}
           </button>
         </div>
-        <header className="flex flex-wrap items-start gap-3 max-md:flex-nowrap max-md:items-center max-md:gap-2">
-          <div className="min-w-0 flex-1 md:min-w-[14rem]">
+        <header className="flex flex-wrap items-start gap-3 max-md:items-center max-md:gap-2">
+          <div className="min-w-[min(12rem,100%)] flex-1 md:min-w-[14rem]">
             {dm ? (
               <input
                 aria-label={t("Campaign name")}
-                className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold hover:border-line focus:border-indigo focus:outline-none max-md:text-2xl"
+                className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold text-ellipsis hover:border-line focus:border-indigo focus:outline-none max-md:text-2xl"
                 value={c.name}
                 onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })}
               />
@@ -732,12 +732,15 @@ function Party({
   onAssign: (characterId: string, campaignId: string | undefined) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const roomy = useMedia("(min-width: 48rem)");
   const member = c.party.find((m) => m.id === open);
   /** A homebrew system shows its own numbers in the party table instead of 5e's. */
   const system = findSystem(registry, c.ruleset);
   const rows = useMemo(
     () =>
       c.party.map((ch) => {
+        // Without its class there are no true numbers to show: the character check says which pack is missing.
+        if (ch.classes.some((cl) => !registry.get(cl.classRef))) return { ch, sheet: undefined };
         try {
           return { ch, sheet: deriveSheet(ch, registry) };
         } catch {
@@ -781,7 +784,94 @@ function Party({
     if (parts.length) toast(parts.join(" · "));
   }
 
-  const stat = (v: string | number | undefined) => <td className="px-2 py-1.5 text-center font-serif text-lg font-bold">{v ?? "–"}</td>;
+  const columns = system
+    ? system.tableSummary.map((id) => [...system.stats, ...system.derived, ...system.tracks].find((x) => x.id === id)?.name ?? id)
+    : [t("AC"), t("Hit points"), t("Passive Perception"), t("Initiative"), t("Spell save DC")];
+  /** A character's numbers, in the order of `columns`. */
+  const numbers = (ch: Character, sheet: (typeof rows)[number]["sheet"]): (string | number | undefined)[] => {
+    if (system) return tableSummary(ch, system, registry).map((v) => v.value);
+    if (!sheet) return columns.map(() => undefined);
+    const hp = currentHp(ch, registry);
+    const dcs = sheet.spellcasting.sources.map((x) => x.saveDc);
+    return [
+      sheet.combat.ac,
+      `${hp.current}${hp.temp ? `+${hp.temp}` : ""} / ${hp.max}`,
+      sheet.combat.passivePerception,
+      fmtMod(sheet.combat.initiative),
+      dcs.length ? [...new Set(dcs)].join(" / ") : undefined,
+    ];
+  };
+  const who = (ch: Character) => (
+    <>
+      <button type="button" className="text-left font-serif text-base font-bold text-indigo hover:underline" onClick={() => setOpen(ch.id)}>
+        {ch.name}
+      </button>
+      {ch.nickname.trim() && <span className="ml-1.5 text-sm text-ink-soft italic">“{ch.nickname.trim()}”</span>}
+      <span className="block text-xs text-ink-soft">
+        {ch.classes
+          .map((cl) => {
+            const e = registry.get(cl.classRef);
+            return `${e ? txName(e) : nameFromRef(cl.classRef)} ${cl.level}`;
+          })
+          .join(" / ") || t("Not started")}
+        {isFrozen(ch) ? ` · ${ch.status === "dead" ? t("dead") : t("retired")}` : ""} · {t("updated {date}", { date: ch.updatedAt.slice(0, 10) })}
+      </span>
+    </>
+  );
+  const actions = (ch: Character) => (
+    <>
+      {(() => {
+        const locked = characterLocked(c, ch.id);
+        const next = locked ? "unlocked" : "locked";
+        return (
+          <button
+            type="button"
+            aria-label={locked ? t("Unlock {name}'s decisions", { name: ch.name }) : t("Lock {name}'s decisions", { name: ch.name })}
+            title={locked ? t("Locked: click to let this player change their decisions") : t("Open: click to lock this character's decisions")}
+            className={cx("inline-grid size-7 max-md:size-9 place-items-center rounded-md hover:bg-sunken", locked ? "text-indigo" : "text-ink-soft hover:text-ink")}
+            onClick={() => onSave(touch({ ...c, lockOverrides: { ...c.lockOverrides, [ch.id]: next } }))}
+          >
+            {locked ? <Lock className="size-4" /> : <LockOpen className="size-4" />}
+          </button>
+        );
+      })()}
+      {c.link && (
+        <button
+          type="button"
+          aria-label={t("Unlock {name}", { name: ch.name })}
+          title={t("Unlock: let the player send this character again from a new device")}
+          className="inline-grid size-7 max-md:size-9 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+          onClick={async () => {
+            if (
+              await ask({
+                title: t("Unlock {name}?", { name: ch.name }),
+                body: t("Do this when the player has a new device or reset their browser. Their next update is accepted from whichever device sends it first. Your copy stays until then."),
+                action: t("Unlock"),
+              })
+            )
+              await releaseCharacter(c, ch.id, onSave);
+          }}
+        >
+          <KeyRound className="size-4" />
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label={t("Remove {name} from the party", { name: ch.name })}
+        title={t("Remove from the party")}
+        className="inline-grid size-7 max-md:size-9 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+        onClick={async () => {
+          if (await ask({ title: t("Remove {name} from the party?", { name: ch.name }), action: t("Remove"), danger: true })) {
+            onSave({ ...c, party: c.party.filter((m) => m.id !== ch.id) });
+            // Your own character leaves the campaign too, or it would join the party again when saved.
+            if (characters.some((x) => x.id === ch.id && x.campaignId === c.id)) onAssign(ch.id, undefined);
+          }
+        }}
+      >
+        <Trash2 className="size-4" />
+      </button>
+    </>
+  );
   return (
     <div className="flex flex-col gap-3">
       <p className="max-w-[68ch] text-ink-soft max-md:hidden">
@@ -838,130 +928,60 @@ function Party({
       </Disclosure>
       {rows.length === 0 ? (
         <p className="text-ink-soft">{t("No one in the party yet.")}</p>
+      ) : !roomy ? (
+        // Phones: a card per character, every number in sight; the table would scroll sideways.
+        <ul className="flex flex-col gap-2">
+          {rows.map(({ ch, sheet }) => (
+            <li key={ch.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
+              <div>{who(ch)}</div>
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-2 text-center">
+                {numbers(ch, sheet).map((v, i) => (
+                  <div key={columns[i]} className="flex flex-col-reverse justify-end rounded-md bg-sunken/60 px-1 py-1.5">
+                    <dt className="text-xs text-ink-soft">{columns[i]}</dt>
+                    <dd className="font-serif text-lg leading-tight font-bold">{v ?? "–"}</dd>
+                  </div>
+                ))}
+              </dl>
+              {!system && !!sheet?.proficiencies.languages.length && (
+                <p className="text-xs text-ink-soft">
+                  {t("Languages")}: {sheet.proficiencies.languages.join(", ")}
+                </p>
+              )}
+              <div className="flex justify-end gap-2 border-t border-line pt-2">{actions(ch)}</div>
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-line">
-          <table className="w-full min-w-[40rem] text-sm">
+          <table className="w-full text-sm">
             <thead className="bg-sunken text-xs text-ink-soft">
               <tr>
                 <th className="px-3 py-1.5 text-left">{t("Character")}</th>
-                {system ? (
-                  (system.tableSummary.length ? system.tableSummary : []).map((id) => (
-                    <th key={id} className="px-2 py-1.5">
-                      {[...system.stats, ...system.derived, ...system.tracks].find((x) => x.id === id)?.name ?? id}
-                    </th>
-                  ))
-                ) : (
-                  <>
-                    <th className="px-2 py-1.5">{t("AC")}</th>
-                    <th className="px-2 py-1.5">{t("Hit points")}</th>
-                    <th className="px-2 py-1.5">{t("Passive Perception")}</th>
-                    <th className="px-2 py-1.5">{t("Initiative")}</th>
-                    <th className="px-2 py-1.5">{t("Spell save DC")}</th>
-                    <th className="px-2 py-1.5 text-left">{t("Languages")}</th>
-                  </>
-                )}
+                {columns.map((label) => (
+                  <th key={label} className="px-1.5 py-1.5">
+                    {label}
+                  </th>
+                ))}
+                {!system && <th className="px-2 py-1.5 text-left">{t("Languages")}</th>}
                 <th className="px-2 py-1.5">
                   <span className="sr-only">{t("Actions")}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ ch, sheet }) => {
-                const cls = ch.classes
-                  .map((cl) => {
-                    const e = registry.get(cl.classRef);
-                    return `${e ? txName(e) : "?"} ${cl.level}`;
-                  })
-                  .join(" / ");
-                const dcs = sheet?.spellcasting.sources.map((s) => s.saveDc);
-                return (
-                  <tr key={ch.id} className="border-t border-line">
-                    <td className="px-3 py-1.5">
-                      <button type="button" className="font-serif text-base font-bold text-indigo hover:underline" onClick={() => setOpen(ch.id)}>
-                        {ch.name}
-                      </button>
-                      {ch.nickname.trim() && <span className="ml-1.5 text-sm text-ink-soft italic">“{ch.nickname.trim()}”</span>}
-                      <span className="block text-xs text-ink-soft">
-                        {cls || t("Not started")}
-                        {isFrozen(ch) ? ` · ${ch.status === "dead" ? t("dead") : t("retired")}` : ""} · {t("updated {date}", { date: ch.updatedAt.slice(0, 10) })}
-                      </span>
+              {rows.map(({ ch, sheet }) => (
+                <tr key={ch.id} className="border-t border-line">
+                  <td className="px-3 py-1.5">{who(ch)}</td>
+                  {numbers(ch, sheet).map((v, i) => (
+                    <td key={columns[i]} className="px-1.5 py-1.5 text-center font-serif text-lg font-bold whitespace-nowrap">
+                      {v ?? "–"}
                     </td>
-                    {system ? (
-                      tableSummary(ch, system, registry).map((v) => stat(v.value))
-                    ) : (
-                      <>
-                        {stat(sheet?.combat.ac)}
-                        {stat(
-                          sheet
-                            ? (() => {
-                                const hp = currentHp(ch, registry);
-                                return `${hp.current}${hp.temp ? `+${hp.temp}` : ""} / ${hp.max}`;
-                              })()
-                            : undefined,
-                        )}
-                        {stat(sheet?.combat.passivePerception)}
-                        {stat(sheet ? fmtMod(sheet.combat.initiative) : undefined)}
-                        {stat(dcs?.length ? [...new Set(dcs)].join(" / ") : undefined)}
-                        <td className="px-2 py-1.5 text-xs">{sheet?.proficiencies.languages.join(", ")}</td>
-                      </>
-                    )}
-                    <td className="px-2 py-1.5 text-right whitespace-nowrap">
-                      {(() => {
-                        const locked = characterLocked(c, ch.id);
-                        const next = locked ? "unlocked" : "locked";
-                        return (
-                          <button
-                            type="button"
-                            aria-label={locked ? t("Unlock {name}'s decisions", { name: ch.name }) : t("Lock {name}'s decisions", { name: ch.name })}
-                            title={locked ? t("Locked: click to let this player change their decisions") : t("Open: click to lock this character's decisions")}
-                            className={cx("inline-grid size-7 place-items-center rounded-md hover:bg-sunken", locked ? "text-indigo" : "text-ink-soft hover:text-ink")}
-                            onClick={() => onSave(touch({ ...c, lockOverrides: { ...c.lockOverrides, [ch.id]: next } }))}
-                          >
-                            {locked ? <Lock className="size-4" /> : <LockOpen className="size-4" />}
-                          </button>
-                        );
-                      })()}
-                      {c.link && (
-                        <button
-                          type="button"
-                          aria-label={t("Unlock {name}", { name: ch.name })}
-                          title={t("Unlock: let the player send this character again from a new device")}
-                          className="inline-grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
-                          onClick={async () => {
-                            if (
-                              await ask({
-                                title: t("Unlock {name}?", { name: ch.name }),
-                                body: t(
-                                  "Do this when the player has a new device or reset their browser. Their next update is accepted from whichever device sends it first. Your copy stays until then.",
-                                ),
-                                action: t("Unlock"),
-                              })
-                            )
-                              await releaseCharacter(c, ch.id, onSave);
-                          }}
-                        >
-                          <KeyRound className="size-4" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        aria-label={t("Remove {name} from the party", { name: ch.name })}
-                        title={t("Remove from the party")}
-                        className="inline-grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
-                        onClick={async () => {
-                          if (await ask({ title: t("Remove {name} from the party?", { name: ch.name }), action: t("Remove"), danger: true })) {
-                            onSave({ ...c, party: c.party.filter((m) => m.id !== ch.id) });
-                            // Your own character leaves the campaign too, or it would join the party again when saved.
-                            if (characters.some((x) => x.id === ch.id && x.campaignId === c.id)) onAssign(ch.id, undefined);
-                          }
-                        }}
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+                  ))}
+                  {!system && <td className="px-2 py-1.5 text-xs">{sheet?.proficiencies.languages.join(", ")}</td>}
+                  {/* Stays in sight when large text makes the table scroll. */}
+                  <td className="sticky right-0 bg-surface px-1.5 py-1.5 text-right whitespace-nowrap">{actions(ch)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

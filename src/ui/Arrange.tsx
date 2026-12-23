@@ -70,7 +70,7 @@ function PartRows({ c, screen, parts, onChange, compactable }: { c: Character; s
   return (
     <ul className="flex flex-col gap-1">
       {list.map((p, i) => (
-        <li key={p.id} className={cx("flex items-center gap-1 rounded-md border px-2 py-1.5", p.shown ? "border-line" : "border-dashed border-line opacity-60")}>
+        <li key={p.id} className={cx("flex items-center gap-1 rounded-md border px-2 py-1.5 max-sm:flex-wrap max-sm:justify-end", p.shown ? "border-line" : "border-dashed border-line opacity-60")}>
           {editing === p.id ? (
             <input
               autoFocus
@@ -89,7 +89,7 @@ function PartRows({ c, screen, parts, onChange, compactable }: { c: Character; s
               }}
             />
           ) : (
-            <span className="min-w-0 flex-1 truncate font-medium" title={p.label === p.defaultLabel ? undefined : p.defaultLabel}>
+            <span className="min-w-0 flex-1 truncate font-medium max-sm:min-w-[7rem] max-sm:whitespace-normal" title={p.label === p.defaultLabel ? undefined : p.defaultLabel}>
               {p.label}
               {p.label !== p.defaultLabel && <span className="ml-1.5 text-xs font-normal text-ink-soft">({p.defaultLabel})</span>}
             </span>

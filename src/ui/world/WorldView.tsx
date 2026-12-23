@@ -801,7 +801,7 @@ export function WorldEditor({
               <div className="flex gap-1.5">
                 <input className={inputClass} aria-label={t("Search entries")} placeholder={t("Search entries…")} value={query} onChange={(e) => setQuery(e.target.value)} />
                 <SelectBox
-                  className="w-auto"
+                  className="w-auto max-w-[50%] shrink-0"
                   aria-label={t("Show")}
                   value={visibility}
                   onValueChange={(v) => setVisibility(v as Visibility)}

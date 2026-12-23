@@ -271,9 +271,14 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
           shown.map((h) => (
             <article key={h.id} className="rounded-lg border border-line">
               <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-                <button type="button" aria-expanded={openId === h.id} onClick={() => setOpenId(openId === h.id ? null : h.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                <button
+                  type="button"
+                  aria-expanded={openId === h.id}
+                  onClick={() => setOpenId(openId === h.id ? null : h.id)}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left max-sm:flex-wrap max-sm:gap-y-0.5"
+                >
                   <ChevronRight className={cx("size-4 shrink-0 transition-transform", openId === h.id && "rotate-90")} aria-hidden />
-                  <span className="truncate font-serif text-lg font-bold">{h.title}</span>
+                  <span className="truncate font-serif text-lg font-bold max-sm:max-w-[calc(100%-1.75rem)] max-sm:basis-[calc(100%-1.75rem)]">{h.title}</span>
                   <Badge>{t(KIND_LABEL[h.kind])}</Badge>
                   {h.kind === "quest" && <Badge tone={h.status === "done" ? "official" : "neutral"}>{t(h.status)}</Badge>}
                   <span className="text-xs text-ink-soft">{h.hidden ? t("hidden") : h.to.length ? tn(h.to.length, "{n} reader", "{n} readers") : t("everyone")}</span>
@@ -591,7 +596,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                   )}
                 </span>
                 {x.hp !== undefined && (
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex flex-wrap items-center gap-1.5">
                     <Heart className="size-4 text-madder" aria-hidden />
                     <strong className="font-serif text-lg">{x.hp}</strong>
                     <span className="text-ink-soft">/ {x.hpMax}</span>

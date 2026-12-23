@@ -2532,6 +2532,7 @@
   "Used {name} ({left} left)": "Used {name} ({left} left)",
   "Uses": "Uses",
   "Uses Google Drive, Dropbox or OneDrive": "Uses Google Drive, Dropbox or OneDrive",
+  "Uses content from a pack you don't have: {names}.": "Uses content from a pack you don't have: {names}.",
   "Uses it holds, counted in Play and back on a long rest. Empty: as the item says.": "Uses it holds, counted in Play and back on a long rest. Empty: as the item says.",
   "Uses stat": "Uses stat",
   "Uses the item holds, counted in Play (a wand's 7 charges, back at dawn: long rest).": "Uses the item holds, counted in Play (a wand's 7 charges, back at dawn: long rest).",

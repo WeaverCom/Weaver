@@ -80,7 +80,7 @@ export function SelectBox({
       <SelectTrigger size={size} {...aria} className={cx("w-full bg-card text-[0.95rem] text-ink shadow-xs data-[size=default]:h-9", className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent position="popper" className="max-h-80">
+      <SelectContent position="popper" className="max-h-[min(20rem,var(--radix-select-content-available-height))]">
         {options.map(item)}
         {groups?.map((g) => (
           <SelectGroup key={g.label}>
@@ -227,7 +227,7 @@ export function Tabs<T extends string>({
             aria-controls={undefined}
             className={cx(
               "h-full px-3.5 text-[0.95rem] text-ink-soft data-active:bg-card data-active:text-indigo after:rounded-full after:bg-gold-fill group-data-horizontal/tabs:after:inset-x-3 group-data-horizontal/tabs:after:bottom-0.5 data-active:after:opacity-100 dark:data-active:bg-card",
-              stretch ? "min-w-0 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs leading-tight [&_svg]:size-5" : cx("flex-none", !scroll && "max-sm:h-8"),
+              stretch ? "min-w-0 flex-1 flex-col gap-0.5 px-1 py-1.5 text-[min(0.75rem,3.1vw)] leading-tight [&_svg]:size-5" : cx("flex-none", !scroll && "max-sm:h-8"),
             )}
           >
             {text}

@@ -340,6 +340,8 @@ export function DiceTray({
             className={cx(
               "flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3.5 shadow-2xl",
               above ? "max-h-[min(40rem,calc(100vh-10rem))]" : "max-h-[min(40rem,calc(100vh-6rem))]",
+              // Phones: below the top bar, so the menu and search stay in reach while it's open.
+              "max-md:max-h-[calc(100dvh-10rem)]",
             )}
           >
             <header className="flex items-center justify-between">
@@ -363,7 +365,7 @@ export function DiceTray({
                         aria-checked={m === v}
                         onClick={() => setMode(v)}
                         className={cx(
-                          "truncate rounded-md px-1 py-1 text-sm font-medium max-sm:text-xs",
+                          "truncate rounded-md px-1 py-1 text-sm font-medium max-sm:px-0 max-sm:text-[min(0.75rem,3vw)]",
                           m === v ? (v === "advantage" ? "bg-moss text-surface" : v === "disadvantage" ? "bg-madder text-surface" : "bg-card text-ink shadow-xs") : "text-ink-soft hover:text-ink",
                         )}
                       >

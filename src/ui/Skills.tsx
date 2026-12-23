@@ -101,16 +101,16 @@ export function Skills({ character: c, registry, onChange }: Props) {
 
       {/* Fits a phone without scrolling sideways: there, the trained mark (the row's tint and bold name shows it),
           the sources and the descriptions step aside. */}
-      <div className="rounded-md border border-line bg-surface">
+      <div className="overflow-x-auto rounded-md border border-line bg-surface">
         <table className="w-full text-left">
           <thead className="border-b border-line text-sm text-ink-soft">
             <tr>
-              <th className="px-3 py-1.5 font-medium">{t("Skill")}</th>
-              <th className="px-2 py-1.5 font-medium">{t("Bonus")}</th>
-              <th className={cx("px-2 py-1.5 font-medium", !editOther && "max-sm:hidden")} title={t("Adds your proficiency bonus")}>
+              <th className="px-3 py-1.5 font-medium max-sm:pr-1">{t("Skill")}</th>
+              <th className="px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-[min(0.75rem,3vw)]">{t("Bonus")}</th>
+              <th className={cx("px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-[min(0.75rem,3vw)]", !editOther && "max-sm:hidden")} title={t("Adds your proficiency bonus")}>
                 {t("Trained")}
               </th>
-              <th className="px-2 py-1.5 font-medium" title={t("Adds your proficiency bonus twice")}>
+              <th className="px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-[min(0.75rem,3vw)]" title={t("Adds your proficiency bonus twice")}>
                 {t("Expertise")}
               </th>
               <th className="px-3 py-1.5 font-medium max-sm:hidden">{t("Trained by")}</th>
@@ -119,12 +119,12 @@ export function Skills({ character: c, registry, onChange }: Props) {
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
               <tr key={r.skill} className={cx(r.proficient && "bg-indigo-wash/40")}>
-                <th scope="row" className="px-3 py-1 font-normal">
+                <th scope="row" className="px-3 py-1 font-normal max-sm:pr-1">
                   <span className={cx(r.proficient && "font-bold")}>{t(r.skill)}</span> <span className="text-xs text-ink-soft">{t(r.ability.toUpperCase())}</span>
                   {aboutOf(r.skill) && <span className="block max-w-[38ch] text-xs leading-snug text-ink-soft max-sm:hidden">{aboutOf(r.skill)}</span>}
                 </th>
-                <td className={cx("px-2 py-1", r.proficient && "font-bold")}>{fmt(r.modifier)}</td>
-                <td className={cx("px-2 py-1", !editOther && "max-sm:hidden")}>
+                <td className={cx("px-2 py-1 max-sm:px-1", r.proficient && "font-bold")}>{fmt(r.modifier)}</td>
+                <td className={cx("px-2 py-1 max-sm:px-1", !editOther && "max-sm:hidden")}>
                   {editOther ? (
                     <input
                       type="checkbox"
@@ -140,7 +140,7 @@ export function Skills({ character: c, registry, onChange }: Props) {
                     ""
                   )}
                 </td>
-                <td className="px-2 py-1">
+                <td className="px-2 py-1 max-sm:px-1">
                   <input
                     type="checkbox"
                     className="size-4 [--check:var(--gold)]"

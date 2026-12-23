@@ -373,6 +373,21 @@
       scroll-padding-bottom: 5rem;
     }
   }
+  /* Long words and web addresses break instead of widening the page. */
+  body {
+    overflow-wrap: break-word;
+  }
+  /* A box that scrolls also holds what's absolutely placed inside it (screen-reader-only text, badges). Without
+     this, hidden text at the far end of a wide table widened the whole page on phones. */
+  :where(.overflow-x-auto, .overflow-y-auto, .overflow-auto, .overflow-hidden) {
+    position: relative;
+  }
+  /* Phones: a grid's columns never grow past the screen to fit a long line; the line wraps instead. */
+  @media (max-width: 47.99rem) {
+    :where(.grid) > * {
+      min-width: 0;
+    }
+  }
   /* Numbers line up in columns everywhere (scores, bonuses, HP). */
   body {
     font-variant-numeric: lining-nums tabular-nums;
