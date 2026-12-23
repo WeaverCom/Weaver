@@ -10,7 +10,7 @@ import { findSystem, systemProblems } from "./system";
 import { itemByName } from "./equipment";
 import { customItemKey, customItems, mixedEntries, mixStatus } from "./mixing";
 import { levelKey } from "./progress";
-import type { ContentRegistry } from "./registry";
+import { nameFromRef, type ContentRegistry } from "./registry";
 import { t } from "../i18n";
 
 // ---------- loot ----------
@@ -271,6 +271,12 @@ export interface CharacterIssue {
   text: string;
 }
 
+/** The classes, species and background a character uses from packs that aren't here: its numbers can't be worked out. */
+export function missingEntries(ch: Character, reg: ContentRegistry): string[] {
+  const refs = [...ch.classes.flatMap((cl) => [cl.classRef, cl.subclassRef]), ch.speciesRef, ch.backgroundRef];
+  return [...new Set(refs.filter((r): r is string => !!r && !reg.get(r)))];
+}
+
 /** What looks unfinished or off about a party member, for the GM. */
 export function characterIssues(ch: Character, reg: ContentRegistry, campaign: Campaign): CharacterIssue[] {
   const out: CharacterIssue[] = [];
@@ -279,6 +285,8 @@ export function characterIssues(ch: Character, reg: ContentRegistry, campaign: C
   if (system) return systemProblems(ch, system, reg).map((text) => ({ severity: "todo" as const, text }));
   const level = totalLevel(ch);
   if (level === 0) return [{ severity: "todo", text: t("Not started: no class level yet.") }];
+  const missing = missingEntries(ch, reg);
+  if (missing.length) out.push({ severity: "todo", text: t("Uses content from a pack you don't have: {names}.", { names: missing.map(nameFromRef).join(", ") }) });
   for (const p of allPendingChoices(ch, reg)) out.push({ severity: "todo", text: p.label });
   if (level < campaign.rules.startingLevel) out.push({ severity: "warn", text: t("Level {n} is below the campaign's starting level {start}.", { n: level, start: campaign.rules.startingLevel }) });
   for (const m of mixedEntries(ch, reg)) {

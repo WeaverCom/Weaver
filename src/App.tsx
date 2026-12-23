@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
 import { copyForCampaign, fitCampaign } from "./core/notebook";
 import { abilityGenOf, newCharacter, setAbilityGen, type Character } from "./core/character";
-import { ContentRegistry, RegistryError } from "./core/registry";
+import { ContentRegistry, nameFromRef, RegistryError } from "./core/registry";
 import { Pack } from "./core/schema";
 import { availableRulesets, DEFAULT_RULESET, defineRulesets, packFitsRuleset, rulesetDef, rulesetShort } from "./core/rulesets";
 import { db, type StoredPack } from "./storage/db";
@@ -15,7 +15,7 @@ import { AssistantPanel } from "./ui/AssistantPanel";
 import { ImportReview } from "./ui/ImportReview";
 import { Compendium } from "./ui/Compendium";
 import { Workshop } from "./ui/Workshop";
-import { exportCharacters, fileNameFor, ImportError, parseCharacterFile, type ParsedImport } from "./core/exchange";
+import { exportCharacters, fileNameFor, ImportError, packsUsed, parseCharacterFile, type ParsedImport } from "./core/exchange";
 import { FilePasswordHost, openShared, saveShared } from "./ui/filePassword";
 import { importPackFile } from "./platform/packs";
 import { EXTRA_PACKS, EXTRA_PACKS_ID } from "./platform/extraPacks";
@@ -296,19 +296,28 @@ export default function App() {
     return out;
   }, [campaigns, packs, registries]);
   /** What a character can use: its campaign's packs when it plays in one, else every enabled pack of its rules. */
-  /** Every enabled pack of every edition: resolves entries a character took from another edition. */
+  /**
+   * Every pack of every edition: resolves entries a character took from another edition, or from a pack
+   * turned off since. Turning a pack off only takes it out of the lists.
+   */
   const fullRegistry = useMemo(() => {
-    try {
-      return ContentRegistry.from(packs.filter((p) => p.enabled).map((p) => p.pack));
-    } catch {
-      return undefined;
-    }
+    const on = new Set(packs.filter((p) => p.enabled).map((p) => p.pack.manifest.id));
+    // A pack that's off and can't load must not take the others down with it.
+    for (const list of [packs, packs.filter((p) => p.enabled)])
+      try {
+        return ContentRegistry.from(list.map((p) => p.pack)).withListing((id) => on.has(id));
+      } catch {
+        // Try without the packs that are off.
+      }
+    return undefined;
   }, [packs]);
   /** Showing other editions' content in the builder: off by default, and off again for every character opened. */
   const [showOtherEditions, setShowOtherEditions] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: selectedId is the trigger: every character opened starts with it off
   useEffect(() => setShowOtherEditions(false), [selectedId]);
   fullRegistryRef.current = fullRegistry;
+  /** The packs lists offer. The core rules stay in, even turned off: characters made with them need them. */
+  const ownPacks = (base: ContentRegistry, ruleset: string) => new Set([...base.manifests().map((m) => m.id), rulesetDef(ruleset).corePackId ?? ""]);
   /**
    * What a character can use. Lists offer its edition's packs (its campaign's, when in one), plus every
    * other edition while the player has switched that on; entries it already took from another edition
@@ -317,19 +326,22 @@ export default function App() {
   const characterRegistry = (c: Character, showOther = false) => {
     const base = (c.campaignId && campaignRegistries.get(c.campaignId)) || registryFor(c.ruleset);
     if (!fullRegistry) return base;
-    const own = new Set(base.manifests().map((m) => m.id));
+    const own = ownPacks(base, c.ruleset);
+    const enabled = new Set(packs.filter((p) => p.enabled).map((p) => p.pack.manifest.id));
     const other = (id: string) => {
       const m = fullRegistry.manifests().find((x) => x.id === id);
-      return !!m && !packFitsRuleset(m, c.ruleset);
+      return !!m && enabled.has(id) && !packFitsRuleset(m, c.ruleset);
     };
-    if (!showOther && !mixedEntries(c, fullRegistry).length) return base;
+    const used = packsUsed(c);
+    const usesOff = packs.some((p) => !p.enabled && used.has(p.pack.manifest.id));
+    if (!showOther && !usesOff && !mixedEntries(c, fullRegistry).length) return base;
     return fullRegistry.withListing((id) => own.has(id) || (showOther && other(id)));
   };
   /** For the GM's views of a campaign: its packs listed, any edition resolving (players may mix). */
   const campaignViewRegistry = (camp: Campaign) => {
     const base = campaignRegistries.get(camp.id) ?? registryFor(camp.ruleset);
     if (!fullRegistry) return base;
-    const own = new Set(base.manifests().map((m) => m.id));
+    const own = ownPacks(base, camp.ruleset);
     return fullRegistry.withListing((id) => own.has(id));
   };
   const campaignOf = (c: Character | null) => (c?.campaignId ? campaigns.find((x) => x.id === c.campaignId) : undefined);
@@ -615,13 +627,12 @@ export default function App() {
 
   const characterLabel = (c: Character) => {
     const lvl = c.classes.reduce((n, cl) => n + cl.level, 0);
-    const reg = registryFor(c.ruleset);
+    const reg = fullRegistry ?? registryFor(c.ruleset);
     const cls = c.classes
       .map((cl) => {
         const e = reg.get(cl.classRef);
-        return e && txName(e);
+        return e ? txName(e) : nameFromRef(cl.classRef);
       })
-      .filter(Boolean)
       .join(" / ");
     // The campaign it plays in tells apart copies of one character made for different campaigns.
     const where = campaigns.find((x) => x.id === c.campaignId)?.name ?? rulesetShort(c.ruleset);
@@ -736,7 +747,7 @@ export default function App() {
                     c.id === selectedId ? "bg-rail-raised ring-1 ring-gold/60" : "hover:bg-rail-raised/60",
                   )}
                 >
-                  <Sigil character={c} registry={registryFor(c.ruleset)} />
+                  <Sigil character={c} registry={fullRegistry ?? registryFor(c.ruleset)} />
                   <span className="min-w-0">
                     <span className="block truncate font-serif text-base leading-tight font-bold">{c.name}</span>
                     <span className="block truncate text-xs text-rail-soft">{characterLabel(c)}</span>
@@ -860,7 +871,7 @@ export default function App() {
               onClick={() => openCharacter(c.id)}
               className={cx("rounded-lg p-0.5", c.id === selectedId ? "ring-2 ring-gold/70" : "hover:bg-rail-raised/60")}
             >
-              <Sigil character={c} registry={registryFor(c.ruleset)} />
+              <Sigil character={c} registry={fullRegistry ?? registryFor(c.ruleset)} />
             </button>
           </li>
         ))}

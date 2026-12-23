@@ -206,7 +206,7 @@ for (const { width, height, size, font } of PHONES)
     });
   });
 
-test("the party's buttons are in sight on a computer", async ({ page }) => {
+test("the party on a computer: buttons in sight, and the same numbers after its rules pack is turned off", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
@@ -229,4 +229,22 @@ test("the party's buttons are in sight on a computer", async ({ page }) => {
   await expect(table).toBeVisible();
   const room = await table.evaluate((e) => (e.parentElement?.clientWidth ?? 0) - e.scrollWidth);
   expect(room, "the table fits its box without scrolling sideways").toBeGreaterThanOrEqual(0);
+
+  // Turning the pack off takes it out of the lists, not out of the characters that use it.
+  const row = table.getByRole("row").last();
+  await expect(row).toContainText("Wizard 1");
+  const before = await row.innerText();
+  const main = page.getByRole("navigation", { name: "Main" });
+  await main.getByRole("button", { name: /^Packs/ }).click();
+  const pack = page.getByRole("switch", { name: /^System Reference Document 5\.2/ });
+  await pack.click();
+  await expect(pack).not.toBeChecked();
+  await main.getByRole("button", { name: /^Campaigns/ }).click();
+  const party = page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Party" });
+  const listed = page.getByRole("main").getByRole("button", { name: /The Forgotten Realms/ });
+  await expect(party.or(listed).first()).toBeVisible();
+  if (!(await party.isVisible())) await listed.first().click();
+  await party.click();
+  await expect(row).toContainText("Wizard 1");
+  expect(await row.innerText()).toBe(before);
 });

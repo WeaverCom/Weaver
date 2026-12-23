@@ -48,7 +48,7 @@ import { HpMethod, totalLevel, type Character } from "../core/character";
 import { HP_METHOD_NAMES } from "./HitPoints";
 import { ENCUMBRANCE_NAMES } from "./Inventory";
 import { ImportError, parseCharacterFile } from "../core/exchange";
-import type { ContentRegistry } from "../core/registry";
+import { nameFromRef, type ContentRegistry } from "../core/registry";
 import { AbilityMethod } from "../core/abilities";
 import { DEFAULT_RULESET, packFitsRuleset, rulesetDef, rulesetShort, type RulesetDef } from "../core/rulesets";
 import type { StoredPack } from "../storage/db";
@@ -739,6 +739,8 @@ function Party({
   const rows = useMemo(
     () =>
       c.party.map((ch) => {
+        // Without its class there are no true numbers to show: the character check says which pack is missing.
+        if (ch.classes.some((cl) => !registry.get(cl.classRef))) return { ch, sheet: undefined };
         try {
           return { ch, sheet: deriveSheet(ch, registry) };
         } catch {
@@ -809,7 +811,7 @@ function Party({
         {ch.classes
           .map((cl) => {
             const e = registry.get(cl.classRef);
-            return `${e ? txName(e) : "?"} ${cl.level}`;
+            return `${e ? txName(e) : nameFromRef(cl.classRef)} ${cl.level}`;
           })
           .join(" / ") || t("Not started")}
         {isFrozen(ch) ? ` · ${ch.status === "dead" ? t("dead") : t("retired")}` : ""} · {t("updated {date}", { date: ch.updatedAt.slice(0, 10) })}

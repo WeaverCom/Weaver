@@ -66,7 +66,7 @@ import {
   type Character,
   ALIGNMENTS,
 } from "../core/character";
-import type { ContentRegistry } from "../core/registry";
+import { nameFromRef, type ContentRegistry } from "../core/registry";
 import { AbilityBuilder } from "./AbilityBuilder";
 import { rulesetDef } from "../core/rulesets";
 import { OptionalFeatures } from "./OptionalFeatures";
@@ -612,7 +612,7 @@ export function CharacterView({
     return e ? txName(e) : "";
   };
   const subtitle = [
-    c.classes.map((cl) => `${nameOf(cl.classRef) || "?"} ${cl.level}${cl.subclassRef ? ` (${nameOf(cl.subclassRef)})` : ""}`).join(" / "),
+    c.classes.map((cl) => `${nameOf(cl.classRef) || nameFromRef(cl.classRef)} ${cl.level}${cl.subclassRef ? ` (${nameOf(cl.subclassRef)})` : ""}`).join(" / "),
     shownSpecies && `${shownSpecies.name}${c.speciesVariantId ? ` (${shownSpecies.variants.find((v) => v.id === c.speciesVariantId)?.name ?? ""})` : ""}`,
     background && txName(background),
   ].filter(Boolean);

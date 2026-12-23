@@ -16,6 +16,16 @@ export function qualify(ref: string, packId: string): string {
   return ref.includes(":") ? ref : `${packId}:${ref}`;
 }
 
+/** A readable name for an entry whose pack isn't here, from its id: `my-pack:blood-hunter` is "Blood Hunter". */
+export function nameFromRef(ref: string): string {
+  return ref
+    .slice(ref.indexOf(":") + 1)
+    .split("-")
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 function compareVersions(a: string, b: string): number {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);

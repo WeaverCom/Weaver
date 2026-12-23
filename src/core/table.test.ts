@@ -9,7 +9,7 @@ import { acceptTransfer, makeTransfer, stepDown, trustedRulesSigner, verifyHando
 import { addEffect, removeEffect, setToggle, toggleFeatures } from "./play";
 import { levelForXp, levelKey, levelRequests, levelUpAllowed, readyToLevel, requestLevelUp, setStatus, xpToNext, isFrozen, addXp } from "./progress";
 import { partyRecap } from "./recap";
-import { ContentRegistry } from "./registry";
+import { ContentRegistry, nameFromRef } from "./registry";
 import { Pack } from "./schema";
 import { deriveSheet } from "./sheet";
 
@@ -734,5 +734,17 @@ describe("backgrounds that give nothing", () => {
     expect(backgroundGivesNothing({ skillProficiencies: ["Stealth"] })).toBe(false);
     expect(backgroundGivesNothing({ featRef: "alert" })).toBe(false);
     expect(reg.all("background").filter((b) => backgroundGivesNothing(b))).toEqual([]);
+  });
+});
+
+import { missingEntries } from "./campaignTools";
+
+describe("a character whose packs aren't here", () => {
+  it("names the class from its id, and tells the GM a pack is missing", () => {
+    const ch: Character = { ...newCharacter("Tess"), classes: [{ classRef: "my-book:blood-hunter", level: 3 }] };
+    expect(nameFromRef("my-book:blood-hunter")).toBe("Blood Hunter");
+    expect(missingEntries(ch, reg)).toEqual(["my-book:blood-hunter"]);
+    expect(characterIssues(ch, reg, newCampaign("K", "5e-2024")).some((i) => i.text.includes("Blood Hunter"))).toBe(true);
+    expect(missingEntries(make("wizard", 3), reg)).toEqual([]);
   });
 });

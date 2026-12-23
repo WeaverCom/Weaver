@@ -2574,6 +2574,7 @@
   "Used {name} ({left} left)": "Usó {name} (quedan {left})",
   "Uses": "Usos",
   "Uses Google Drive, Dropbox or OneDrive": "Usa Google Drive, Dropbox u OneDrive",
+  "Uses content from a pack you don't have: {names}.": "Usa contenido de un paquete que no tienes: {names}.",
   "Uses it holds, counted in Play and back on a long rest. Empty: as the item says.": "Usos que tiene, contados en Jugar y recuperados en un descanso largo. Vacío: lo que dice el objeto.",
   "Uses stat": "Usa la característica",
   "Uses the item holds, counted in Play (a wand's 7 charges, back at dawn: long rest).": "Usos que tiene el objeto, contados en Jugar (las 7 cargas de una varita, de vuelta al amanecer: descanso largo).",
