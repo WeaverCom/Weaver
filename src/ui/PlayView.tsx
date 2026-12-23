@@ -356,7 +356,7 @@ function Vitals({ c, registry, onChange }: TabProps) {
 
   return (
     <section className="grid gap-px overflow-hidden rounded-lg border border-line bg-line @3xl:grid-cols-[1fr_1.15fr]">
-      <div className="bg-surface p-4 max-sm:p-3">
+      <div className="@container bg-surface p-4 max-sm:p-3">
         <p className="text-sm text-ink-soft">
           <Term rule="Hit Points">{t("Hit points")}</Term>
         </p>
@@ -375,14 +375,14 @@ function Vitals({ c, registry, onChange }: TabProps) {
         <div className="mt-3 h-3 w-full max-w-md overflow-hidden rounded-full bg-sunken max-sm:mt-2 max-sm:h-2" aria-hidden>
           <div className={cx("yarn h-full rounded-full transition-[width] duration-300", pct > 50 ? "bg-moss" : pct > 0 ? "bg-gold" : "bg-madder")} style={{ width: `${pct}%` }} />
         </div>
-        {/* Phones: the amount and its buttons share the width, with short names; large text wraps onto a second row. */}
+        {/* Phones: the amount and its buttons share the width, with short names (temporary hit points on any narrow panel); large text wraps onto a second row. */}
         <div className="mt-3 flex flex-wrap items-center gap-2 max-sm:mt-2 max-sm:gap-1.5 max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2">
           <input
             aria-label={t("Amount")}
             type="number"
             min={0}
             placeholder="0"
-            className={cx(inputClass, "w-24 text-lg max-sm:w-14 max-sm:flex-1")}
+            className={cx(inputClass, "w-24 text-lg @max-[28rem]:w-18 max-sm:w-14 max-sm:flex-1")}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
@@ -422,8 +422,8 @@ function Vitals({ c, registry, onChange }: TabProps) {
               setAmount("");
             }}
           >
-            <span className="max-sm:hidden">{t("Set temporary")}</span>
-            <span className="sm:hidden" title={t("Set temporary")}>
+            <span className="@max-[28rem]:hidden">{t("Set temporary")}</span>
+            <span className="@min-[28rem]:hidden" title={t("Set temporary")}>
               {t("Temp")}
             </span>
           </Button>
@@ -521,7 +521,7 @@ function Vitals({ c, registry, onChange }: TabProps) {
             >
               {tile.value}
             </p>
-            <p className="truncate text-xs text-ink-soft sm:text-sm">
+            <p className="text-xs text-ink-soft max-sm:truncate sm:text-sm">
               <span className="sm:hidden" title={tile.label}>
                 {tile.short}
               </span>
@@ -1443,7 +1443,8 @@ function ActiveTab({ c, registry, onChange }: TabProps) {
               aria-label={t("What it does")}
               rows={2}
               placeholder={t("What it does: duration, advantage on…, resistance to…")}
-              className={cx(inputClass, "basis-full font-serif")}
+              wrapperClassName="basis-full"
+              className={cx(inputClass, "font-serif")}
               value={about}
               onChange={(e) => setAbout(e.target.value)}
             />

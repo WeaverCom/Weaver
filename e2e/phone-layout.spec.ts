@@ -322,3 +322,50 @@ for (const [width, size] of [
     await pressed.click();
     await expect(total).toHaveText(String(without));
   });
+
+test("Play on a computer: the hit point buttons share one line and no label is cut off", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  await page.goto("./");
+  await page.getByRole("button", { name: "New character" }).last().click();
+  await page.getByRole("button", { name: "Quick build" }).click();
+  await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+  await page.getByRole("option", { name: /^Cleric/ }).click();
+  await page.getByRole("button", { name: "Build me a ready character" }).click();
+  await page.getByRole("tab", { name: /Play/ }).click();
+  const damage = await page.getByRole("button", { name: "Take damage" }).boundingBox();
+  const temporary = await page.getByRole("button", { name: /^(Set temporary|Temp)$/ }).boundingBox();
+  expect(temporary!.y).toBe(damage!.y);
+  const label = page.getByRole("button", { name: "Passive Perception" }).locator("..");
+  expect(await label.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+});
+
+test("a quick build on a phone: every step shows what was picked, in whole words", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  await page.goto("./");
+  await page.getByRole("button", { name: "New character" }).last().click();
+  await page.getByRole("button", { name: "Quick build" }).click();
+  await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+  await page.getByRole("option", { name: /^Cleric/ }).click();
+  await page.getByRole("button", { name: "Build me a ready character" }).click();
+  const step = async (name: RegExp) => {
+    await page.getByRole("combobox", { name: "Build step", exact: true }).click();
+    await page.getByRole("option", { name }).click();
+  };
+  const main = page.getByRole("main");
+  await step(/Species/);
+  await expect(main.getByRole("button", { name: "Change", exact: true })).toBeVisible();
+  await expect(main.getByPlaceholder(/^Search/)).toHaveCount(0);
+
+  await step(/Skills/);
+  await expect(main.getByText("2 of 2 chosen")).toBeVisible();
+  await expect(main.getByText(/Already proficient/)).toHaveCount(0);
+  await expect(main.getByRole("columnheader", { name: "Expertise" })).toHaveCount(0);
+
+  await step(/Equipment/);
+  for (const coin of ["Platinum (PP)", "Electrum (EP)"]) {
+    const lines = await main.getByText(coin, { exact: true }).evaluate((e) => Math.round(e.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(e).lineHeight)));
+    expect(lines, `${coin} fits on one line`).toBe(1);
+  }
+});

@@ -8,7 +8,7 @@ import { abilityModifier, proficiencyBonus, totalLevel, type Character } from ".
 import { collectModifiers, modifierTotal } from "./modifiers";
 import type { ContentRegistry } from "./registry";
 import { SKILL_NAMES, SKILLS, type Grants, type Skill, type SkillChoice } from "./schema";
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
 
 /** "class", "species", "other", or "grant:<id>" for a pick some grant gives. */
 export type PickSource = string;
@@ -128,9 +128,9 @@ export function skillProblems(c: Character, reg: ContentRegistry): string[] {
   const problems: string[] = [];
   const fixed = fixedSkills(c, reg);
   for (const slot of skillSlots(c, reg)) {
-    if (slot.picked.length > slot.count) problems.push(`${slot.label}: choose ${slot.count}, you have ${slot.picked.length}.`);
+    if (slot.picked.length > slot.count) problems.push(t("{choice}: choose {count}, you have {n}.", { choice: slot.label, count: slot.count, n: slot.picked.length }));
     const bad = slot.picked.filter((s) => !slot.from.includes(s));
-    if (bad.length) problems.push(`${slot.label}: ${bad.join(", ")} isn't on the list.`);
+    if (bad.length) problems.push(t("{choice}: {skills} isn't on the list.", { choice: slot.label, skills: bad.map((s) => t(s)).join(", ") }));
   }
   const dupes = c.skills.picks.filter((p) => fixed.has(p.skill as Skill)).map((p) => p.skill);
   if (dupes.length) problems.push(t("Already proficient from another source: {skills}. Pick something else.", { skills: [...new Set(dupes)].map((s) => t(s)).join(", ") }));
@@ -138,7 +138,10 @@ export function skillProblems(c: Character, reg: ContentRegistry): string[] {
   if (c.skills.expertise.length > allowed) problems.push(t("Expertise in {n} skills; your features allow {allowed}.", { n: c.skills.expertise.length, allowed }));
   // Picks from slots that no longer exist (e.g. a feat was removed).
   const stale = stalePicks(c, reg);
-  if (stale.length) problems.push(`${stale.map((p) => p.skill).join(", ")}: the choice that gave ${stale.length > 1 ? "these" : "this"} is gone. Remove ${stale.length > 1 ? "them" : "it"}.`);
+  if (stale.length)
+    problems.push(
+      tn(stale.length, "{skills}: the choice that gave this is gone. Remove it.", "{skills}: the choice that gave these is gone. Remove them.", { skills: stale.map((p) => t(p.skill)).join(", ") }),
+    );
   return problems;
 }
 

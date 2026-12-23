@@ -293,7 +293,7 @@ export function CharacterView({
             <div>
               <h4 className="font-medium">{t("{species} lineage", { species: shownSpecies.name })}</h4>
               <p className="mb-2 text-sm text-ink-soft">{t("A lineage is a branch of your species with its own extra traits. Pick one.")}</p>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("{species} lineage", { species: shownSpecies.name })}>
+              <div className="flex flex-wrap gap-2 max-sm:flex-col" role="radiogroup" aria-label={t("{species} lineage", { species: shownSpecies.name })}>
                 {shownSpecies.variants.map((v) => (
                   <button
                     key={v.id}
@@ -305,7 +305,7 @@ export function CharacterView({
                     className={cx("rounded-md border px-3 py-1.5 text-left", c.speciesVariantId === v.id ? "border-indigo bg-indigo-wash text-indigo" : "border-line bg-surface hover:border-indigo")}
                   >
                     <span className="block font-medium">{v.name}</span>
-                    {v.traits.length > 0 && <span className="block text-xs text-ink-soft">{v.traits.map((t) => t.name).join(", ")}</span>}
+                    {v.traits.some((x) => x.name !== v.name) && <span className="block text-xs text-ink-soft">{v.traits.map((t) => t.name).join(", ")}</span>}
                   </button>
                 ))}
               </div>

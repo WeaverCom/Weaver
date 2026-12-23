@@ -77,9 +77,10 @@ export function quickStart(c: Character, classRef: string, reg: ContentRegistry,
   }
   next = setAbilityGen(next, gen);
 
-  // Skills: the first ones on offer in every open choice.
+  // Skills: the first ones on offer in every open choice that the background, species or an earlier pick doesn't give.
   for (const slot of skillSlots(next, reg)) {
-    const open = slot.from.filter((s) => !slot.picked.includes(s) && !next.skills.picks.some((p) => p.skill === s));
+    const trained = new Set(skillRows(next, reg).flatMap((r) => (r.proficient ? [r.skill] : [])));
+    const open = slot.from.filter((s) => !trained.has(s));
     for (const skill of open.slice(0, Math.max(0, slot.count - slot.picked.length))) next = toggleSkillPick(next, skill, slot.source);
   }
 

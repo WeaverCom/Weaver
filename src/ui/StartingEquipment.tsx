@@ -201,12 +201,12 @@ function SourceCard({ s, c, registry, onChange }: { s: EquipmentSource; c: Chara
 /** The coin purse: one field per coin, with the total in gold. */
 export function CoinPurse({ character: c, onChange }: { character: Character; onChange: (c: Character) => void }) {
   return (
-    <div className="rounded-lg border border-line bg-surface p-4">
+    <div className="@container rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-serif text-xl font-bold">{t("Money")}</p>
         <p className="text-sm text-ink-soft">{t("Worth {amount} gold in total", { amount: purseInGold(c.coins).toLocaleString(undefined, { maximumFractionDigits: 2 }) })}</p>
       </div>
-      <div className="mt-2 grid grid-cols-5 gap-2">
+      <div className="mt-2 grid grid-cols-3 gap-2 @sm:grid-cols-5">
         {COIN_NAMES.map(([k, label]) => (
           <label key={k} className="flex flex-col gap-1">
             <span className="text-xs text-ink-soft">

@@ -22,6 +22,8 @@ export function Skills({ character: c, registry, onChange }: Props) {
   const otherPicks = new Set(c.skills.picks.filter((p) => p.source === "other").map((p) => p.skill));
   const expAllowed = expertiseAllowed(c, registry);
   const expUsed = rows.filter((r) => r.expertise).length;
+  // Most characters never get Expertise: no column of boxes they can't tick.
+  const showExpertise = expAllowed > 0 || expUsed > 0;
   /** What each skill covers, from the packs' skill entries. */
   const about = new Map(
     registry
@@ -110,9 +112,11 @@ export function Skills({ character: c, registry, onChange }: Props) {
               <th className={cx("px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-[min(0.75rem,3vw)]", !editOther && "max-sm:hidden")} title={t("Adds your proficiency bonus")}>
                 {t("Trained")}
               </th>
-              <th className="px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-[min(0.75rem,3vw)]" title={t("Adds your proficiency bonus twice")}>
-                {t("Expertise")}
-              </th>
+              {showExpertise && (
+                <th className="px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-[min(0.75rem,3vw)]" title={t("Adds your proficiency bonus twice")}>
+                  {t("Expertise")}
+                </th>
+              )}
               <th className="px-3 py-1.5 font-medium max-sm:hidden">{t("Trained by")}</th>
             </tr>
           </thead>
@@ -140,16 +144,18 @@ export function Skills({ character: c, registry, onChange }: Props) {
                     ""
                   )}
                 </td>
-                <td className="px-2 py-1 max-sm:px-1">
-                  <input
-                    type="checkbox"
-                    className="size-4 [--check:var(--gold)]"
-                    aria-label={t("Expertise in {skill}", { skill: t(r.skill) })}
-                    checked={r.expertise}
-                    disabled={!r.proficient || (!r.expertise && expUsed >= expAllowed)}
-                    onChange={() => onChange(toggleExpertise(c, r.skill))}
-                  />
-                </td>
+                {showExpertise && (
+                  <td className="px-2 py-1 max-sm:px-1">
+                    <input
+                      type="checkbox"
+                      className="size-4 [--check:var(--gold)]"
+                      aria-label={t("Expertise in {skill}", { skill: t(r.skill) })}
+                      checked={r.expertise}
+                      disabled={!r.proficient || (!r.expertise && expUsed >= expAllowed)}
+                      onChange={() => onChange(toggleExpertise(c, r.skill))}
+                    />
+                  </td>
+                )}
                 <td className="px-3 py-1 text-sm text-ink-soft max-sm:hidden">{r.sources.join(", ")}</td>
               </tr>
             ))}
