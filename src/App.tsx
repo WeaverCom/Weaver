@@ -1083,7 +1083,8 @@ export default function App() {
       <AskHost />
       <FilePasswordHost />
       <FlagHost />
-      <Toaster position={roomy ? "bottom-right" : "top-center"} richColors={false} closeButton />
+      {/* On phones, under the top bar: over it, a message would cover the menu and search until it fades. */}
+      <Toaster position={roomy ? "bottom-right" : "top-center"} offset={roomy ? undefined : { top: "3.75rem" }} mobileOffset={{ top: "3.75rem" }} richColors={false} closeButton />
     </TooltipProvider>
   );
 }

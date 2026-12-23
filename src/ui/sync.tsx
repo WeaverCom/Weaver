@@ -520,7 +520,7 @@ export function IdentitySettings() {
         <input
           aria-label={t("Paste a code from your other device")}
           placeholder={t("Paste a code from your other device")}
-          className={cx(inputClass, "min-w-[min(16rem,100%)] flex-1 font-mono text-xs")}
+          className={cx(inputClass, "min-w-[min(16rem,100%)] flex-1 font-mono text-xs placeholder:font-sans")}
           value={code}
           onChange={(e) => setCode(e.target.value)}
         />
