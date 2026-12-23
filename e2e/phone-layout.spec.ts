@@ -248,3 +248,74 @@ test("the party on a computer: buttons in sight, and the same numbers after its 
   await expect(row).toContainText("Wizard 1");
   expect(await row.innerText()).toBe(before);
 });
+
+for (const [width, size] of [
+  [360, "normal"],
+  [360, "xlarge"],
+  [320, "normal"],
+] as const)
+  test(`ability scores at ${width}px, ${size} text: numbers line up with their headings, and bonuses tap on and off`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.addInitScript((size) => {
+      localStorage.setItem("weaver.webNoticeSeen", "1");
+      localStorage.setItem("weaver.appearance", JSON.stringify({ size }));
+    }, size);
+    await page.goto("./");
+    await page.getByRole("button", { name: "New character" }).last().click();
+    await page.getByRole("button", { name: "Quick build" }).click();
+    await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+    await page.getByRole("option", { name: /^Wizard/ }).click();
+    await page.getByRole("button", { name: "Build me a ready character" }).click();
+    await page.getByRole("combobox", { name: "Build step", exact: true }).click();
+    await page.getByRole("option", { name: /Ability scores/ }).click();
+
+    // The background is a random one: any of the three abilities it raises will do.
+    const row = page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("group", { name: /background increase/ }) })
+      .first();
+    for (const name of await page
+      .getByRole("button", { name: /^About / })
+      .locator("xpath=preceding-sibling::span")
+      .all())
+      expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth), `${await name.textContent()} is written in full`).toBe(true);
+    const headings = page.getByRole("main").getByText("Mod", { exact: true }).locator("..");
+    await expect(headings).toBeVisible();
+    for (const method of ["Standard array", "Point buy", "Rolled or manual"]) {
+      await page.getByRole("tab", { name: method }).click();
+      // Each part of the row starts or ends where its heading does, and nothing in it is cut off or covers its neighbour.
+      const problems = await row.evaluate(
+        (li, head) => {
+          const out: string[] = [];
+          const parts = [...li.children].map((cell, i) => {
+            const h = head!.children[i];
+            const [a, b] = [cell.getBoundingClientRect(), h.getBoundingClientRect()];
+            if (Math.abs(a.left - b.left) > 1 && Math.abs(a.right - b.right) > 1) out.push(`${h.textContent} isn't over its column`);
+            for (const e of [h, cell, ...cell.querySelectorAll("[role=group]")]) if (e.scrollWidth > e.clientWidth + 1) out.push(`${h.textContent} is cut off`);
+            if (a.right > li.getBoundingClientRect().right || [...cell.querySelectorAll("button")].some((e) => e.getBoundingClientRect().right > li.getBoundingClientRect().right))
+              out.push(`${h.textContent} runs past the box`);
+            return a;
+          });
+          parts.forEach((a, i) => {
+            for (const b of parts.slice(i + 1)) if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`part ${i} is covered`);
+          });
+          return out;
+        },
+        await headings.elementHandle(),
+      );
+      expect(problems, method).toEqual([]);
+    }
+
+    const pressed = row.locator("button[aria-pressed=true]");
+    const total = row.locator("strong");
+    if (await pressed.count()) await pressed.click();
+    await expect(pressed).toHaveCount(0);
+    const without = Number(await total.textContent());
+    for (const n of [1, 2]) {
+      await row.getByRole("button", { name: `+${n}`, exact: true }).click();
+      await expect(pressed).toHaveText(`+${n}`);
+      await expect(total).toHaveText(String(without + n));
+    }
+    await pressed.click();
+    await expect(total).toHaveText(String(without));
+  });
