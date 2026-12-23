@@ -393,3 +393,47 @@ test("a message on a phone leaves the menu and search in reach", async ({ page }
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 });
+
+test("a fight on a phone: the fighters come first, each in a compact card, and the turn stays at hand", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  await page.goto("./");
+  const go = async (name: RegExp) => {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name }).click();
+  };
+  const section = async (name: string) => {
+    await page.getByRole("combobox", { name: "Campaign section", exact: true }).click();
+    await page.getByRole("option", { name, exact: true }).click();
+  };
+  await go(/^Campaigns/);
+  await page.getByRole("button", { name: "New campaign" }).first().click();
+  await page.getByRole("dialog").getByRole("textbox").first().fill("Phone fight");
+  await page.getByRole("button", { name: "Create" }).click();
+  await section("Combat");
+  // Nobody yet: adding is what there is to do, so it's open.
+  await page.getByRole("spinbutton", { name: "How many creatures" }).fill("6");
+  await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
+  await page
+    .getByRole("button", { name: /to the fight/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Roll initiative for everyone/ }).click();
+  await page.getByRole("button", { name: "Start the fight" }).click();
+  await section("Rules");
+  await section("Combat");
+  await expect(page.getByRole("textbox", { name: "Search the compendium" })).toBeHidden();
+
+  const fighters = page.getByRole("list").filter({ has: page.getByRole("spinbutton", { name: /^Initiative of/ }) });
+  const cards = fighters.getByRole("listitem");
+  await expect(cards).toHaveCount(6);
+  for (const card of await cards.all()) expect((await card.boundingBox())!.height, "a card is three lines").toBeLessThan(190);
+  await cards.last().scrollIntoViewIfNeeded();
+  const next = page.getByRole("button", { name: "Next turn" });
+  await expect(next).toBeInViewport();
+  await cards.last().getByRole("spinbutton", { name: "Amount" }).fill("4");
+  await cards.last().getByRole("button", { name: "Hit" }).click();
+  await expect(cards.last()).toContainText("6/ 10");
+  await next.click();
+  await page.screenshot({ path: "e2e-screenshots/phone-fight.png" });
+});

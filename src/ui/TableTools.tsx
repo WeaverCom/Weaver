@@ -44,6 +44,7 @@ import { EntityDetail } from "./EntityDetail";
 import { txName } from "@/i18n/content";
 import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
 import { ask } from "./confirm";
+import { useMedia } from "@/hooks/use-media";
 import { partyCombatant, PreparedFights } from "./Encounters";
 import { FighterSheet } from "./FighterSheet";
 import { t, tn } from "@/i18n";
@@ -458,19 +459,28 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
     if (e.kind === "condition" || e.kind === "rule") out.push({ label: c.pinned.includes(e.ref) ? t("Unpin") : t("Pin"), run: () => onSave(togglePinned(c, e.ref)) });
     return out;
   };
+  const wide = useMedia("(min-width: 48rem)");
+  // Phones: adding things folds away once a fight is under way. Decided once, so it doesn't fold while in use.
+  const [toolsOpen] = useState(!combat?.combatants.length);
   const findCondition = (name: string) => registry.all("condition").find((x) => x.name.toLowerCase() === name.toLowerCase() || txName(x).toLowerCase() === name.toLowerCase());
-  return (
-    <div className="flex flex-col gap-4">
-      <PreparedFights campaign={c} registry={registry} system={system} onSave={onSave} />
+  const prepared = <PreparedFights campaign={c} registry={registry} system={system} onSave={onSave} />;
+  const actions = (
+    <>
       {!combat?.active && !!combat?.combatants.length && <p className="text-xs text-ink-soft">{t("Players see the fight once you start it.")}</p>}
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className={cx(
+          "flex flex-wrap items-center gap-2 max-md:[&>button]:flex-1",
+          // Phones: the turn stays at hand while the list scrolls under it.
+          combat?.active && "max-md:sticky max-md:top-[3.25rem] max-md:z-20 max-md:-mx-1 max-md:border-b max-md:border-line max-md:bg-surface max-md:px-1 max-md:py-2",
+        )}
+      >
         {combat?.active ? (
           <>
-            <span className="font-serif text-2xl font-bold">{t("Round {n}", { n: combat.round })}</span>
+            <span className="font-serif text-2xl font-bold max-md:text-xl">{t("Round {n}", { n: combat.round })}</span>
             <Button variant="primary" onClick={() => onSave(nextTurn(c))}>
               {t("Next turn")}
             </Button>
-            <Button variant="quiet" onClick={() => onSave(endCombat(c))}>
+            <Button variant="quiet" className="whitespace-nowrap max-md:px-1" onClick={() => onSave(endCombat(c))}>
               {t("End the fight")}
             </Button>
           </>
@@ -502,192 +512,223 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
           </Button>
         )}
       </div>
-      <div className="flex flex-col gap-3 rounded-md border border-line p-3">
-        {c.pinned.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Pinned rules")}>
-            <Pin className="size-4 text-ink-soft" aria-hidden />
-            {c.pinned.map((ref) => {
-              const e = registry.get(ref);
-              return e ? (
-                <span key={ref} className="inline-flex items-center rounded-full border border-line bg-sunken text-sm">
-                  <button type="button" className="rounded-l-full px-2.5 py-0.5 hover:text-indigo" onClick={() => setReading(e)}>
-                    {txName(e)}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("Unpin {name}", { name: e.name })}
-                    className="rounded-r-full px-1.5 py-0.5 text-ink-soft hover:text-ink"
-                    onClick={() => onSave(togglePinned(c, ref))}
-                  >
-                    <X className="size-3" />
-                  </button>
-                </span>
-              ) : null;
-            })}
-          </div>
-        )}
-        {!!combat?.combatants.length && (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-            {t("Conditions and notes go to")}
-            <SelectBox size="sm" className="w-auto" aria-label={t("Apply to")} value={targetId} onValueChange={setTarget} options={combat.combatants.map((x) => ({ value: x.id, label: x.name }))} />
-            <label className="flex items-center gap-1.5">
-              {t("for rounds")}
-              <input type="number" min={0} placeholder="∞" className={cx(inputClass, "w-16")} value={length} onChange={(e) => setLength(e.target.value)} />
-            </label>
-          </div>
-        )}
-        <LookupPanel registry={registry} kinds={LOOKUP_KINDS.combat} actionsFor={actionsFor} />
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-sm text-ink-soft">
-            {t("How many creatures")}
-            <input type="number" min={1} max={20} className={cx(inputClass, "w-16")} value={count} onChange={(e) => setCount(e.target.value)} />
-          </label>
-          <input aria-label={t("Name your own")} placeholder={t("Or name your own")} className={cx(inputClass, "max-w-xs")} value={name} onChange={(e) => setName(e.target.value)} />
-          <Button
-            disabled={!name.trim()}
-            onClick={() => {
-              onSave(addCombatant(c, { name: name.trim() }));
-              setName("");
-            }}
-          >
-            {t("Add")}
-          </Button>
-        </div>
-      </div>
-      {order.length === 0 ? (
-        <p className="text-ink-soft">{t("No one in the fight yet.")}</p>
-      ) : (
-        <ol className="flex flex-col gap-2">
-          {order.map((x) => {
-            const isNow = now?.id === x.id;
-            const n = Math.max(0, parseInt(amount[x.id] ?? "", 10) || 0);
-            return (
-              <li key={x.id} className={cx("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2", isNow ? "border-indigo bg-indigo-wash/40" : "border-line", x.hp === 0 && "opacity-60")}>
-                <span className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    aria-label={t("Initiative of {name}", { name: x.name })}
-                    placeholder="–"
-                    className={cx(inputClass, "w-16 text-center font-bold")}
-                    value={x.initiative ?? ""}
-                    onChange={(e) => onSave(updateCombatant(c, x.id, { initiative: e.target.value === "" ? undefined : Math.round(Number(e.target.value) || 0) }))}
-                  />
-                  <button
-                    type="button"
-                    aria-label={t("Roll initiative for {name}", { name: x.name })}
-                    title={t("Roll initiative")}
-                    className="grid size-8 place-items-center rounded-full border border-indigo/40 bg-indigo-wash/60 text-indigo hover:border-indigo hover:bg-indigo-wash"
-                    onClick={() => onSave(updateCombatant(c, x.id, { initiative: rollFor(x) }))}
-                  >
-                    <Dices className="size-4" />
-                  </button>
-                </span>
-                <span className="flex min-w-[8rem] flex-1 flex-wrap items-center gap-x-2 leading-snug">
-                  <button
-                    type="button"
-                    onClick={() => setOpenFighter(x.id)}
-                    title={t("What {name} can do", { name: x.name })}
-                    className="text-left font-serif text-lg font-bold [overflow-wrap:anywhere] hover:text-indigo hover:underline"
-                  >
-                    {x.name}
-                  </button>
-                  {isNow && <Badge tone="official">{t("acting now")}</Badge>}
-                  {x.characterId && <span className="text-xs font-normal text-ink-soft">{t("player")}</span>}
-                  {x.notes && (
-                    <span className="max-w-full truncate text-xs text-ink-soft" title={x.notes}>
-                      {x.notes}
-                    </span>
-                  )}
-                </span>
-                {x.hp !== undefined && (
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <Heart className="size-4 text-madder" aria-hidden />
-                    <strong className="font-serif text-lg">{x.hp}</strong>
-                    <span className="text-ink-soft">/ {x.hpMax}</span>
-                    <input
-                      type="number"
-                      min={0}
-                      aria-label={t("Amount")}
-                      placeholder="0"
-                      className={cx(inputClass, "w-16")}
-                      value={amount[x.id] ?? ""}
-                      onChange={(e) => setAmount({ ...amount, [x.id]: e.target.value })}
-                    />
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      disabled={!n}
-                      onClick={() => {
-                        onSave(hurtCombatant(c, x.id, n));
-                        setAmount({ ...amount, [x.id]: "" });
-                      }}
-                    >
-                      {t("Hit")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={!n}
-                      onClick={() => {
-                        onSave(hurtCombatant(c, x.id, -n));
-                        setAmount({ ...amount, [x.id]: "" });
-                      }}
-                    >
-                      {t("Heal")}
-                    </Button>
-                  </span>
-                )}
-                {x.ac !== undefined && (
-                  <span className="text-sm text-ink-soft">
-                    {t("AC")} {x.ac}
-                  </span>
-                )}
-                <Button
-                  size="sm"
-                  variant="quiet"
-                  className="px-2"
-                  aria-label={t("What {name} can do", { name: x.name })}
-                  title={t("What {name} can do", { name: x.name })}
-                  onClick={() => setOpenFighter(x.id)}
-                >
-                  <Info />
-                </Button>
-                <ConditionsInput label={t("Conditions of {name}", { name: x.name })} conditions={x.conditions} onCommit={(list) => onSave(setConditions(c, x.id, list))} />
+    </>
+  );
+  const tools = (
+    <div className="flex flex-col gap-3 rounded-md border border-line p-3 max-md:border-0 max-md:p-0">
+      {c.pinned.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Pinned rules")}>
+          <Pin className="size-4 text-ink-soft" aria-hidden />
+          {c.pinned.map((ref) => {
+            const e = registry.get(ref);
+            return e ? (
+              <span key={ref} className="inline-flex items-center rounded-full border border-line bg-sunken text-sm">
+                <button type="button" className="rounded-l-full px-2.5 py-0.5 hover:text-indigo" onClick={() => setReading(e)}>
+                  {txName(e)}
+                </button>
                 <button
                   type="button"
-                  aria-label={t("Remove {name}", { name: x.name })}
-                  className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
-                  onClick={() => onSave(removeCombatant(c, x.id))}
+                  aria-label={t("Unpin {name}", { name: e.name })}
+                  className="rounded-r-full px-1.5 py-0.5 text-ink-soft hover:text-ink"
+                  onClick={() => onSave(togglePinned(c, ref))}
                 >
-                  <X className="size-4" />
+                  <X className="size-3" />
                 </button>
-                {x.conditions.length > 0 && (
-                  <span className="flex basis-full flex-wrap gap-1.5">
-                    {x.conditions.map((name) => {
-                      const def = findCondition(name);
-                      const end = x.conditionEnds[name];
-                      const label = `${name}${end ? ` · ${t("until round {n}", { n: end })}` : ""}`;
-                      return def ? (
-                        <button
-                          key={name}
-                          type="button"
-                          className="rounded-full border border-line bg-sunken px-2.5 py-0.5 text-xs hover:border-indigo hover:text-indigo"
-                          title={t("Read the rules")}
-                          onClick={() => setReading(def)}
-                        >
-                          {label}
-                        </button>
-                      ) : (
-                        <span key={name} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft">
-                          {label}
-                        </span>
-                      );
-                    })}
+              </span>
+            ) : null;
+          })}
+        </div>
+      )}
+      {!!combat?.combatants.length && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+          {t("Conditions and notes go to")}
+          <SelectBox size="sm" className="w-auto" aria-label={t("Apply to")} value={targetId} onValueChange={setTarget} options={combat.combatants.map((x) => ({ value: x.id, label: x.name }))} />
+          <label className="flex items-center gap-1.5">
+            {t("for rounds")}
+            <input type="number" min={0} placeholder="∞" className={cx(inputClass, "w-16")} value={length} onChange={(e) => setLength(e.target.value)} />
+          </label>
+        </div>
+      )}
+      <LookupPanel registry={registry} kinds={LOOKUP_KINDS.combat} actionsFor={actionsFor} />
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-1.5 text-sm text-ink-soft">
+          {t("How many creatures")}
+          <input type="number" min={1} max={20} className={cx(inputClass, "w-16")} value={count} onChange={(e) => setCount(e.target.value)} />
+        </label>
+        <input aria-label={t("Name your own")} placeholder={t("Or name your own")} className={cx(inputClass, "max-w-xs")} value={name} onChange={(e) => setName(e.target.value)} />
+        <Button
+          disabled={!name.trim()}
+          onClick={() => {
+            onSave(addCombatant(c, { name: name.trim() }));
+            setName("");
+          }}
+        >
+          {t("Add")}
+        </Button>
+      </div>
+    </div>
+  );
+  const fighters =
+    order.length === 0 ? (
+      <p className="text-ink-soft">{t("No one in the fight yet.")}</p>
+    ) : (
+      <ol className="flex flex-col gap-2">
+        {order.map((x) => {
+          const isNow = now?.id === x.id;
+          const n = Math.max(0, parseInt(amount[x.id] ?? "", 10) || 0);
+          return (
+            <li
+              key={x.id}
+              className={cx("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 max-md:gap-x-1.5", isNow ? "border-indigo bg-indigo-wash/40" : "border-line", x.hp === 0 && "opacity-60")}
+            >
+              <span className="flex items-center gap-1">
+                <input
+                  type="number"
+                  aria-label={t("Initiative of {name}", { name: x.name })}
+                  placeholder="–"
+                  className={cx(inputClass, "w-16 text-center font-bold max-md:w-12 max-md:px-1")}
+                  value={x.initiative ?? ""}
+                  onChange={(e) => onSave(updateCombatant(c, x.id, { initiative: e.target.value === "" ? undefined : Math.round(Number(e.target.value) || 0) }))}
+                />
+                <button
+                  type="button"
+                  aria-label={t("Roll initiative for {name}", { name: x.name })}
+                  title={t("Roll initiative")}
+                  className={cx(
+                    "grid size-8 place-items-center rounded-full border border-indigo/40 bg-indigo-wash/60 text-indigo hover:border-indigo hover:bg-indigo-wash",
+                    x.initiative !== undefined && "max-md:hidden",
+                  )}
+                  onClick={() => onSave(updateCombatant(c, x.id, { initiative: rollFor(x) }))}
+                >
+                  <Dices className="size-4" />
+                </button>
+              </span>
+              <span className="flex min-w-[8rem] flex-1 flex-wrap items-center gap-x-2 leading-snug max-md:min-w-0 max-md:basis-[6rem]">
+                <button
+                  type="button"
+                  onClick={() => setOpenFighter(x.id)}
+                  title={t("What {name} can do", { name: x.name })}
+                  className="text-left font-serif text-lg font-bold [overflow-wrap:anywhere] hover:text-indigo hover:underline"
+                >
+                  {x.name}
+                </button>
+                {isNow && <Badge tone="official">{t("acting now")}</Badge>}
+                {x.characterId && <span className="text-xs font-normal text-ink-soft">{t("player")}</span>}
+                {x.notes && (
+                  <span className="max-w-full truncate text-xs text-ink-soft" title={x.notes}>
+                    {x.notes}
                   </span>
                 )}
-              </li>
-            );
-          })}
-        </ol>
+              </span>
+              {x.ac !== undefined && (
+                <span className="text-sm whitespace-nowrap text-ink-soft">
+                  {t("AC")} {x.ac}
+                </span>
+              )}
+              {x.hp !== undefined && (
+                <span className="flex flex-wrap items-center gap-1.5 max-md:basis-full">
+                  <Heart className="size-4 text-madder" aria-hidden />
+                  <strong className="font-serif text-lg">{x.hp}</strong>
+                  <span className="text-ink-soft">/ {x.hpMax}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    aria-label={t("Amount")}
+                    placeholder="0"
+                    className={cx(inputClass, "w-16 max-md:min-w-14 max-md:flex-1")}
+                    value={amount[x.id] ?? ""}
+                    onChange={(e) => setAmount({ ...amount, [x.id]: e.target.value })}
+                  />
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    disabled={!n}
+                    onClick={() => {
+                      onSave(hurtCombatant(c, x.id, n));
+                      setAmount({ ...amount, [x.id]: "" });
+                    }}
+                  >
+                    {t("Hit")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!n}
+                    onClick={() => {
+                      onSave(hurtCombatant(c, x.id, -n));
+                      setAmount({ ...amount, [x.id]: "" });
+                    }}
+                  >
+                    {t("Heal")}
+                  </Button>
+                </span>
+              )}
+              <Button
+                size="sm"
+                variant="quiet"
+                className="px-2 max-md:hidden"
+                aria-label={t("What {name} can do", { name: x.name })}
+                title={t("What {name} can do", { name: x.name })}
+                onClick={() => setOpenFighter(x.id)}
+              >
+                <Info />
+              </Button>
+              <ConditionsInput label={t("Conditions of {name}", { name: x.name })} conditions={x.conditions} onCommit={(list) => onSave(setConditions(c, x.id, list))} />
+              <button
+                type="button"
+                aria-label={t("Remove {name}", { name: x.name })}
+                className="grid size-7 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+                onClick={() => onSave(removeCombatant(c, x.id))}
+              >
+                <X className="size-4" />
+              </button>
+              {x.conditions.length > 0 && (
+                <span className="flex basis-full flex-wrap gap-1.5">
+                  {x.conditions.map((name) => {
+                    const def = findCondition(name);
+                    const end = x.conditionEnds[name];
+                    const label = `${name}${end ? ` · ${t("until round {n}", { n: end })}` : ""}`;
+                    return def ? (
+                      <button
+                        key={name}
+                        type="button"
+                        className="rounded-full border border-line bg-sunken px-2.5 py-0.5 text-xs hover:border-indigo hover:text-indigo"
+                        title={t("Read the rules")}
+                        onClick={() => setReading(def)}
+                      >
+                        {label}
+                      </button>
+                    ) : (
+                      <span key={name} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft">
+                        {label}
+                      </span>
+                    );
+                  })}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    );
+  return (
+    <div className="flex flex-col gap-4">
+      {wide ? (
+        <>
+          {prepared}
+          {actions}
+          {tools}
+          {fighters}
+        </>
+      ) : (
+        // Who's fighting comes first; setting up comes after it.
+        <>
+          {actions}
+          {order.length > 0 && fighters}
+          <Disclosure open={toolsOpen} summary={<span className="font-medium text-indigo">{t("Add creatures, conditions and notes")}</span>}>
+            {tools}
+          </Disclosure>
+          {prepared}
+        </>
       )}
       <FighterSheet campaign={c} fighter={combat?.combatants.find((x) => x.id === openFighter)} registry={registry} onSave={onSave} onClose={() => setOpenFighter(null)} />
       <Dialog open={!!reading} onOpenChange={(o) => !o && setReading(null)}>
@@ -770,7 +811,7 @@ function ConditionsInput({ label, conditions, onCommit }: { label: string; condi
     <input
       aria-label={label}
       placeholder={t("Conditions")}
-      className={cx(inputClass, "w-36 text-sm")}
+      className={cx(inputClass, "w-36 text-sm max-md:min-w-0 max-md:flex-1")}
       value={draft ?? joined}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
