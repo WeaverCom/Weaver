@@ -627,6 +627,30 @@
 :root[data-festival="easter"] :is(.weave, .selvedge) { --twist-a: var(--thread-m); }
 :root[data-festival="midsummer"] :is(.weave, .selvedge) { --twist-a: var(--thread-m); --twist-b: var(--thread-r); }
 :root[data-festival="halloween"] :is(.weave, .selvedge) { --twist-a: var(--thread-o); --twist-b: var(--thread-b); }
+/* Snow lies on the panels at Christmas; at Halloween a web hangs in their corner. */
+@media screen {
+  :root:is([data-festival="christmas"], [data-festival="halloween"]) .stitched::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+  :root[data-festival="christmas"] .stitched::before {
+    inset: -6px 5px auto;
+    height: 14px;
+    background: color-mix(in oklab, var(--surface) 82%, var(--indigo));
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='14'%3E%3Cpath d='M0 7C14 1 30 3 44 2S78 0 96 3 140 0 154 2s18 3 26 5c-6 1-8 5-14 5s-7-4-14-4-8 6-15 6-7-5-14-5-9 3-15 3-8-4-15-4-9 5-16 5-8-6-15-6-8 4-14 4-8-3-14-3S8 8 0 7Z'/%3E%3C/svg%3E") repeat-x;
+  }
+  :root[data-theme="dark"][data-festival="christmas"] .stitched::before {
+    background: color-mix(in oklab, var(--ink) 62%, var(--surface));
+  }
+  :root[data-festival="halloween"] .stitched::before {
+    inset: 0 0 auto auto;
+    width: 64px;
+    height: 64px;
+    background: color-mix(in oklab, var(--ink) 32%, transparent);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black'%3E%3Cpath d='M64 0 4 1M64 0 10 24M64 0 24 46M64 0 42 56M64 0 63 62M48 0Q50 4 50 6 53 9 54 11 57 14 59 15 62 15 64 16M34 0Q37 6 37 12 42 17 44 22 48 29 53 30 59 29 64 31M18 1Q23 10 22 18 30 26 33 34 40 43 47 44 56 43 64 47'/%3E%3C/svg%3E") no-repeat;
+  }
+}
 :root[data-festival] .selvedge::after {
   background: var(--weft);
 }

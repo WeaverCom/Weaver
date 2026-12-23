@@ -22,7 +22,7 @@ import "./index.css";
 import { t, tn, useLocale } from "@/i18n";
 import { setContentTranslations, txName, useContentVersion } from "@/i18n/content";
 import { Button, cx, Note, SelectBox } from "./ui/kit";
-import { FestiveStitch } from "./ui/Embroidery";
+import { FestiveScene } from "./ui/festive/FestiveScene";
 import { RulesProvider } from "./ui/rules";
 import { Sigil } from "./ui/Sigil";
 import { ask, AskHost, choose } from "./ui/confirm";
@@ -900,8 +900,15 @@ export default function App() {
           mini ? "md:grid-cols-[4rem_1fr]" : "md:grid-cols-[17rem_1fr]",
         )}
       >
+        {/* Festival days: a scene behind the page, and now and then a gust across it. */}
+        <FestiveScene
+          on="page"
+          className={cx("fixed right-0 bottom-0 left-0 -z-10 h-[calc(100%-3.25rem)] w-auto md:h-full", mini ? "md:left-16 md:w-[calc(100%-4rem)]" : "md:left-[17rem] md:w-[calc(100%-17rem)]")}
+        />
+        <FestiveScene on="front" className="fixed inset-0 z-20" />
         {/* Small screens: a top bar, with the rail in a slide-out menu. */}
         <header className="no-print sticky top-0 z-30 flex items-center gap-2 bg-rail px-3 py-2 text-rail-ink md:hidden">
+          <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <button type="button" aria-label={t("Open menu")} className="grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
@@ -911,19 +918,19 @@ export default function App() {
             <SheetContent side="left" className="weave w-[18rem] overflow-y-auto border-rail-line bg-rail p-4 text-rail-ink [&>button]:text-rail-soft">
               <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
               <SheetDescription className="sr-only">{t("Pages and characters")}</SheetDescription>
+              <FestiveScene on="cloth" className="fixed inset-0 -z-10" />
               {rail}
             </SheetContent>
           </Sheet>
           <h1 className="font-serif text-xl font-bold">{t("Weaver")}</h1>
           <h2 className="truncate text-sm text-rail-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
-          {/* Other pages, and the start screen, have the festival beside their title. */}
-          {tab === "character" && selected && <FestiveStitch size="h-6" className="ml-auto gap-1.5" />}
           <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="ml-auto grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
             <Search className="size-5" />
           </button>
         </header>
 
-        <aside className={cx("weave no-print relative hidden bg-rail text-rail-ink md:block md:overflow-y-auto md:[scrollbar-width:none]", mini ? "px-1.5 py-3" : "p-4")}>
+        <aside className={cx("weave no-print relative isolate hidden bg-rail text-rail-ink md:block md:overflow-y-auto md:[scrollbar-width:none]", mini ? "px-1.5 py-3" : "p-4")}>
+          <FestiveScene on="cloth" className={cx("fixed inset-y-0 left-0 -z-10", mini ? "w-16" : "w-[17rem]")} />
           {mini ? miniRail : rail}
         </aside>
 
@@ -998,7 +1005,8 @@ export default function App() {
                   />
                 ) : (
                   // An empty banner, waiting for a name: the same cloth every character's header is woven on.
-                  <div className="weave mx-auto mt-6 w-full max-w-3xl overflow-hidden rounded-xl border border-rail-line bg-rail text-rail-ink md:mt-12">
+                  <div className="weave relative isolate mx-auto mt-6 w-full max-w-3xl overflow-hidden rounded-xl border border-rail-line bg-rail text-rail-ink md:mt-12">
+                    <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
                     <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10 sm:py-12">
                       <WeaveMark large />
                       <div className="min-w-0 flex-1">
@@ -1006,12 +1014,9 @@ export default function App() {
                         <p className="mt-3 max-w-[52ch] text-rail-soft">
                           {t("Weaver walks you through species, background, ability scores and class, and explains each choice as you go. You can change anything later.")}
                         </p>
-                        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-                          <Button variant="gold" size="lg" onClick={() => createCharacter()}>
-                            <Plus /> {t("New character")}
-                          </Button>
-                          <FestiveStitch />
-                        </div>
+                        <Button variant="gold" size="lg" className="mt-6" onClick={() => createCharacter()}>
+                          <Plus /> {t("New character")}
+                        </Button>
                       </div>
                     </div>
                   </div>

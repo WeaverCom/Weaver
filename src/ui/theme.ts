@@ -52,6 +52,8 @@ export interface Appearance {
   /** The small cross-stitch picture beside each page's title. */
   embroidery: Toggle;
   festive: Festive;
+  /** Whether festive scenes move (they never do with animations off). */
+  festiveMotion: Toggle;
 }
 
 const KEY = "weaver.appearance";
@@ -72,6 +74,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   stitches: "on",
   embroidery: "on",
   festive: "auto",
+  festiveMotion: "on",
 };
 export const DAY_LOOKS: DayLook[] = ["weaver", "latte"];
 export const NIGHT_LOOKS: NightLook[] = ["weaver", "frappe", "macchiato", "mocha"];
@@ -113,6 +116,7 @@ export function parseAppearance(raw: string | null, oldMode: string | null = nul
     stitches: pick(saved.stitches, TOGGLES, d.stitches),
     embroidery: pick(saved.embroidery, TOGGLES, d.embroidery),
     festive: pick(saved.festive, ["auto", "off", ...FESTIVALS] as const, d.festive),
+    festiveMotion: pick(saved.festiveMotion, TOGGLES, d.festiveMotion),
   };
 }
 

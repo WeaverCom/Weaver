@@ -60,7 +60,12 @@ export function DecorationSettings() {
         <p className="mt-1 text-ink-soft">{t("Small touches you can turn on and off.")}</p>
       </div>
       <div className="divide-y divide-line">
-        <Row title={t("Festive decorations")} hint={t("Stitched pictures and coloured threads on festival days.")} on={a.festive !== "off"} onSwitch={(on) => set({ festive: on ? "auto" : "off" })}>
+        <Row
+          title={t("Festive decorations")}
+          hint={t("Snow, lanterns, bats and more, each at its own time of year.")}
+          on={a.festive !== "off"}
+          onSwitch={(on) => set({ festive: on ? "auto" : "off" })}
+        >
           {a.festive !== "off" && (
             <>
               <div role="radiogroup" aria-label={t("Which festival")} className="flex flex-wrap gap-2">
@@ -73,7 +78,7 @@ export function DecorationSettings() {
                     )}
                   >
                     <input type="radio" name="festive" checked={a.festive === id} onChange={() => set({ festive: id })} className="sr-only" />
-                    {id !== "auto" && <CrossStitch motif={FESTIVE[id][0]} className="h-6" />}
+                    {id !== "auto" && <CrossStitch motif={FESTIVE[id]} className="h-6" />}
                     {id === "auto" ? t("By the date") : t(FESTIVAL_NAMES[id])}
                   </label>
                 ))}
@@ -81,6 +86,9 @@ export function DecorationSettings() {
               <p className="text-sm text-ink-soft" aria-live="polite">
                 {status}
               </p>
+              <label className="flex items-center gap-3 text-sm font-medium">
+                <Switch checked={a.festiveMotion === "on"} onCheckedChange={(on) => set({ festiveMotion: on ? "on" : "off" })} /> {t("Let them move")}
+              </label>
             </>
           )}
         </Row>
