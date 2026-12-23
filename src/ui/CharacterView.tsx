@@ -134,10 +134,16 @@ export function CharacterView({
   otherEditions = [],
 }: Props) {
   const phone = useMedia("(max-width: 47.99rem)");
+  const nameOf = (ref: string) => {
+    const e = registry.get(ref);
+    return e ? txName(e) : "";
+  };
   const mixed = mixedEntries(c, registry);
   const classes = registry.all("class");
   const [quickClass, setQuickClass] = useState("");
-  const [levelUpClass, setLevelUpClass] = useState(c.classes[0]?.classRef ?? classes[0]?.ref ?? "");
+  /** The class picked for the next level; until then it's the character's own, also when that was chosen after opening. */
+  const [pickedClass, setLevelUpClass] = useState<string | null>(null);
+  const levelUpClass = pickedClass ?? c.classes[0]?.classRef ?? classes[0]?.ref ?? "";
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"build" | "sheet" | "play" | "notebook">("build");
   const worldRefs = useMemo(() => worldRefsOf(campaign), [campaign]);
@@ -370,7 +376,6 @@ export function CharacterView({
               items={classes}
               registry={registry}
               onChoose={(ref) => {
-                setLevelUpClass(ref);
                 run(() => {
                   const next = levelUp(c, ref, registry);
                   setJumpAt(level + 1);
@@ -607,10 +612,6 @@ export function CharacterView({
     const next = todo.find((t) => order.indexOf(t.section as SectionId) >= from) ?? todo[0];
     if (next) setStep(next.section);
   }, [jumpAt, level, todo, visible]);
-  const nameOf = (ref: string) => {
-    const e = registry.get(ref);
-    return e ? txName(e) : "";
-  };
   const subtitle = [
     c.classes.map((cl) => `${nameOf(cl.classRef) || nameFromRef(cl.classRef)} ${cl.level}${cl.subclassRef ? ` (${nameOf(cl.subclassRef)})` : ""}`).join(" / "),
     shownSpecies && `${shownSpecies.name}${c.speciesVariantId ? ` (${shownSpecies.variants.find((v) => v.id === c.speciesVariantId)?.name ?? ""})` : ""}`,
