@@ -1113,7 +1113,7 @@ function BuildSteps({
       {sec && (
         <section className="flex min-w-0 flex-col rounded-xl border border-line bg-surface md:min-h-0" aria-labelledby={`step-${sec.id}`}>
           {/* Phones: the dropdown above already names the step, so the header keeps only its buttons. */}
-          <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-line px-4 py-3 max-md:py-2 md:px-5", !action && !sec.extra && !sec.rules && "max-md:hidden")}>
+          <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-line px-4 py-3 max-md:py-2 md:px-5", !action && !sec.extra && !sec.rules && "max-md:sr-only")}>
             <div className="min-w-0 flex-1">
               <h3 id={`step-${sec.id}`} className="font-serif text-2xl leading-tight font-bold max-md:sr-only">
                 {sec.title}

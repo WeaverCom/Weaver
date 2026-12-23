@@ -44,7 +44,7 @@ function Entry({ item, className, children }: { item: Named; className?: string;
       type="button"
       onClick={() => ctx.open(e.ref)}
       title={t("Read what {name} does", { name: txName(e) })}
-      className={cx("cursor-pointer text-left underline decoration-indigo/40 decoration-dotted underline-offset-4 hover:text-indigo hover:decoration-indigo", className)}
+      className={cx("min-h-6 cursor-pointer text-left underline decoration-indigo/40 decoration-dotted underline-offset-4 hover:text-indigo hover:decoration-indigo", className)}
     >
       {children ?? txName(e)}
     </button>
@@ -85,7 +85,7 @@ const names = (xs: string[]): Named[] => xs.map((name) => ({ name }));
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h4 className="font-serif text-sm font-bold text-ink-soft">{title}</h4>
+      <h3 className="font-serif text-sm font-bold text-ink-soft">{title}</h3>
       {children}
     </section>
   );

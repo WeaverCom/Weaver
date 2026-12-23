@@ -622,14 +622,14 @@ function Overview({
       )}
       {dm ? (
         <section className="flex flex-col gap-2">
-          <h4 className="flex items-center gap-2 font-serif text-xl font-bold">
+          <h3 className="flex items-center gap-2 font-serif text-xl font-bold">
             <Activity className="size-5 text-indigo" aria-hidden /> {t("At the table")}
-          </h4>
+          </h3>
           <ActivityFeed party={c.party} registry={registry} onOpenCharacter={setPeek} />
         </section>
       ) : (
         <section className="flex flex-col gap-2">
-          <h4 className="font-serif text-xl font-bold">{t("Your characters")}</h4>
+          <h3 className="font-serif text-xl font-bold">{t("Your characters")}</h3>
           {mine.length ? (
             <ul className="flex flex-wrap gap-2">
               {mine.map((ch) => (

@@ -309,7 +309,7 @@ function Contents({ entries, types, id, onOpen, children }: { entries: LoreEntry
   if (!kids.length && !children) return null;
   return (
     <section className="flex flex-col gap-1.5">
-      <h5 className="font-serif text-sm font-bold text-ink-soft">{t("Inside it")}</h5>
+      <h4 className="font-serif text-sm font-bold text-ink-soft">{t("Inside it")}</h4>
       <div className="flex flex-wrap items-center gap-1.5">
         {kids.map((k) => {
           const Icon = iconOf(types.find((ty) => ty.id === k.typeId)?.icon);
@@ -643,7 +643,6 @@ export function WorldEditor({
           <button
             type="button"
             aria-pressed={c.veiled}
-            aria-label={t("Hide everything from players")}
             title={t("Players see nothing of the world or of your handouts until you turn this off.")}
             onClick={() => onSave(touch({ ...c, veiled: !c.veiled }))}
             className={cx(

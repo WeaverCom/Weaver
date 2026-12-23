@@ -1,4 +1,4 @@
-// Accessibility: every main screen is scanned with axe (WCAG 2.1 A and AA rules) in light and dark.
+// Accessibility: every main screen is scanned with axe (WCAG 2.2 A and AA rules, and headings) in light and dark.
 // Serious and critical problems fail the test; the report lists each one with the element it's on.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -6,8 +6,9 @@ import { expect, test, type Page } from "@playwright/test";
 const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${name}`) });
 
 async function scan(page: Page, screen: string) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  // Headings are how screen reader users move around a page: they count too, though axe calls them moderate.
+  const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical" || v.id === "heading-order" || v.id === "page-has-heading-one");
   const detail = (n: (typeof bad)[number]["nodes"][number]) => {
     const d = n.any[0]?.data as { fgColor?: string; bgColor?: string; contrastRatio?: number; expectedContrastRatio?: string } | undefined;
     const colors = d?.fgColor ? ` text ${d.fgColor} on ${d.bgColor}, ratio ${d.contrastRatio} (needs ${d.expectedContrastRatio})` : "";
@@ -57,3 +58,68 @@ for (const scheme of ["light", "dark"] as const) {
     expect(problems, problems.join("\n")).toEqual([]);
   });
 }
+
+for (const scheme of ["light", "dark"] as const)
+  test.describe(`on a phone (${scheme})`, () => {
+    test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+    test("building, playing and running a campaign are accessible", async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+      await page.goto("./");
+      const problems: string[] = [];
+      const check = async (screen: string) => {
+        // Closed lists and dialogs take a moment to leave.
+        await expect(page.locator("[data-radix-popper-content-wrapper]")).toHaveCount(0);
+        problems.push(...(await scan(page, screen)));
+      };
+      const pick = async (list: string, option: string) => {
+        await page.getByRole("combobox", { name: list, exact: true }).click();
+        await page.getByRole("option", { name: option, exact: true }).click();
+      };
+      const each = async (list: string) => {
+        await page.getByRole("combobox", { name: list, exact: true }).click();
+        const names = await page.getByRole("option").allTextContents();
+        await page.keyboard.press("Escape");
+        for (const name of names) {
+          await pick(list, name);
+          await check(name);
+        }
+      };
+
+      await page.getByRole("button", { name: "New character" }).last().click();
+      await page.getByRole("button", { name: "Quick build" }).click();
+      await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+      await page.getByRole("option", { name: /^Wizard/ }).click();
+      await page.getByRole("button", { name: "Build me a ready character" }).click();
+      await each("Build step");
+      for (const name of ["Sheet", "Notebook", "Play"]) {
+        await page.getByRole("tab", { name: new RegExp(name) }).click();
+        await check(name);
+      }
+      const sections = page.getByRole("tablist", { name: "Play sections" }).getByRole("tab");
+      for (let i = 0; i < (await sections.count()); i++) {
+        await sections.nth(i).click();
+        await check(`Play, ${await sections.nth(i).textContent()}`);
+      }
+
+      await page.getByRole("button", { name: "Open menu" }).click();
+      await nav(page, "Campaigns").click();
+      await page.getByRole("button", { name: "New campaign" }).first().click();
+      await page.getByRole("dialog").getByRole("textbox").first().fill("A11y");
+      await page.getByRole("button", { name: "Create" }).click();
+      await pick("Campaign section", "Party");
+      await page.getByRole("combobox", { name: "Add one of your characters" }).click();
+      await page.getByRole("option").first().click();
+      await pick("Campaign section", "World");
+      await page.getByRole("button", { name: "Start with suggested types" }).click();
+      await page.getByRole("combobox", { name: "New entry" }).click();
+      await page.getByRole("option").first().click();
+      await each("Campaign section");
+      await pick("Campaign section", "Party");
+      await page.getByRole("main").getByRole("button", { name: "New hero", exact: true }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await check("a party member");
+      expect(problems, problems.join("\n")).toEqual([]);
+    });
+  });

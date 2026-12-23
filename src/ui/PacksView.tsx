@@ -590,7 +590,7 @@ export function PacksView({ packs, onChange }: Props) {
                             className="mt-1.5 data-[state=unchecked]:bg-line-strong"
                             checked={p.enabled}
                             onCheckedChange={() => toggle(p)}
-                            aria-label={`${m.name} turned ${p.enabled ? "on" : "off"}`}
+                            aria-label={p.enabled ? t("{name} turned on", { name: m.name }) : t("{name} turned off", { name: m.name })}
                             title={p.enabled ? t("On: its content is available") : t("Off: its content is hidden")}
                           />
                           <div className="min-w-0 flex-1">

@@ -104,7 +104,7 @@ export function Customize({ character: c, registry, onChange }: Props) {
       </Group>
 
       <Group title={t("Notes")} hint={t("Anything else. Shown at the end of the sheet.")}>
-        <textarea className={inputClass} rows={4} value={c.custom.notes} onChange={(e) => setCustom({ notes: e.target.value })} />
+        <textarea aria-label={t("Notes")} className={inputClass} rows={4} value={c.custom.notes} onChange={(e) => setCustom({ notes: e.target.value })} />
       </Group>
     </div>
   );

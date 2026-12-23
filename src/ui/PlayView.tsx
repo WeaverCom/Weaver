@@ -89,17 +89,20 @@ export function Pips({
 }) {
   const fill = { indigo: "border-indigo bg-indigo", madder: "border-madder bg-madder", moss: "border-moss bg-moss", gold: "border-gold bg-gold" }[tone];
   return (
-    <span className="inline-flex flex-wrap gap-1" role="group" aria-label={`${label}: ${max - used} of ${max} left`}>
+    <span className="inline-flex flex-wrap " role="group" aria-label={t("{label}: {n} of {max} left", { label, n: max - used, max })}>
       {Array.from({ length: max }, (_, i) => {
         const available = i < max - used;
         return (
           <button
             key={i}
             type="button"
-            className={cx("size-[1.1rem] rounded-full border-2 transition-colors", available ? fill : "border-line bg-transparent hover:border-ink-soft")}
+            // The dot is small, the area that takes the tap is not.
+            className="group/pip grid size-6 place-items-center rounded-full max-md:size-8"
             aria-label={available ? t("Use {name}", { name: label }) : t("Restore {name}", { name: label })}
             onClick={available ? onSpend : onRestore}
-          />
+          >
+            <span aria-hidden className={cx("size-[1.1rem] rounded-full border-2 transition-colors", available ? fill : "border-line bg-transparent group-hover/pip:border-ink-soft")} />
+          </button>
         );
       })}
     </span>
@@ -887,7 +890,8 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
           <section className="rounded-lg border border-line bg-surface p-4">
             <h3 className="font-serif text-xl font-bold">{t("Spell slots")}</h3>
             <p className="text-xs text-ink-soft">{t("Filled circles are slots you still have. Casting below spends one; click a circle to fix a mistake.")}</p>
-            <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {/* As many columns as fit with a level's four slots side by side. */}
+            <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(12.5rem,100%),1fr))] gap-1.5">
               {slots.map((max, i) => (
                 <div key={i} className="flex items-center gap-3">
                   <span className="w-20 text-sm text-ink-soft">{spellLevelName(i + 1)}</span>
@@ -1091,7 +1095,7 @@ function FeaturesTab({ c, registry, onChange }: TabProps) {
                 );
               })}
               {g.later?.map((x) => (
-                <li key={`later-${x.name}`} className="flex flex-wrap items-baseline gap-x-2 py-3 text-ink-soft opacity-70" title={t("Not yet: it unlocks at level {n}.", { n: x.level })}>
+                <li key={`later-${x.name}`} className="flex flex-wrap items-baseline gap-x-2 py-3 text-ink-soft" title={t("Not yet: it unlocks at level {n}.", { n: x.level })}>
                   <Lock aria-hidden className="size-3.5 self-center" />
                   <span className="font-medium">{x.name}</span>
                   <span className="text-sm">{t("From level {n}", { n: x.level })}</span>
