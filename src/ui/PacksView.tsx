@@ -13,6 +13,7 @@ import { openShared } from "./filePassword";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
 import { getLocale, msg, msgn, t, tn } from "@/i18n";
+import { PageTitle } from "./Embroidery";
 import { tr } from "@/i18n/rich";
 
 /** What each source label means, shown in the legend and as a tooltip on badges. */
@@ -303,7 +304,7 @@ export function PacksView({ packs, onChange }: Props) {
   return (
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
       <header className="selvedge">
-        <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Content packs")}</h2>
+        <PageTitle emblem="chest">{t("Content packs")}</PageTitle>
         <Intro>
           {t(
             "Everything a character can choose (classes, species, spells, items) comes from packs. The free System Reference Documents for both rules editions come with Weaver; anything else you add here. Packs are data only: Weaver never runs code from a pack. Turn a pack off to hide its content without removing it.",

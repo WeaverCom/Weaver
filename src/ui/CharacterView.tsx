@@ -68,6 +68,7 @@ import {
 } from "../core/character";
 import { nameFromRef, type ContentRegistry } from "../core/registry";
 import { AbilityBuilder } from "./AbilityBuilder";
+import { FestiveStitch } from "./Embroidery";
 import { rulesetDef } from "../core/rulesets";
 import { OptionalFeatures } from "./OptionalFeatures";
 import { HitPoints, HP_METHOD_NAMES } from "./HitPoints";
@@ -752,6 +753,7 @@ export function CharacterView({
                   {` · ${campaign ? campaign.name : t(rules.name)}`}
                 </p>
               </div>
+              <FestiveStitch className="max-lg:hidden" />
               <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:gap-1">
                 {/* Phones: Undo sits here (Play puts its own in), not floating over the page. */}
                 <div id={UNDO_SLOT} className="contents md:hidden">

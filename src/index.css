@@ -284,6 +284,28 @@
 /* Gold on the rail uses the rail's own gold (bright on the dark rail of the light theme). */
 .bg-rail { --gold: var(--gold-rail); }
 
+/* A herringbone tile, used as a mask so it takes each look's ink. */
+:root {
+  --herringbone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' fill='none' stroke='black' stroke-width='1.2'%3E%3Cpath d='M-1 9 9 -1M-1 5 5 -1M3 9 9 3M7 -1 17 9M11 -1 17 5M7 3 13 9'/%3E%3C/svg%3E");
+}
+/* Embroidery threads (ui/Embroidery.tsx), from each look's own colours; lightened on the rail's dark cloth. */
+:root {
+  --thread-b: var(--indigo);
+  --thread-g: var(--gold-fill);
+  --thread-r: var(--madder);
+  --thread-m: var(--moss);
+  --thread-o: color-mix(in oklab, var(--gold-fill) 55%, var(--madder));
+  --thread-i: var(--ink-soft);
+}
+.bg-rail {
+  --thread-b: color-mix(in oklab, var(--indigo) 55%, var(--rail-ink));
+  --thread-g: var(--gold-rail);
+  --thread-r: color-mix(in oklab, var(--madder) 72%, var(--rail-ink));
+  --thread-m: color-mix(in oklab, var(--moss) 72%, var(--rail-ink));
+  --thread-o: color-mix(in oklab, var(--gold-rail) 60%, var(--thread-r));
+  --thread-i: var(--rail-soft);
+}
+
 @theme inline {
   --color-ground: var(--ground);
   --color-surface: var(--surface);
@@ -406,6 +428,17 @@
       repeating-linear-gradient(90deg, color-mix(in oklab, var(--ink) 2.8%, transparent) 0 1px, transparent 1px 5px),
       repeating-linear-gradient(45deg, color-mix(in oklab, var(--indigo) 1.6%, transparent) 0 1px, transparent 1px 9px);
   }
+  /* Settings > Decoration: other weaves for the page. */
+  :root[data-cloth="twill"] body::before {
+    background-image: repeating-linear-gradient(-55deg, color-mix(in oklab, var(--ink) 4.5%, transparent) 0 1.5px, transparent 1.5px 5px);
+  }
+  :root[data-cloth="herringbone"] body::before {
+    background: color-mix(in oklab, var(--ink) 6%, transparent);
+    mask-image: var(--herringbone);
+  }
+  :root[data-cloth="plain"] body::before {
+    display: none;
+  }
   :focus-visible {
     outline: 2px solid var(--indigo);
     outline-offset: 2px;
@@ -501,7 +534,7 @@
  */
 .weave {
   background-image:
-    linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold) 70%, transparent) 20%, color-mix(in oklab, var(--gold) 70%, transparent) 80%, transparent),
+    var(--weft, linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold) 70%, transparent) 20%, color-mix(in oklab, var(--gold) 70%, transparent) 80%, transparent)),
     repeating-linear-gradient(0deg, color-mix(in oklab, var(--rail-ink) 3.4%, transparent) 0 1px, transparent 1px 5px),
     repeating-linear-gradient(90deg, color-mix(in oklab, var(--rail-ink) 2.6%, transparent) 0 1px, transparent 1px 5px),
     repeating-linear-gradient(135deg, color-mix(in oklab, var(--gold-rail) 3%, transparent) 0 1px, transparent 1px 11px);
@@ -554,6 +587,48 @@
   .stitched::after {
     display: none;
   }
+}
+:root[data-stitches="off"] .stitched::after {
+  display: none;
+}
+
+/* Settings > Decoration: the cloths to choose from, a little stronger than on the page so they can be told apart. */
+.swatch-linen {
+  background-image:
+    repeating-linear-gradient(0deg, color-mix(in oklab, var(--ink) 11%, transparent) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--ink) 9%, transparent) 0 1px, transparent 1px 5px);
+}
+.swatch-twill {
+  background-image: repeating-linear-gradient(-55deg, color-mix(in oklab, var(--ink) 15%, transparent) 0 1.5px, transparent 1.5px 5px);
+}
+.swatch-herringbone {
+  position: relative;
+}
+.swatch-herringbone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--ink) 22%, transparent);
+  mask-image: var(--herringbone);
+}
+
+/*
+ * Festival days (core/festivals.ts): the gold thread along the cloth and under page titles is spun from the
+ * festival's two colours.
+ */
+:root[data-festival] :is(.weave, .selvedge) {
+  --twist-a: var(--thread-r);
+  --twist-b: var(--thread-g);
+  --weft: repeating-linear-gradient(90deg, var(--twist-a) 0 1.5rem, var(--twist-b) 1.5rem 3rem);
+}
+:root[data-festival="christmas"] :is(.weave, .selvedge) { --twist-b: var(--thread-m); }
+:root[data-festival="newyear"] :is(.weave, .selvedge) { --twist-a: var(--thread-b); }
+:root[data-festival="carnival"] :is(.weave, .selvedge) { --twist-a: var(--thread-b); --twist-b: var(--thread-m); }
+:root[data-festival="easter"] :is(.weave, .selvedge) { --twist-a: var(--thread-m); }
+:root[data-festival="midsummer"] :is(.weave, .selvedge) { --twist-a: var(--thread-m); --twist-b: var(--thread-r); }
+:root[data-festival="halloween"] :is(.weave, .selvedge) { --twist-a: var(--thread-o); --twist-b: var(--thread-b); }
+:root[data-festival] .selvedge::after {
+  background: var(--weft);
 }
 
 /* Raised surfaces (dialogs) carry the banner's gold thread along their top edge. */

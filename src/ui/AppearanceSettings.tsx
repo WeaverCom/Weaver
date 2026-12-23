@@ -167,7 +167,7 @@ function MiniWeaver({ s }: { s: Swatch }) {
 }
 
 /** One choice as a card, with a real radio button inside so keyboards and screen readers work as usual. */
-function Pickable({ name, checked, onPick, children, label, wide }: { name: string; checked: boolean; onPick: () => void; children: ReactNode; label: string; wide?: boolean }) {
+export function Pickable({ name, checked, onPick, children, label, wide }: { name: string; checked: boolean; onPick: () => void; children: ReactNode; label: string; wide?: boolean }) {
   return (
     <label
       className={cx(

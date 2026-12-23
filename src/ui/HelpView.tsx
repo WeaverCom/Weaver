@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Blocks, useGuide } from "./guide/Blocks";
 import { cx, SelectBox } from "./kit";
 import { t } from "@/i18n";
+import { PageTitle } from "./Embroidery";
 
 export function HelpView() {
   const sections = useGuide().help;
@@ -11,7 +12,7 @@ export function HelpView() {
   return (
     <div className="flex flex-col gap-5 md:h-full md:min-h-0">
       <header className="selvedge">
-        <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Help")}</h2>
+        <PageTitle emblem="lantern">{t("Help")}</PageTitle>
         <p className="max-w-[68ch] text-ink-soft max-md:hidden">{t("Short answers to the usual questions. Pick a topic.")}</p>
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}

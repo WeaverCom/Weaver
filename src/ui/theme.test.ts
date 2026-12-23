@@ -6,13 +6,43 @@ describe("parseAppearance", () => {
     expect(parseAppearance(null)).toEqual(DEFAULT_APPEARANCE);
   });
   it("reads a saved appearance", () => {
-    const a = { mode: "dark", day: "latte", night: "frappe", font: "maple", size: "large", spacing: "relaxed", contrast: "high", accent: "moss", radius: "round", motion: "reduce" };
+    const a = {
+      mode: "dark",
+      day: "latte",
+      night: "frappe",
+      font: "maple",
+      size: "large",
+      spacing: "relaxed",
+      contrast: "high",
+      accent: "moss",
+      radius: "round",
+      motion: "reduce",
+      cloth: "twill",
+      stitches: "off",
+      embroidery: "off",
+      festive: "halloween",
+    };
     expect(parseAppearance(JSON.stringify(a))).toEqual(a);
   });
   it("ignores unknown values and broken JSON", () => {
     expect(
       parseAppearance(
-        JSON.stringify({ mode: "sepia", day: "dracula", night: "latte", font: "comic", size: "huge", spacing: "tight", contrast: "max", accent: "#ff0000", radius: "blob", motion: "wild" }),
+        JSON.stringify({
+          mode: "sepia",
+          day: "dracula",
+          night: "latte",
+          font: "comic",
+          size: "huge",
+          spacing: "tight",
+          contrast: "max",
+          accent: "#ff0000",
+          radius: "blob",
+          motion: "wild",
+          cloth: "silk",
+          stitches: true,
+          embroidery: 1,
+          festive: "birthday",
+        }),
       ),
     ).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance("{not json")).toEqual(DEFAULT_APPEARANCE);

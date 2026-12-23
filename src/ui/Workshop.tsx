@@ -16,6 +16,7 @@ import { backgroundGivesNothing } from "../core/character";
 import { Button, cx, Field, inputClass, Note, SelectBox, Intro, usePaged, Paged } from "./kit";
 import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
+import { PageTitle } from "./Embroidery";
 import { tr } from "@/i18n/rich";
 import { UndoRedo } from "./UndoRedo";
 import { useUndoHistory } from "./undoHistory";
@@ -125,7 +126,9 @@ export function Workshop({ packs, onChange, assistant }: Props) {
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
       <header className="selvedge">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="flex-1 font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Workshop")}</h2>
+          <PageTitle emblem="hammer" className="flex-1">
+            {t("Workshop")}
+          </PageTitle>
           <Button variant="gold" onClick={() => setAssistantOpen(true)} title={t("The assistant can design packs and rulesets with you and propose them; you apply each change.")}>
             <Sparkles /> {t("Assistant")}
           </Button>

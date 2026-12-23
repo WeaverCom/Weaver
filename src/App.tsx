@@ -22,6 +22,7 @@ import "./index.css";
 import { t, tn, useLocale } from "@/i18n";
 import { setContentTranslations, txName, useContentVersion } from "@/i18n/content";
 import { Button, cx, Note, SelectBox } from "./ui/kit";
+import { FestiveStitch } from "./ui/Embroidery";
 import { RulesProvider } from "./ui/rules";
 import { Sigil } from "./ui/Sigil";
 import { ask, AskHost, choose } from "./ui/confirm";
@@ -915,6 +916,8 @@ export default function App() {
           </Sheet>
           <h1 className="font-serif text-xl font-bold">{t("Weaver")}</h1>
           <h2 className="truncate text-sm text-rail-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
+          {/* Other pages, and the start screen, have the festival beside their title. */}
+          {tab === "character" && selected && <FestiveStitch size="h-6" className="ml-auto gap-1.5" />}
           <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="ml-auto grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
             <Search className="size-5" />
           </button>
@@ -1003,9 +1006,12 @@ export default function App() {
                         <p className="mt-3 max-w-[52ch] text-rail-soft">
                           {t("Weaver walks you through species, background, ability scores and class, and explains each choice as you go. You can change anything later.")}
                         </p>
-                        <Button variant="gold" size="lg" className="mt-6" onClick={() => createCharacter()}>
-                          <Plus /> {t("New character")}
-                        </Button>
+                        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                          <Button variant="gold" size="lg" onClick={() => createCharacter()}>
+                            <Plus /> {t("New character")}
+                          </Button>
+                          <FestiveStitch />
+                        </div>
                       </div>
                     </div>
                   </div>
