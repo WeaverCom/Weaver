@@ -4,9 +4,9 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { decodeLiteral, englishSource, interfaceKeys, sortedByKey } from "../../scripts/i18n-keys";
-import { CATALOGS, fromI18next, LOCALES, type Catalog } from "./index";
+import { CATALOGS, fromI18next, loadLocale, LOCALES, type Catalog } from "./index";
 
 const SRC = join(__dirname, "..");
 const usedKeys = () => new Set(interfaceKeys(SRC).keys());
@@ -16,6 +16,7 @@ const forms = (v: Catalog[string]) => (typeof v === "string" ? [v] : Object.valu
 
 describe("translations", () => {
   const keys = usedKeys();
+  beforeAll(() => Promise.all(LOCALES.map((l) => loadLocale(l.id))));
   it("finds the interface text", () => {
     expect(keys.size).toBeGreaterThan(500);
   });

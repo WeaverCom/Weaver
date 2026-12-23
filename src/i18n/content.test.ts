@@ -20,23 +20,23 @@ const dwarf = {
 const use = (l: "en" | "pt") => {
   globalThis.document ??= { documentElement: {} } as Document;
   globalThis.localStorage ??= { setItem() {}, getItem: () => null, removeItem() {} } as unknown as Storage;
-  setLocale(l);
+  return setLocale(l);
 };
 
-afterEach(() => {
+afterEach(async () => {
   setContentTranslations([]);
-  use("en");
+  await use("en");
 });
 
 describe("pack content translations", () => {
-  it("leaves English alone", () => {
-    use("en");
+  it("leaves English alone", async () => {
+    await use("en");
     expect(tx(dwarf)).toBe(dwarf);
     expect(isTranslated(dwarf)).toBe(false);
   });
 
-  it("uses the built-in name and summary", () => {
-    use("pt");
+  it("uses the built-in name and summary", async () => {
+    await use("pt");
     const d = tx(dwarf);
     expect(d.name).toBe("Anão");
     expect(d.summary).toMatch(/^Um povo robusto/);
@@ -47,8 +47,8 @@ describe("pack content translations", () => {
     expect(dwarf.name).toBe("Dwarf");
   });
 
-  it("applies a saved translation while it matches the pack text, and drops it when the pack changes", () => {
-    use("pt");
+  it("applies a saved translation while it matches the pack text, and drops it when the pack changes", async () => {
+    await use("pt");
     setContentTranslations([
       [
         dwarf.ref,

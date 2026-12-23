@@ -9,12 +9,10 @@ import { availableRulesets, DEFAULT_RULESET, defineRulesets, packFitsRuleset, ru
 import { db, type StoredPack } from "./storage/db";
 import type { ProviderSettings } from "./agent/types";
 import { CharacterScreen } from "./ui/CharacterScreen";
-import { PacksView } from "./ui/PacksView";
-import { SettingsView, type SettingsSection } from "./ui/SettingsView";
+import type { SettingsSection } from "./ui/SettingsView";
 import { AssistantPanel } from "./ui/AssistantPanel";
 import { ImportReview } from "./ui/ImportReview";
 import { Compendium } from "./ui/Compendium";
-import { Workshop } from "./ui/Workshop";
 import { exportCharacters, fileNameFor, ImportError, packsUsed, parseCharacterFile, type ParsedImport } from "./core/exchange";
 import { FilePasswordHost, openShared, saveShared } from "./ui/filePassword";
 import { importPackFile } from "./platform/packs";
@@ -28,8 +26,7 @@ import { RulesProvider } from "./ui/rules";
 import { Sigil } from "./ui/Sigil";
 import { ask, AskHost, choose } from "./ui/confirm";
 import { FlagHost, openFlags, useFlags } from "./ui/flags";
-import { CampaignsView } from "./ui/CampaignsView";
-import { HelpView } from "./ui/HelpView";
+import { CampaignsView, HelpView, PacksView, preloadScreens, ScreenLoader, SettingsView, Workshop } from "./ui/screens";
 import { isSyncSetUp, registerSync, scheduleSync, SyncStatus, useSyncState } from "./ui/sync";
 import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
@@ -245,6 +242,11 @@ export default function App() {
       }
     })();
   }, []);
+
+  // Once Weaver is up, the other screens are fetched too: they open at once, also offline.
+  useEffect(() => {
+    if (!loading) return preloadScreens();
+  }, [loading]);
 
   /** One content registry per ruleset: characters only see packs written for (or compatible with) their ruleset. */
   const rulesets = useMemo(() => {
@@ -1030,26 +1032,28 @@ export default function App() {
                   }
                 />
               )}
-              {tab === "packs" && <PacksView packs={packs} onChange={updatePacks} />}
-              {tab === "workshop" && <Workshop packs={packs} onChange={updatePacks} assistant={assistant} />}
-              {tab === "help" && <HelpView />}
-              {tab === "campaigns" && (
-                <CampaignsView
-                  campaigns={campaigns}
-                  characters={characters}
-                  packs={packs}
-                  rulesets={rulesets}
-                  registryFor={campaignViewRegistry}
-                  onSave={saveCampaign}
-                  onSavePack={saveAuthoredPack}
-                  onDelete={deleteCampaign}
-                  onNewCharacter={(c) => void createCharacter(c)}
-                  onOpenCharacter={openCharacter}
-                  onAssign={(id, campaignId) => void assignCharacter(id, campaignId)}
-                  onUpdateCharacter={(ch) => void saveCharacter(ch)}
-                />
-              )}
-              {tab === "settings" && <SettingsView key={settingsStart?.at} start={settingsStart?.section} settings={assistant} onChange={setAssistant} packs={packs} />}
+              <ScreenLoader key={tab}>
+                {tab === "packs" && <PacksView packs={packs} onChange={updatePacks} />}
+                {tab === "workshop" && <Workshop packs={packs} onChange={updatePacks} assistant={assistant} />}
+                {tab === "help" && <HelpView />}
+                {tab === "campaigns" && (
+                  <CampaignsView
+                    campaigns={campaigns}
+                    characters={characters}
+                    packs={packs}
+                    rulesets={rulesets}
+                    registryFor={campaignViewRegistry}
+                    onSave={saveCampaign}
+                    onSavePack={saveAuthoredPack}
+                    onDelete={deleteCampaign}
+                    onNewCharacter={(c) => void createCharacter(c)}
+                    onOpenCharacter={openCharacter}
+                    onAssign={(id, campaignId) => void assignCharacter(id, campaignId)}
+                    onUpdateCharacter={(ch) => void saveCharacter(ch)}
+                  />
+                )}
+                {tab === "settings" && <SettingsView key={settingsStart?.at} start={settingsStart?.section} settings={assistant} onChange={setAssistant} packs={packs} />}
+              </ScreenLoader>
             </div>
           </RulesProvider>
         </main>
