@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { etc, keygenAsync } from "@noble/ed25519";
 import srd from "../../packs/srd-5-2/pack.json";
+import srd2014 from "../../packs/srd-5-1/pack.json";
 import { DEFAULT_GEN } from "./abilities";
 import { campaignFile, characterLocked, keepLocked, LOCKED_SECTIONS, lockViolations, mergeParty, newCampaign, parseCampaignFile, type Campaign } from "./campaign";
 import { levelUp, newCharacter, setAbilityGen, type Character } from "./character";
@@ -14,6 +15,7 @@ import { Pack } from "./schema";
 import { deriveSheet } from "./sheet";
 
 const reg = ContentRegistry.from([Pack.parse(srd)]);
+const reg2014 = ContentRegistry.from([Pack.parse(srd2014)]);
 const make = (cls: string, level: number): Character => {
   let c = setAbilityGen(newCharacter("Tess"), { ...DEFAULT_GEN, method: "manual", base: { str: 16, dex: 14, con: 14, int: 10, wis: 12, cha: 10 } });
   for (let i = 0; i < level; i++) c = levelUp(c, `srd-5-2:${cls}`, reg);
@@ -289,6 +291,18 @@ describe("quick start", () => {
       expect(c.backgroundRef).toBeTruthy();
       expect(openChoices(c, reg), `${cls}: ${JSON.stringify(allPending(c))}`).toBe(0);
     }
+  });
+  it("does so in both editions, for every class, whatever species and background come up", () => {
+    for (const [edition, ruleset, r] of [
+      ["srd-5-2", "5e-2024", reg],
+      ["srd-5-1", "5e-2014", reg2014],
+    ] as const)
+      for (const cls of r.all("class"))
+        for (let i = 0; i < 9; i++) {
+          const c = quickStart({ ...newCharacter("Q"), ruleset }, `${edition}:${cls.id}`, r, () => i / 9);
+          const open = allPendingChoices(c, r).map((p) => p.label);
+          expect(open, `${edition} ${cls.id}, ${c.speciesRef} ${c.speciesVariantId ?? ""}`).toEqual([]);
+        }
   });
   it("makes up names", () => {
     expect(randomName(() => 0.5).length).toBeGreaterThan(3);

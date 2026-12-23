@@ -164,3 +164,19 @@ for (const [name, subclassLevel] of [
     await expect(page.getByRole("heading", { name: `${name} subclass` })).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+test("a quick build with the 2014 rules is ready to play", async ({ page }) => {
+  const errors = watchErrors(page);
+  const rail = page.getByRole("complementary");
+  await rail.getByRole("combobox").first().click();
+  await page.getByRole("option", { name: /2014/ }).click();
+  await rail.getByRole("button", { name: "New character" }).click();
+  await page.getByRole("button", { name: "Quick build" }).click();
+  await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+  // Clerics also take their subclass at level 1 in these rules.
+  await page.getByRole("option", { name: /^Cleric/ }).click();
+  await page.getByRole("button", { name: "Build me a ready character" }).click();
+  await page.getByRole("tab", { name: /^Play/ }).click();
+  await expect(page.getByRole("button", { name: "Take damage" })).toBeVisible();
+  expect(errors).toEqual([]);
+});

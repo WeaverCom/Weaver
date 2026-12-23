@@ -4,8 +4,8 @@
  * spells, the first equipment option). Everything stays editable; whatever it couldn't settle is left as a
  * normal open choice. Also a plain fantasy name generator.
  */
-import { STANDARD_ARRAY, type AbilityGen } from "./abilities";
-import { abilityGenOf, chooseOptionalFeature, levelUp, optionalFeatureSlots, setAbilityGen, setBackground, type Character } from "./character";
+import { bestSpeciesBonus, STANDARD_ARRAY, type AbilityGen } from "./abilities";
+import { abilityGenOf, chooseOptionalFeature, chooseSubclass, levelUp, optionalFeatureSlots, setAbilityGen, setBackground, speciesBonusSources, type Character } from "./character";
 import { chooseFeat, featOptions, featSlots } from "./feats";
 import { allPendingChoices } from "./choices";
 import { choiceKey, choiceOptions, equipmentSources, takeStartingEquipment } from "./equipment";
@@ -40,6 +40,14 @@ export function quickStart(c: Character, classRef: string, reg: ContentRegistry,
   if (!def) throw new Error("Unknown class.");
   let next = c.classes.length === 0 ? levelUp(c, classRef, reg) : c;
 
+  // A subclass, for the classes that take it at once (2014 clerics, sorcerers and warlocks), core first.
+  const taken = next.classes.find((cl) => cl.classRef === classRef);
+  if (taken && !taken.subclassRef && taken.level >= def.subclassLevel) {
+    const subs = reg.subclassesOf(classRef);
+    const sub = subs.find((x) => x.packId.startsWith("srd-")) ?? subs[0];
+    if (sub) next = chooseSubclass(next, classRef, sub.ref, reg);
+  }
+
   // Species and background from the packs this character may use (core first).
   if (!next.speciesRef) {
     const s =
@@ -61,6 +69,8 @@ export function quickStart(c: Character, classRef: string, reg: ContentRegistry,
   // Ability scores: standard array to the class's main abilities, background bonus +2 / +1 on the best fits.
   const bg = next.backgroundRef ? reg.getKind(next.backgroundRef, "background") : undefined;
   const gen: AbilityGen = { ...abilityGenOf(next), method: "standard-array", base: arrayFor(def.primaryAbilities) };
+  // 2014 species raise abilities themselves (a 2024 one gives nothing here).
+  gen.speciesBonus = bestSpeciesBonus(gen.base, speciesBonusSources(next, reg));
   if (bg?.abilityOptions.length) {
     const ranked = [...bg.abilityOptions].sort((a, b) => gen.base[b] - gen.base[a]);
     gen.backgroundBonus = ranked.length >= 2 ? { [ranked[0]]: 2, [ranked[1]]: 1 } : { [ranked[0]]: 1 };
