@@ -1,5 +1,6 @@
 /** Settings > Language: the interface language. Rules text from packs keeps the language it was written in. */
 import { Check } from "lucide-react";
+import { toast } from "sonner";
 import { LOCALES, setLocale, t, useLocale, type Locale } from "@/i18n";
 import { cx } from "./kit";
 
@@ -28,7 +29,7 @@ export function LanguageSettings() {
               role="radio"
               aria-checked={on}
               lang={l.id}
-              onClick={() => setLocale(l.id)}
+              onClick={() => void setLocale(l.id).catch(() => toast.error(t("{language} couldn't be loaded. Check your connection and try again.", { language: l.name })))}
               className={cx(
                 "relative flex flex-col items-start gap-1 rounded-xl border bg-card px-4 py-3 text-left transition-[border-color,transform] hover:-translate-y-0.5 hover:border-indigo/60 motion-reduce:hover:translate-y-0",
                 on ? "border-indigo shadow-[0_0_0_1px_var(--indigo)]" : "border-line",

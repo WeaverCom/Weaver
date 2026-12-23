@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { getLocale, loadLocale } from "./i18n";
 import { ProtectionGate } from "./ui/Protection";
 import "./ui/theme";
 import { isTauri } from "@tauri-apps/api/core";
@@ -14,11 +15,17 @@ if (import.meta.env.PROD && !isTauri() && location.protocol === "https:" && "ser
   });
 }
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    {/* Nothing reads stored data before the gate opens: when Weaver is protected, that's after the password. */}
-    <ProtectionGate>
-      <App />
-    </ProtectionGate>
-  </React.StrictMode>,
-);
+const start = () =>
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    <React.StrictMode>
+      {/* Nothing reads stored data before the gate opens: when Weaver is protected, that's after the password. */}
+      <ProtectionGate>
+        <App />
+      </ProtectionGate>
+    </React.StrictMode>,
+  );
+
+// If the language can't be fetched, Weaver opens in English rather than not at all.
+void loadLocale(getLocale())
+  .catch((e) => console.error("Language not loaded", e))
+  .then(start);

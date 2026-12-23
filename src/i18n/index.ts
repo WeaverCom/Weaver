@@ -11,8 +11,6 @@
  * For text with links or other elements inside, see tr() in ./rich.tsx.
  */
 import { useSyncExternalStore } from "react";
-import es from "./locales/es.json";
-import pt from "./locales/pt.json";
 
 export type Locale = "en" | "pt" | "es";
 /** Plural forms by Intl.PluralRules category; "other" is required. */
@@ -50,7 +48,21 @@ export function fromI18next(json: Record<string, string>): Catalog {
   return out;
 }
 
-export const CATALOGS: Record<Locale, Catalog> = { en: {}, pt: fromI18next(pt), es: fromI18next(es) };
+/** The catalogs loaded so far. Each is its own download: only the language in use is fetched (see loadLocale). */
+export const CATALOGS: Record<Locale, Catalog> = { en: {}, pt: {}, es: {} };
+
+const FILES: Record<Exclude<Locale, "en">, () => Promise<{ default: Record<string, string> }>> = {
+  pt: () => import("./locales/pt.json"),
+  es: () => import("./locales/es.json"),
+};
+const loaded = new Set<Locale>(["en"]);
+
+/** Fetches a language's catalog, once. Weaver waits for it before the first render. */
+export async function loadLocale(id: Locale): Promise<void> {
+  if (id === "en" || loaded.has(id)) return;
+  CATALOGS[id] = fromI18next((await FILES[id]()).default);
+  loaded.add(id);
+}
 
 const KEY = "weaver.locale";
 const isLocale = (v: unknown): v is Locale => LOCALES.some((l) => l.id === v);
@@ -76,7 +88,13 @@ if (typeof document !== "undefined") document.documentElement.lang = locale;
 
 export const getLocale = () => locale;
 
-export function setLocale(next: Locale) {
+let wanted: Locale = locale;
+
+/** Switches the language once its catalog is here; the last one asked for wins. */
+export async function setLocale(next: Locale): Promise<void> {
+  wanted = next;
+  await loadLocale(next);
+  if (wanted !== next) return;
   locale = next;
   try {
     localStorage.setItem(KEY, next);
