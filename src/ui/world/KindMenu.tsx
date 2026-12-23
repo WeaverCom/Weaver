@@ -11,7 +11,7 @@ export function KindMenu({ types, title, onPick, children, align = "end" }: { ty
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="max-h-80 overflow-y-auto">
+      <DropdownMenuContent align={align} className="max-h-[min(20rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto">
         <DropdownMenuLabel>{title}</DropdownMenuLabel>
         {kindTree(types).map(({ type, depth }) => {
           const Icon = iconOf(type.icon);

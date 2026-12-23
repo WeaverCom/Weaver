@@ -372,9 +372,17 @@ function Vitals({ c, registry, onChange }: TabProps) {
         <div className="mt-3 h-3 w-full max-w-md overflow-hidden rounded-full bg-sunken max-sm:mt-2 max-sm:h-2" aria-hidden>
           <div className={cx("yarn h-full rounded-full transition-[width] duration-300", pct > 50 ? "bg-moss" : pct > 0 ? "bg-gold" : "bg-madder")} style={{ width: `${pct}%` }} />
         </div>
-        {/* Phones: the amount and its buttons in one row, with short names. */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 max-sm:mt-2 max-sm:grid max-sm:grid-cols-[4rem_repeat(3,minmax(0,1fr))] max-sm:gap-1.5">
-          <input aria-label={t("Amount")} type="number" min={0} placeholder="0" className={cx(inputClass, "w-24 text-lg max-sm:w-16")} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        {/* Phones: the amount and its buttons share the width, with short names; large text wraps onto a second row. */}
+        <div className="mt-3 flex flex-wrap items-center gap-2 max-sm:mt-2 max-sm:gap-1.5 max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2">
+          <input
+            aria-label={t("Amount")}
+            type="number"
+            min={0}
+            placeholder="0"
+            className={cx(inputClass, "w-24 text-lg max-sm:w-14 max-sm:flex-1")}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
           <Button
             variant="danger"
             disabled={!n}
@@ -476,10 +484,13 @@ function Vitals({ c, registry, onChange }: TabProps) {
           </div>
         )}
       </div>
-      {/* Phones: every number in one row, with short labels. */}
-      <div className="grid grid-cols-3 gap-px bg-line max-sm:grid-cols-[repeat(var(--tiles),minmax(0,1fr))]" style={{ "--tiles": Math.max(1, tiles.visible.length) } as CSSProperties}>
+      {/* Phones: every number in one row, with short labels; two rows when the text is large for the screen. */}
+      <div
+        className="grid grid-cols-3 gap-px bg-line max-sm:@min-[max(19rem,310px)]:grid-cols-[repeat(var(--tiles),minmax(0,1fr))]"
+        style={{ "--tiles": Math.max(1, tiles.visible.length) } as CSSProperties}
+      >
         {tiles.visible.map((tile) => (
-          <div key={tile.id} className={cx("relative min-w-0 bg-surface px-3 max-sm:px-1 max-sm:py-1.5 max-sm:text-center sm:px-4", tiles.isCompact(tile.id) ? "py-1.5" : "py-2.5")}>
+          <div key={tile.id} className={cx("relative min-w-0 bg-surface px-3 max-sm:px-0.5 max-sm:py-1.5 max-sm:text-center sm:px-4", tiles.isCompact(tile.id) ? "py-1.5" : "py-2.5")}>
             {tile.id === "initiative" && (
               // Phones: the whole number rolls initiative.
               <button type="button" onClick={() => rollTest(t("Initiative"), sheet.combat.initiative)} aria-label={t("Roll initiative")} className="absolute inset-0 sm:hidden" />
@@ -498,7 +509,13 @@ function Vitals({ c, registry, onChange }: TabProps) {
                 <Dices className="size-4" />
               </button>
             )}
-            <p className={cx("font-serif font-bold whitespace-nowrap max-sm:text-lg", tiles.isCompact(tile.id) ? "text-xl" : "text-2xl", tile.id === "initiative" && "max-sm:text-indigo")}>
+            <p
+              className={cx(
+                "font-serif font-bold whitespace-nowrap max-sm:text-[min(1.125rem,4.4vw)]",
+                tiles.isCompact(tile.id) ? "text-xl" : "text-2xl",
+                tile.id === "initiative" && "max-sm:text-indigo",
+              )}
+            >
               {tile.value}
             </p>
             <p className="truncate text-xs text-ink-soft sm:text-sm">

@@ -1,0 +1,3 @@
+- Phones: opening a dropdown or menu no longer upsets the page. A character in a campaign's party, long buttons and long web addresses made the page wider than the screen, so everything shrank and the menu came out the wrong size. Lists and dialogs now always fit the screen, also with large text and on small phones.
+- Phones: the party shows as cards with every number in sight, instead of a table to scroll sideways. Names have more room (the assistant moved to the character's ⋯ menu), and hit point buttons, the numbers in Play and the bottom bar's labels no longer overlap with large text. The dice tray no longer covers the top bar.
+- Computers: the party table fits its panel, so the button to remove a character is no longer cut off.

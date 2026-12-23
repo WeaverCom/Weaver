@@ -1,0 +1,232 @@
+// Every screen on small phones, with bigger text and wider fonts: nothing runs off the screen or widens the page,
+// before, while and after each dropdown and menu is open. A page wider than the phone makes the browser zoom
+// everything out, so one overflowing line spoils the whole screen.
+import { expect, test, type Page } from "@playwright/test";
+
+const PHONES = [
+  { width: 360, height: 740, size: "normal", font: "storybook" },
+  { width: 360, height: 740, size: "xlarge", font: "hyperlegible" },
+  { width: 320, height: 640, size: "normal", font: "jetbrains" },
+];
+
+/** What runs past the screen's sides, except inside a box that scrolls sideways by itself. */
+const offScreen = (page: Page, width: number) =>
+  page.evaluate((width) => {
+    const out: string[] = [];
+    const wide = Math.max(innerWidth, document.documentElement.scrollWidth);
+    if (wide > width) out.push(`the page is ${wide}px wide`);
+    const scrolls = (e: Element) => {
+      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return true;
+      return false;
+    };
+    for (const e of document.querySelectorAll<HTMLElement>("body *")) {
+      const b = e.getBoundingClientRect();
+      if (b.width < 2 || b.height < 2 || (b.right <= width + 1 && b.left >= -1)) continue;
+      // Not drawn, for screen readers only, or a drawing (the bar's fill, the relations graph you can pan).
+      if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest("svg, .sr-only, [aria-hidden=true], [data-slot=progress], details:not([open]) > :not(summary)"))
+        continue;
+      if (!scrolls(e)) out.push(`${e.tagName.toLowerCase()} "${(e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 40)}" ${Math.round(b.left)}..${Math.round(b.right)}`);
+    }
+    return out.slice(0, 8);
+  }, width);
+
+for (const { width, height, size, font } of PHONES)
+  test.describe(`${width}px, ${size} text, ${font}`, () => {
+    test.use({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+
+    test("every screen and dropdown stays on the screen", async ({ page }) => {
+      test.setTimeout(240_000);
+      await page.addInitScript(
+        ([size, font]) => {
+          localStorage.setItem("weaver.webNoticeSeen", "1");
+          localStorage.setItem("weaver.appearance", JSON.stringify({ size, font }));
+        },
+        [size, font],
+      );
+      const fits = async (what: string) => expect.soft(await offScreen(page, width), what).toEqual([]);
+      // Lists and menus, not the tooltips that sit in the same kind of box.
+      const popup = page.locator("body > [data-radix-popper-content-wrapper]").filter({ has: page.locator("[data-slot=select-content], [data-slot=dropdown-menu-content]") });
+
+      /** Checks the screen, then again with each of its dropdowns and menus open, and closed after. */
+      const screen = async (name: string) => {
+        await page.waitForTimeout(100);
+        await fits(name);
+        const openers = page.locator("main [role=combobox]:visible, main button[aria-haspopup=menu]:visible");
+        for (let i = 0; i < Math.min(await openers.count(), 6); i++) {
+          const opener = openers.nth(i);
+          if (await opener.isDisabled()) continue;
+          const label = `${name}: ${(await opener.getAttribute("aria-label")) ?? (await opener.textContent())}`;
+          await opener.click();
+          await expect(popup).toBeVisible();
+          // Polled: a list is measured off screen for a frame before it's put in place.
+          await expect
+            .soft(async () => {
+              const box = await popup.boundingBox();
+              expect(box && box.x >= -1 && box.y >= -1 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1, `${label}: the list fits the screen, ${JSON.stringify(box)}`).toBe(true);
+            })
+            .toPass({ timeout: 2000 });
+          await fits(`${label} (open)`);
+          await page.keyboard.press("Escape");
+          await expect(popup).toHaveCount(0);
+          await fits(`${label} (closed again)`);
+        }
+        // Closed parts can hold the long lines.
+        await page.evaluate(() => {
+          for (const d of document.querySelectorAll<HTMLDetailsElement>("main details")) d.open = true;
+        });
+        await fits(`${name}, everything unfolded`);
+      };
+      const choose = async (list: string, option: string) => {
+        await page.getByRole("combobox", { name: list, exact: true }).click();
+        await page.getByRole("option", { name: option, exact: true }).click();
+      };
+      const optionsOf = async (list: string) => {
+        await page.getByRole("combobox", { name: list, exact: true }).click();
+        const names = await page.getByRole("option").allTextContents();
+        await page.keyboard.press("Escape");
+        await expect(popup).toHaveCount(0);
+        return names;
+      };
+      const go = async (name: string) => {
+        await page.getByRole("button", { name: "Open menu" }).click();
+        await fits(`Menu, to ${name}`);
+        await page
+          .getByRole("navigation", { name: "Main" })
+          .getByRole("button", { name: new RegExp(`^${name}`) })
+          .click();
+      };
+
+      await page.goto("./");
+      await page.getByRole("button", { name: "New character" }).last().click();
+      await screen("New character");
+      await page.getByRole("button", { name: "Quick build" }).click();
+      await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+      await page.getByRole("option", { name: /^Wizard/ }).click();
+      await page.getByRole("button", { name: "Build me a ready character" }).click();
+      for (const step of await optionsOf("Build step")) {
+        await choose("Build step", step);
+        await screen(`Build, ${step}`);
+      }
+      for (const tab of ["Sheet", "Notebook", "Play"]) {
+        await page.getByRole("tab", { name: new RegExp(tab) }).click();
+        await screen(tab);
+      }
+      const sections = page.getByRole("tablist", { name: "Play sections" }).getByRole("tab");
+      for (let i = 0; i < (await sections.count()); i++) {
+        await sections.nth(i).click();
+        await screen(`Play, ${await sections.nth(i).textContent()}`);
+      }
+      await page.getByRole("button", { name: "Customize" }).first().click();
+      const customize = await page.getByRole("dialog").boundingBox();
+      expect.soft(customize && customize.y >= 0 && customize.y + customize.height <= height, "Customize fits the screen's height").toBe(true);
+      await page.keyboard.press("Escape");
+
+      for (const name of ["Compendium", "Packs", "Workshop"]) {
+        await go(name);
+        await screen(name);
+      }
+      for (const [name, list] of [
+        ["Settings", "Settings"],
+        ["Help", "Help topics"],
+      ]) {
+        await go(name);
+        for (const part of await optionsOf(list)) {
+          await choose(list, part);
+          await screen(`${name}, ${part}`);
+        }
+      }
+
+      await go("Campaigns");
+      await screen("Campaigns");
+      await page.getByRole("button", { name: "New campaign" }).first().click();
+      await page.getByRole("dialog").getByRole("textbox").first().fill("The Forgotten Realms");
+      await page.getByRole("button", { name: "Create" }).click();
+      // With someone in the party, a fight and the world: empty sections hide what overflows.
+      await choose("Campaign section", "Party");
+      await page.getByRole("combobox", { name: "Add one of your characters" }).click();
+      await page.getByRole("option").first().click();
+      await expect(page.getByRole("main").getByRole("button", { name: "New hero", exact: true })).toBeVisible();
+      await choose("Campaign section", "Combat");
+      await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
+      await page
+        .getByRole("button", { name: /to the fight/ })
+        .first()
+        .click();
+      await page.getByRole("textbox", { name: "Search the compendium" }).fill("");
+      await choose("Campaign section", "World");
+      await page.getByRole("button", { name: "Start with suggested types" }).click();
+      await page.getByRole("combobox", { name: "New entry" }).click();
+      await page.getByRole("option").first().click();
+      await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Western Heartlands of the realm and beyond");
+      for (const section of await optionsOf("Campaign section")) {
+        await choose("Campaign section", section);
+        await screen(`Campaign, ${section}`);
+      }
+      await choose("Campaign section", "Party");
+      await page.screenshot({ path: `e2e-screenshots/phone-party-${width}-${size}.png`, fullPage: true });
+      await page.getByRole("main").getByRole("button", { name: "New hero", exact: true }).click();
+      const tabs = page.getByRole("dialog").getByRole("tab");
+      for (let i = 0; i < (await tabs.count()); i++) {
+        await tabs.nth(i).click();
+        await fits(`Party member, ${await tabs.nth(i).textContent()}`);
+      }
+
+      // Portuguese and Spanish words run longer. Parts are found by their place, as their names change.
+      for (const language of ["pt", "es"]) {
+        await page.evaluate((language) => localStorage.setItem("weaver.locale", language), language);
+        await page.reload();
+        const open = async (place: "nav" | "ul", i: number) => {
+          await page.locator("header button").first().click();
+          await page.getByRole("dialog").locator(`${place} button`).nth(i).click();
+          await expect(page.getByRole("dialog")).toHaveCount(0);
+        };
+        const everyPart = async (name: string) => {
+          const list = page.locator("main [role=combobox]:visible").first();
+          await list.click();
+          const count = await page.getByRole("option").count();
+          await page.keyboard.press("Escape");
+          await expect(popup).toHaveCount(0);
+          for (let i = 0; i < count; i++) {
+            await list.click();
+            await page.getByRole("option").nth(i).click();
+            await expect(popup).toHaveCount(0);
+            await fits(`${name}, part ${i + 1} (${language})`);
+          }
+        };
+        await open("ul", 0);
+        await everyPart("Build");
+        for (const i of [1, 2, 3]) {
+          await page.locator("nav.fixed [role=tab]").nth(i).click();
+          await fits(`Character, tab ${i + 1} (${language})`);
+        }
+        await open("nav", 1);
+        await page.locator("main li button").first().click();
+        await everyPart("Campaign");
+      }
+    });
+  });
+
+test("the party's buttons are in sight on a computer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  await page.goto("./");
+  await page.getByRole("button", { name: "New character" }).last().click();
+  await page.getByRole("button", { name: "Quick build" }).click();
+  await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+  await page.getByRole("option", { name: /^Wizard/ }).click();
+  await page.getByRole("button", { name: "Build me a ready character" }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("button", { name: /^Campaigns/ })
+    .click();
+  await page.getByRole("button", { name: "New campaign" }).first().click();
+  await page.getByRole("dialog").getByRole("textbox").first().fill("The Forgotten Realms");
+  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Party" }).click();
+  await page.getByRole("combobox", { name: "Add one of your characters" }).click();
+  await page.getByRole("option").first().click();
+  const table = page.getByRole("main").getByRole("table");
+  await expect(table).toBeVisible();
+  const room = await table.evaluate((e) => (e.parentElement?.clientWidth ?? 0) - e.scrollWidth);
+  expect(room, "the table fits its box without scrolling sideways").toBeGreaterThanOrEqual(0);
+});

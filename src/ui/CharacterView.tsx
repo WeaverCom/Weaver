@@ -724,8 +724,8 @@ export function CharacterView({
                     size={Math.max(6, c.name.length + 1)}
                     onChange={(e) => update({ name: e.target.value || t("Unnamed") })}
                     className={cx(
-                      "-ml-1 max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-serif font-bold tracking-tight text-rail-ink hover:border-rail-line focus:border-gold-rail focus:outline-none",
-                      "text-xl md:text-3xl",
+                      "-ml-1 max-w-full min-w-0 text-ellipsis rounded-md border border-transparent bg-transparent px-1 font-serif font-bold tracking-tight text-rail-ink hover:border-rail-line focus:border-gold-rail focus:outline-none",
+                      "text-[min(1.25rem,5.4vw)] md:text-3xl",
                     )}
                   />
                   {mode === "build" && !phone && (
@@ -758,17 +758,16 @@ export function CharacterView({
                     <UndoButton rail keys={mode === "sheet"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />
                   )}
                 </div>
-                <Button
-                  variant={assistantOpen ? "gold" : "secondary"}
-                  aria-label={phone ? (assistantOpen ? t("Hide assistant") : t("Ask the assistant")) : undefined}
-                  className={cx(
-                    "max-md:px-2.5",
-                    !assistantOpen && "border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line",
-                  )}
-                  onClick={onToggleAssistant}
-                >
-                  <Sparkles /> <span className="max-md:hidden">{assistantOpen ? t("Hide assistant") : t("Ask the assistant")}</span>
-                </Button>
+                {/* Phones: in the menu, so the name has room. */}
+                {!phone && (
+                  <Button
+                    variant={assistantOpen ? "gold" : "secondary"}
+                    className={cx(!assistantOpen && "border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line")}
+                    onClick={onToggleAssistant}
+                  >
+                    <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
+                  </Button>
+                )}
                 <DropdownMenu>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -784,6 +783,11 @@ export function CharacterView({
                     <TooltipContent>{t("More actions")}</TooltipContent>
                   </Tooltip>
                   <DropdownMenuContent align="end" className="w-56">
+                    {phone && (
+                      <DropdownMenuItem onSelect={onToggleAssistant}>
+                        <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
+                      </DropdownMenuItem>
+                    )}
                     {phone && mode === "build" && (
                       <DropdownMenuItem onSelect={() => update({ name: randomName() })}>
                         <Dices /> {t("Random name")}
@@ -1146,12 +1150,12 @@ function BuildSteps({
               </span>
             )}
             {stepDone && next && (
-              <Button variant="primary" className="ml-auto" onClick={() => onStep(next.id)}>
+              <Button variant="primary" className="ml-auto min-w-0 shrink" onClick={() => onStep(next.id)}>
                 {t("Next: {step}", { step: next.title })} <ChevronRight />
               </Button>
             )}
             {stepDone && !next && (
-              <Button variant="primary" className="ml-auto" onClick={onFinish} title={t("You can still change anything later.")}>
+              <Button variant="primary" className="ml-auto min-w-0 shrink" onClick={onFinish} title={t("You can still change anything later.")}>
                 <Check /> {t("Finish build")}
               </Button>
             )}

@@ -117,7 +117,7 @@ export function ActivityFeed({ party, registry, limit = 40, onOpenCharacter }: {
               ) : (
                 <span className="font-semibold">{c.name}</span>
               )}
-              <span className="min-w-0 flex-1">{describe(e, registry)}</span>
+              <span className="min-w-[min(8rem,100%)] flex-1">{describe(e, registry)}</span>
               <time dateTime={e.at} title={new Date(e.at).toLocaleString()} className="text-xs text-ink-soft">
                 {ago(e.at)}
               </time>

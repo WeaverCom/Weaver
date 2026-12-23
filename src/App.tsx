@@ -880,7 +880,12 @@ export default function App() {
   const showAssistant = tab === "character" && !!selected && assistantOpen;
   return (
     <TooltipProvider key={locale} delayDuration={300}>
-      <div className={cx("print-flat relative min-h-screen md:grid md:h-screen md:grid-rows-[minmax(0,1fr)] md:overflow-hidden", mini ? "md:grid-cols-[4rem_1fr]" : "md:grid-cols-[17rem_1fr]")}>
+      <div
+        className={cx(
+          "print-flat relative min-h-screen max-md:overflow-x-clip md:grid md:h-screen md:grid-rows-[minmax(0,1fr)] md:overflow-hidden",
+          mini ? "md:grid-cols-[4rem_1fr]" : "md:grid-cols-[17rem_1fr]",
+        )}
+      >
         {/* Small screens: a top bar, with the rail in a slide-out menu. */}
         <header className="no-print sticky top-0 z-30 flex items-center gap-2 bg-rail px-3 py-2 text-rail-ink md:hidden">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>

@@ -213,7 +213,7 @@ function LookGallery<L extends string>({
         {icon} {heading}
         {active && <span className="rounded-full bg-moss-wash px-2 py-px text-xs font-medium text-moss">{t("showing now")}</span>}
       </legend>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:grid-cols-2 lg:grid-cols-4">
         {looks.map((l) => {
           const [swatch, title, hint, family] = info(l);
           return (
@@ -355,7 +355,7 @@ export function AppearanceSettings({ part = "look" }: { part?: "look" | "reading
       {part === "reading" && (
         <fieldset className="flex flex-col gap-2.5">
           <legend className="mb-2.5 font-medium">{t("Font")}</legend>
-          <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:grid-cols-2 2xl:grid-cols-4">
             {FONTS.map((f) => {
               const [title, family, hint] = FONT_INFO[f];
               return (
