@@ -73,6 +73,7 @@ import { txName } from "@/i18n/content";
 import { UndoRedo } from "./UndoRedo";
 import { useUndoHistory } from "./undoHistory";
 import { msg, t, tn } from "@/i18n";
+import { PageTitle } from "./Embroidery";
 
 interface Props {
   campaigns: Campaign[];
@@ -189,7 +190,7 @@ export function CampaignsView(props: Props) {
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
       <header className="selvedge flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Campaigns")}</h2>
+          <PageTitle emblem="tower">{t("Campaigns")}</PageTitle>
           <p className="text-ink-soft">{t("Your games, as GM or as a player.")}</p>
         </div>
         {campaigns.length > 0 && (

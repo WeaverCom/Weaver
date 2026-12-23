@@ -1,0 +1,2 @@
+- Festive decorations: on festival days (New Year, Carnival, Lunar New Year, Easter, Midsummer, Halloween and Christmas) small cross-stitched pictures and coloured threads appear by themselves. The date is read from your device.
+- Settings has a new Decoration section: turn festive decorations, the picture beside each page title and the stitched edges on or off, and pick the cloth behind the page.

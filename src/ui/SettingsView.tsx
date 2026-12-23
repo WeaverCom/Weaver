@@ -4,6 +4,7 @@ import type { ProviderSettings } from "../agent/types";
 import { db } from "../storage/db";
 import { Button, cx, Field, inputClass, Note, SelectBox, Tabs } from "./kit";
 import { AppearanceSettings } from "./AppearanceSettings";
+import { DecorationSettings } from "./DecorationSettings";
 import { IdentitySettings, SyncSettings } from "./sync";
 import { LanguageSettings } from "./LanguageSettings";
 import { BackupSettings } from "./BackupSettings";
@@ -12,6 +13,7 @@ import { UpdateSettings } from "./updates";
 import { ContentTranslation } from "./ContentTranslation";
 import type { StoredPack } from "../storage/db";
 import { t } from "@/i18n";
+import { PageTitle } from "./Embroidery";
 
 interface Props {
   settings: ProviderSettings | undefined;
@@ -26,7 +28,7 @@ const PRIVACY_URL = "https://github.com/WeaverCom/Weaver/blob/main/PRIVACY.md";
 const NOTICES_URL = "https://github.com/WeaverCom/Weaver/blob/main/THIRD_PARTY_NOTICES.md";
 const DONATE_URL = "https://ko-fi.com/superbgpr";
 
-export type SettingsSection = "appearance" | "reading" | "language" | "assistant" | "privacy" | "sync" | "backup" | "updates" | "about";
+export type SettingsSection = "appearance" | "decoration" | "reading" | "language" | "assistant" | "privacy" | "sync" | "backup" | "updates" | "about";
 
 export function SettingsView({ settings, onChange, packs, start }: Props) {
   const [section, setSection] = useState<SettingsSection>(start ?? "appearance");
@@ -248,6 +250,7 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
   // One section at a time, picked from a list (a row of tabs on phones), so the page never runs long.
   const sections: [SettingsSection, string, ReactNode][] = [
     ["appearance", t("Appearance"), <AppearanceSettings key="a" />],
+    ["decoration", t("Decoration"), <DecorationSettings key="d" />],
     ["reading", t("Reading comfort"), <AppearanceSettings key="r" part="reading" />],
     ["language", t("Language"), [<LanguageSettings key="l" />, <ContentTranslation key="c" packs={packs} assistant={settings} />]],
     ["assistant", t("Assistant"), assistantSection],
@@ -262,7 +265,7 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
   return (
     <div className="flex w-full flex-col gap-5 md:h-full md:min-h-0">
       <header className="selvedge">
-        <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Settings")}</h2>
+        <PageTitle emblem="spool">{t("Settings")}</PageTitle>
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-5 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">

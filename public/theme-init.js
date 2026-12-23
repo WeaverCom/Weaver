@@ -27,4 +27,6 @@
   if (accent) el.appAccent = accent;
   el.radius = one(a.radius, ["sharp", "normal", "round"], "normal");
   el.motion = one(a.motion, ["system", "reduce"], "system");
+  el.cloth = one(a.cloth, ["linen", "twill", "herringbone", "plain"], "linen");
+  el.stitches = one(a.stitches, ["on", "off"], "on");
 })();

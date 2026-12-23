@@ -15,6 +15,7 @@ import { spellsOfClass } from "../core/spellUsers";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useWide } from "@/hooks/use-media";
 import { msg, t, tn } from "@/i18n";
+import { PageTitle } from "./Embroidery";
 import { txName } from "@/i18n/content";
 
 interface Props {
@@ -176,7 +177,7 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
   return (
     <div className="flex flex-col gap-4 md:h-full md:min-h-0">
       <header className="selvedge">
-        <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{t("Compendium")}</h2>
+        <PageTitle emblem="book">{t("Compendium")}</PageTitle>
         <Intro>{t("Everything in your enabled packs, for the rules edition you pick. Search by name, or narrow by kind and book. Choose an entry to read its full rules text.")}</Intro>
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
