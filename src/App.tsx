@@ -913,8 +913,8 @@ export default function App() {
               {rail}
             </SheetContent>
           </Sheet>
-          <span className="font-serif text-xl font-bold">{t("Weaver")}</span>
-          <span className="truncate text-sm text-rail-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</span>
+          <h1 className="font-serif text-xl font-bold">{t("Weaver")}</h1>
+          <h2 className="truncate text-sm text-rail-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
           <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="ml-auto grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
             <Search className="size-5" />
           </button>

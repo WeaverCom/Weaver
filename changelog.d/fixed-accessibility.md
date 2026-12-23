@@ -1,0 +1,3 @@
+- Easier to use with a screen reader: the notes box and dots for spell slots say what they are in your language, phones have a page title, headings follow in order, and the search window is only announced when open.
+- The dots for spell slots and uses are easier to tap, and spells you don't have yet are easier to read.
+- Computers: a level's spell slots stay side by side instead of stacking in a narrow card.

@@ -235,7 +235,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
                   </li>
                 ))}
               {g.later?.map((x) => (
-                <li key={`later-${x.name}`} className="no-print flex flex-wrap items-baseline gap-x-2 py-2 text-ink-soft opacity-70" title={t("Not yet: it unlocks at level {n}.", { n: x.level })}>
+                <li key={`later-${x.name}`} className="no-print flex flex-wrap items-baseline gap-x-2 py-2 text-ink-soft" title={t("Not yet: it unlocks at level {n}.", { n: x.level })}>
                   <Lock aria-hidden className="size-3.5 self-center" />
                   <span className="font-medium">{x.name}</span>
                   <span className="text-sm">{t("From level {n}", { n: x.level })}</span>

@@ -125,7 +125,7 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                   <label className="flex items-center gap-1.5 text-sm">
                     Qty
                     <input
-                      aria-label={`${name} quantity`}
+                      aria-label={t("{name} quantity", { name })}
                       type="number"
                       min={0}
                       className={cx(inputClass, "w-16 py-1")}
@@ -134,13 +134,13 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                     />
                   </label>
                   <label className="flex items-center gap-1.5 text-sm" title={t("Worn or held: armor counts toward AC, weapons become attacks")}>
-                    <input aria-label={`${name} equipped`} type="checkbox" className="size-4" checked={e.equipped} onChange={(ev) => update(e.id, { equipped: ev.target.checked })} />
+                    <input aria-label={t("{name} equipped", { name })} type="checkbox" className="size-4" checked={e.equipped} onChange={(ev) => update(e.id, { equipped: ev.target.checked })} />
                     {t("Equipped")}
                   </label>
                   {(needsAttunement || e.attuned) && (
                     <label className="flex items-center gap-1.5 text-sm" title={t("Some magic items only work while you're attuned to them")}>
                       <input
-                        aria-label={`${name} attuned`}
+                        aria-label={t("{name} attuned", { name })}
                         type="checkbox"
                         className="size-4 [--check:var(--gold)]"
                         checked={e.attuned}

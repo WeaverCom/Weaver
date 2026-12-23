@@ -252,7 +252,7 @@ export function Picker({ noun, items, value, registry, onChoose: choose, several
             {filters}
           </div>
         )}
-        <div ref={listBox} role="listbox" aria-label={`${noun} options`} className="relative lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+        <div ref={listBox} role="listbox" aria-label={t("{noun} options", { noun })} className="relative lg:min-h-0 lg:flex-1 lg:overflow-hidden">
           {groups.length === 0 && <p className="p-3 text-sm text-ink-soft">Nothing matches “{query}”.</p>}
           {wide && (
             // Every option, invisible, at the list's width: how tall each one is decides where pages break.
