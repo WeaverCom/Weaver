@@ -1,0 +1,1 @@
+- Phones: pop-up messages no longer cover the menu and search buttons, and they use Weaver's font.

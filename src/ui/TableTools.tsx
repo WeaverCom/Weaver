@@ -158,8 +158,12 @@ export function LootStash({
         </Field>
         {c.party.length > 0 && (
           <>
-            <SelectBox size="sm" className="w-auto" aria-label={t("Give to")} value={goldTo} onValueChange={setGoldTo} options={c.party.map((p) => ({ value: p.id, label: p.name }))} />
-            <input type="number" min={1} aria-label={t("Gold to give")} placeholder="0" className={cx(inputClass, "w-24")} value={goldAmount} onChange={(e) => setGoldAmount(e.target.value)} />
+            <Field label={t("Give to")}>
+              <SelectBox className="w-auto" aria-label={t("Give to")} value={goldTo} onValueChange={setGoldTo} options={c.party.map((p) => ({ value: p.id, label: p.name }))} />
+            </Field>
+            <Field label={t("Gold to give")}>
+              <input type="number" min={1} placeholder="0" className={cx(inputClass, "w-28")} value={goldAmount} onChange={(e) => setGoldAmount(e.target.value)} />
+            </Field>
             <Button
               disabled={!(parseInt(goldAmount, 10) > 0) || !goldTo}
               onClick={() => {

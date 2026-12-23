@@ -224,7 +224,7 @@ function LookGallery<L extends string>({
                   <span className="font-serif text-[1.05rem] leading-tight font-bold">{title}</span>
                   {family && <span className="text-xs text-ink-soft">{family}</span>}
                 </span>
-                <span className="mt-0.5 line-clamp-1 text-sm leading-snug text-ink-soft" title={hint}>
+                <span className="mt-0.5 block text-sm leading-snug text-ink-soft sm:line-clamp-1" title={hint}>
                   {hint}
                 </span>
               </span>
@@ -355,18 +355,18 @@ export function AppearanceSettings({ part = "look" }: { part?: "look" | "reading
       {part === "reading" && (
         <fieldset className="flex flex-col gap-2.5">
           <legend className="mb-2.5 font-medium">{t("Font")}</legend>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:grid-cols-2 2xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 min-[30rem]:grid-cols-2 2xl:grid-cols-4">
             {FONTS.map((f) => {
               const [title, family, hint] = FONT_INFO[f];
               return (
                 <Pickable key={f} name="font" checked={a.font === f} onPick={() => set({ font: f })} label={title}>
                   <span aria-hidden className="flex flex-col rounded-md bg-sunken/70 px-3 py-2" style={{ fontFamily: family }}>
-                    <span className="truncate text-lg leading-tight font-bold">Thalia Brightwater</span>
-                    <span className="truncate text-sm text-ink-soft italic">{t("Level 3 Bard, AC 14")}</span>
+                    <span className="text-lg leading-tight font-bold sm:truncate">Thalia Brightwater</span>
+                    <span className="text-sm text-ink-soft italic sm:truncate">{t("Level 3 Bard, AC 14")}</span>
                   </span>
                   <span className="px-0.5">
                     <span className="block font-medium">{title}</span>
-                    <span className="line-clamp-1 text-sm leading-snug text-ink-soft" title={t(hint)}>
+                    <span className="block text-sm leading-snug text-ink-soft sm:line-clamp-1" title={t(hint)}>
                       {t(hint)}
                     </span>
                   </span>

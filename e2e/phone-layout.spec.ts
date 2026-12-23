@@ -369,3 +369,27 @@ test("a quick build on a phone: every step shows what was picked, in whole words
     expect(lines, `${coin} fits on one line`).toBe(1);
   }
 });
+
+test("a message on a phone leaves the menu and search in reach", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  await page.goto("./");
+  await page.getByRole("button", { name: "New character" }).last().click();
+  await page.getByRole("button", { name: "Quick build" }).click();
+  await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+  await page.getByRole("option", { name: /^Cleric/ }).click();
+  await page.getByRole("button", { name: "Build me a ready character" }).click();
+  await page.getByRole("tab", { name: /Play/ }).click();
+  await page.getByRole("tab", { name: /^Rest/ }).click();
+  await page.getByRole("combobox", { name: "Add condition" }).click();
+  await page.getByRole("option", { name: "Prone" }).click();
+  const message = page.locator("[data-sonner-toast]").first();
+  await expect(message).toContainText("Now Prone");
+  // Once it has slid into place.
+  await expect.poll(async () => (await message.boundingBox())!.y).toBeGreaterThan(0);
+  await message.evaluate((e) => Promise.allSettled(e.getAnimations().map((a) => a.finished)));
+  const bar = (await page.locator("header").first().boundingBox())!;
+  expect((await message.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+});
