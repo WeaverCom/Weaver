@@ -95,6 +95,13 @@ export function Picker({ noun, items, value, registry, onChoose: choose, several
   const [browsing, setBrowsing] = useState(!chosen);
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState<string | undefined>(value);
+  // Picked somewhere else (quick build, undo): show that pick, not the list as it was left.
+  const [known, setKnown] = useState(value);
+  if (!several && value !== known) {
+    setKnown(value);
+    setFocus(value);
+    setBrowsing(!chosen);
+  }
   /** Small screens: the overview opens in a panel from the bottom instead of beside the list. */
   const wide = useWide();
   const [sheetOpen, setSheetOpen] = useState(false);

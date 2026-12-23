@@ -276,6 +276,7 @@ describe("carrying weight", () => {
   });
 });
 
+import { skillProblems } from "./skills";
 import { arrayFor, openChoices, quickStart, randomName } from "./quickstart";
 
 describe("quick start", () => {
@@ -302,6 +303,7 @@ describe("quick start", () => {
           const c = quickStart({ ...newCharacter("Q"), ruleset }, `${edition}:${cls.id}`, r, () => i / 9);
           const open = allPendingChoices(c, r).map((p) => p.label);
           expect(open, `${edition} ${cls.id}, ${c.speciesRef} ${c.speciesVariantId ?? ""}`).toEqual([]);
+          expect(skillProblems(c, r), `${edition} ${cls.id}, ${c.backgroundRef}`).toEqual([]);
         }
   });
   it("makes up names", () => {

@@ -1,0 +1,1 @@
+- Quick build no longer spends a class skill on one the background or species already gives, and the Species step then shows the species it picked.
