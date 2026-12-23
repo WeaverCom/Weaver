@@ -11,7 +11,10 @@ const PHONES = [
 
 /** What runs past the screen's sides, except inside a box that scrolls sideways by itself. */
 const offScreen = (page: Page, width: number) =>
-  page.evaluate((width) => {
+  page.evaluate(async (width) => {
+    // Menus slide in: measure them where they end up, not on the way.
+    const moving = document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime));
+    await Promise.race([Promise.allSettled(moving.map((a) => a.finished)), new Promise((done) => setTimeout(done, 1000))]);
     const out: string[] = [];
     const wide = Math.max(innerWidth, document.documentElement.scrollWidth);
     if (wide > width) out.push(`the page is ${wide}px wide`);

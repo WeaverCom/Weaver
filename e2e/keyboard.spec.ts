@@ -186,3 +186,32 @@ test("runs a fight in a campaign with the keyboard", async ({ page }) => {
   await expect(page.getByRole("listitem").filter({ hasText: "Goblin Warrior 2" }).first()).toBeVisible();
   await focusKept(page, "adding creatures to the fight");
 });
+
+test("Tab goes past a message that pops up, both ways, and closing it gives focus back", async ({ page }) => {
+  await quickBuild(page, "Wizard");
+  await arrowToTab(page, page.getByRole("tablist").first(), /^Play/);
+  const sections = page.getByRole("tablist").filter({ has: page.getByRole("tab", { name: /^Spells/ }) });
+  await arrowToTab(page, sections, /^Rest/);
+  await choose(page, page.getByRole("combobox", { name: "Add condition" }), "Prone");
+
+  // The message comes after everything else on the page, so the page's first control comes next.
+  const close = page.getByRole("button", { name: "Close toast" });
+  const last = page.getByRole("button", { name: "Mark as dead" });
+  const first = page.getByRole("button", { name: "Fold the side bar" });
+  await tabTo(page, close);
+  // Past the end of the page focus may stop at the browser itself once, before it starts over.
+  await tabTo(page, first, 2);
+  await page.keyboard.press("Shift+Tab");
+  if ((await focused(page)) === "(page)") await page.keyboard.press("Shift+Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "Retire" })).toBeFocused();
+
+  await tabTo(page, close);
+  await page.keyboard.press("Enter");
+  await expect(close).toHaveCount(0);
+  await expect(last).toBeFocused();
+});
