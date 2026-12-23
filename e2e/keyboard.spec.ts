@@ -16,7 +16,6 @@ const focused = (page: Page) =>
 /** Presses Tab until `target` has focus. Fails if it's never reached, or if focus doesn't show on it. */
 async function tabTo(page: Page, target: Locator, max = 300) {
   await target.waitFor();
-  const seen: string[] = [];
   for (let i = 0; i <= max; i++) {
     if (await target.evaluate((el) => el === document.activeElement)) {
       const visible = await target.evaluate((el) => {
@@ -28,9 +27,14 @@ async function tabTo(page: Page, target: Locator, max = 300) {
       return;
     }
     await page.keyboard.press("Tab");
-    seen.push(await focused(page));
   }
-  throw new Error(`Never reached ${target} with Tab. Last stops:\n  ${seen.slice(-25).join("\n  ")}`);
+  // Only now, for the message: asking at every stop made these long walks half as slow again.
+  const stops: string[] = [];
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press("Tab");
+    stops.push(await focused(page));
+  }
+  throw new Error(`Never reached ${target} with Tab. The next stops are:\n  ${stops.join("\n  ")}`);
 }
 
 /** Focus must stay on something after an action (not drop to the page, where a keyboard user is lost). */
@@ -41,9 +45,13 @@ async function focusKept(page: Page, after: string) {
 /** Moves to a tab in a tab list with the arrow keys (tabs are one stop in the tab order). */
 async function arrowToTab(page: Page, list: Locator, name: RegExp) {
   await tabTo(page, list.getByRole("tab", { selected: true }));
+  const selected = () => list.getByRole("tab", { selected: true }).textContent();
   for (let i = 0; i < 12; i++) {
-    if (await list.getByRole("tab", { name }).evaluate((el) => el.getAttribute("aria-selected") === "true")) return;
+    const at = await selected();
+    if (await list.getByRole("tab", { name, selected: true }).count()) return;
     await page.keyboard.press("ArrowRight");
+    // Let each press land before looking again: on a slow machine a second one would overshoot the tab.
+    await expect.poll(selected).not.toBe(at);
   }
   throw new Error(`Couldn't reach the tab ${name} with the arrow keys`);
 }
@@ -77,6 +85,9 @@ async function quickBuild(page: Page, cls: string) {
   await expect(page.getByRole("tab", { name: /Build/ })).toBeVisible();
   await focusKept(page, "building the character");
 }
+
+// Hundreds of key presses, one at a time: long on a busy machine, without anything being stuck.
+test.describe.configure({ timeout: 90_000 });
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
