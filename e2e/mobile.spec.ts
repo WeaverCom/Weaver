@@ -49,6 +49,8 @@ async function reachable(page: Page, what: string) {
       }
       if (clipped) continue;
       const hit = document.elementFromPoint(x, y);
+      // A message that pops up goes away by itself, and can be closed.
+      if (hit?.closest("[data-sonner-toast]")) continue;
       if (hit && !e.contains(hit) && !hit.contains(e))
         out.push(`${(e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 40)} under ${(hit.getAttribute("aria-label") || hit.tagName).slice(0, 40)}`);
     }
