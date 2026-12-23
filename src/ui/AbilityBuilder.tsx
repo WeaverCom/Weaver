@@ -40,6 +40,13 @@ interface Props {
   methods?: AbilityMethod[];
 }
 
+/**
+ * Shared by the headings and the rows, so they line up. Phones use two lines, in the headings too: the ability with its
+ * total and modifier, then what makes up the total.
+ */
+const COLUMNS = "grid grid-cols-[5.75rem_minmax(0,1fr)_1.75rem_2.25rem] gap-x-1.5 sm:grid-cols-[minmax(6rem,1fr)_7rem_7.5rem_2.5rem_2.5rem] sm:gap-x-3";
+const PLACE = { name: "max-sm:col-span-2", total: "max-sm:col-start-3 max-sm:row-start-1", mod: "max-sm:col-start-4 max-sm:row-start-1", bonus: "max-sm:col-span-3" };
+
 /** No background increase may take a score above this (the 2024 rule). */
 const MAX_AFTER_BONUS = 20;
 
@@ -123,7 +130,7 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
     if (v === 1 && others.some((x) => bonus[x] === 2)) for (const x of others) if (bonus[x] === 1) delete bonus[x];
     onChange({ ...gen, backgroundBonus: bonus });
   }
-  const bonusHeading = backgroundAbilities.length ? t("Background +2/+1 or +1 each") : hasSpecies ? t("Species") : t("Bonuses");
+  const bonusHeading = backgroundAbilities.length ? t("Background") : hasSpecies ? t("Species") : t("Bonuses");
 
   async function switchMethod(m: AbilityMethod) {
     if (m === gen.method) return;
@@ -151,16 +158,19 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
         )}
       </div>
       {notAllowed && <Note tone="warn">{t("Your campaign doesn't use this method. Pick one of the others.")}</Note>}
-      <p className="max-w-[68ch] text-sm text-ink-soft">{t(METHOD_HELP[gen.method], { budget: POINT_BUY_BUDGET, array: STANDARD_ARRAY.join(", ") })}</p>
+      <p className="max-w-[68ch] text-sm text-ink-soft">
+        {t(METHOD_HELP[gen.method], { budget: POINT_BUY_BUDGET, array: STANDARD_ARRAY.join(", ") })}
+        {backgroundAbilities.length > 0 && ` ${t("Your background then adds +2 to one ability and +1 to another, or +1 to all three.")}`}
+      </p>
 
       {/* One row per ability: base (and how it's set), bonuses, then the score and its modifier. */}
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
-        <div className="hidden grid-cols-[minmax(6rem,1fr)_7rem_7.5rem_2.5rem_2.5rem] items-end gap-3 border-b border-line bg-sunken/60 px-3 py-1.5 text-xs font-semibold text-ink-soft sm:grid">
-          <span>{t("Ability")}</span>
-          <span className="text-center">{t("Base")}</span>
-          <span>{bonusHeading}</span>
-          <span className="text-right">{t("Score")}</span>
-          <span className="text-right">{t("Mod")}</span>
+        <div className={cx(COLUMNS, "items-end gap-y-0.5 border-b border-line bg-sunken/60 px-3 py-1.5 text-xs font-semibold text-ink-soft")}>
+          <span className={PLACE.name}>{t("Ability")}</span>
+          <span className="max-sm:font-normal sm:text-center">{t("Base")}</span>
+          <span className={cx("max-sm:font-normal", PLACE.bonus)}>{bonusHeading}</span>
+          <span className={cx("text-right", PLACE.total)}>{t("Total")}</span>
+          <span className={cx("text-right", PLACE.mod)}>{t("Mod")}</span>
         </div>
         <ul className="divide-y divide-line">
           {ABILITIES.map((a) => {
@@ -172,8 +182,8 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
             const name = t(ABILITY_NAMES[a]);
             const use = uses[a];
             return (
-              <li key={a} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-2 px-3 py-2 sm:grid-cols-[minmax(6rem,1fr)_7rem_7.5rem_2.5rem_2.5rem]">
-                <span className="flex min-w-0 items-center gap-1">
+              <li key={a} className={cx(COLUMNS, "items-center gap-y-1 px-3 py-2")}>
+                <span className={cx("flex min-w-0 items-center gap-1 max-sm:-mr-1.5 max-sm:gap-0", PLACE.name)}>
                   <span className="truncate font-medium">{name}</span>
                   <Popover>
                     <PopoverTrigger asChild>
@@ -193,19 +203,7 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
                   </Popover>
                 </span>
 
-                {/* Score and modifier end the first line on phones, and sit in their columns on wider screens. */}
-                <span className="text-right tabular-nums sm:order-4">
-                  <span className="sr-only">{t("Score")} </span>
-                  <strong>{final[a]}</strong>
-                </span>
-                <span className="w-10 text-right font-serif text-2xl leading-none font-bold sm:order-5 sm:w-auto">
-                  <span aria-hidden>
-                    <Modifier value={abilityModifier(final[a])} />
-                  </span>
-                  <span className="sr-only">{t("modifier {mod}", { mod: fmtMod(abilityModifier(final[a])) })}</span>
-                </span>
-
-                <span className="flex items-center justify-center gap-1 max-sm:col-span-3 max-sm:justify-start sm:order-2">
+                <span className="flex items-center justify-center gap-1 max-sm:justify-start max-sm:gap-0">
                   {gen.method === "point-buy" && (
                     <>
                       <Button size="sm" className="size-8 p-0" aria-label={t("Lower {ability}", { ability: name })} disabled={gen.base[a] <= 8} onClick={() => setBase(a, gen.base[a] - 1)}>
@@ -236,7 +234,7 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
                   )}
                   {gen.method === "standard-array" && (
                     <SelectBox
-                      className="w-24"
+                      className="w-20 sm:w-24"
                       aria-label={t("{ability} base score", { ability: name })}
                       value={String(gen.base[a])}
                       onValueChange={(v) => assignArray(a, Number(v))}
@@ -256,24 +254,23 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
                   )}
                 </span>
 
-                <span className="flex flex-wrap items-center gap-1.5 max-sm:col-span-3 sm:order-3">
+                <span className={cx("flex flex-wrap items-center gap-1.5", PLACE.bonus)}>
                   {backgroundAbilities.includes(a) && (
-                    <span role="radiogroup" aria-label={t("{ability} background increase", { ability: name })} className="inline-flex overflow-hidden rounded-md border border-line">
-                      {[0, 1, 2].map((v) => (
+                    <span role="group" aria-label={t("{ability} background increase", { ability: name })} className="inline-flex overflow-hidden rounded-md border border-line">
+                      {[1, 2].map((v) => (
                         <button
                           key={v}
                           type="button"
-                          role="radio"
-                          aria-checked={bg === v}
-                          disabled={v > 0 && gen.base[a] + v > MAX_AFTER_BONUS}
-                          onClick={() => setBonus(a, v)}
+                          aria-pressed={bg === v}
+                          disabled={gen.base[a] + v > MAX_AFTER_BONUS}
+                          onClick={() => setBonus(a, bg === v ? 0 : v)}
                           className={cx(
-                            "h-8 min-w-9 px-2 text-sm font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                            "h-8 min-w-9 px-2 max-sm:min-w-10 text-sm font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                             bg === v ? "bg-indigo text-on-indigo" : "bg-card hover:bg-indigo-wash",
-                            v > 0 && "border-l border-line",
+                            v > 1 && "border-l border-line",
                           )}
                         >
-                          {v ? `+${v}` : "0"}
+                          +{v}
                         </button>
                       ))}
                     </span>
@@ -293,6 +290,17 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
                       {t("Feats")} +{ft}
                     </span>
                   )}
+                </span>
+
+                <span className={cx("text-right tabular-nums", PLACE.total)}>
+                  <span className="sr-only">{t("Score")} </span>
+                  <strong>{final[a]}</strong>
+                </span>
+                <span className={cx("text-right font-serif text-2xl leading-none font-bold", PLACE.mod)}>
+                  <span aria-hidden>
+                    <Modifier value={abilityModifier(final[a])} />
+                  </span>
+                  <span className="sr-only">{t("modifier {mod}", { mod: fmtMod(abilityModifier(final[a])) })}</span>
                 </span>
               </li>
             );

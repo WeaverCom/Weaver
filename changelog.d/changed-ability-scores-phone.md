@@ -1,0 +1,1 @@
+- Ability scores on phones: every number has a heading (base, background, total, modifier) and each ability takes two lines instead of three. Background bonuses are now +1 and +2 buttons you tap on and off.
