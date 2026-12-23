@@ -21,6 +21,7 @@ import type { ContentRegistry } from "../core/registry";
 import { blurb } from "./EntityDetail";
 import { Button, cx, inputClass, SelectBox } from "./kit";
 import { list, t } from "@/i18n";
+import { txName } from "@/i18n/content";
 
 /** Select value for "write my own" in an of-your-choice slot. */
 const OWN = "__own__";
@@ -49,7 +50,9 @@ function SourceCard({ s, c, registry, onChange }: { s: EquipmentSource; c: Chara
   const [picks, setPicks] = useState<string[]>(() => s.groups.map((g) => g.options[0].label));
   /** Items picked for "of your choice" slots (defaults to the first fitting item). */
   const [chosen, setChosen] = useState<Record<string, string>>({});
-  const title = s.kind === "class" ? t("Your class: {name}", { name: s.name }) : t("Your background: {name}", { name: s.name });
+  const from = registry.get(s.ref);
+  const name = from ? txName(from) : s.name;
+  const title = s.kind === "class" ? t("Your class: {name}", { name }) : t("Your background: {name}", { name });
 
   if (s.taken) {
     const skipped = s.taken.picks[0] === "skip";
@@ -201,7 +204,7 @@ export function CoinPurse({ character: c, onChange }: { character: Character; on
     <div className="rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-serif text-xl font-bold">{t("Money")}</p>
-        <p className="text-sm text-ink-soft">Worth {purseInGold(c.coins).toLocaleString(undefined, { maximumFractionDigits: 2 })} gold in total</p>
+        <p className="text-sm text-ink-soft">{t("Worth {amount} gold in total", { amount: purseInGold(c.coins).toLocaleString(undefined, { maximumFractionDigits: 2 }) })}</p>
       </div>
       <div className="mt-2 grid grid-cols-5 gap-2">
         {COIN_NAMES.map(([k, label]) => (

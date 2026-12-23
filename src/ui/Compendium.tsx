@@ -209,7 +209,13 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
               aria-label={t("Class")}
               value={cls}
               onValueChange={setCls}
-              options={[{ value: "all", label: t("Any class") }, ...casters.map((c) => ({ value: c.ref, label: c.name }))]}
+              options={[
+                { value: "all", label: t("Any class") },
+                ...casters.map((c) => {
+                  const e = registry.get(c.ref);
+                  return { value: c.ref, label: e ? txName(e) : c.name };
+                }),
+              ]}
             />
           )}
           {rulesetPicker}

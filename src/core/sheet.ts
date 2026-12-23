@@ -16,6 +16,7 @@ import { attacks, type Attack } from "./attacks";
 import { passivePerception, skillRows, type SkillRow } from "./skills";
 import { castingSources, chosenSpells, grantedSpells, spellChoiceSlots, spellSlots, type CastingSource, type SpellSlots } from "./spellcasting";
 import { t } from "../i18n";
+import { tx, txName } from "../i18n/content";
 
 /** Something the sheet names, with the pack entry behind it when there is one (to open its rules text). */
 export interface Named {
@@ -107,16 +108,16 @@ export function featureGroups(c: Character, reg: ContentRegistry): SheetFeatureG
     if (cls) {
       groups.push({
         id: `class:${cls.ref}`,
-        title: `${cls.name} features`,
-        items: cls.features.filter((f) => f.level <= cl.level).map((f) => ({ name: f.name, description: f.description, source: `${cls.name} ${f.level}` })),
+        title: t("{name} features", { name: txName(cls) }),
+        items: cls.features.filter((f) => f.level <= cl.level).map((f) => ({ name: f.name, description: f.description, source: `${txName(cls)} ${f.level}` })),
       });
     }
     const sub = cl.subclassRef ? reg.getKind(cl.subclassRef, "subclass") : undefined;
     if (sub) {
       groups.push({
         id: `subclass:${sub.ref}`,
-        title: `${sub.name} features`,
-        items: sub.features.filter((f) => f.level <= cl.level).map((f) => ({ name: f.name, description: f.description, source: `${sub.name} ${f.level}` })),
+        title: t("{name} features", { name: txName(sub) }),
+        items: sub.features.filter((f) => f.level <= cl.level).map((f) => ({ name: f.name, description: f.description, source: `${txName(sub)} ${f.level}` })),
       });
     }
   }
@@ -124,37 +125,43 @@ export function featureGroups(c: Character, reg: ContentRegistry): SheetFeatureG
   if (species) {
     const variant = species.variants.find((v) => v.id === c.speciesVariantId);
     const replaced = new Set(variant?.replaces ?? []);
-    const all = [...species.traits.filter((t) => !replaced.has(t.name)), ...(variant?.traits ?? [])];
-    const traits = all.filter((t) => traitLevel(t) <= level);
-    const later = all.filter((t) => traitLevel(t) > level).map((t) => ({ name: t.name, level: traitLevel(t) }));
+    const all = [...species.traits.filter((x) => !replaced.has(x.name)), ...(variant?.traits ?? [])];
+    const traits = all.filter((x) => traitLevel(x) <= level);
+    const later = all.filter((x) => traitLevel(x) > level).map((x) => ({ name: x.name, level: traitLevel(x) }));
+    const shown = tx(species);
+    const lineage = shown.variants.find((v) => v.id === variant?.id)?.name;
     groups.push({
       id: `species:${species.ref}`,
-      title: `${species.name}${variant ? ` (${variant.name})` : ""} traits`,
-      items: traits.map((t) => ({ name: t.name, description: t.description, source: species.name })),
+      title: t("{name} traits", { name: `${shown.name}${lineage ? ` (${lineage})` : ""}` }),
+      items: traits.map((x) => ({ name: x.name, description: x.description, source: shown.name })),
       ...(later.length ? { later } : {}),
     });
   }
   const feats: SheetFeature[] = [];
   const bg = c.backgroundRef ? reg.getKind(c.backgroundRef, "background") : undefined;
   if (bg?.features?.length) {
-    groups.push({ id: `background:${bg.ref}`, title: t("{name} background", { name: bg.name }), items: bg.features!.map((f) => ({ name: f.name, description: f.description, source: bg.name })) });
+    groups.push({
+      id: `background:${bg.ref}`,
+      title: t("{name} background", { name: txName(bg) }),
+      items: bg.features!.map((f) => ({ name: f.name, description: f.description, source: txName(bg) })),
+    });
   }
   if (bg?.featRef) {
     const f = reg.get(bg.featRef.includes(":") ? bg.featRef : `${bg.packId}:${bg.featRef}`);
-    if (f) feats.push({ name: `${f.name}${bg.featNote ? ` (${bg.featNote})` : ""}`, ref: f.ref, description: f.description, source: t("{name} background", { name: bg.name }) });
+    if (f) feats.push({ name: `${f.name}${bg.featNote ? ` (${bg.featNote})` : ""}`, ref: f.ref, description: f.description, source: t("{name} background", { name: txName(bg) }) });
   }
   for (const slot of featSlots(c, reg)) {
     const f = slot.chosen ? reg.get(slot.chosen.ref) : undefined;
     if (f) feats.push({ name: f.name, ref: f.ref, description: f.description, source: slot.type === "origin" ? slot.className : `${slot.className} ${slot.level}` });
   }
-  if (feats.length) groups.push({ id: "feats", title: "Feats", items: feats });
+  if (feats.length) groups.push({ id: "feats", title: t("Feats"), items: feats });
   const options = c.optionalFeatures
     .map((o) => ({ o, e: reg.get(o.ref) }))
     .filter((x) => x.e)
     .map(({ o, e }) => ({ name: e!.name, ref: e!.ref, description: e!.description, source: o.group }));
-  if (options.length) groups.push({ id: "options", title: "Options", items: options });
+  if (options.length) groups.push({ id: "options", title: t("Options"), items: options });
   if (c.custom.features.length) {
-    groups.push({ id: "custom", title: "Custom features", items: c.custom.features.map((f) => ({ ...f })) });
+    groups.push({ id: "custom", title: t("Custom features"), items: c.custom.features.map((f) => ({ ...f })) });
   }
   return groups.filter((g) => g.items.length);
 }

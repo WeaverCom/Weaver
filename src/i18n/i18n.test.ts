@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { decodeLiteral, englishSource, interfaceKeys, sortedByKey } from "../../scripts/i18n-keys";
+import { untranslated } from "../../scripts/untranslated";
 import { CATALOGS, fromI18next, loadLocale, LOCALES, type Catalog } from "./index";
 
 const SRC = join(__dirname, "..");
@@ -19,6 +20,9 @@ describe("translations", () => {
   beforeAll(() => Promise.all(LOCALES.map((l) => loadLocale(l.id))));
   it("finds the interface text", () => {
     expect(keys.size).toBeGreaterThan(500);
+  });
+  it("no interface text is written without t()", () => {
+    expect(untranslated(SRC)).toEqual([]);
   });
   for (const { id, name } of LOCALES.filter((l) => l.id !== "en")) {
     it(`${name} has every text`, () => {

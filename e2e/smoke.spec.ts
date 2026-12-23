@@ -103,7 +103,10 @@ test("levels up, removes the level, and undoes the removal", async ({ page }) =>
   const undo = page.getByRole("button", { name: "Undo" });
   await expect(undo).toBeVisible();
 
+  // The next level is in the character's own class unless another is picked.
+  await expect(page.getByRole("combobox").filter({ hasText: "Fighter (current)" })).toBeVisible();
   await page.getByRole("button", { name: "Level up to 2" }).click();
+  await expect(page.getByRole("main").getByText("Fighter 2").first()).toBeVisible();
   await page.getByRole("button", { name: "Remove level 2" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove level 2" }).click();
   await expect(page.getByRole("button", { name: "Level up to 2" })).toBeVisible();
@@ -139,3 +142,25 @@ test("undo survives a reload", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
 });
+
+for (const [name, subclassLevel] of [
+  ["Bard", 3],
+  ["Barbarian", 3],
+] as const)
+  test(`a ${name} levels up to ${subclassLevel} in their own class and is offered a subclass`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.getByRole("button", { name: "New character" }).last().click();
+    await page.getByRole("button", { name: "Quick build" }).click();
+    await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+    await page.getByRole("option", { name: new RegExp(`^${name}`) }).click();
+    await page.getByRole("button", { name: "Build me a ready character" }).click();
+    const step = page.getByRole("navigation", { name: "Build steps" }).getByRole("button", { name: /^Class/ });
+    for (let level = 2; level <= subclassLevel; level++) {
+      await step.click();
+      await page.getByRole("button", { name: `Level up to ${level}` }).click();
+      await expect(page.getByRole("main").getByText(`${name} ${level}`).first()).toBeVisible();
+    }
+    await step.click();
+    await expect(page.getByRole("heading", { name: `${name} subclass` })).toBeVisible();
+    expect(errors).toEqual([]);
+  });

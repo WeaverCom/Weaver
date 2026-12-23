@@ -3,7 +3,7 @@ import { availableUpdates, downloadPack, loadRegistry, RegistryFetchError, type 
 import { db, type StoredPack } from "../storage/db";
 import { importPackFile } from "../platform/packs";
 import { Badge, Button, cx, inputClass, Note, Paged } from "./kit";
-import { t } from "@/i18n";
+import { t, tn } from "@/i18n";
 
 interface Props {
   packs: StoredPack[];
@@ -121,15 +121,13 @@ export function Registries({ packs, onChange }: Props) {
         </Note>
       ))}
       {updates.length > 0 && (
-        <Note tone="info" title={`${updates.length} update${updates.length > 1 ? "s" : ""} available`}>
+        <Note tone="info" title={tn(updates.length, "{n} update available", "{n} updates available")}>
           <ul className="mt-1 flex flex-col gap-1">
             {updates.map((u) => {
               const reg = loaded.find((r) => r.name === u.registry)!;
               return (
                 <li key={u.entry.id} className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="flex-1">
-                    {u.entry.name}: {u.installed} to {u.entry.version}
-                  </span>
+                  <span className="flex-1">{t("{name}: {from} to {to}", { name: u.entry.name, from: u.installed, to: u.entry.version })}</span>
                   <Button size="sm" variant="primary" disabled={busy === u.entry.id} onClick={() => install(u.entry, reg)}>
                     {t("Update")}
                   </Button>
@@ -147,7 +145,8 @@ export function Registries({ packs, onChange }: Props) {
           <h4 className="font-medium">
             {reg.name}{" "}
             <span className="text-sm font-normal text-ink-soft">
-              {reg.packs.length} packs{reg.skipped ? `, ${reg.skipped} unreadable` : ""}
+              {tn(reg.packs.length, "{n} pack", "{n} packs")}
+              {reg.skipped ? `, ${t("{n} unreadable", { n: reg.skipped })}` : ""}
             </span>
           </h4>
           <Paged items={reg.packs.filter((p) => !q || `${p.name} ${p.description}`.toLowerCase().includes(q))} size={10} pageKey={q}>
@@ -164,7 +163,7 @@ export function Registries({ packs, onChange }: Props) {
                         </Badge>
                         <span className="ml-auto">
                           {have ? (
-                            <span className="text-sm text-ink-soft">Installed (version {have.pack.manifest.version})</span>
+                            <span className="text-sm text-ink-soft">{t("Installed (version {version})", { version: have.pack.manifest.version })}</span>
                           ) : (
                             <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => install(p, reg)}>
                               {busy === p.id ? t("Installing…") : t("Install")}

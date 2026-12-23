@@ -54,14 +54,14 @@ import { newEvents, switchEvents, withEvents } from "../core/activity";
 import { announceToPlayer } from "./activity";
 import { Dices, Lock, Star } from "lucide-react";
 import { toast } from "sonner";
-import { msg, t } from "@/i18n";
+import { msg, t, tn } from "@/i18n";
 import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, RulesText, Tabs, SelectBox, spellLevelName, Pager } from "./kit";
 import { Term } from "./rules";
 import { CoinPurse } from "./StartingEquipment";
 import { clearArrived, useArrived } from "./arrived";
 import { ask } from "./confirm";
 import { tr } from "@/i18n/rich";
-import { tx, txPart } from "@/i18n/content";
+import { tx, txName, txPart } from "@/i18n/content";
 
 interface Props {
   character: Character;
@@ -926,11 +926,7 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
         <section key={lvl}>
           <h3 className="mb-2 flex items-baseline gap-3 border-b border-line pb-1 font-serif text-xl font-bold">
             {lvl === 0 ? <Term rule="Cantrip">{t("Cantrips")}</Term> : spellLevelName(lvl)}
-            {lvl > 0 && (
-              <span className="text-sm font-normal text-ink-soft">
-                {slotLeft(lvl)} slot{slotLeft(lvl) === 1 ? "" : "s"} of this level left
-              </span>
-            )}
+            {lvl > 0 && <span className="text-sm font-normal text-ink-soft">{tn(slotLeft(lvl), "{n} slot of this level left", "{n} slots of this level left")}</span>}
           </h3>
           <ul className="grid gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
             {spells
@@ -1735,10 +1731,10 @@ function RestTab({ c, registry, onChange }: TabProps) {
             value=""
             placeholder={t("Add a condition…")}
             onValueChange={(v) => v && onChange(setPlay(c, { conditions: [...c.play.conditions, v] }))}
-            options={conditions.filter((x) => !c.play.conditions.includes(x.ref)).map((x) => ({ value: x.ref, label: x.name }))}
+            options={conditions.filter((x) => !c.play.conditions.includes(x.ref)).map((x) => ({ value: x.ref, label: txName(x) }))}
           />
           <label className="flex items-center gap-2">
-            <Term rule="Exhaustion">{t("Exhaustion")}</Term> level
+            {tr("{exhaustion} level", { exhaustion: <Term rule="Exhaustion">{t("Exhaustion")}</Term> })}
             <input
               type="number"
               min={0}
