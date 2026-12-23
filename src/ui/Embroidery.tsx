@@ -1,15 +1,15 @@
 /**
  * Small cross-stitch pictures, drawn stitch by stitch in the look's own thread colours: one beside each page's
- * title, and festive ones on festival days (core/festivals.ts). Decoration only: hidden from screen readers and
+ * title, and one for each festival in Settings. Decoration only: hidden from screen readers and
  * from print, and turned off in Settings > Decoration.
  */
 import { useMemo, type ReactNode } from "react";
 import type { Festival } from "../core/festivals";
 import { cx } from "./kit";
-import { useFestival, useTheme } from "./theme";
+import { useTheme } from "./theme";
 
 export type Emblem = "book" | "chest" | "tower" | "hammer" | "spool" | "lantern";
-export type Motif = Emblem | "pine" | "star" | "burst" | "clock" | "redlantern" | "blossom" | "mask" | "pinwheel" | "egg" | "tulip" | "sun" | "basil" | "pumpkin" | "bat";
+export type Motif = Emblem | "pine" | "clock" | "redlantern" | "mask" | "egg" | "sun" | "pumpkin";
 
 /** Threads: b the accent, g gold, r red, m green, o orange, i plain. A dot is bare cloth. */
 const PATTERNS: Record<Motif, string> = {
@@ -100,34 +100,6 @@ ggggggggggggg`,
 ..mmrmmmgmm..
 ......i......
 .....iii.....`,
-  star: `
-......b......
-.....bbb.....
-..b...b...b..
-...bb.b.bb...
-...bb.b.bb...
-.b...bbb...b.
-bbbbbbgbbbbbb
-.b...bbb...b.
-...bb.b.bb...
-...bb.b.bb...
-..b...b...b..
-.....bbb.....
-......b......`,
-  burst: `
-......g......
-......g......
-.g....r....g.
-..g...r...g..
-...r.....r...
-.............
-ggrr..b..rrgg
-.............
-...r.....r...
-..g...r...g..
-.g....r....g.
-......g......
-......g......`,
   clock: `
 ....bbbbb....
 ..bb..g..bb..
@@ -156,19 +128,6 @@ b...........b
 ......r......
 .....r.r.....
 .....r.r.....`,
-  blossom: `
-.....rrr.....
-....rrrrr....
-.rr.rrrrr.rr.
-rrrr.rrr.rrrr
-rrrrr.g.rrrrr
-.rrr.ggg.rrr.
-....ggggg....
-...r.ggg.r...
-..rrr.g.rrr..
-.rrrrr.rrrrr.
-.rrrr...rrrr.
-..rr.....rr..`,
   mask: `
 ...m.....m...
 ..r.m...m.r..
@@ -181,20 +140,6 @@ bb...bbb...bb
 bbbbbbgbbbbbb
 .bbbbb.bbbbb.
 ..bbb...bbb..`,
-  pinwheel: `
-......i......
-.....r.g.....
-....rr.gg....
-...rrr.ggg...
-..rrrr.gggg..
-.rrrrr.ggggg.
-i...........i
-.mmmmm.bbbbb.
-..mmmm.bbbb..
-...mmm.bbb...
-....mm.bb....
-.....m.b.....
-......i......`,
   egg: `
 .....bbb.....
 ....bbbbb....
@@ -208,19 +153,6 @@ i...........i
 ...grgrgrg...
 ...ggggggg...
 ....bbbbb....`,
-  tulip: `
-....r.r.r....
-....rrrrr....
-....rrrrr....
-.....rrr.....
-......m......
-..m...m...m..
-..mm..m..mm..
-..mmm.m.mmm..
-...mmmmmmm...
-.....mmm.....
-......m......
-......m......`,
   sun: `
 ......g......
 ......g......
@@ -235,19 +167,6 @@ gg.grrrrrg.gg
 ..g.......g..
 ......g......
 ......g......`,
-  basil: `
-....mmmmm....
-..mmmmmmmmm..
-.mmmmmmmmmmm.
-.mmmrmmmgmmm.
-.mmmmmmmmmmm.
-..mmmmmmmmm..
-....mmmmm....
-..rrrrrrrrr..
-..rrrrrrrrr..
-...rgrgrgr...
-...rrrrrrr...
-....rrrrr....`,
   pumpkin: `
 ......m......
 .....mm......
@@ -260,28 +179,10 @@ oo.o.o.o.o.oo
 ooo.o.o.o.ooo
 .ooooooooooo.
 ...ooooooo...`,
-  bat: `
-b...........b
-bb...b.b...bb
-bbb..bbb..bbb
-bbbbbgbgbbbbb
-bbbbbbbbbbbbb
-.bbbbbbbbbbb.
-.b.bbbbbbb.b.
-.....bbb.....
-......b......`,
 };
 
-/** The two motifs of each festival. */
-export const FESTIVE: Record<Festival, [Motif, Motif]> = {
-  christmas: ["pine", "star"],
-  newyear: ["clock", "burst"],
-  carnival: ["mask", "pinwheel"],
-  lunar: ["redlantern", "blossom"],
-  easter: ["egg", "tulip"],
-  midsummer: ["sun", "basil"],
-  halloween: ["pumpkin", "bat"],
-};
+/** Each festival's picture, in Settings. */
+export const FESTIVE: Record<Festival, Motif> = { christmas: "pine", newyear: "clock", carnival: "mask", lunar: "redlantern", easter: "egg", midsummer: "sun", halloween: "pumpkin" };
 
 const THREAD: Record<string, string> = { b: "var(--thread-b)", g: "var(--thread-g)", r: "var(--thread-r)", m: "var(--thread-m)", o: "var(--thread-o)", i: "var(--thread-i)" };
 
@@ -306,28 +207,13 @@ export function CrossStitch({ motif, className }: { motif: Motif; className?: st
   );
 }
 
-/** The festival's motifs in a row, while there is one; a single one on phones, where titles need the room. */
-export function FestiveStitch({ className, size = "h-9" }: { className?: string; size?: string }) {
-  const festival = useFestival();
-  if (!festival) return null;
-  const [a, b] = FESTIVE[festival];
-  return (
-    <span aria-hidden className={cx("no-print pointer-events-none flex shrink-0 items-center gap-2.5", className)}>
-      {[a, b, a].map((m, i) => (
-        <CrossStitch key={i} motif={m} className={cx(size, i > 0 && "max-md:hidden")} />
-      ))}
-    </span>
-  );
-}
-
-/** A page's title, with its emblem (or the festival's) stitched beside it. */
+/** A page's title, with its emblem stitched beside it. */
 export function PageTitle({ emblem, children, className }: { emblem: Emblem; children: ReactNode; className?: string }) {
   const { appearance } = useTheme();
-  const festival = useFestival();
   return (
     <div className={cx("flex items-center gap-4", className)}>
       <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{children}</h2>
-      {festival ? <FestiveStitch size="h-8 md:h-10" className="-my-2" /> : appearance.embroidery === "on" && <CrossStitch motif={emblem} className="no-print pointer-events-none -my-2 h-8 md:h-10" />}
+      {appearance.embroidery === "on" && <CrossStitch motif={emblem} className="no-print pointer-events-none -my-2 h-8 md:h-10" />}
     </div>
   );
 }

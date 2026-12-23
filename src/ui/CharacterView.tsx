@@ -68,7 +68,7 @@ import {
 } from "../core/character";
 import { nameFromRef, type ContentRegistry } from "../core/registry";
 import { AbilityBuilder } from "./AbilityBuilder";
-import { FestiveStitch } from "./Embroidery";
+import { FestiveScene } from "./festive/FestiveScene";
 import { rulesetDef } from "../core/rulesets";
 import { OptionalFeatures } from "./OptionalFeatures";
 import { HitPoints, HP_METHOD_NAMES } from "./HitPoints";
@@ -684,7 +684,8 @@ export function CharacterView({
       >
         <header className="no-print overflow-hidden rounded-xl border border-rail-line bg-surface">
           {/* The banner: the character's name woven into indigo cloth, with a gold thread along the top. */}
-          <div className="weave bg-rail text-rail-ink">
+          <div className="weave relative isolate bg-rail text-rail-ink">
+            <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 max-md:flex-nowrap max-md:gap-x-2 max-md:px-3 max-md:py-2 md:px-5">
               {/* The character's icon: click it on any screen to change the portrait, its cut, frame and colour. */}
               <Tooltip>
@@ -753,7 +754,6 @@ export function CharacterView({
                   {` · ${campaign ? campaign.name : t(rules.name)}`}
                 </p>
               </div>
-              <FestiveStitch className="max-lg:hidden" />
               <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:gap-1">
                 {/* Phones: Undo sits here (Play puts its own in), not floating over the page. */}
                 <div id={UNDO_SLOT} className="contents md:hidden">

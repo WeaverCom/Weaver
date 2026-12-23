@@ -21,6 +21,7 @@ describe("parseAppearance", () => {
       stitches: "off",
       embroidery: "off",
       festive: "halloween",
+      festiveMotion: "off",
     };
     expect(parseAppearance(JSON.stringify(a))).toEqual(a);
   });
@@ -42,6 +43,7 @@ describe("parseAppearance", () => {
           stitches: true,
           embroidery: 1,
           festive: "birthday",
+          festiveMotion: "no",
         }),
       ),
     ).toEqual(DEFAULT_APPEARANCE);
