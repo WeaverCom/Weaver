@@ -1,9 +1,10 @@
 /**
  * Local-only persistence (IndexedDB inside the webview). Nothing leaves the device. Records are JSON; when
  * the person protects Weaver with a password (storage/protection.ts), their personal records (characters,
- * campaigns, chats, flags, their own and private packs, the assistant settings) are stored sealed with the
+ * campaigns, chats, flags, notifications, their own and private packs, the assistant settings) are stored sealed with the
  * data key (storage/keyring.ts). Bundled packs and translations are public and stay as they are.
  */
+import type { Box } from "../core/notifications";
 import { createStore, del, delMany, entries, get, keys, set, setMany } from "idb-keyval";
 import type { EntryTranslation } from "../i18n/content";
 import { Character, CHARACTER_RECORD } from "../core/character";
@@ -29,6 +30,8 @@ const tombstones = createStore("weaver-tombstones", "kv");
 
 /** Problems the player flagged on an entry or a character, to send to whoever maintains the content. */
 const flags = createStore("weaver-flags", "kv");
+/** The notifications of this device (ui/notifications.tsx), as one record. */
+const notifications = createStore("weaver-notifications", "kv");
 
 export interface Flag {
   id: string;
@@ -94,6 +97,7 @@ const PERSONAL: [string, Store][] = [
   ["campaigns", campaigns],
   ["chats", chats],
   ["flags", flags],
+  ["notifications", notifications],
 ];
 
 export const db = {
@@ -126,6 +130,9 @@ export const db = {
   getChat: (characterId: string) => getOne<StoredChat>("chats", chats, characterId),
   saveChat: (characterId: string, chat: StoredChat) => put("chats", chats, characterId, chat),
   deleteChat: (characterId: string) => del(characterId, chats),
+
+  getNotifications: () => getOne<Box>("notifications", notifications, "box"),
+  saveNotifications: (box: Box) => put("notifications", notifications, "box", box),
 
   async listFlags(): Promise<Flag[]> {
     const rows = await openAll<Flag>("flags", flags);

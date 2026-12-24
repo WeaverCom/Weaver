@@ -17,6 +17,7 @@ import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ConnectWizard, type WizardKind } from "./guide/ConnectWizard";
 import { useSyncState } from "./sync";
 import { ask } from "./confirm";
+import { notify } from "./notifications";
 import { t } from "@/i18n";
 
 type Status = "ready" | "needs-folder" | "needs-permission" | "needs-name" | "pending" | "declined";
@@ -146,6 +147,16 @@ async function syncOne(c: Campaign, characters: Character[]) {
     store.set(cursorKey(c.id), r.cursor);
     if (r.campaign) await handlers?.applyCampaign(r.campaign);
     const requests = c.role === "dm" && c.link?.kind === "firebase" ? await (tr as FirebaseTransport).pendingMembers() : [];
+    void notify(
+      requests.map((m) => ({
+        id: `device:${c.id}:${m.uid}:${m.requestedAt}`,
+        kind: "device" as const,
+        at: new Date().toISOString(),
+        campaignId: c.id,
+        campaign: c.name,
+        who: m.name || t("A player"),
+      })),
+    );
     // Kept locked decisions stay on screen until the GM dismisses them; other notices are this round's.
     // One per character: a newer one replaces the old.
     const fresh = new Set(r.notices.flatMap((n) => (n.kind === "lock-kept" ? [n.characterId] : [])));
