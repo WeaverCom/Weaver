@@ -73,6 +73,8 @@ export interface MapViewProps {
   onShow?: (entryId: string | undefined, reveal?: boolean) => void;
   /** An entry to find on the map at once: its pin picked and the view brought close to it. */
   focusEntry?: string;
+  /** Takes the place of the full screen button, for a screen that has its own way to fill and close. */
+  corner?: ReactNode;
   /** Open straight in full screen; `onExitFull` runs when it's closed (a map opened from a notice). */
   startFull?: boolean;
   onExitFull?: () => void;
@@ -360,8 +362,8 @@ export function MapView(props: MapViewProps) {
         zoomInKinds={zoomInKinds}
       />
 
-      {/* Top left: which map, where it sits, its levels, and the tools down the side. */}
-      <div className="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2">
+      {/* Top left (under the corner's buttons on a phone): which map, where it sits, its levels, and the tools down the side. */}
+      <div className="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] max-md:top-16 md:max-w-[calc(100%-17rem)] flex-col items-start gap-2">
         <div className={cx("pointer-events-auto flex flex-wrap items-center gap-1.5 p-1.5", floating)}>
           {full && (
             <Button size="sm" variant="quiet" className="px-2" onClick={exitFull} aria-label={t("Leave full screen")}>
@@ -474,20 +476,22 @@ export function MapView(props: MapViewProps) {
         <Button size="sm" variant={panel ? "secondary" : "quiet"} className="px-2" aria-label={t("Side panel")} aria-pressed={panel} onClick={() => setPanel(!panel)}>
           <PanelRight />
         </Button>
-        <Button
-          size="sm"
-          variant="quiet"
-          className="px-2"
-          aria-label={full ? t("Leave full screen") : t("Full screen")}
-          title={full ? t("Leave full screen") : t("Full screen")}
-          onClick={() => {
-            if (full) return exitFull();
-            setFull(true);
-            if (wideWindow()) setPanel(true);
-          }}
-        >
-          {full ? <Minimize2 /> : <Maximize2 />}
-        </Button>
+        {props.corner ?? (
+          <Button
+            size="sm"
+            variant="quiet"
+            className="px-2"
+            aria-label={full ? t("Leave full screen") : t("Full screen")}
+            title={full ? t("Leave full screen") : t("Full screen")}
+            onClick={() => {
+              if (full) return exitFull();
+              setFull(true);
+              if (wideWindow()) setPanel(true);
+            }}
+          >
+            {full ? <Minimize2 /> : <Maximize2 />}
+          </Button>
+        )}
       </div>
 
       {panel && (

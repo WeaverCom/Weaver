@@ -1,0 +1,2 @@
+- Table display: the full screen and close buttons no longer sit on top of the map's own buttons, and the map's icons are easy to see in light colours.
+- Maps on a phone: the search box no longer hides behind the buttons in the corner.

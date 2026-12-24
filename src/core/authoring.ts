@@ -4,7 +4,7 @@
  * quality hints. Works for any kind in the schema; the UI edits entries as JSON with live checks.
  */
 import { checkEffects, checkSystem, checkUse } from "./system";
-import { ContentRegistry, RegistryError } from "./registry";
+import { ContentRegistry, pointsInto, RegistryError } from "./registry";
 import { isPrivatePack } from "./importPack";
 import { Entity, Pack, SCHEMA_VERSION, type EntityKind, type EntityInput, type PackManifest } from "./schema";
 import { authoringFor, DEFAULT_RULESET, packFitsRuleset, rulesetDef, type Authoring, type AuthoringSource } from "./rulesets";
@@ -141,6 +141,19 @@ export function newManifest(id: string, name: string, ruleset: string = DEFAULT_
     compatibleWith: [],
     dependencies: core ? { [core]: "1.0.0" } : {},
   };
+}
+
+/**
+ * The packs a pack builds on after its rules change from one core pack to another: the new core takes the old
+ * one's place. The old one stays while entries still point into it, so the checks can say so.
+ */
+export function rebase(pack: Pick<Pack, "content" | "manifest">, fromCore: string | undefined, toCore: string | undefined): PackManifest["dependencies"] {
+  const deps = { ...pack.manifest.dependencies };
+  // Not built on the old core: left that way on purpose.
+  if (fromCore === toCore || (fromCore && !(fromCore in deps))) return deps;
+  if (fromCore && !pointsInto(pack, fromCore)) delete deps[fromCore];
+  if (toCore && toCore !== pack.manifest.id) deps[toCore] ??= "1.0.0";
+  return deps;
 }
 
 export interface ValidationReport {

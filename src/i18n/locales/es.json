@@ -2608,8 +2608,8 @@
   "Some characters": "Algunos personajes",
   "Some features (like Unarmored Defense) give another way to work out AC.": "Algunos rasgos (como Defensa sin Armadura) dan otra forma de calcular la CA.",
   "Some magic items only work while you're attuned to them": "Algunos objetos mágicos solo funcionan mientras estés sintonizado con ellos",
-  "Some packs can't be loaded together": "Algunos paquetes no se pueden cargar juntos",
   "Some packs this file uses aren't installed. Their content shows as missing until you add them in Packs:": "Algunos paquetes que usa este archivo no están instalados. Su contenido aparece como ausente hasta que los añadas en Paquetes:",
+  "Some packs were left out": "Algunos paquetes se han dejado fuera",
   "Some parts can't be read and are left out: {list}": "Algunas partes no se pueden leer y se omiten: {list}",
   "Someone is looking for you, and they're good at it.": "Alguien te busca, y se le da bien.",
   "Someone new": "Alguien nuevo",
@@ -3009,7 +3009,6 @@
   "Turn down": "Rechazar",
   "Turn off": "Desactivar",
   "Turn off all shown": "Desactivar todos los mostrados",
-  "Turn off or remove the pack named above in Packs.": "Desactiva o quita el paquete indicado arriba en Paquetes.",
   "Turn on all shown": "Activar todos los mostrados",
   "Turning pages": "Pasar páginas",
   "Twill": "Sarga",
@@ -3826,5 +3825,8 @@
   "{who} wrote in an item: {what}": "{who} escribió un objeto: {what}",
   "{x}% from the left, {y}% from the top": "{x}% desde la izquierda, {y}% desde arriba",
   "{year} rules": "reglas de {year}",
+  "“{pack}” can't be used with {rules}: it builds on “{dep}”, which is for another edition.": "«{pack}» no se puede usar con {rules}: se basa en «{dep}», que es de otra edición.",
+  "“{pack}” needs “{dep}” {version} or newer. Update it.": "«{pack}» necesita «{dep}» {version} o posterior. Actualízalo.",
+  "“{pack}” needs “{dep}”. Turn that on, or add it.": "«{pack}» necesita «{dep}». Actívalo o añádelo.",
   "…and {n} more.": "…y {n} más."
 }

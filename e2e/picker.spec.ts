@@ -43,7 +43,8 @@ async function importBooks(page: Page, count: number) {
     .locator("input[type=file][multiple]")
     .setInputFiles(Array.from({ length: count }, (_, i) => ({ name: `test-book-${i + 1}.json`, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(book(i + 1))) })));
   await page.getByRole("button", { name: /^Import \d+ packs?$/ }).click();
-  await expect(page.getByRole("button", { name: /^Import \d+ packs?$/ })).toHaveCount(0);
+  // The button says "Importing…" until every pack is saved: leaving before that loses the rest.
+  await expect(page.getByRole("button", { name: /^Import(ing…| \d+ packs?)$/ })).toHaveCount(0);
 }
 
 /** The listbox's options as laid out: how far the last one is from the bottom (negative: it runs past). */

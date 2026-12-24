@@ -10,7 +10,7 @@ import { currentCombatant, turnOrder } from "../core/campaignTools";
 import { playerView } from "../core/lore";
 import { currentHp } from "../core/play";
 import type { ContentRegistry } from "../core/registry";
-import { cx } from "./kit";
+import { Button, cx } from "./kit";
 import { partyFace } from "./Portrait";
 import { Sigil } from "./Sigil";
 import { MapView } from "./world/MapView";
@@ -62,25 +62,30 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
   const order = combat ? turnOrder(combat) : [];
   const next = combat ? [1, 2].map((k) => order[(combat.turn + k) % order.length]).filter((x) => x && x.id !== now?.id) : [];
 
+  const controls = (
+    <>
+      <Button
+        size="sm"
+        variant="quiet"
+        className={cx("px-2", !shown && "text-rail-ink hover:bg-rail-line hover:text-rail-ink")}
+        aria-label={full ? t("Leave full screen") : t("Full screen")}
+        title={full ? t("Leave full screen") : t("Full screen")}
+        onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
+      >
+        {full ? <Minimize2 /> : <Maximize2 />}
+      </Button>
+      {onClose && (
+        <Button size="sm" variant="quiet" className={cx("px-2", !shown && "text-rail-ink hover:bg-rail-line hover:text-rail-ink")} aria-label={t("Close")} title={t("Close")} onClick={onClose}>
+          <X />
+        </Button>
+      )}
+    </>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-rail text-rail-ink">
-      {/* The GM's own controls, quiet in a corner: full screen and close. */}
-      <div className="absolute top-2 right-2 z-20 flex gap-1 opacity-40 transition-opacity hover:opacity-100 focus-within:opacity-100">
-        <button
-          type="button"
-          aria-label={full ? t("Leave full screen") : t("Full screen")}
-          title={full ? t("Leave full screen") : t("Full screen")}
-          onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
-          className="grid size-10 place-items-center rounded-md bg-rail-raised hover:bg-rail-line"
-        >
-          {full ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
-        </button>
-        {onClose && (
-          <button type="button" aria-label={t("Close")} title={t("Close")} onClick={onClose} className="grid size-10 place-items-center rounded-md bg-rail-raised hover:bg-rail-line">
-            <X className="size-5" />
-          </button>
-        )}
-      </div>
+      {/* The GM's own controls, quiet in a corner. A map has them in its own bar, next to its buttons. */}
+      {!shown && <div className="absolute top-2 right-2 z-20 flex gap-1 rounded-md bg-rail-raised p-1 opacity-40 transition-opacity hover:opacity-100 focus-within:opacity-100">{controls}</div>}
 
       {combat && now && (
         <header className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-b border-rail-line px-8 py-4 pr-28">
@@ -90,7 +95,7 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
         </header>
       )}
 
-      <main className="relative min-h-0 flex-1 [--world-map-h:100%]">
+      <main className={cx("relative min-h-0 flex-1 [--world-map-h:100%]", shown && "text-ink")}>
         {shown ? (
           <MapView
             key={`${shown.id}:${c.showing?.since}`}
@@ -100,6 +105,7 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
             onOpenEntry={() => undefined}
             combat={combat}
             showingId={shown.id}
+            corner={controls}
           />
         ) : (
           // Nothing shown yet: the campaign's name, woven.
