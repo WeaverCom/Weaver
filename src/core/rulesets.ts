@@ -1,5 +1,5 @@
 import { t, msg } from "../i18n";
-import type { EntityKind } from "./schema";
+import type { EntityKind, LanguageGrant } from "./schema";
 /**
  * Rulesets as data. A pack declares the ruleset it's written for (`manifest.ruleset`, any id) and may list
  * others it also works with (`manifest.compatibleWith`). Characters use one ruleset and only see packs for it.
@@ -12,6 +12,8 @@ export interface RulesetDef {
   name: string;
   /** Where creation-time ability increases come from: the background (2024) or the species (2014). */
   abilityIncreases: "background" | "species";
+  /** Languages every character knows, and how many they choose. */
+  languages?: LanguageGrant;
   /** Bundled core pack, if Weaver ships one for this ruleset. */
   corePackId?: string;
   /** How the community-format importer reads data for this ruleset. */
@@ -32,7 +34,7 @@ export interface Authoring {
 }
 
 /** Entry kinds of a class-based 5e ruleset. */
-export const CLASS_KINDS: EntityKind[] = ["class", "subclass", "species", "background", "feat", "optional-feature", "spell", "item", "condition", "creature", "rule", "lore"];
+export const CLASS_KINDS: EntityKind[] = ["class", "subclass", "species", "background", "feat", "optional-feature", "spell", "item", "condition", "language", "creature", "rule", "lore"];
 /** Entry kinds that work in a game system defined by a pack (no classes, species or spells). */
 export const SYSTEM_KINDS: EntityKind[] = ["system", "feat", "item", "condition", "creature", "rule", "lore"];
 
@@ -49,11 +51,16 @@ const SYSTEM_STEPS = [
   msg("Check the pack, then export it. Expansions of your system are packs with the same ruleset id."),
 ];
 
+/** 2024: Common and two standard languages. 2014: Common; the rest comes from the species and background. */
+const LANGUAGES_2024: LanguageGrant = { fixed: ["Common"], choose: { count: 2, from: [], fromCategories: ["standard"] } };
+const LANGUAGES_2014: LanguageGrant = { fixed: ["Common"] };
+
 export const RULESETS: RulesetDef[] = [
   {
     id: "5e-2024",
     name: "5th Edition (2024 rules)",
     abilityIncreases: "background",
+    languages: LANGUAGES_2024,
     corePackId: "srd-5-2",
     dataFiles: { edition: "2024" },
     authoring: { kinds: CLASS_KINDS, firstKind: "subclass", steps: [...DND_STEPS, msg("2024 rules: backgrounds give the ability score increases and an origin feat.")] },
@@ -62,6 +69,7 @@ export const RULESETS: RulesetDef[] = [
     id: "5e-2014",
     name: "5th Edition (2014 rules)",
     abilityIncreases: "species",
+    languages: LANGUAGES_2014,
     corePackId: "srd-5-1",
     dataFiles: { edition: "2014" },
     authoring: { kinds: CLASS_KINDS, firstKind: "subclass", steps: [...DND_STEPS, msg("2014 rules: species give the ability score increases; backgrounds give skills and equipment.")] },
@@ -76,7 +84,7 @@ interface DefiningManifest {
   id: string;
   name: string;
   ruleset: string;
-  rulesetInfo?: { name?: string; basedOn?: string; abilityIncreases?: "background" | "species" };
+  rulesetInfo?: { name?: string; basedOn?: string; abilityIncreases?: "background" | "species"; languages?: LanguageGrant };
 }
 
 /** Rulesets people made, from the packs that define them. Set by the app whenever the packs change. */
@@ -92,7 +100,7 @@ export function rulesetDef(id: string, depth = 0): RulesetDef {
   const known = RULESETS.find((r) => r.id === id);
   if (known) return known;
   const m = custom.get(id);
-  if (!m?.rulesetInfo) return { id, name: id, abilityIncreases: "background" };
+  if (!m?.rulesetInfo) return { id, name: id, abilityIncreases: "background", languages: LANGUAGES_2024 };
   const info = m.rulesetInfo;
   // A variant takes what it doesn't say from the ruleset it builds on: its core pack, data files, how to expand it.
   const base = info.basedOn && info.basedOn !== id && depth < 8 ? rulesetDef(info.basedOn, depth + 1) : undefined;
@@ -100,6 +108,7 @@ export function rulesetDef(id: string, depth = 0): RulesetDef {
     id,
     name: info.name ?? m.name,
     abilityIncreases: info.abilityIncreases ?? base?.abilityIncreases ?? "background",
+    languages: info.languages ?? base?.languages ?? LANGUAGES_2024,
     ...(base?.corePackId ? { corePackId: base.corePackId } : {}),
     ...(base?.dataFiles ? { dataFiles: base.dataFiles } : {}),
     ...(base?.authoring ? { authoring: base.authoring } : {}),

@@ -595,9 +595,10 @@ const ID_PRIORITY: Record<string, number> = {
   background: 6,
   item: 7,
   condition: 8,
-  creature: 9,
-  rule: 10,
-  lore: 11,
+  language: 9,
+  creature: 10,
+  rule: 11,
+  lore: 12,
 };
 
 /**

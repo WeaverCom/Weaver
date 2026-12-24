@@ -32,6 +32,7 @@ import {
   type LucideIcon,
   Presentation,
 } from "lucide-react";
+import { languageName } from "./languageName";
 import { toast } from "sonner";
 import { campaignFile, CampaignFileError, characterLocked, joinCampaign, mergeParty, newCampaign, parseCampaignFile, touch, type Campaign, type SessionNote } from "../core/campaign";
 import { deriveSheet } from "../core/sheet";
@@ -992,7 +993,7 @@ function Party({
               </dl>
               {!system && !!sheet?.proficiencies.languages.length && (
                 <p className="text-xs text-ink-soft">
-                  {t("Languages")}: {sheet.proficiencies.languages.join(", ")}
+                  {t("Languages")}: {sheet.proficiencies.languages.map((l) => languageName(registry, l)).join(", ")}
                 </p>
               )}
               <div className="flex justify-end gap-2 border-t border-line pt-2">{actions(ch)}</div>
@@ -1025,7 +1026,7 @@ function Party({
                       {v ?? "–"}
                     </td>
                   ))}
-                  {!system && <td className="px-2 py-1.5 text-xs">{sheet?.proficiencies.languages.join(", ")}</td>}
+                  {!system && <td className="px-2 py-1.5 text-xs">{sheet?.proficiencies.languages.map((l) => languageName(registry, l)).join(", ")}</td>}
                   {/* Stays in sight when large text makes the table scroll. */}
                   <td className="sticky right-0 bg-surface px-1.5 py-1.5 text-right whitespace-nowrap">{actions(ch)}</td>
                 </tr>

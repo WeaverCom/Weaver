@@ -63,7 +63,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 6,
+  current: 7,
   steps: [
     {
       to: 2,
@@ -118,6 +118,12 @@ export const CHARACTER_RECORD = defineFormat({
       what: "The player's answers to the GM's polls on when to play (replies)",
       // Nothing to change: none yet.
       up: (c: Old) => c,
+    },
+    {
+      to: 7,
+      what: "Languages chosen from the packs (languages)",
+      // A character already in play isn't sent back to building: its choices wait, unasked, until it next levels up.
+      up: (c: Old) => (c.languages ? c : { ...c, languages: { picks: [], optional: (c.classes ?? []).length > 0 } }),
     },
   ],
 });
@@ -299,6 +305,17 @@ export const Character = z.preprocess(
         expertise: z.array(z.string()).default([]),
       })
       .default({ picks: [], expertise: [] }),
+    languages: z
+      .object({
+        /** Languages chosen, by name, and which choice each fills (core/languages.ts). Given ones aren't stored. */
+        picks: z
+          .array(z.object({ language: z.string().min(1).max(100), source: z.string().max(400) }))
+          .max(200)
+          .default([]),
+        /** Made before Weaver asked for languages: open choices don't hold it back until its next level. */
+        optional: z.boolean().default(false),
+      })
+      .default({ picks: [], optional: false }),
     /** Feats taken at Ability Score Improvement / Epic Boon levels (`slot` = "classRef@level"). */
     feats: z.array(z.object({ ref: Ref, slot: z.string(), increases: z.partialRecord(Ability, z.number().int().min(1).max(4)).default({}) })).default([]),
     /** Known cantrips and prepared spells, per casting source (class or subclass ref). */
@@ -708,7 +725,7 @@ export function levelUp(c: Character, classRef: string, reg?: ContentRegistry): 
   }
   const existing = c.classes.find((cl) => cl.classRef === classRef);
   const classes = existing ? c.classes.map((cl) => (cl === existing ? { ...cl, level: cl.level + 1 } : cl)) : [...c.classes, { classRef, level: 1 }];
-  return { ...c, classes, levelLog: [...levelOrder(c), classRef], updatedAt: new Date().toISOString() };
+  return { ...c, classes, levelLog: [...levelOrder(c), classRef], languages: { ...c.languages, optional: false }, updatedAt: new Date().toISOString() };
 }
 
 export function chooseSubclass(c: Character, classRef: string, subclassRef: string, reg: ContentRegistry): Character {

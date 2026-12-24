@@ -1,9 +1,9 @@
 {
  "manifest": {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "srd-5-1",
   "name": "System Reference Document 5.1 (2014 rules)",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "The free 5th Edition (2014 rules) content: 12 classes with one subclass each, 9 races with subraces, a background, feats, the SRD spell list, items, conditions, creatures, and the rules glossary (actions, skills, senses).",
   "authors": [
    "Wizards of the Coast (SRD 5.1)",
@@ -1273,7 +1273,12 @@
      "level": 1,
      "name": "Druidic",
      "description": "You know Druidic, the secret language of druids. You can speak the language and use it to leave hidden messages. You and others who know this language automatically spot such a message. Others spot the message's presence with a successful DC 15 Wisdom (Perception) check but can't decipher it without magic.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Druidic"
+      ]
+     }
     },
     {
      "level": 1,
@@ -2925,7 +2930,15 @@
      "level": 1,
      "name": "Favored Enemy",
      "description": "Beginning at 1st level, you have significant experience studying, tracking, hunting, and even talking to a certain type of enemy.\nChoose a type of favored enemy: aberrations, beasts, celestials, constructs, dragons, elementals, fey, fiends, giants, monstrosities, oozes, plants, or undead. Alternatively, you can select two races of humanoid (such as gnolls and orcs) as favored enemies.\nYou have advantage on Wisdom (Survival) checks to track your favored enemies, as well as on Intelligence checks to recall information about them.\nWhen you gain this feature, you also learn one language of your choice that is spoken by your favored enemies, if they speak one at all.\nYou choose one additional favored enemy, as well as an associated language, at 6th and 14th level. As you gain levels, your choices should reflect the types of monsters you have encountered on your adventures.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [],
+      "choose": {
+       "count": 1,
+       "from": [],
+       "fromCategories": []
+      }
+     }
     },
     {
      "level": 1,
@@ -2973,7 +2986,15 @@
      "level": 6,
      "name": "Favored Enemy and Natural Explorer improvements",
      "description": "At 6th level, you gain an additional favored terrain.\nAt 6th level, you choose one additional favored enemy, as well as an associated language. Your choice should reflect the types of monsters you have encountered on your adventures.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [],
+      "choose": {
+       "count": 1,
+       "from": [],
+       "fromCategories": []
+      }
+     }
     },
     {
      "level": 7,
@@ -3027,7 +3048,15 @@
      "level": 14,
      "name": "Favored Enemy improvement",
      "description": "At 14th level, you choose one additional favored enemy, as well as an associated language. Your choice should reflect the types of monsters you have encountered on your adventures.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [],
+      "choose": {
+       "count": 1,
+       "from": [],
+       "fromCategories": []
+      }
+     }
     },
     {
      "level": 15,
@@ -3330,7 +3359,12 @@
      "level": 1,
      "name": "Thieves' Cant",
      "description": "During your rogue training you learned thieves' cant, a secret mix of dialect, jargon, and code that allows you to hide messages in seemingly normal conversation. Only another creature that knows thieves' cant understands such messages. It takes four times longer to convey such a message than it does to speak the same idea plainly.\nIn addition, you understand a set of secret signs and symbols used to convey short, simple messages, such as whether an area is dangerous or the territory of a thieves' guild, whether loot is nearby, or whether the people in an area are easy marks or will provide a safe house for thieves on the run.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Thieves' Cant"
+      ]
+     }
     },
     {
      "level": 2,
@@ -5745,7 +5779,12 @@
      "level": 1,
      "name": "Dragon Ancestor",
      "description": "At 1st level, you choose one type of dragon as your ancestor. The damage type associated with each dragon is used by features you gain later.\n**Draconic Ancestry**\n| Dragon | Damage Type |\n| --- | --- |\n| Black | Acid |\n| Blue | Lightning |\n| Brass | Fire |\n| Bronze | Lightning |\n| Copper | Acid |\n| Gold | Fire |\n| Green | Poison |\n| Red | Fire |\n| Silver | Cold |\n| White | Cold |\nYou can speak, read, and write Draconic. Additionally, whenever you make a Charisma check when interacting with dragons, your proficiency bonus is doubled if it applies to the check.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Draconic"
+      ]
+     }
     },
     {
      "level": 1,
@@ -5955,7 +5994,13 @@
     {
      "name": "Languages",
      "description": "You can speak, read, and write Common and Draconic. Draconic is thought to be one of the oldest languages and is often used in the study of magic. The language sounds harsh to most other creatures and includes numerous hard consonants and sibilants.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Common",
+       "Draconic"
+      ]
+     }
     }
    ],
    "skillProficiencies": [],
@@ -6030,7 +6075,13 @@
     {
      "name": "Languages",
      "description": "You can speak, read, and write Common and Dwarvish. Dwarvish is full of hard consonants and guttural sounds, and those characteristics spill over into whatever other language a dwarf might speak.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Common",
+       "Dwarvish"
+      ]
+     }
     }
    ],
    "skillProficiencies": [],
@@ -6102,7 +6153,13 @@
     {
      "name": "Languages",
      "description": "You can speak, read, and write Common and Elvish. Elvish is fluid, with subtle intonations and intricate grammar. Elven literature is rich and varied, and their songs and poems are famous among other races. Many bards learn their language so they can add Elvish ballads to their repertoires.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Common",
+       "Elvish"
+      ]
+     }
     }
    ],
    "skillProficiencies": [
@@ -6142,7 +6199,15 @@
       {
        "name": "Extra Language",
        "description": "You can speak, read, and write one extra language of your choosing.",
-       "modifiers": []
+       "modifiers": [],
+       "languages": {
+        "fixed": [],
+        "choose": {
+         "count": 1,
+         "from": [],
+         "fromCategories": []
+        }
+       }
       }
      ],
      "replaces": [],
@@ -6186,7 +6251,13 @@
     {
      "name": "Languages",
      "description": "You can speak, read, and write Common and Gnomish. The Gnomish language, which uses the Dwarvish script, is renowned for its technical treatises and its catalogs of knowledge about the natural world.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Common",
+       "Gnomish"
+      ]
+     }
     }
    ],
    "skillProficiencies": [],
@@ -6258,7 +6329,18 @@
     {
      "name": "Languages",
      "description": "You can speak, read, and write Common, Elvish, and one extra language of your choice.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Common",
+       "Elvish"
+      ],
+      "choose": {
+       "count": 1,
+       "from": [],
+       "fromCategories": []
+      }
+     }
     }
    ],
    "skillProficiencies": [],
@@ -6327,7 +6409,13 @@
     {
      "name": "Languages",
      "description": "You can speak, read, and write Common and Orc. Orc is a harsh, grating language with hard consonants. It has no script of its own but is written in the Dwarvish script.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Common",
+       "Orc"
+      ]
+     }
     }
    ],
    "skillProficiencies": [
@@ -6379,7 +6467,13 @@
     {
      "name": "Languages",
      "description": "You can speak, read, and write Common and Halfling. The Halfling language isn't secret, but halflings are loath to share it with others. They write very little, so they don't have a rich body of literature. Their oral tradition, however, is very strong. Almost all halflings speak Common to converse with the people in whose lands they dwell or through which they are traveling.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Common",
+       "Halfling"
+      ]
+     }
     }
    ],
    "skillProficiencies": [],
@@ -6431,7 +6525,17 @@
     {
      "name": "Languages",
      "description": "You can speak, read, and write Common and one extra language of your choice. Humans typically learn the languages of other peoples they deal with, including obscure dialects. They are fond of sprinkling their speech with words borrowed from other tongues: Orc curses, Elvish musical expressions, Dwarvish military phrases, and so on.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Common"
+      ],
+      "choose": {
+       "count": 1,
+       "from": [],
+       "fromCategories": []
+      }
+     }
     }
    ],
    "skillProficiencies": [],
@@ -6485,7 +6589,13 @@
     {
      "name": "Languages",
      "description": "You can speak, read, and write Common and Infernal.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Common",
+       "Infernal"
+      ]
+     }
     }
    ],
    "skillProficiencies": [],
@@ -6596,7 +6706,15 @@
      "name": "Shelter of the Faithful",
      "description": "As an acolyte, you command the respect of those who share your faith, and you can perform the religious ceremonies of your deity. You and your adventuring companions can expect to receive free healing and care at a temple, shrine, or other established presence of your faith, though you must provide any material components needed for spells. Those who share your religion will support you (but only you) at a modest lifestyle.\nYou might also have ties to a specific temple dedicated to your chosen deity or pantheon, and you have a residence there. This could be the temple where you used to serve, if you remain on good terms with it, or a temple where you have found a new home. While near your temple, you can call upon the priests for assistance, provided the assistance you ask for is not hazardous and you remain in good standing with your temple."
     }
-   ]
+   ],
+   "languages": {
+    "fixed": [],
+    "choose": {
+     "count": 2,
+     "from": [],
+     "fromCategories": []
+    }
+   }
   },
   {
    "id": "ability-score-improvement",
@@ -50120,6 +50238,181 @@
    "bonusActions": [],
    "reactions": [],
    "legendaryActions": []
+  },
+  {
+   "id": "language-common",
+   "name": "Common",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard",
+   "script": "Common",
+   "speakers": "Humans"
+  },
+  {
+   "id": "language-dwarvish",
+   "name": "Dwarvish",
+   "description": "Dwarvish is full of hard consonants and guttural sounds, and those characteristics spill over into whatever other language a dwarf might speak.",
+   "tags": [],
+   "kind": "language",
+   "category": "standard",
+   "script": "Dwarvish",
+   "speakers": "Dwarves"
+  },
+  {
+   "id": "language-elvish",
+   "name": "Elvish",
+   "description": "Elvish is fluid, with subtle intonations and intricate grammar. Elven literature is rich and varied, and their songs and poems are famous among other races. Many bards learn their language so they can add Elvish ballads to their repertoires.",
+   "tags": [],
+   "kind": "language",
+   "category": "standard",
+   "script": "Elvish",
+   "speakers": "Elves"
+  },
+  {
+   "id": "language-giant",
+   "name": "Giant",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard",
+   "script": "Dwarvish",
+   "speakers": "Ogres, giants"
+  },
+  {
+   "id": "language-gnomish",
+   "name": "Gnomish",
+   "description": "The Gnomish language, which uses the Dwarvish script, is renowned for its technical treatises and its catalogs of knowledge about the natural world.",
+   "tags": [],
+   "kind": "language",
+   "category": "standard",
+   "script": "Dwarvish",
+   "speakers": "Gnomes"
+  },
+  {
+   "id": "language-goblin",
+   "name": "Goblin",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard",
+   "script": "Dwarvish",
+   "speakers": "Goblinoids"
+  },
+  {
+   "id": "language-halfling",
+   "name": "Halfling",
+   "description": "The Halfling language isn't secret, but halflings are loath to share it with others. They write very little, so they don't have a rich body of literature. Their oral tradition, however, is very strong. Almost all halflings speak Common to converse with the people in whose lands they dwell or through which they are traveling.",
+   "tags": [],
+   "kind": "language",
+   "category": "standard",
+   "script": "Common",
+   "speakers": "Halflings"
+  },
+  {
+   "id": "language-orc",
+   "name": "Orc",
+   "description": "Orc is a harsh, grating language with hard consonants. It has no script of its own but is written in the Dwarvish script.",
+   "tags": [],
+   "kind": "language",
+   "category": "standard",
+   "script": "Dwarvish",
+   "speakers": "Orcs"
+  },
+  {
+   "id": "language-abyssal",
+   "name": "Abyssal",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "exotic",
+   "script": "Infernal",
+   "speakers": "Demons"
+  },
+  {
+   "id": "language-celestial",
+   "name": "Celestial",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "exotic",
+   "script": "Celestial",
+   "speakers": "Celestials"
+  },
+  {
+   "id": "language-draconic",
+   "name": "Draconic",
+   "description": "Draconic is thought to be one of the oldest languages and is often used in the study of magic. The language sounds harsh to most other creatures and includes numerous hard consonants and sibilants.",
+   "tags": [],
+   "kind": "language",
+   "category": "exotic",
+   "script": "Draconic",
+   "speakers": "Dragons, dragonborn"
+  },
+  {
+   "id": "language-deep-speech",
+   "name": "Deep Speech",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "exotic",
+   "speakers": "Aboleths, cloakers"
+  },
+  {
+   "id": "language-infernal",
+   "name": "Infernal",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "exotic",
+   "script": "Infernal",
+   "speakers": "Devils"
+  },
+  {
+   "id": "language-primordial",
+   "name": "Primordial",
+   "description": "The Primordial language includes the Auran, Aquan, Ignan, and Terran dialects, one for each of the four elemental planes. Creatures that speak different dialects of the same language can communicate with one another.",
+   "tags": [],
+   "kind": "language",
+   "category": "exotic",
+   "script": "Dwarvish",
+   "speakers": "Elementals"
+  },
+  {
+   "id": "language-sylvan",
+   "name": "Sylvan",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "exotic",
+   "script": "Elvish",
+   "speakers": "Fey creatures"
+  },
+  {
+   "id": "language-undercommon",
+   "name": "Undercommon",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "exotic",
+   "script": "Elvish",
+   "speakers": "Underworld traders"
+  },
+  {
+   "id": "language-druidic",
+   "name": "Druidic",
+   "description": "You know Druidic, the secret language of druids. You can speak the language and use it to leave hidden messages. You and others who know this language automatically spot such a message. Others spot the message's presence with a successful DC 15 Wisdom (Perception) check but can't decipher it without magic.",
+   "tags": [],
+   "kind": "language",
+   "category": "secret"
+  },
+  {
+   "id": "language-thieves-cant",
+   "name": "Thieves' Cant",
+   "description": "During your rogue training you learned thieves' cant, a secret mix of dialect, jargon, and code that allows you to hide messages in seemingly normal conversation. Only another creature that knows thieves' cant understands such messages. It takes four times longer to convey such a message than it does to speak the same idea plainly.\nIn addition, you understand a set of secret signs and symbols used to convey short, simple messages, such as whether an area is dangerous or the territory of a thieves' guild, whether loot is nearby, or whether the people in an area are easy marks or will provide a safe house for thieves on the run.",
+   "tags": [],
+   "kind": "language",
+   "category": "secret"
   }
  ]
 }

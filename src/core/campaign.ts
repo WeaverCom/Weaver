@@ -448,7 +448,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
 }
 
 /** Builder sections a lock covers: choices already made. Equipment, spells, appearance and story stay open. */
-export const LOCKED_SECTIONS = ["basics", "background", "abilities", "classes", "options", "feats", "skills", "hp", "customize"] as const;
+export const LOCKED_SECTIONS = ["basics", "background", "abilities", "classes", "options", "feats", "skills", "languages", "hp", "customize"] as const;
 
 export type LockedSection = (typeof LOCKED_SECTIONS)[number];
 type LockSource = (Pick<Campaign, "rules"> & Partial<Pick<Campaign, "lockOverrides">>) | undefined;
@@ -493,6 +493,7 @@ export function lockViolations(before: Character, after: Character, locked: Read
     options: () => before.optionalFeatures.some((b) => !after.optionalFeatures.some((a) => same(a, b))),
     feats: () => before.feats.some((b) => !after.feats.some((a) => same(a, b))),
     skills: () => before.skills.picks.some((b) => !after.skills.picks.some((a) => same(a, b))) || before.skills.expertise.some((s) => !after.skills.expertise.includes(s)),
+    languages: () => before.languages.picks.some((b) => !after.languages.picks.some((a) => same(a, b))),
     hp: () =>
       (after.hp.method !== before.hp.method && campaignHpMethods(campaign).includes(before.hp.method)) ||
       after.hp.adjust !== before.hp.adjust ||
@@ -513,6 +514,7 @@ export function keepLocked(before: Character, after: Character, sections: readon
     if (s === "options") out = { ...out, optionalFeatures: before.optionalFeatures };
     if (s === "feats") out = { ...out, feats: before.feats };
     if (s === "skills") out = { ...out, skills: before.skills };
+    if (s === "languages") out = { ...out, languages: before.languages };
     if (s === "hp") out = { ...out, hp: before.hp };
     if (s === "customize") out = { ...out, custom: before.custom };
   }

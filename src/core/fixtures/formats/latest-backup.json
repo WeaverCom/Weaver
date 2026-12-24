@@ -4,7 +4,7 @@
   "createdAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 6,
+      "v": 7,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
       "ruleset": "5e-2024",
@@ -79,6 +79,19 @@
           }
         ],
         "expertise": []
+      },
+      "languages": {
+        "picks": [
+          {
+            "language": "Dwarvish",
+            "source": "ruleset"
+          },
+          {
+            "language": "Draconic",
+            "source": "ruleset"
+          }
+        ],
+        "optional": false
       },
       "feats": [],
       "spells": [
@@ -341,7 +354,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 6,
+      "v": 7,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
       "ruleset": "5e-2014",
@@ -350,9 +363,9 @@
         "str": 15,
         "dex": 16,
         "con": 13,
-        "int": 9,
+        "int": 8,
         "wis": 12,
-        "cha": 10
+        "cha": 11
       },
       "abilityGen": {
         "method": "standard-array",
@@ -367,7 +380,7 @@
         "backgroundBonus": {},
         "speciesBonus": {
           "dex": 2,
-          "int": 1
+          "cha": 1
         }
       },
       "encumbrance": "off",
@@ -416,6 +429,19 @@
           }
         ],
         "expertise": []
+      },
+      "languages": {
+        "picks": [
+          {
+            "language": "Goblin",
+            "source": "background"
+          },
+          {
+            "language": "Infernal",
+            "source": "background"
+          }
+        ],
+        "optional": false
       },
       "feats": [],
       "spells": [],
@@ -644,8 +670,8 @@
       },
       "createdAt": "2026-12-01T10:00:00.000Z",
       "updatedAt": "2026-12-01T10:00:00.000Z",
-      "speciesRef": "srd-5-1:elf",
-      "speciesVariantId": "high-elf",
+      "speciesRef": "srd-5-1:halfling",
+      "speciesVariantId": "lightfoot-halfling",
       "backgroundRef": "srd-5-1:acolyte"
     }
   ],
@@ -670,7 +696,7 @@
       },
       "party": [
         {
-          "v": 6,
+          "v": 7,
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "Aria Vell",
           "ruleset": "5e-2024",
@@ -745,6 +771,19 @@
               }
             ],
             "expertise": []
+          },
+          "languages": {
+            "picks": [
+              {
+                "language": "Dwarvish",
+                "source": "ruleset"
+              },
+              {
+                "language": "Draconic",
+                "source": "ruleset"
+              }
+            ],
+            "optional": false
           },
           "feats": [],
           "spells": [

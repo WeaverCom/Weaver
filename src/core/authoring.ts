@@ -22,6 +22,7 @@ export const KIND_LABELS: Record<EntityKind, string> = {
   spell: "Spell",
   item: "Item",
   condition: "Condition",
+  language: "Language",
   creature: "Creature",
   rule: "Rule",
   lore: "Lore",
@@ -66,6 +67,8 @@ export function template(kind: EntityKind, id: string, opts: { classRef?: string
       return { ...base, kind, itemType: "Wondrous item", rarity: "uncommon", magic: true };
     case "condition":
       return { ...base, kind };
+    case "language":
+      return { ...base, kind, category: "standard" };
     case "rule":
       return { ...base, kind, category: "glossary" };
     case "lore":
@@ -223,7 +226,7 @@ export function validatePack(raw: unknown, others: Pack[]): ValidationReport {
       if (sys && sys.kind === "system") for (const problem of checkEffects(`${t(KIND_LABELS[e.kind])} "${e.name}"`, e.systemEffects, sys)) errors.push(problem);
     }
     const where = `${t(KIND_LABELS[e.kind])} "${e.name}"`;
-    if (!e.description && e.kind !== "class" && e.kind !== "creature") warnings.push(t("{entry} has no description.", { entry: where }));
+    if (!e.description && e.kind !== "class" && e.kind !== "creature" && e.kind !== "language") warnings.push(t("{entry} has no description.", { entry: where }));
     if (e.kind === "subclass" && !e.playstyle) warnings.push(t("{entry}: add playstyle hints so the assistant can recommend it.", { entry: where }));
     if ((e.kind === "class" || e.kind === "subclass") && e.features.some((f) => !f.description)) warnings.push(t("{entry}: some features have no text.", { entry: where }));
     if (e.kind === "background" && backgroundGivesNothing(e)) warnings.push(t("{entry} gives nothing to play with: add a feature, skills, tools, ability increases or a feat.", { entry: where }));

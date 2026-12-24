@@ -242,7 +242,7 @@ export function Picker({ noun, items, value, registry, onChoose: choose, several
       className={cx(
         "grid shrink-0 overflow-hidden rounded-xl border border-line bg-surface shadow-xs lg:flex-1",
         // Several picks share the step with what's taken, so the list may be shorter (it pages sooner).
-        several ? "lg:min-h-[15rem]" : "lg:min-h-[26rem]",
+        several ? "lg:min-h-[17.5rem]" : "lg:min-h-[26rem]",
         "lg:shrink lg:grid-cols-[minmax(15rem,19rem)_1fr] lg:grid-rows-[minmax(0,1fr)]",
       )}
     >

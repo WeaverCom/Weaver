@@ -11,6 +11,7 @@ import { allPendingChoices } from "./choices";
 import { choiceKey, choiceOptions, equipmentSources, takeStartingEquipment } from "./equipment";
 import type { ContentRegistry } from "./registry";
 import { expertiseAllowed, skillRows, skillSlots, toggleExpertise, toggleSkillPick } from "./skills";
+import { languageSlots, languagesLeft, pickLanguage } from "./languages";
 import { addSpell, castingSources, chosenSpells, spellOptions } from "./spellcasting";
 import type { Ability } from "./schema";
 
@@ -100,6 +101,16 @@ export function quickStart(c: Character, classRef: string, reg: ContentRegistry,
     const row = skillRows(next, reg).find((r) => r.proficient && !r.expertise);
     if (!row) break;
     next = toggleExpertise(next, row.skill);
+  }
+
+  // Languages: any of those on offer, for every choice in turn.
+  for (const { source } of languageSlots(next, reg)) {
+    for (let guard = 0; guard < 20; guard++) {
+      const slot = languageSlots(next, reg).find((s) => s.source === source);
+      const language = slot && languagesLeft(slot) > 0 ? pick([...slot.options.map((l) => l.name), ...slot.named], rand) : undefined;
+      if (!language) break;
+      next = pickLanguage(next, reg, source, language);
+    }
   }
 
   // Spells: lowest-level first, alphabetical.

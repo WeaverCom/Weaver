@@ -104,6 +104,7 @@ export const assistantTools = [
             armorClass: `${sheet.combat.ac} (${sheet.combat.acSource})`,
             attacks: sheet.attacks.map((a) => `${a.name} ${a.attackBonus >= 0 ? "+" : ""}${a.attackBonus}, ${a.damage}`),
             equipment: sheet.inventory.map((i) => `${i.quantity > 1 ? `${i.quantity}x ` : ""}${i.name}${i.equipped ? " (equipped)" : ""}${i.attuned ? " (attuned)" : ""}`),
+            languages: sheet.proficiencies.languages,
             alwaysAvailableSpells: sheet.spellcasting.granted.map((g) => `${g.name} (${g.source})`),
             customFeatures: c.custom.features.map((f) => f.name),
           };
@@ -166,7 +167,7 @@ export const assistantTools = [
     description: "Search the enabled packs by keyword over names, tags and descriptions.",
     inputSchema: z.object({
       query: z.string(),
-      kind: z.enum(["class", "subclass", "species", "background", "feat", "spell", "item", "condition", "optional-feature", "creature"]).optional(),
+      kind: z.enum(["class", "subclass", "species", "background", "feat", "spell", "item", "condition", "optional-feature", "language", "creature"]).optional(),
     }),
     run: ({ query, kind }, { registry }) => JSON.stringify(registry.search(query, kind).map(summarize)),
   }),

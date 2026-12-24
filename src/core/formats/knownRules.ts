@@ -4,6 +4,7 @@
  * resources that change how they recharge. Each grant is only added when the feature's own text
  * names it, so a differently-worded printing of the same feature is left alone.
  */
+import { languagesFromText } from "../languages";
 // biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
@@ -99,6 +100,8 @@ export function applyKnownRules<T extends object>(entities: T[]): T[] {
         const mods = byFeature?.[f.name];
         if (mods && !has(f, "modifiers")) f.modifiers = mods.map((m) => ({ ...m }));
         const g = grant(e.name, f.name, f.description ?? "");
+        const spoken = f.languages ? undefined : languagesFromText(f.description ?? "");
+        if (spoken) f.languages = spoken;
         if (g && !f.proficiencies) f.proficiencies = { armor: g.armor, weapons: g.weapons, tools: [] };
         if (e.kind === "class" && String(e.id).split(":").pop() === "barbarian" && f.name === "Rage" && !f.toggle) {
           f.toggle = true;
@@ -118,6 +121,8 @@ export function applyKnownRules<T extends object>(entities: T[]): T[] {
       const traits: Raw[] = [...(e.traits ?? []), ...(e.variants ?? []).flatMap((v: Raw) => v.traits ?? [])];
       for (const t of traits) {
         const g = grant(e.name, t.name, t.description ?? "");
+        const spoken = t.languages ? undefined : languagesFromText(t.description ?? "");
+        if (spoken) t.languages = spoken;
         if (g && !t.proficiencies) t.proficiencies = { armor: g.armor, weapons: g.weapons, tools: [] };
       }
     }

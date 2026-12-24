@@ -44,6 +44,7 @@ const KINDS: [EntityKind | "all", string][] = [
   ["item", msg("Items")],
   ["creature", msg("Creatures")],
   ["condition", msg("Conditions")],
+  ["language", msg("Languages")],
   ["rule", msg("Rules")],
   ["system", msg("Game systems")],
 ];

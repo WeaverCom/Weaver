@@ -249,6 +249,7 @@ const LOCKED_SECTION_NAMES: Record<LockedSection, () => string> = {
   options: () => t("Class options"),
   feats: () => t("Feats"),
   skills: () => t("Skills"),
+  languages: () => t("Languages"),
   hp: () => t("Hit points"),
   customize: () => t("Adjustments"),
 };

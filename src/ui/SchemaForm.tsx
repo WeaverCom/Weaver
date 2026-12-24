@@ -180,6 +180,8 @@ const isEmpty = (v: unknown) => v === undefined || v === false || (Array.isArray
 function irrelevant(key: string, value: Record<string, unknown>, ctx: Ctx): boolean {
   if (!ctx.system) return false;
   if (CLASS_RULES.has(key) && isEmpty(value[key])) return true;
+  // A creature of the system still speaks; a feature has nothing to give languages to.
+  if (key === "languages" && value.kind === "feat" && isEmpty(value[key])) return true;
   const mode = "outcomes" in value || "dice" in value ? value.mode : undefined;
   if (mode) {
     const onlyFor: Record<string, string[]> = {

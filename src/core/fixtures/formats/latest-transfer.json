@@ -23,7 +23,7 @@
     },
     "party": [
       {
-        "v": 6,
+        "v": 7,
         "id": "00000000-0000-4000-8000-000000000001",
         "name": "Aria Vell",
         "ruleset": "5e-2024",
@@ -98,6 +98,19 @@
             }
           ],
           "expertise": []
+        },
+        "languages": {
+          "picks": [
+            {
+              "language": "Dwarvish",
+              "source": "ruleset"
+            },
+            {
+              "language": "Draconic",
+              "source": "ruleset"
+            }
+          ],
+          "optional": false
         },
         "feats": [],
         "spells": [

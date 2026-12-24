@@ -3,6 +3,7 @@
  * with no knowledge of any specific class, species or book, so content from expansions and
  * user packs shows up automatically. The player's own `custom` additions are folded in last.
  */
+import { knownLanguages } from "./languages";
 import { traitLevel } from "./schema";
 import { ABILITIES, ABILITY_NAMES } from "./abilities";
 import { abilityModifier, proficiencyBonus, totalLevel, type Character } from "./character";
@@ -270,7 +271,7 @@ export function deriveSheet(c: Character, reg: ContentRegistry): SheetModel {
     armor: uniq([...(start?.proficiencies.armor ?? []), ...granted.armor, ...c.custom.proficiencies.armor]),
     weapons: uniq([...(start?.proficiencies.weapons ?? []), ...granted.weapons, ...c.custom.proficiencies.weapons]),
     tools: uniq([...(start?.proficiencies.tools ?? []), ...(bg?.toolProficiencies ?? []), ...granted.tools, ...c.custom.proficiencies.tools]),
-    languages: uniq(["Common", ...c.custom.proficiencies.languages]),
+    languages: knownLanguages(c, reg).map((l) => l.name),
   };
 
   return {
