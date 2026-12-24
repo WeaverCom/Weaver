@@ -637,6 +637,7 @@
   :root[data-festival="christmas"] .stitched::before {
     inset: -6px 5px auto;
     height: 14px;
+    border-radius: 7px 7px 5px 5px;
     background: color-mix(in oklab, var(--surface) 82%, var(--indigo));
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='14'%3E%3Cpath d='M0 7C14 1 30 3 44 2S78 0 96 3 140 0 154 2s18 3 26 5c-6 1-8 5-14 5s-7-4-14-4-8 6-15 6-7-5-14-5-9 3-15 3-8-4-15-4-9 5-16 5-8-6-15-6-8 4-14 4-8-3-14-3S8 8 0 7Z'/%3E%3C/svg%3E") repeat-x;
   }
