@@ -13,7 +13,7 @@ import type { ProviderSettings } from "../agent/types";
 import { db, type StoredPack } from "../storage/db";
 import { EntityDetail } from "./EntityDetail";
 import { backgroundGivesNothing } from "../core/character";
-import { Button, cx, Field, inputClass, Note, SelectBox, Intro, usePaged, Paged } from "./kit";
+import { Button, cx, Field, inputClass, Note, SelectBox, usePaged, Paged } from "./kit";
 import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
 import { PageTitle } from "./Embroidery";
@@ -129,16 +129,10 @@ export function Workshop({ packs, onChange, assistant }: Props) {
           <PageTitle emblem="hammer" className="flex-1">
             {t("Workshop")}
           </PageTitle>
-          <Button variant="gold" onClick={() => setAssistantOpen(true)} title={t("The assistant can design packs and rulesets with you and propose them; you apply each change.")}>
+          <Button onClick={() => setAssistantOpen(true)} title={t("The assistant can design packs and rulesets with you and propose them; you apply each change.")}>
             <Sparkles /> {t("Assistant")}
           </Button>
         </div>
-        <Intro>
-          {tr(
-            "Make your own content pack: a subclass, a species, magic items, anything. Each entry is filled in on a form (or as JSON, if you prefer), checked as you type, and previewed exactly as players will see it. Your packs work like any other pack, and you can export one to share it (see {doc}).",
-            { doc: <code>docs/PUBLISHING.md</code> },
-          )}
-        </Intro>
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
@@ -153,17 +147,17 @@ export function Workshop({ packs, onChange, assistant }: Props) {
               ))}
             </div>
           )}
-          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-start">
             <Field label={t("Pack id")} hint={idTaken ? <span className="text-madder">{t("That id is taken.")}</span> : t("Lowercase letters, digits and dashes. It can't change later.")}>
               <input className={inputClass} aria-label={t("New pack id")} placeholder="my-homebrew" value={newId} onChange={(e) => setNewId(e.target.value.toLowerCase())} />
             </Field>
             <Field label={t("Name")} hint={t("What players see.")}>
               <input className={inputClass} aria-label={t("New pack name")} placeholder={t("My homebrew")} value={newName} onChange={(e) => setNewName(e.target.value)} />
             </Field>
-            <Field label={t("Rules")} hint="&nbsp;">
+            <Field label={t("Rules")}>
               <SelectBox aria-label={t("Ruleset of the new pack")} value={newRuleset} onValueChange={setNewRuleset} options={rulesets.map((r) => ({ value: r.id, label: r.name }))} />
             </Field>
-            <Button variant="primary" className="sm:mb-6" disabled={!idValid} onClick={create}>
+            <Button variant="primary" className="sm:mt-[1.7rem]" disabled={!idValid} onClick={create}>
               {t("New pack")}
             </Button>
           </div>
@@ -514,7 +508,7 @@ function PackEditor({
                     <span className="min-w-0 flex-1">
                       {e.name}{" "}
                       <span className="text-sm text-ink-soft">
-                        {KIND_LABELS[e.kind]} · {packs.find((p) => p.pack.manifest.id === packId)?.pack.manifest.name ?? packId}
+                        {KIND_LABELS[e.kind]}, {packs.find((p) => p.pack.manifest.id === packId)?.pack.manifest.name ?? packId}
                       </span>
                     </span>
                     <Button

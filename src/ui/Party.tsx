@@ -83,7 +83,7 @@ export function Inbox({ c, board, registry, onChange, compact }: { c: Character;
             <div className="min-w-0 flex-1">
               <p className="text-sm">
                 <span className="font-semibold">{memberName(board, o.from)}</span>
-                {" · "}
+                {": "}
                 {offerText(o)}
               </p>
               {o.text && <p className="font-serif whitespace-pre-line">{o.text}</p>}
@@ -205,7 +205,7 @@ function Outbox({ c, board, onChange }: { c: Character; board: PartyBoard; onCha
         {c.party.outbox.map((o) => (
           <li key={o.id} className="flex items-center gap-2 text-sm">
             <span className="min-w-0 flex-1 truncate">
-              {memberName(board, o.to)} · {offerText(o)}
+              {memberName(board, o.to)}, {offerText(o)}
             </span>
             {canRecall(o) ? (
               <Button size="sm" variant="quiet" className="px-2" aria-label={t("Call back")} title={t("Call back")} onClick={() => onChange(recall(c, o.id))}>
@@ -261,7 +261,7 @@ function Member({ c, board, id, registry, onChange, showCalled }: { c: Character
         onChange={(e) => set({ note: e.target.value })}
       />
       {showCalled && others.length > 0 && (
-        <p className="text-xs text-ink-soft">{others.map((x) => t("{who} calls them “{nick}”", { who: memberName(board, x.from), nick: x.nickname!.text })).join(" · ")}</p>
+        <p className="text-xs text-ink-soft">{others.map((x) => t("{who} calls them “{nick}”", { who: memberName(board, x.from), nick: x.nickname!.text })).join(", ")}</p>
       )}
     </li>
   );
@@ -296,7 +296,7 @@ export function PartyPage({ c, campaign, registry, onChange }: { c: Character; c
         </Button>
         {showCalled &&
           (calledMe.length ? (
-            <p className="text-sm">{calledMe.map((x) => t("{who} calls you “{nick}”", { who: memberName(board, x.from), nick: x.nickname!.text })).join(" · ")}</p>
+            <p className="text-sm">{calledMe.map((x) => t("{who} calls you “{nick}”", { who: memberName(board, x.from), nick: x.nickname!.text })).join(", ")}</p>
           ) : (
             <p className="text-sm text-ink-soft">{t("Nobody shared a nickname for you.")}</p>
           ))}

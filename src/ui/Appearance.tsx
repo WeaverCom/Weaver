@@ -4,7 +4,7 @@
  * character shows (sidebar, banner, map tokens).
  */
 import { useRef, useState } from "react";
-import { Check, ImagePlus, Move, Pipette, Plus, Shuffle, Sparkles, Trash2 } from "lucide-react";
+import { Check, ImagePlus, Move, Pipette, Plus, Shuffle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Character } from "../core/character";
 import { Button, Chip, cx, inputClass } from "./kit";
@@ -92,7 +92,7 @@ export function AppearanceEditor({ character: c, onChange }: { character: Charac
             <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-line p-3">
               <p className="text-sm text-ink-soft">{t("Describe what others notice: add your own details, or start from common ones.")}</p>
               <Button size="sm" onClick={() => set({ fields: suggested().map((label) => ({ id: id(), label, value: "" })) })}>
-                <Sparkles /> {t("Add common details")}
+                <Plus /> {t("Add common details")}
               </Button>
             </div>
           ) : (

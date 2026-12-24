@@ -82,7 +82,7 @@ function Slot({ slot, character: c, registry, onChange }: Props & { slot: Option
                 key={o!.ref}
                 name={txName(o!)}
                 blurb={blurb(o!)}
-                meta={[prereq(o!), sourceLabel(registry, o!.packId, c.ruleset)].filter(Boolean).join(" · ")}
+                meta={[prereq(o!), sourceLabel(registry, o!.packId, c.ruleset)].filter(Boolean).join(", ")}
                 action={
                   <Button size="sm" variant="primary" onClick={() => onChange(chooseOptionalFeature(c, slot, o!.ref))}>
                     {t("Choose")}

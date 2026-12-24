@@ -313,7 +313,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
             ...m.story.sections.map((x) => [x.title || t("Untitled"), x.text] as [string, string]),
             [t("Campaign"), m.story.campaignNotes],
             [t("Background spent in"), m.story.backgroundPlace?.name ?? ""],
-            [t("Now"), [m.story.now?.place, m.story.now?.doing, m.story.now?.note].filter(Boolean).join(" · ")],
+            [t("Now"), [m.story.now?.place, m.story.now?.doing, m.story.now?.note].filter(Boolean).join(", ")],
           ] as [string, string][]
         )
           .filter(([, v]) => v)

@@ -319,7 +319,7 @@ export function SyncSettings() {
   const canFolder = folderSyncSupported() && f.status !== "unsupported";
   const status = (
     <span className="text-ink-soft">
-      {" · "}
+      {". "}
       {s.busy ? t("Syncing…") : s.lastSync ? t("Last synced at {time}", { time: time(s.lastSync) }) : t("Not synced yet")}
     </span>
   );
@@ -382,7 +382,7 @@ export function SyncSettings() {
               <ChoiceCard
                 title={t("Firebase")}
                 lines={[t("Any browser, phones too"), t("About 10 minutes, once"), t("Free, with your Google account")]}
-                cta={t("Start the step-by-step guide →")}
+                cta={t("Start the step-by-step guide")}
                 recommended
                 onClick={() => setWizard(true)}
               />
@@ -390,7 +390,7 @@ export function SyncSettings() {
                 <ChoiceCard
                   title={t("Sync folder")}
                   lines={[t("A folder your sync app keeps (Dropbox, Syncthing…)"), t("Only Chrome, Edge or the desktop app")]}
-                  cta={t("Choose the folder →")}
+                  cta={t("Choose the folder")}
                   onClick={() => void choose()}
                 />
               )}

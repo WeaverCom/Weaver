@@ -9,8 +9,8 @@ import type { StoredPack } from "../storage/db";
 import { toast } from "sonner";
 import { SaveToPack, UseInCampaign } from "./Bridge";
 import { blurb, EntityDetail, summary } from "./EntityDetail";
-import { Button, cx, inputClass, SelectBox, Intro, usePaged } from "./kit";
-import { Sparkles } from "lucide-react";
+import { Button, cx, inputClass, SelectBox, usePaged } from "./kit";
+import { ScrollText } from "lucide-react";
 import { spellsOfClass } from "../core/spellUsers";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useWide } from "@/hooks/use-media";
@@ -167,7 +167,7 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
             setSelected(null);
           }}
         >
-          <Sparkles /> {t("See the spells it can use")}
+          <ScrollText /> {t("See the spells it can use")}
         </Button>
       )}
       <EntityDetail e={entity} registry={registry} />
@@ -178,7 +178,6 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
     <div className="flex flex-col gap-4 md:h-full md:min-h-0">
       <header className="selvedge">
         <PageTitle emblem="book">{t("Compendium")}</PageTitle>
-        <Intro>{t("Everything in your enabled packs, for the rules edition you pick. Search by name, or narrow by kind and book. Choose an entry to read its full rules text.")}</Intro>
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-4 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
@@ -243,8 +242,8 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
                         </span>
                       )}
                       <span className="truncate text-xs text-ink-soft">
-                        {more.length ? `${[e, ...more].map((x) => `+${TIER.exec(x.name)?.[1]}`).join(", ")} · ` : ""}
-                        {summary(e)} · {registry.packName(e.packId)}
+                        {more.length ? `${[e, ...more].map((x) => `+${TIER.exec(x.name)?.[1]}`).join(", ")}: ` : ""}
+                        {summary(e)}, {registry.packName(e.packId)}
                       </span>
                     </button>
                   </li>

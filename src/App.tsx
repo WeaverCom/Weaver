@@ -483,11 +483,10 @@ export default function App() {
       return;
     }
     toast(t("Add a portrait for {name}?", { name: c.name }), {
-      description: t("Your GM sees it in the party and on the map."),
       duration: 10000,
       closeButton: true,
       action: {
-        label: t("Add a portrait"),
+        label: t("Add"),
         onClick: () => {
           setSelectedId(c.id);
           setTab("character");
@@ -751,9 +750,8 @@ export default function App() {
       </button>
 
       <nav aria-label={t("Main")} className="flex flex-col gap-0.5">
-        {PAGES.map(([id, labelKey, hintKey, Icon]) => {
+        {PAGES.map(([id, labelKey, , Icon]) => {
           const label = t(labelKey);
-          const hint = t(hintKey);
           return (
             <button
               key={id}
@@ -767,10 +765,7 @@ export default function App() {
             >
               {tab === id && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-gold" />}
               <Icon aria-hidden className={cx("mt-[0.2rem] size-[1.1rem] shrink-0", tab === id ? "text-gold" : "text-rail-soft")} />
-              <span className="min-w-0">
-                <span className="block font-medium">{label}</span>
-                {tab === id && <span className="block text-xs text-rail-soft">{hint}</span>}
-              </span>
+              <span className="min-w-0 font-medium">{label}</span>
             </button>
           );
         })}
@@ -914,7 +909,7 @@ export default function App() {
               type="button"
               aria-current={c.id === selectedId && tab === "character" ? "true" : undefined}
               aria-label={c.name}
-              title={`${c.name} · ${characterLabel(c)}`}
+              title={`${c.name}, ${characterLabel(c)}`}
               onClick={() => openCharacter(c.id)}
               className={cx("rounded-lg p-0.5", c.id === selectedId ? "ring-2 ring-gold/70" : "hover:bg-rail-raised/60")}
             >

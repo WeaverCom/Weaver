@@ -222,7 +222,6 @@ export function CampaignsView(props: Props) {
       <header className="selvedge flex flex-wrap items-end justify-between gap-3">
         <div>
           <PageTitle emblem="tower">{t("Campaigns")}</PageTitle>
-          <p className="text-ink-soft">{t("Your games, as GM or as a player.")}</p>
         </div>
         {campaigns.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -425,14 +424,50 @@ function CampaignPage({
       : []),
   ];
 
+  const actions = (
+    <div className="flex shrink-0 items-center gap-2 max-md:gap-1">
+      <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} hint={t("Takes back the last change to this campaign")} />
+      {dm && (
+        // A second window for the TV at the table: the shown map, whose turn it is, the party.
+        <Button
+          onClick={() => window.open(displayUrl(c.id), `weaver-display-${c.id}`, "popup")}
+          aria-label={t("Display for the table")}
+          title={t("Display for the table")}
+          className="px-2.5 max-md:hidden"
+        >
+          <Presentation />
+        </Button>
+      )}
+      {dm && (
+        <Button variant="primary" onClick={share} aria-label={t("Share with players")} className="max-md:px-2.5">
+          <Download /> <span className="max-md:hidden">{t("Share with players")}</span>
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button aria-label={t("More actions")} className="px-2.5">
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem variant="destructive" onSelect={remove}>
+            <Trash2 /> {t("Delete campaign")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
   return (
     // `@` in any text box of the campaign suggests its world and party.
     <WorldRefsProvider refs={worldRefsOf(c)}>
       <div className="flex flex-col gap-5 max-md:gap-3">
-        <div>
-          <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-indigo">
-            <ChevronLeft className="size-4" /> {t("All campaigns")}
+        {/* Phones: on one line with the header's buttons, which would otherwise take the name's room. */}
+        <div className="max-md:flex max-md:min-h-9 max-md:items-center max-md:justify-between max-md:gap-2">
+          <button type="button" onClick={onBack} className="inline-flex min-w-0 items-center gap-1 text-sm text-ink-soft hover:text-indigo">
+            <ChevronLeft className="size-4 shrink-0" /> <span className="truncate">{t("All campaigns")}</span>
           </button>
+          {!roomy && actions}
         </div>
         <header className="flex flex-wrap items-start gap-3 max-md:items-center max-md:gap-2">
           <div className="min-w-[min(12rem,100%)] flex-1 md:min-w-[14rem]">
@@ -447,40 +482,10 @@ function CampaignPage({
               <h2 className="truncate font-serif text-4xl font-bold max-md:text-2xl">{c.name}</h2>
             )}
             <p className="text-ink-soft max-md:truncate max-md:text-xs">
-              {dm ? t("You're the GM") : t("You're a player")} · {t(rulesetDef(c.ruleset).name)}
+              {dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2 max-md:gap-1">
-            <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} hint={t("Takes back the last change to this campaign")} />
-            {dm && (
-              // A second window for the TV at the table: the shown map, whose turn it is, the party.
-              <Button
-                onClick={() => window.open(displayUrl(c.id), `weaver-display-${c.id}`, "popup")}
-                aria-label={t("Display for the table")}
-                title={t("Display for the table")}
-                className="px-2.5 max-md:hidden"
-              >
-                <Presentation />
-              </Button>
-            )}
-            {dm && (
-              <Button variant="primary" onClick={share} aria-label={t("Share with players")} className="max-md:px-2.5">
-                <Download /> <span className="max-md:hidden">{t("Share with players")}</span>
-              </Button>
-            )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button aria-label={t("More actions")} className="px-2.5">
-                  <Ellipsis />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem variant="destructive" onSelect={remove}>
-                  <Trash2 /> {t("Delete campaign")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          {roomy && actions}
         </header>
 
         <CampaignConnectionNote campaign={c} />
@@ -493,7 +498,7 @@ function CampaignPage({
               aria-label={t("Campaign section")}
               value={section}
               onValueChange={(v) => setSection(v as Section)}
-              options={sections.map(([id, label]) => ({ value: id, label: id === "connection" && c.link ? `${label} · ${t("Connected")}` : label }))}
+              options={sections.map(([id, label]) => ({ value: id, label: id === "connection" && c.link ? `${label}, ${t("Connected")}` : label }))}
             />
           )}
           <nav aria-label={t("Campaign sections")} className="hidden md:flex md:flex-col md:gap-1">
@@ -819,7 +824,7 @@ function Party({
       r.skipped && tn(r.skipped, "{n} already up to date", "{n} already up to date"),
       wrong.length && tn(wrong.length, "{n} uses other rules", "{n} use other rules"),
     ].filter(Boolean);
-    if (parts.length) toast(parts.join(" · "));
+    if (parts.length) toast(parts.join(", "));
   }
 
   const columns = system
@@ -852,7 +857,7 @@ function Party({
             return `${e ? txName(e) : nameFromRef(cl.classRef)} ${cl.level}`;
           })
           .join(" / ") || t("Not started")}
-        {isFrozen(ch) ? ` · ${ch.status === "dead" ? t("dead") : t("retired")}` : ""} · {t("updated {date}", { date: ch.updatedAt.slice(0, 10) })}
+        {isFrozen(ch) ? `, ${ch.status === "dead" ? t("dead") : t("retired")}` : ""}, {t("updated {date}", { date: ch.updatedAt.slice(0, 10) })}
       </span>
     </>
   );

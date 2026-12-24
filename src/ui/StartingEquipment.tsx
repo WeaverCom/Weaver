@@ -125,7 +125,7 @@ function SourceCard({ s, c, registry, onChange }: { s: EquipmentSource; c: Chara
                         .filter((d): d is NonNullable<typeof d> => !!d && !!(d.weapon || d.armor))
                         .map((d) => `${d.name}: ${blurb(d)}`)
                         .slice(0, 3)
-                        .join(" · ")}
+                        .join(", ")}
                     </span>
                   )}
                   {on &&

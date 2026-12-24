@@ -131,7 +131,7 @@ export function ClassicSheet({ model: m, featureText = "full", onDone }: { model
                 <p key={a.id} className="flex justify-between gap-2">
                   <span>{a.name}</span>
                   <span>
-                    {sign(a.attackBonus)} · {a.damage}
+                    {sign(a.attackBonus)}, {a.damage}
                   </span>
                 </p>
               ))}
@@ -150,7 +150,7 @@ export function ClassicSheet({ model: m, featureText = "full", onDone }: { model
                 {(["pp", "gp", "ep", "sp", "cp"] as const)
                   .filter((k) => m.coins[k])
                   .map((k) => `${m.coins[k]} ${k}`)
-                  .join(" · ")}
+                  .join(", ")}
               </p>
             </div>
           </section>
@@ -197,7 +197,7 @@ export function ClassicSheet({ model: m, featureText = "full", onDone }: { model
             {m.spellcasting.sources.map((s) => (
               <div key={s.ref} className="mb-2">
                 <p className="font-bold">
-                  {s.name} · {t("Save DC")} {s.saveDc} · {t("Spell attack")} {sign(s.attackBonus)}
+                  {s.name}, {t("Save DC")} {s.saveDc}, {t("Spell attack")} {sign(s.attackBonus)}
                 </p>
                 <p>
                   <strong>{t("Cantrips")}:</strong> {s.cantripNames.join(", ") || "—"}
@@ -212,7 +212,7 @@ export function ClassicSheet({ model: m, featureText = "full", onDone }: { model
               {m.spellcasting.slots.slots
                 .map((n, i) => (n ? `${i + 1}: ${n}` : ""))
                 .filter(Boolean)
-                .join(" · ") || "—"}
+                .join(", ") || "—"}
             </p>
           </section>
         )}

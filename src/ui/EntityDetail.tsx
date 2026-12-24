@@ -232,11 +232,11 @@ export function EntityBrief({
       points.push({ name: name(feat), text: blurb(feat, registry, !original) });
     }
   } else if (e.kind === "spell") {
-    facts.push([t("Spell level"), `${spellLevelName(e.level)} · ${t(e.school)}`]);
-    if (e.castingTime) facts.push([t("Casting time"), [e.castingTime, e.ritual && t("ritual")].filter(Boolean).join(" · ")]);
+    facts.push([t("Spell level"), `${spellLevelName(e.level)}, ${t(e.school)}`]);
+    if (e.castingTime) facts.push([t("Casting time"), [e.castingTime, e.ritual && t("ritual")].filter(Boolean).join(", ")]);
     if (e.range) facts.push([t("Range"), e.range]);
     if (e.components.length) facts.push([t("Components"), e.components.join(", ")]);
-    if (e.duration) facts.push([t("Duration"), [e.duration, e.concentration && t("concentration")].filter(Boolean).join(" · ")]);
+    if (e.duration) facts.push([t("Duration"), [e.duration, e.concentration && t("concentration")].filter(Boolean).join(", ")]);
   }
   return (
     <article className={cx("flex min-w-0 flex-col gap-4", fit && "min-h-0 flex-1")}>
@@ -403,7 +403,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
   const e = original ? entry : tx(entry);
   const name = (x: IndexedEntity) => (original ? x.name : tx(x).name);
   const book = registry.packName(e.packId);
-  const flagTarget = { kind: "entry" as const, ref: entry.ref, name: entry.name, detail: `${summary(entry)} · ${book}` };
+  const flagTarget = { kind: "entry" as const, ref: entry.ref, name: entry.name, detail: `${summary(entry)}, ${book}` };
   const uses = useMemo(() => (entry.kind === "spell" ? spellUses(entry, registry) : undefined), [entry, registry]);
   const featOf = (ref?: string) => (ref ? registry.get(ref.includes(":") ? ref : `${e.packId}:${ref}`) : undefined);
 

@@ -165,7 +165,7 @@ export function UpdateSettings() {
             )}
             <span className="text-sm text-ink-soft">
               {t("Version {version}", { version: __APP_VERSION__ })}
-              {u.lastCheck !== null && <> · {t("Last checked {when}", { when: new Date(u.lastCheck).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) })}</>}
+              {u.lastCheck !== null && <>. {t("Last checked {when}", { when: new Date(u.lastCheck).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) })}</>}
             </span>
           </div>
           <StatusLine s={s} />

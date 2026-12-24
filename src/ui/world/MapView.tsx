@@ -380,7 +380,7 @@ export function MapView(props: MapViewProps) {
             }}
             options={maps.map((m) => {
               const up = ancestors(entries, m.id);
-              return { value: m.id, label: up.length ? `${m.name} · ${up[up.length - 1].name}` : m.name };
+              return { value: m.id, label: up.length ? `${m.name}, ${up[up.length - 1].name}` : m.name };
             })}
           />
           <FindBox

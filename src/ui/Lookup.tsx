@@ -73,7 +73,7 @@ export function LookupPanel({ registry, kinds, actionsFor, onDone, autoFocus }: 
                 <span className="font-medium">
                   {txName(e)}{" "}
                   <span className="text-xs font-normal text-ink-soft">
-                    {t(KIND_NAMES[e.kind])} · {registry.packName(e.packId)}
+                    {t(KIND_NAMES[e.kind])}, {registry.packName(e.packId)}
                   </span>
                 </span>
                 <span className="line-clamp-2 text-sm text-ink-soft" title={blurb(e)}>

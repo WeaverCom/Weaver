@@ -180,7 +180,6 @@ export function NotificationBell({ side = "bottom", className }: { side?: "botto
       <PopoverContent
         side={side}
         align="start"
-        collisionPadding={8}
         aria-label={t("Notifications")} // Over any message: on phones they share the top of the screen.
         className="z-[1000000000] w-96 gap-0 p-0"
       >

@@ -8,7 +8,7 @@
  * lists come from the sheet model (core/sheet.ts) and the character's own data.
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { Activity, ArrowLeft, Backpack, BookOpen, Feather, ScrollText, Sparkles, Swords } from "lucide-react";
+import { Activity, ArrowLeft, Backpack, BookOpen, Feather, ScrollText, Swords, WandSparkles } from "lucide-react";
 import { ActivityFeed } from "./activity";
 import type { Character } from "../core/character";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
@@ -147,7 +147,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                             </span>
                           ))
                         : t("Not started")}
-                      {header.level > 0 && <span className="text-ink-soft"> · {t("Level {n}", { n: header.level })}</span>}
+                      {header.level > 0 && <span className="text-ink-soft">, {t("Level {n}", { n: header.level })}</span>}
                     </p>
                   )}
                   {header && (
@@ -165,7 +165,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                         .flatMap((x, i) => (i ? [<span key={`dot${i}`}>·</span>, x] : [x]))}
                     </p>
                   )}
-                  <DialogDescription className="mt-1 text-xs text-ink-soft">{note ?? t("Read-only · updated {date}", { date: character.updatedAt.slice(0, 10) })}</DialogDescription>
+                  <DialogDescription className="mt-1 text-xs text-ink-soft">{note ?? t("Read-only, updated {date}", { date: character.updatedAt.slice(0, 10) })}</DialogDescription>
                 </div>
               </header>
 
@@ -254,7 +254,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                               [
                                 "spells",
                                 <>
-                                  <Sparkles aria-hidden /> {t("Spells")}
+                                  <WandSparkles aria-hidden /> {t("Spells")}
                                 </>,
                               ],
                             ] as [View, ReactNode][])
@@ -306,7 +306,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                                   <span className="text-xs text-ink-soft">{t("Damage")} </span>
                                   <strong>{a.damage}</strong>
                                 </span>
-                                {a.notes.length > 0 && <span className="w-full text-sm text-ink-soft">{a.notes.join(" · ")}</span>}
+                                {a.notes.length > 0 && <span className="w-full text-sm text-ink-soft">{a.notes.join(", ")}</span>}
                               </li>
                             ))}
                           </ul>
@@ -382,7 +382,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                           <p className="flex flex-wrap items-baseline gap-x-4">
                             <Entry item={{ name: s.name, ref: s.ref }} className="font-serif text-lg font-bold" />
                             <span className="text-sm text-ink-soft">
-                              {t("Save DC {dc} · attack {bonus} · {ability}", { dc: s.saveDc, bonus: fmtMod(s.attackBonus), ability: t(String(s.ability).toUpperCase()) })}
+                              {t("Save DC {dc}, attack {bonus}, {ability}", { dc: s.saveDc, bonus: fmtMod(s.attackBonus), ability: t(String(s.ability).toUpperCase()) })}
                             </span>
                           </p>
                           <div className="grid gap-2 sm:grid-cols-[7rem_1fr]">
@@ -399,7 +399,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                         </Section>
                       )}
                       {sheet.spellcasting.choices.map((c) => (
-                        <Section key={`${c.source}-${c.spellLevel}`} title={`${c.source} · ${spellLevelName(c.spellLevel)}`}>
+                        <Section key={`${c.source}-${c.spellLevel}`} title={`${c.source}, ${spellLevelName(c.spellLevel)}`}>
                           <Chips items={c.spells} />
                         </Section>
                       ))}

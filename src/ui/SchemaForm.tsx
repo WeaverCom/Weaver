@@ -95,7 +95,7 @@ function RefSelect({ kind, value, onChange, ctx, label }: { kind: EntityKind; va
       ctx.registry
         ? ctx.registry
             .all(kind)
-            .map((e) => ({ value: e.ref, label: `${e.name} · ${ctx.registry!.packName(e.packId)}` }))
+            .map((e) => ({ value: e.ref, label: `${e.name}, ${ctx.registry!.packName(e.packId)}` }))
             .sort((a, b) => a.label.localeCompare(b.label))
         : [],
     [ctx.registry, kind],

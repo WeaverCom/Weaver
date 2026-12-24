@@ -19,11 +19,11 @@ export function durationRounds(text: string | undefined): number | undefined {
 /** Seconds a number of rounds takes. */
 export const roundsToSeconds = (rounds: number) => rounds * 6;
 
-/** A short human length ("10 rounds · 1 minute"): minutes and hours once it's long enough. */
+/** A short human length ("10 rounds (1 min)"): minutes and hours once it's long enough. */
 export function describeRounds(rounds: number): string {
   const secs = roundsToSeconds(rounds);
   const long = secs >= 3600 ? `${Math.round(secs / 360) / 10} h` : secs >= 60 ? `${Math.round(secs / 6) / 10} min` : "";
-  return `${rounds} ${rounds === 1 ? "round" : "rounds"}${long ? ` · ${long}` : ""}`;
+  return `${rounds} ${rounds === 1 ? "round" : "rounds"}${long ? ` (${long})` : ""}`;
 }
 
 /** After casting: adds a timed effect for the spell when the player tracks durations and the spell lasts a while. */

@@ -152,7 +152,7 @@ export function ConnectWizard({ kind, onClose, onChooseFolder, onConnectFirebase
       <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-xl">
         <div className="border-b border-line p-5">
           <p className="text-sm text-ink-soft">
-            {kind === "folder" ? t("Connect with a shared folder") : t("Connect with your own Firebase")} · {t("Step {n} of {total}", { n: step + 1, total: steps.length })}
+            {kind === "folder" ? t("Connect with a shared folder") : t("Connect with your own Firebase")}: {t("Step {n} of {total}", { n: step + 1, total: steps.length })}
           </p>
           <SheetTitle className="font-serif text-3xl font-bold">{s?.title}</SheetTitle>
           <SheetDescription className="sr-only">{t("Step-by-step setup")}</SheetDescription>

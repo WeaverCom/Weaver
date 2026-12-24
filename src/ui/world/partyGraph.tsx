@@ -12,7 +12,7 @@ const PARTY_TYPE = "__party";
 export const isPartyNode = (id: string | undefined) => !!id?.startsWith(PARTY_NODE);
 
 /** What an arrow between two party members says: the nickname, then how one feels about the other. */
-const tieLabel = (x: Tie) => [x.nickname && `“${x.nickname}”`, x.label].filter(Boolean).join(" · ") || t("knows");
+const tieLabel = (x: Tie) => [x.nickname && `“${x.nickname}”`, x.label].filter(Boolean).join(", ") || t("knows");
 
 /** The world's entries and kinds with the party added, for the graph. */
 export function withParty(lore: Pick<Lore, "entries" | "types">, members: { id: string; name: string; nickname?: string }[], ties: Tie[]): { entries: LoreEntry[]; types: EntryType[] } {

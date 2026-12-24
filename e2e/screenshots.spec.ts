@@ -33,7 +33,7 @@ for (const scheme of ["dark", "light"] as const) {
   });
 }
 
-test("floating undo above the dice button", async ({ page }) => {
+test("undo in the banner, dice button in the corner", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
   await page.getByRole("button", { name: "New character" }).last().click();

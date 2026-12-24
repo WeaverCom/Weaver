@@ -101,8 +101,8 @@ export function SystemView({ character: c, registry, system: sys, onChange, onDe
           />
           <p className="text-ink-soft">
             {sys.name}
-            {sys.levels ? ` · ${labelOf(sys, "level", t("Level"))} ${levelText(sys, c.sys.level)}` : ""}
-            {problems.length > 0 ? ` · ${t("{n} to do", { n: problems.length })}` : ""}
+            {sys.levels ? `, ${labelOf(sys, "level", t("Level"))} ${levelText(sys, c.sys.level)}` : ""}
+            {problems.length > 0 ? `, ${t("{n} to do", { n: problems.length })}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -806,7 +806,7 @@ function GroupStep({ c, sys, registry, onChange, ids }: { c: Character; sys: Sys
                       <span className="mt-1 block text-xs text-indigo">
                         {o.systemEffects
                           .map((e) => `${e.value.startsWith("-") ? "" : "+"}${e.value} ${e.target.replace(":", " ")}${e.when ? ` (${t("when {cond}", { cond: e.when })})` : ""}`)
-                          .join(" · ")}
+                          .join(", ")}
                       </span>
                     )}
                   </span>

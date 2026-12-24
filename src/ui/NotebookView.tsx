@@ -8,7 +8,7 @@
  * dragged in the list: onto the top or bottom edge of a row to go before or after it, onto a section to go in.
  */
 import { useState, type DragEvent } from "react";
-import { ArrowDown, ArrowUp, BookText, BookUser, Check, ChevronRight, Folder, FolderOpen, ListTodo, Lock, Map as MapIcon, Pencil, Plus, ScrollText, Sparkles, Trash2, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, BookText, BookUser, Check, ChevronRight, Folder, FolderOpen, ListTodo, Lock, Map as MapIcon, Pencil, Plus, RefreshCw, ScrollText, Trash2, Users } from "lucide-react";
 import type { Campaign } from "../core/campaign";
 import type { Character, NotePage } from "../core/character";
 import { addEntry, addPage, autoList, isLocked, moveInto, movePage, notebookPages, placePage, removePage, sectionPath, setPage, toggleCheck } from "../core/notebook";
@@ -152,7 +152,7 @@ export function NotebookView({ character: c, campaign, registry, onChange }: { c
             >
               <Icon aria-hidden className="size-4 shrink-0" />
               <span className="truncate">{p.title || t("Untitled")}</span>
-              {p.auto && <Sparkles aria-label={t("Fills in from your campaign")} className="ml-auto size-3.5 shrink-0 text-gold" />}
+              {p.auto && <RefreshCw aria-label={t("Fills in from your campaign")} className="ml-auto size-3.5 shrink-0 text-gold" />}
             </button>
           </div>
           {open && kids.length > 0 && <ul>{tree(kids, depth + 1)}</ul>}
@@ -334,7 +334,7 @@ function AutoPart({ c, campaign, page, update, fixed }: { c: Character; campaign
   return (
     <section className="flex flex-col gap-2 rounded-lg border border-gold/50 bg-gold-wash/30 p-3">
       <h4 className="flex items-center gap-1.5 text-sm font-semibold">
-        <Sparkles aria-hidden className="size-3.5 text-gold" /> {label}
+        <RefreshCw aria-hidden className="size-3.5 text-gold" /> {label}
         {!fixed && (
           <button type="button" className="ml-auto text-xs font-normal text-ink-soft hover:text-indigo hover:underline" onClick={() => update({ ...page, auto: undefined })}>
             {t("Stop filling in")}
@@ -382,7 +382,7 @@ function NowFields({ c, campaign, onChange }: { c: Character; campaign?: Campaig
   };
   const options = [
     { value: NO_PLACE, label: t("Not set") },
-    ...[...entries].sort((a, b) => a.name.localeCompare(b.name)).map((e) => ({ value: e.id, label: parentName(e.id) ? `${e.name} · ${parentName(e.id)}` : e.name })),
+    ...[...entries].sort((a, b) => a.name.localeCompare(b.name)).map((e) => ({ value: e.id, label: parentName(e.id) ? `${e.name}, ${parentName(e.id)}` : e.name })),
   ];
   return (
     <div className="grid gap-3 rounded-lg border border-line bg-sunken/40 p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">

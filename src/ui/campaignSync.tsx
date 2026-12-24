@@ -376,7 +376,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
               <ChoiceCard
                 title={t("Your Firebase")}
                 lines={[t("Already set up: project {name}", { name: sync.cloud.projectId }), t("Players use any browser and set up nothing")]}
-                cta={t("Connect now →")}
+                cta={t("Connect now")}
                 recommended
                 onClick={() => void linkOwnProject()}
               />
@@ -384,7 +384,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
               <ChoiceCard
                 title={t("Firebase")}
                 lines={[t("About 10 to 15 minutes"), t("Free, with your Google account"), t("Players use any browser and set up nothing")]}
-                cta={t("Start the step-by-step guide →")}
+                cta={t("Start the step-by-step guide")}
                 recommended
                 onClick={() => setWizard("firebase")}
               />
@@ -393,7 +393,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
               <ChoiceCard
                 title={t("Shared folder")}
                 lines={[t("About 5 minutes"), t("Uses Google Drive, Dropbox or OneDrive"), t("Everyone needs Chrome or Edge")]}
-                cta={t("Start the step-by-step guide →")}
+                cta={t("Start the step-by-step guide")}
                 onClick={() => setWizard("folder")}
               />
             )}

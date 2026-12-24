@@ -3,7 +3,7 @@
  * editor. Used for world entries, each of their fields, and map pins.
  */
 import type { ReactNode } from "react";
-import { Eye, EyeOff, Link2, Sparkles, Trash2, Users } from "lucide-react";
+import { Eye, EyeOff, Link2, Hourglass, Trash2, Users } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Condition, FieldReveal, Flag, LoreEntry, RoleDef } from "../../core/lore";
 import { cx, inputClass, SelectBox } from "../kit";
@@ -29,7 +29,7 @@ function summary(r: FieldReveal): { icon: ReactNode; text: string; tone: string 
     case "characters":
       return { icon: <Users className="size-3.5" />, text: tn(r.ids.length, "{n} character", "{n} characters"), tone: "border-gold/60 bg-gold-wash text-ink" };
     case "when":
-      return { icon: <Sparkles className="size-3.5" />, text: t("When…"), tone: "border-gold/60 bg-gold-wash text-ink" };
+      return { icon: <Hourglass className="size-3.5" />, text: t("When…"), tone: "border-gold/60 bg-gold-wash text-ink" };
   }
 }
 

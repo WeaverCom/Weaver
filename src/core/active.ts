@@ -61,7 +61,7 @@ export function activeEffects(c: Character, reg: ContentRegistry): ActiveGroup[]
   // Bonuses that apply right now, with their source. Item bonuses already show up under gear's source.
   const bonuses = collectModifiers(c, reg).map((m) => ({
     name: describeModifier(m.modifier),
-    detail: m.modifier.note && !m.source.includes(m.modifier.note) ? `${m.source} · ${m.modifier.note}` : m.source,
+    detail: m.modifier.note && !m.source.includes(m.modifier.note) ? `${m.source}: ${m.modifier.note}` : m.source,
   }));
   add("bonuses", t("Bonuses in effect"), bonuses);
 
