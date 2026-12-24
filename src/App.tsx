@@ -34,7 +34,7 @@ import { CampaignConnectionHost } from "./ui/CampaignConnection";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
 import { announceToDm } from "./ui/activity";
 import { campaignNews, reminders, topicOf } from "./core/notifications";
-import { forgetNotifications, NotificationBell, notify, startNotifications } from "./ui/notifications";
+import { closeNotifications, forgetNotifications, NotificationBell, notify, startNotifications } from "./ui/notifications";
 import type { CampaignTarget } from "./ui/CampaignsView";
 import { newEvents } from "./core/activity";
 import { choicesToMake, mixedEntries, mixStatus } from "./core/mixing";
@@ -165,6 +165,9 @@ export default function App() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (menuOpen || searchOpen) closeNotifications();
+  }, [menuOpen, searchOpen]);
   /** The side bar folded to a column of icons (computers only), remembered on this device. */
   const [mini, setMiniState] = useState(() => {
     try {
