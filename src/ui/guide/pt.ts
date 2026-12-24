@@ -376,9 +376,12 @@ const pt: GuideText = {
         {
           ol: [
             "**Alterar umas regras**: escolha as regras de base (5.ª Edição, ou umas suas). Todos os pacotes delas continuam a funcionar; junte as suas subclasses, magias e itens por cima, e escolha de onde vêm os aumentos de atributos.",
-            "**O seu próprio sistema**: comece de uma forma (seis atributos e um d20, 2d6, perícias percentuais, reserva de dados, ou em branco) e mude o que quiser: atributos e fórmulas, vida e outros contadores, descansos, rolagens e o que os resultados significam, perícias, grupos de características, níveis, os passos de criar uma personagem e as páginas da ficha.",
+            "**O seu próprio sistema**: comece de uma forma (um d20, 2d6, percentagens, reservas de dados, dados maiores, à moda antiga, a história primeiro, ou em branco). Em **Início**, clique em peças já feitas para as adicionar: vida, magia, classes, níveis, stress, um relógio de perigo, uma nave… Os outros separadores mudam cada parte, e **Experimentar** mostra a ficha terminada enquanto o faz.",
             "As novas personagens podem depois escolhê-las em **Regras para uma nova personagem**. Os pacotes feitos para elas são expansões que qualquer pessoa pode escrever.",
           ],
+        },
+        {
+          tip: "As fórmulas dizem como uns números dependem de outros: 10 + @agility. **Inserir…** mostra tudo o que podem usar, e o resultado aparece por baixo. As jogadas podem gastar e mudar contadores, e as opções podem ter preço e requisitos.",
         },
         { tip: "Tudo o que escreve na Oficina guarda-se sozinho ao fim de um momento. Uma entrada com erros espera até estarem corrigidos; **Desfazer alterações** repõe como estava quando a abriu." },
         {

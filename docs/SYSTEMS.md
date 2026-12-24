@@ -13,16 +13,16 @@ content.
 | Part | What it is | Example |
 |---|---|---|
 | `stats` | The numbers a character is built from, with a minimum, maximum and default | Might 0–3 |
-| `statMethod`, `statArray`, `statBudget` | `free` (any value), `array` (assign fixed values), `pool` (spend points above each minimum) | pool, 5 points |
+| `statMethod`, `statArray`, `statBudget` | `free` (any value), `array` (assign fixed values), `pool` (spend points above each minimum), `roll` (a button rolls `statDice` for each stat) | pool, 5 points; roll, `4d6k3` |
 | `derived` | Numbers worked out by a formula | Defense = `7 + @wits` |
-| `tracks` | Things that go up and down in play: a maximum (a formula), where they start, which rest refills them, drawn as pips or a number | Health `6 + @brawn * 2`, Luck `3` |
-| `rests` | Moments that refill tracks | "A night's sleep", "A new session" |
-| `rolls` | A button using the dice tray. Kinds: **sum** (dice plus a bonus), **pool** (roll N dice, count those that reach a target), **under** (succeed at or below a number), **best** (roll N dice, keep the highest or lowest; N = 0 can mean "roll two, keep the lowest"). Options: exploding dice, advantage, a difficulty to type in, and **outcome bands** that say what the result means | 2d6 + `@brawn`: 10+ success, 7–9 with a cost, 6− trouble |
+| `tracks` | Things that go up and down in play: a maximum (a formula), where they start, which rest refills them, drawn as pips, a number, a bar or a clock | Health `6 + @brawn * 2`, Luck `3` |
+| `rests` | Moments that refill tracks whole, or give back a part (`restores`) | "A night's sleep", "A new session" |
+| `rolls` | A button using the dice tray. Kinds: **sum** (dice plus a bonus), **pool** (roll N dice, count those that reach a target), **under** (succeed at or below a number), **best** (roll N dice, keep the highest or lowest; N = 0 can mean "roll two, keep the lowest"), **action** (no dice, just does what it says). Options: exploding dice, ones that cancel successes, advantage, a difficulty to type in, and **outcome bands** that say what the result means (up to 100, so a roll can be a random table). See "Rolls that do things" | 2d6 + `@brawn`: 10+ success, 7–9 with a cost, 6− trouble |
 | `skills`, `skillRanks`, `skillRoll` | Optional skills with ranks (a maximum, and a budget of points, which may be a formula). `skillRoll` is a roll every skill gets, with `@stat` (the skill's stat) and `@rank` in its formulas | Climb (Brawn): best of Brawn d20 + 5 per rank |
 | `fields` | Your own fields: text, long text, choice, tick box, number, counter. Numbers, counters and tick boxes can be read in formulas as `@field_id` | "Marbles" counter 0–10 |
-| `groups` | What a character picks from the system's feats: a name, the feat categories it draws from, how many (a formula) | "Perks": 2 from category `perk` |
+| `groups` | What a character picks from the system's feats: a name, the feat categories it draws from, how many (a formula), and when it is offered (`when`) | "Perks": 2 from category `perk` |
 | `levels` | Highest level, how it is shown (`display`: level 5 as 25%), the XP needed for each level, and what each level gives: extra stat points, skill ranks, picks in a group, a note | level 3: one more perk |
-| `sections` | The pages of the sheet, each made of **widgets**: stats, derived, tracks, rolls, rests, skills, features, fields, items, conditions, companions, story, appearance, or a block of your own text. A widget can show only some ids | "Hero", "About", "Gear" |
+| `sections` | The pages of the sheet, each made of **widgets**: stats, derived, tracks, rolls, rests, skills, features, fields, items, conditions, companions, story, appearance, or a block of your own text. A widget can show only some ids; pages and widgets can appear only `when` something is true | "Hero", "About", "Gear" |
 | `steps` | The steps of making a character, in order: level, stats, skills, a group, some fields | "Your stats" → "Choose your perks" → "Who are you?" |
 | `labels` | The words the screens use: `sheet`, `build`, `stats`, `rolls`, `tracks`… | `rolls` → "Moves" |
 | `combat`, `tableSummary` | For the GM: which track is health, which number is defense, the initiative formula; and up to six numbers shown for each character in the party table | health, defense, luck |
@@ -40,8 +40,16 @@ optionally, when:
 { "target": "roll:brawn_roll", "value": "1", "when": "@health <= 2" }
 ```
 
+`op` says how the value is used: `add` (the default), `multiply`, `atLeast`, `atMost` or `set`. They apply in that
+order, whatever order they come in: sums first, then multipliers, then limits, then fixed values.
+
+```json
+{ "target": "derived:speed", "op": "multiply", "value": "2" }
+{ "target": "stat:might",    "op": "atLeast",  "value": "4" }
+```
+
 Targets are `stat:<id>`, `derived:<id>`, `track:<id>` (its maximum), `roll:<id>` (its bonus, dice count or
-target) and `rank:<id>`. `value` and `when` are formulas; an effect applies while `when` isn't zero. Feats
+target), `rank:<id>` and `pick:<id>` (how many picks a group gives). `value` and `when` are formulas; an effect applies while `when` isn't zero. Feats
 count once taken, items while **equipped**, conditions while they are on the character. The sheet lists what
 changes each number under "What changes these numbers".
 
@@ -57,6 +65,33 @@ On the sheet a picked feature with `systemUse` gets a **Use** button showing its
 track is short; otherwise it pays from the tracks and makes the named roll (a system roll, or `skill_<id>`),
 compared with `dc` if there is one. Initiative can also be a system roll: `combat.initiativeRoll`.
 
+### Prices, requirements and repeats
+
+A `feat` can also have:
+
+- `systemCost`: how many of its group's picks it takes (1 if left out). A negative price gives picks back, so a
+  group can be a point-buy with merits and flaws.
+- `systemRequires`: a formula that must be true to take it, like `@level >= 3` or `@has_mage`.
+- `repeatable`: it can be taken more than once, and counts each time.
+
+### Rolls that do things
+
+A roll can spend tracks first (`costs`) and change them afterwards (`changes`), always or only for one result:
+
+```json
+{
+  "id": "push", "name": "Push your luck", "dice": "1d{4 + @might * 2}",
+  "costs": [{ "track": "stamina", "amount": "1" }],
+  "changes": [{ "track": "stress", "amount": "@total" }],
+  "outcomes": [{ "max": 1, "label": "It breaks", "changes": [{ "track": "gear", "amount": "-1" }] }],
+  "when": "@stamina > 0"
+}
+```
+
+`changes` can use `@total` and `@success` (1 or 0). A roll that can't be paid for is disabled, and one whose
+`when` is false isn't shown. `dice` takes formulas in braces (`{@might + 1}d6`, `1d{4 + @might * 2}`) and can
+keep only the best or worst dice: `4d6k3`, `2d20kl1`.
+
 Features are ordinary `feat` entries whose `category` matches a group. Items, conditions and creatures are the
 ordinary kinds too, so the compendium, the loot stash, handouts, the combat tracker and campaigns all work.
 
@@ -67,6 +102,11 @@ A formula is read by a small calculator, never run as code. It understands:
 - numbers, `+ - * / %`, parentheses; the result is rounded down to a whole number;
 - comparisons `< <= > >= == !=`, `&&`, `||` and `!`, which give 1 (true) or 0 (false): `@health <= 2`;
 - `@name` for a stat id, a derived id, a number field, `@level`, `@rank_<skill id>` for a skill's ranks, a track's current value (`@health`) and its maximum (`@health_max`);
+- `@xp`, `@items_count`, `@items_weight`;
+- `@has_<feat id>`: how many times the character has a feat, 0 if they don't; `@on_<condition id>` for a condition.
+  Dashes in the id become `_`: `@has_shield_wall`;
+- `if(test, a, b)`; `clamp(x, low, high)`; `steps(x, 3, 7, 12)`, how many of those numbers x has reached;
+  `pow`, `sqrt`;
 - `floor`, `ceil`, `round`, `abs`, `min`, `max`, `half(x)` and `mod(x)` (the 5e modifier of a score:
   `mod(@str)` of 17 is 3);
 - `choose(i, a, b, c…)`, the i-th value counting from 1 (0 gives 0). A choice field `klass` exposes `@klass_index`
@@ -79,10 +119,13 @@ reported under "Check and export".
 
 ## Making one
 
-1. Workshop: make a pack, and give it a ruleset id of your own (for example `tiny-heroes`). It doesn't
+1. Workshop: **New ruleset**, **Your own game system**, a name and a shape to start from. The pack it makes doesn't
    depend on the 5e core.
-2. Add an entry of kind **Game system**. The form shows every field with a hint. Add feats (with a category),
-   items and conditions the same way.
+2. The **designer** opens above the pack. **Start** has ready-made pieces (health, magic, classes, levels, a danger
+   clock, a random table, a ship…) that one click adds, fitted to your stats. The other tabs hold each part of the
+   game; **Choices** also has the options themselves (classes, spells, perks). Formulas are checked and worked out as
+   you type, and **Insert…** lists everything they can use. **Try it** shows the finished sheet, with dice, for a
+   made-up character that isn't saved. **Advanced: JSON** has the whole system as text.
 3. In the Characters tab choose your ruleset when you start a character, or run a campaign in it.
 
 `examples/packs/tiny-heroes/pack.json` is a complete small example: three stats, 2d6 rolls, health and luck
@@ -122,6 +165,7 @@ travels with it. Parts a pack adds later appear at the end; parts that no longer
 
 - A system's sheet is built from the parts above. Spell slots and class progression aren't building blocks; a
   system that wants 5e classes should use a 5e ruleset instead.
-- Effects add numbers; they can't, for example, replace a roll's dice or change which stat a roll uses.
+- Effects change numbers. To change a roll's dice or its stat, write it in the roll's own formula:
+  `1d{if(@has_big_axe, 12, 8)}`, or `if(@has_finesse, @agility, @might)` as the bonus.
 - One system per ruleset: the first `system` entry among a ruleset's packs is used.
 - Formulas read numbers only. Text rules go in feat, item and rule descriptions.

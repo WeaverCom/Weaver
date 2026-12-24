@@ -13,9 +13,20 @@ import { defineFormat, NEWER, upgrade } from "./versions";
 
 /**
  * The pack format. Packs from older formats are brought up to date as they're read; a pack made for a newer
- * Weaver is refused (it may rely on what this version doesn't know). No changes yet.
+ * Weaver is refused (it may rely on what this version doesn't know).
  */
-export const PACK_FORMAT = defineFormat({ kind: "pack", field: "manifest.schemaVersion", current: 1, steps: [] });
+export const PACK_FORMAT = defineFormat({
+  kind: "pack",
+  field: "manifest.schemaVersion",
+  current: 2,
+  steps: [
+    {
+      to: 2,
+      what: "Game systems: effects that multiply, set or limit; rolls that cost and change tracks; dice sizes from formulas; rests that give back a part; stats rolled with dice; conditions on what shows; features with a price and requirements",
+      up: (p) => p,
+    },
+  ],
+});
 export const SCHEMA_VERSION = PACK_FORMAT.current;
 
 /** Lowercase slug: `college-of-lore`, `srd-5-2`. */
@@ -32,7 +43,7 @@ export const Ability = z.enum(["str", "dex", "con", "int", "wis", "cha"]);
 export type Ability = z.infer<typeof Ability>;
 
 /** Ruleset id ("5e-2024", "5e-2014", "5e-2026", "my-homebrew-rules"...). Behavior comes from src/core/rulesets.ts. */
-export const Ruleset = z.string().regex(/^[a-z0-9][a-z0-9.-]{1,40}$/, "must be a lowercase id like 5e-2024");
+export const Ruleset = z.string().regex(/^[a-z0-9][a-z0-9.-]{0,40}$/, "must be a lowercase id like 5e-2024, at most 41 characters");
 export type Ruleset = z.infer<typeof Ruleset>;
 
 /** Plain text / limited markdown. Rendered as text, never as raw HTML. */
@@ -406,11 +417,14 @@ export type SystemUse = z.infer<typeof SystemUse>;
 /**
  * What something adds in a game system: a feature a character took, an item they carry, a condition on them.
  * `target` names what changes ("stat:might", "derived:defense", "track:health" for its maximum,
- * "roll:attack" for a roll's bonus, "rank:climb" for a skill); `value` is a formula; `when` is a formula too
+ * "roll:attack" for a roll's bonus, "rank:climb" for a skill, "pick:spells" for picks in a feature group); `value` is
+ * a formula, and `op` says what it does (adds, unless said otherwise); `when` is a formula too
  * and the effect applies only while it isn't zero ("@health <= 2").
  */
 export const SystemEffect = z.object({
-  target: z.string().regex(/^(stat|derived|track|roll|rank):[a-z][a-z0-9_]*$/, "must look like stat:might, derived:defense, track:health, roll:attack or rank:climb"),
+  target: z.string().regex(/^(stat|derived|track|roll|rank|pick):[a-z][a-z0-9_]*$/, "must look like stat:might, derived:defense, track:health, roll:attack, rank:climb or pick:spells"),
+  /** Adds the value (the default), multiplies by it, replaces the number, or keeps it at least or at most that. In that order. */
+  op: z.enum(["add", "multiply", "set", "atLeast", "atMost"]).optional(),
   value: z.string().min(1).max(200),
   when: z.string().max(200).optional(),
   note: z.string().max(200).optional(),
@@ -450,6 +464,10 @@ export const FeatDef = EntityBase.extend({
   systemEffects: z.array(SystemEffect).max(30).default([]),
   /** What using it costs and rolls in a homebrew game system (see SystemUse). */
   systemUse: SystemUse.optional(),
+  /** Game systems: a formula that must not be zero to take it ("@level >= 3 && @has_mage"). */
+  systemRequires: z.string().max(200).optional(),
+  /** Game systems: how much of its group's picks it takes (1 unless said; below 0 gives picks back, like a flaw). */
+  systemCost: z.number().int().min(-100).max(100).optional(),
 });
 
 export const SpellDef = EntityBase.extend({
@@ -612,30 +630,46 @@ export const SystemTrack = z.object({
   /** The rest (by id) that refills it. Unset = only by hand. */
   recharge: FormulaId.optional(),
   /** Drawn as a row of pips (small maximums) or as a number. */
-  style: z.enum(["pips", "number"]).default("number"),
+  style: z.enum(["pips", "number", "bar", "clock"]).default("number"),
   description: z.string().max(500).default(""),
 });
-export const SystemRest = z.object({ id: FormulaId, name: z.string().min(1).max(60), description: z.string().max(500).default("") });
+/** A change to a track: a formula, below 0 to lower it. After a roll it can read `@total` (the result) and `@success` (1 or 0). */
+export const TrackChange = z.object({ track: FormulaId, amount: z.string().min(1).max(200) });
+export type TrackChange = z.infer<typeof TrackChange>;
+/** `restores`: tracks it changes by an amount, besides the ones it refills whole. */
+export const SystemRest = z.object({ id: FormulaId, name: z.string().min(1).max(60), description: z.string().max(500).default(""), restores: z.array(TrackChange).max(20).optional() });
 /** A result band for a roll: "10 or more: Success", "7 to 9: Success with a cost". */
 export const RollOutcome = z.object({
   min: z.number().int().min(-1000).max(1000).optional(),
   max: z.number().int().min(-1000).max(1000).optional(),
   label: z.string().min(1).max(80),
   description: z.string().max(300).default(""),
+  /** What this result does to the character's tracks. */
+  changes: z.array(TrackChange).max(10).optional(),
 });
 
 const rollBody = {
   /**
    * sum: roll the dice and add the bonus. pool: roll a number of dice and count the ones that reach a target.
-   * under: roll the dice and succeed on a result at or below a target.
+   * under: roll the dice and succeed on a result at or below a target. action: no dice, only what it costs and changes.
    */
-  mode: z.enum(["sum", "pool", "under", "best"]).default("sum"),
-  /** Dice, as written on the table: "2d6", "1d20", "3d10". (sum and under) */
-  dice: z.string().max(40).default("2d6"),
+  mode: z.enum(["sum", "pool", "under", "best", "action"]).default("sum"),
+  /**
+   * Dice, as written on the table: "2d6", "1d20", "4d6k3" (keep the highest 3; kl3 the lowest). Formulas in braces
+   * work out a number: "1d{4 + @might * 2}", "{@skill}d10k{@might}". (sum and under)
+   */
+  dice: z.string().max(120).default("2d6"),
   /** Formula added to the dice: "@might", "@might + @rank_climb". (sum) */
   bonus: z.string().max(200).optional(),
   /** Pool: how many dice (a formula), their faces, and the lowest face that counts as a success. */
-  pool: z.object({ count: z.string().min(1).max(200), die: z.number().int().min(2).max(100).default(6), successAt: z.number().int().min(1).max(100).default(5) }).optional(),
+  pool: z
+    .object({
+      count: z.string().min(1).max(200),
+      die: z.number().int().min(2).max(100).default(6),
+      successAt: z.number().int().min(1).max(100).default(5),
+      /** Each 1 takes a success away. */ onesCancel: z.boolean().optional(),
+    })
+    .optional(),
   /** Under: the number to roll at or below (a formula). */
   target: z.string().max(200).optional(),
   /**
@@ -652,7 +686,13 @@ const rollBody = {
   /** Roll twice and keep the better (advantage) or the worse (disadvantage) of the total. */
   advantage: z.enum(["none", "choose"]).default("none"),
   /** What the result means: bands over the total (sum), the successes (pool) or the margin (under). */
-  outcomes: z.array(RollOutcome).max(10).default([]),
+  outcomes: z.array(RollOutcome).max(100).default([]),
+  /** What it costs: paid before rolling, and it can't be used when a track is short. */
+  costs: z.array(TrackChange).max(10).optional(),
+  /** What it does to tracks afterwards, whatever the result. */
+  changes: z.array(TrackChange).max(10).optional(),
+  /** Shown only while this formula isn't zero. */
+  when: z.string().max(200).optional(),
   description: z.string().max(500).default(""),
 };
 export const SystemRollTemplate = z.object(rollBody);
@@ -666,6 +706,8 @@ export const SystemGroup = z.object({
   /** How many you take: a formula ("2", "1 + @level"). */
   count: z.string().min(1).max(200).default("1"),
   description: z.string().max(500).default(""),
+  /** Offered only while this formula isn't zero. */
+  when: z.string().max(200).optional(),
 });
 /** A field the player fills in on the sheet: a number, a counter, text, a choice or a tick box. */
 export const SystemField = z.object({
@@ -693,10 +735,12 @@ export const SystemWidget = z.object({
   ids: z.array(FormulaId).max(60).default([]),
   /** A "text" widget: fixed words on the sheet (house rules, reminders). */
   text: z.string().max(5000).default(""),
+  /** Shown only while this formula isn't zero ("@has_mage"). */
+  when: z.string().max(200).optional(),
 });
 
 /** A page (tab) of the sheet, made of widgets. */
-export const SystemSection = z.object({ id: FormulaId, name: z.string().min(1).max(60), widgets: z.array(SystemWidget).max(30).default([]) });
+export const SystemSection = z.object({ id: FormulaId, name: z.string().min(1).max(60), widgets: z.array(SystemWidget).max(30).default([]), when: z.string().max(200).optional() });
 
 /** One step of making a character, in order. */
 export const SystemStep = z.object({
@@ -730,18 +774,19 @@ export const SystemSkill = z.object({ id: FormulaId, name: z.string().min(1).max
  */
 export const SystemDef = EntityBase.extend({
   kind: z.literal("system"),
-  /** How stats are set: freely, by assigning a fixed array of values, or by spending a pool of points. */
-  statMethod: z.enum(["free", "array", "pool"]).default("pool"),
+  /** How stats are set: freely, by assigning a fixed array of values, by spending a pool of points, or by rolling `statDice`. */
+  statMethod: z.enum(["free", "array", "pool", "roll"]).default("pool"),
+  statDice: z.string().max(40).optional(),
   statArray: z.array(z.number().int().min(-50).max(500)).max(20).default([]),
   /** Pool: points to spend above each stat's minimum. */
   statBudget: z.number().int().min(0).max(500).default(0),
   /** When the points to spend depend on something (the class, the level): a formula instead of `statBudget`. */
   statBudgetFormula: z.string().max(200).optional(),
   stats: z.array(SystemStat).max(40).default([]),
-  derived: z.array(SystemDerived).max(60).default([]),
-  tracks: z.array(SystemTrack).max(30).default([]),
+  derived: z.array(SystemDerived).max(120).default([]),
+  tracks: z.array(SystemTrack).max(60).default([]),
   rests: z.array(SystemRest).max(10).default([]),
-  rolls: z.array(SystemRoll).max(40).default([]),
+  rolls: z.array(SystemRoll).max(80).default([]),
   skills: z.array(SystemSkill).max(80).default([]),
   /** Skill ranks: at most `max` each; `budget` points to spend in total (0 = no limit), or `budgetFormula` when it depends on other things. */
   skillRanks: z
@@ -749,7 +794,7 @@ export const SystemDef = EntityBase.extend({
     .default({ max: 3, budget: 0 }),
   /** A roll every skill gets. In its formulas `@stat` is the skill's stat and `@rank` its ranks. */
   skillRoll: SystemRollTemplate.optional(),
-  groups: z.array(SystemGroup).max(20).default([]),
+  groups: z.array(SystemGroup).max(40).default([]),
   /** Whether characters have a level, and how high it goes (formulas can use `@level`). `xp`: points needed for level 2, 3, … */
   levels: z
     .object({
@@ -761,7 +806,7 @@ export const SystemDef = EntityBase.extend({
     .optional(),
   fields: z.array(SystemField).max(80).default([]),
   /** The pages of the sheet. Empty: Weaver lays out everything the system declares. */
-  sections: z.array(SystemSection).max(12).default([]),
+  sections: z.array(SystemSection).max(20).default([]),
   /** The steps of making a character. Empty: stats, skills, then each group. */
   steps: z.array(SystemStep).max(20).default([]),
   /** The words the screens use. Any key left out keeps Weaver's own word. */

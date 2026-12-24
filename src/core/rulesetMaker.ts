@@ -9,13 +9,16 @@
  */
 import { t, msg } from "../i18n";
 import { newManifest } from "./authoring";
-import { Entity, Pack, type EntityInput, type PackManifest } from "./schema";
+import { addBlock, SYSTEM_BLOCKS } from "./systemBlocks";
+import { Entity, Pack, Ruleset, Slug, type EntityInput, type PackManifest } from "./schema";
 
 export interface SystemPreset {
   id: string;
   name: string;
   description: string;
   make: () => EntityInput;
+  /** Pieces added on top (systemBlocks.ts), in order. */
+  blocks?: string[];
 }
 
 const base = (name: string) => ({ id: "system", name, description: "", tags: [], kind: "system" as const });
@@ -180,6 +183,95 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     },
   },
   {
+    id: "oldschool",
+    name: msg("Old-school adventure"),
+    description: msg("Six stats rolled with 3d6, classes, levels, health, attacks and coins."),
+    blocks: ["levels", "health", "fight", "classes", "money"],
+    make: () => {
+      const stats = [
+        ["strength", t("Strength")],
+        ["agility", t("Agility")],
+        ["endurance", t("Endurance")],
+        ["intellect", t("Intellect")],
+        ["insight", t("Insight")],
+        ["presence", t("Presence")],
+      ] as const;
+      return {
+        ...base(t("My system")),
+        statMethod: "roll",
+        statDice: "3d6",
+        stats: stats.map(([id, name]) => ({ id, name, abbr: name.slice(0, 3).toUpperCase(), description: "", min: 1, max: 20, default: 10 })),
+        derived: stats.map(([id, name]) => ({ id: `${id}_mod`, name: t("{name} modifier", { name }), formula: `mod(@${id})`, description: "" })),
+        rolls: stats.map(([id, name]) => ({ ...check(id, name), askTarget: true })),
+        uses: ["inventory", "conditions", "story"],
+      };
+    },
+  },
+  {
+    id: "step",
+    name: msg("Bigger dice"),
+    description: msg("A better stat rolls a bigger die: d4, d6, d8, d10, d12. The highest face rolls again."),
+    blocks: ["luck"],
+    make: () => {
+      const stats = [
+        ["vigor", t("Vigor")],
+        ["agility", t("Agility")],
+        ["smarts", t("Smarts")],
+        ["spirit", t("Spirit")],
+      ] as const;
+      return {
+        ...base(t("My system")),
+        statMethod: "pool",
+        statBudget: 5,
+        stats: stats.map(([id, name]) => ({ id, name, description: "", min: 1, max: 5, default: 1 })),
+        tracks: [{ id: "wounds", name: t("Wounds"), max: "3", start: "empty", style: "pips", description: "" }],
+        rolls: stats.map(([id, name]) => ({
+          id: `${id}_roll`,
+          name: t("Roll {name}", { name }),
+          dice: `1d{2 + @${id} * 2}`,
+          explode: true,
+          outcomes: [
+            { max: 3, label: t("Failure"), description: "" },
+            { min: 4, max: 7, label: t("Success"), description: "" },
+            { min: 8, label: t("Great success"), description: "" },
+          ],
+          description: "",
+        })),
+        combat: { initiative: "@agility" },
+        uses: ["inventory", "conditions", "story"],
+      };
+    },
+  },
+  {
+    id: "story",
+    name: msg("Story first"),
+    description: msg("No stats: words about your character, stress, a danger clock, and one roll for when it could go either way."),
+    blocks: ["stress", "clock"],
+    make: () => ({
+      ...base(t("My system")),
+      statMethod: "free",
+      fields: [
+        { id: "want", name: t("What do you want?"), type: "text", description: "" },
+        { id: "fear", name: t("What are you afraid of?"), type: "text", description: "" },
+        { id: "bond", name: t("Who do you trust?"), type: "longtext", description: "" },
+      ],
+      rolls: [
+        {
+          id: "fate",
+          name: t("Ask fate"),
+          dice: "1d6",
+          description: "",
+          outcomes: [
+            { max: 2, label: t("No, and it gets worse"), description: "" },
+            { min: 3, max: 4, label: t("Yes, but at a cost"), description: "" },
+            { min: 5, label: t("Yes"), description: "" },
+          ],
+        },
+      ],
+      uses: ["story", "appearance"],
+    }),
+  },
+  {
     id: "blank",
     name: msg("Blank"),
     description: msg("Nothing yet: build every part yourself."),
@@ -189,8 +281,36 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
 
 export type RulesetStart = { kind: "variant"; basedOn: string; abilityIncreases?: "background" | "species" } | { kind: "system"; preset: string };
 
+/** The longest id a ruleset can have. */
+const MAX_ID = 41;
+
+/** An id for a name, always a valid one that isn't taken ("Grim 5e" → grim-5e, then grim-5e-2). */
+export function idFor(name: string, taken: readonly string[], fallback = "my-rules"): string {
+  const slug =
+    name
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+/, "")
+      .slice(0, MAX_ID - 4)
+      .replace(/-+$/, "") || fallback;
+  let id = slug;
+  for (let n = 2; taken.includes(id); n++) id = `${slug}-${n}`;
+  return id;
+}
+
+/** Why a ruleset can't have this id, in words; undefined when it can. */
+export function idProblem(id: string, taken: readonly string[]): string | undefined {
+  if (!id) return t("Give it an id.");
+  if (id.length > MAX_ID) return t("At most {n} characters.", { n: MAX_ID });
+  if (!Slug.safeParse(id).success || !Ruleset.safeParse(id).success) return t("Only lowercase letters, digits and dashes, starting with a letter or digit.");
+  return taken.includes(id) ? t("That id is taken.") : undefined;
+}
+
 /** The pack that defines a new ruleset. */
-export function newRulesetPack(id: string, name: string, start: RulesetStart): Pack {
+export function newRulesetPack(id: string, fullName: string, start: RulesetStart): Pack {
+  const name = fullName.slice(0, 120);
   if (start.kind === "variant") {
     // Built on the base's core rules, like an expansion of it, but under its own ruleset id.
     const m = newManifest(id, name, start.basedOn);
@@ -200,5 +320,12 @@ export function newRulesetPack(id: string, name: string, start: RulesetStart): P
   const preset = SYSTEM_PRESETS.find((p) => p.id === start.preset) ?? SYSTEM_PRESETS[0];
   const manifest: PackManifest = { ...newManifest(id, name, id), dependencies: {}, rulesetInfo: { name } };
   const system = Entity.parse({ ...preset.make(), name });
-  return Pack.parse({ manifest, content: [system] });
+  let content: { system: typeof system; entries: Entity[] } = { system, entries: [] };
+  for (const id of preset.blocks ?? []) {
+    const block = SYSTEM_BLOCKS.find((b) => b.id === id);
+    if (!block || content.system.kind !== "system") continue;
+    const next = addBlock(content.system, content.entries, block);
+    content = { system: next.system, entries: [...content.entries, ...next.entries] };
+  }
+  return Pack.parse({ manifest, content: [content.system, ...content.entries] });
 }

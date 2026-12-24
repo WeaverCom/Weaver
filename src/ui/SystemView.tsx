@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dices, Download, Ellipsis, Sparkles, Trash2 } from "lucide-react";
+import { Dices, Download, Ellipsis, Sparkles, Trash2, Zap } from "lucide-react";
 import type { Campaign } from "../core/campaign";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
@@ -16,6 +16,9 @@ import {
   pickFeature,
   rankBudgetFor,
   rankPointsSpent,
+  holds,
+  makeRoll,
+  rollStats,
   restSystem,
   restoreSystem,
   rollSpecs,
@@ -35,7 +38,7 @@ import {
   type SystemEntry,
   type WidgetDef,
 } from "../core/system";
-import { performRoll } from "../core/systemRoll";
+import type { SystemEffect } from "../core/schema";
 import { toast } from "sonner";
 import { Inventory } from "./Inventory";
 import { AppearanceEditor } from "./Appearance";
@@ -79,7 +82,8 @@ const card = "rounded-lg border border-line bg-surface p-4";
  * (items, conditions, companions, story, portrait, dice tray) only where the system uses it.
  */
 export function SystemView({ character: c, registry, system: sys, onChange, onDelete, onExport, assistantOpen, onToggleAssistant, campaign }: Props) {
-  const sections = sectionsOf(sys);
+  const { vars } = systemModel(c, sys, registry);
+  const sections = sectionsOf(sys).filter((s) => holds(s.when, vars));
   const problems = systemProblems(c, sys, registry);
   const [tab, setTab] = useState<string>(sections[0]?.id ?? BUILD);
   const tabParts = [...sections.map((s) => ({ id: s.id, label: s.id === "sheet" ? labelOf(sys, "sheet", s.name) : s.name })), { id: BUILD, label: labelOf(sys, "build", t("Build")) }];
@@ -164,7 +168,8 @@ export function SystemView({ character: c, registry, system: sys, onChange, onDe
 /** One page of the sheet: its widgets, in the system's order unless the player rearranged them. */
 function SectionPage({ section, ...ctx }: Ctx & { section: ReturnType<typeof sectionsOf>[number] }) {
   const screen = `sys.page.${section.id}`;
-  const parts = section.widgets.map((w) => ({ id: w.id, label: w.title ?? defaultTitle(ctx.sys, w) }));
+  const { vars } = systemModel(ctx.c, ctx.sys, ctx.registry);
+  const parts = section.widgets.filter((w) => holds(w.when, vars)).map((w) => ({ id: w.id, label: w.title ?? defaultTitle(ctx.sys, w) }));
   const arranged = useParts(ctx.c, screen, parts);
   return (
     <div className="flex flex-col gap-4">
@@ -175,6 +180,48 @@ function SectionPage({ section, ...ctx }: Ctx & { section: ReturnType<typeof sec
       {section.widgets.length === 0 && <p className="text-ink-soft">{t("Nothing on this page yet.")}</p>}
     </div>
   );
+}
+
+/**
+ * A game system in a small frame, to try while making it: the sheet and the steps of making a character,
+ * with a made-up character that is saved nowhere.
+ */
+export function SystemTryOut({ character: c, registry, system: sys, onChange }: Pick<Props, "character" | "registry" | "system" | "onChange">) {
+  const { vars } = systemModel(c, sys, registry);
+  const sections = sectionsOf(sys).filter((s) => holds(s.when, vars));
+  const [tab, setTab] = useState<string>("");
+  const section = tab === BUILD ? undefined : (sections.find((s) => s.id === tab) ?? sections[0]);
+  const ctx: Ctx = { c, sys, registry, onChange };
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <Tabs
+        scroll
+        label={t("Character sections")}
+        value={section?.id ?? BUILD}
+        onChange={setTab}
+        options={[...sections.map((s): [string, string] => [s.id, s.id === "sheet" ? labelOf(sys, "sheet", s.name) : s.name]), [BUILD, labelOf(sys, "build", t("Build"))]]}
+      />
+      {section ? <SectionPage {...ctx} section={section} /> : <BuildTab {...ctx} problems={systemProblems(c, sys, registry)} />}
+    </div>
+  );
+}
+
+/** What an effect does, in words: "+2 Health", "×2 Speed", "at least 5 Defense". */
+export function effectText(e: SystemEffect, sys: Pick<SystemEntry, "stats" | "derived" | "tracks" | "rolls" | "skills" | "groups">): string {
+  const id = e.target.slice(e.target.indexOf(":") + 1);
+  const name = [...sys.stats, ...sys.derived, ...sys.tracks, ...sys.rolls, ...sys.skills, ...sys.groups].find((x) => x.id === id || `skill_${x.id}` === id)?.name ?? id;
+  const v = e.value;
+  const what =
+    e.op === "multiply"
+      ? `×${v} ${name}`
+      : e.op === "set"
+        ? `${name} = ${v}`
+        : e.op === "atLeast"
+          ? t("{name} at least {value}", { name, value: v })
+          : e.op === "atMost"
+            ? t("{name} at most {value}", { name, value: v })
+            : `${v.startsWith("-") ? "" : "+"}${v} ${name}`;
+  return e.when ? `${what} (${t("when {cond}", { cond: e.when })})` : what;
 }
 
 const TITLES: Record<WidgetDef["kind"], string> = {
@@ -212,12 +259,12 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
       if (!stats.length) return null;
       const m = systemModel(c, sys, registry);
       return (
-        <section className={cx("grid gap-2", compact ? "grid-cols-3 sm:grid-cols-6 lg:grid-cols-8" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6")} aria-label={title}>
+        <section className={cx("grid gap-2", compact ? "grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]")} aria-label={title}>
           {stats.map((s) => (
             <div key={s.id} className={cx("rounded-lg border border-line bg-surface text-center", compact ? "p-1.5" : "p-3")} title={s.description || undefined}>
               <p className="font-serif text-sm font-bold text-ink-soft">{s.abbr || s.name}</p>
               <p className={cx("font-serif font-bold", compact ? "text-2xl" : "text-4xl")}>{m.vars[s.id] ?? statValue(c, sys, s.id)}</p>
-              {!compact && <p className="text-sm text-ink-soft">{s.name}</p>}
+              {!compact && s.abbr && s.abbr !== s.name && <p className="text-sm text-ink-soft">{s.name}</p>}
             </div>
           ))}
         </section>
@@ -229,7 +276,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
       if (!list.length) return null;
       return (
         <section aria-label={title} className="flex flex-col gap-2">
-          <div className={cx("grid gap-2", compact ? "grid-cols-3 sm:grid-cols-6 lg:grid-cols-8" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6")}>
+          <div className={cx("grid gap-2", compact ? "grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]")}>
             {list.map((d) => (
               <div
                 key={d.id}
@@ -247,7 +294,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
               <ul className="text-sm">
                 {m.applied.map((a, i) => (
                   <li key={i}>
-                    <strong>{a.source}</strong>: {a.value > 0 ? `+${a.value}` : a.value} {a.target.replace(":", " ")}
+                    <strong>{a.source}</strong>: {effectText({ target: a.target, op: a.op, value: String(a.value) }, sys)}
                     {a.note && <span className="text-ink-soft"> ({a.note})</span>}
                   </li>
                 ))}
@@ -284,7 +331,13 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
                   />
                 </div>
               ) : (
-                <div className="mt-1 flex items-center gap-3">
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                  {tr.style === "clock" && tr.max > 0 && <Clock now={tr.current} max={tr.max} />}
+                  {tr.style === "bar" && (
+                    <span aria-hidden className="h-3 basis-full overflow-hidden rounded-full border border-line bg-sunken">
+                      <span className="block h-full rounded-full bg-indigo" style={{ width: `${tr.max ? (tr.current / tr.max) * 100 : 0}%` }} />
+                    </span>
+                  )}
                   <Button aria-label={t("Lower {name}", { name: tr.name })} onClick={() => onChange(adjustTrack(c, sys, tr.id, -1, registry))}>
                     −
                   </Button>
@@ -316,7 +369,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
     }
     case "rolls": {
       const specs = only(
-        rollSpecs(c, sys, registry).filter((r) => w.ids.length || !r.id.startsWith("skill_")),
+        rollSpecs(c, sys, registry).filter((r) => !r.hidden && (w.ids.length || !r.id.startsWith("skill_"))),
         w.ids,
       );
       if (!specs.length) return null;
@@ -325,7 +378,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
           <h3 className="font-serif text-xl font-bold">{title}</h3>
           <div className="mt-2 flex flex-wrap gap-2">
             {specs.map((r) => (
-              <RollButton key={r.id} spec={r} compact={compact} />
+              <RollButton key={r.id} {...ctx} spec={r} compact={compact} />
             ))}
           </div>
         </section>
@@ -373,7 +426,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
                     {stat && !compact && <span className="ml-1 text-xs text-ink-soft">({stat.abbr || stat.name})</span>}
                   </span>
                   <strong>{r}</strong>
-                  {spec && <RollButton spec={spec} compact label={t("Roll")} />}
+                  {spec && !spec.hidden && <RollButton {...ctx} spec={spec} compact label={t("Roll")} />}
                 </li>
               );
             })}
@@ -392,11 +445,13 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
               <div key={g.id} className="rounded-lg border border-line bg-surface">
                 <h3 className="border-b border-line px-4 py-2.5 font-serif text-xl font-bold">{g.name}</h3>
                 <ul className="divide-y divide-line px-4">
-                  {g.picked.map((ref) => {
+                  {[...new Set(g.picked)].map((ref) => {
                     const def = registry.get(ref);
+                    const times = g.picked.filter((x) => x === ref).length;
                     return (
                       <li key={ref} className="py-2">
                         <span className="font-serif text-lg font-bold">{def?.name ?? ref}</span>
+                        {times > 1 && <span className="ml-1 text-ink-soft">×{times}</span>}
                         {def?.description && !compact && <p className="text-sm whitespace-pre-line text-ink-soft">{def.description}</p>}
                         <UseButton {...ctx} refId={ref} />
                       </li>
@@ -461,9 +516,9 @@ function UseButton({ c, sys, registry, onChange, refId }: Ctx & { refId: string 
         onClick={() => {
           try {
             const paid = payUse(c, sys, registry, refId);
-            onChange(paid.character);
-            const spec = paid.info.roll ? rollSpecs(paid.character, sys, registry).find((r) => r.id === paid.info.roll) : undefined;
-            if (spec) rollReport(registry.get(refId)?.name ?? spec.name, performRoll(spec, rollDie, undefined, paid.info.dc), spec.pool?.die ?? spec.best?.die ?? 6);
+            const done = paid.info.roll ? makeRoll(paid.character, sys, registry, paid.info.roll, rollDie, { dc: paid.info.dc }) : undefined;
+            onChange(done?.character ?? paid.character);
+            if (done) showRoll(done, registry.get(refId)?.name);
           } catch (e) {
             toast.error(e instanceof Error ? e.message : String(e));
           }
@@ -478,13 +533,49 @@ function UseButton({ c, sys, registry, onChange, refId }: Ctx & { refId: string 
   );
 }
 
+/** A track drawn as a clock that fills up. */
+function Clock({ now, max }: { now: number; max: number }) {
+  const n = Math.min(max, 24);
+  const at = (i: number) => {
+    const a = (i / n) * 2 * Math.PI - Math.PI / 2;
+    return `${50 + 46 * Math.cos(a)} ${50 + 46 * Math.sin(a)}`;
+  };
+  const filled = Math.round((now / max) * n);
+  return (
+    <svg aria-hidden viewBox="0 0 100 100" className="size-16 shrink-0 stroke-ink-soft" strokeWidth={2}>
+      {n === 1 ? (
+        <circle cx={50} cy={50} r={46} className={filled ? "fill-indigo" : "fill-sunken"} />
+      ) : (
+        Array.from({ length: n }, (_, i) => <path key={i} d={`M50 50 L${at(i)} A46 46 0 ${n === 1 ? 1 : 0} 1 ${at(i + 1)} Z`} className={i < filled ? "fill-indigo" : "fill-sunken"} />)
+      )}
+    </svg>
+  );
+}
+
+const changesText = (changed: { name: string; by: number }[]) => changed.map((x) => `${x.name} ${x.by > 0 ? "+" : "−"}${Math.abs(x.by)}`).join(", ");
+
+/** Shows a roll in the dice tray with what it did to the tracks; one without dice only says what changed. */
+function showRoll(done: NonNullable<ReturnType<typeof makeRoll>>, name = done.spec.name) {
+  const moved = changesText(done.changed);
+  if (done.spec.mode === "action") toast(moved ? t("{name}: {result}", { name, result: moved }) : name);
+  else rollReport(name, moved ? { ...done.report, text: `${done.report.text}. ${moved}` } : done.report, done.spec.pool?.die ?? done.spec.best?.die ?? 6);
+}
+
 /** One roll's button, with the choices it offers: advantage, and a difficulty to compare with. */
-function RollButton({ spec: r, compact, label }: { spec: ReturnType<typeof rollSpecs>[number]; compact: boolean; label?: string }) {
+function RollButton({ c, sys, registry, onChange, spec: r, compact, label }: Ctx & { spec: ReturnType<typeof rollSpecs>[number]; compact: boolean; label?: string }) {
   const [dc, setDc] = useState("");
   const go = (adv?: "advantage" | "disadvantage") => {
     const n = parseInt(dc, 10);
-    rollReport(r.name, performRoll(r, rollDie, adv, r.askTarget && Number.isFinite(n) ? n : undefined), r.pool?.die ?? r.best?.die ?? 6);
+    try {
+      const done = makeRoll(c, sys, registry, r.id, rollDie, { advantage: adv, ...(r.askTarget && Number.isFinite(n) ? { dc: n } : {}) });
+      if (!done) return;
+      if (done.changed.length) onChange(done.character);
+      showRoll(done);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
   };
+  const cost = r.costs.map((k) => `${k.amount} ${k.name}`).join(", ");
   return (
     <span className="inline-flex items-center gap-1">
       {r.askTarget && (
@@ -498,8 +589,9 @@ function RollButton({ spec: r, compact, label }: { spec: ReturnType<typeof rollS
           onChange={(e) => setDc(e.target.value)}
         />
       )}
-      <Button size={label ? "sm" : "md"} title={r.description || r.error || undefined} onClick={() => go()}>
-        <Dices aria-hidden /> {label ?? r.name} {!compact && !label && <span className="text-ink-soft">{r.text}</span>}
+      <Button size={label ? "sm" : "md"} disabled={!r.affordable} title={(r.affordable ? r.description || r.error : t("Not enough to pay for it")) || undefined} onClick={() => go()}>
+        {r.mode === "action" ? <Zap aria-hidden /> : <Dices aria-hidden />} {label ?? r.name} {!compact && !label && r.text && <span className="text-ink-soft">{r.text}</span>}
+        {cost && <span className="text-ink-soft">({cost})</span>}
       </Button>
       {r.advantage === "choose" && (
         <>
@@ -690,12 +782,19 @@ function StatsStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onCha
   return (
     <section className={card}>
       <p className="text-sm text-ink-soft">
-        {sys.statMethod === "pool" && budget > 0
-          ? t("Spend {n} points. {left} left.", { n: budget, left: budget - spent })
-          : sys.statMethod === "array" && sys.statArray.length
-            ? t("Assign these values, one to each stat: {values}", { values: sys.statArray.join(", ") })
-            : t("Set each stat as your table agrees.")}
+        {sys.statMethod === "roll"
+          ? t("Roll {dice} for each stat.", { dice: sys.statDice || "3d6" })
+          : sys.statMethod === "pool" && budget > 0
+            ? t("Spend {n} points. {left} left.", { n: budget, left: budget - spent })
+            : sys.statMethod === "array" && sys.statArray.length
+              ? t("Assign these values, one to each stat: {values}", { values: sys.statArray.join(", ") })
+              : t("Set each stat as your table agrees.")}
       </p>
+      {sys.statMethod === "roll" && (
+        <Button className="mt-2" onClick={() => onChange(rollStats(c, sys, rollDie))}>
+          <Dices aria-hidden /> {t("Roll all of them")}
+        </Button>
+      )}
       <ul className="mt-2 flex flex-col gap-2">
         {sys.stats.map((s) => {
           const v = statValue(c, sys, s.id);
@@ -731,6 +830,11 @@ function StatsStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onCha
                     {s.min}–{s.max}
                   </span>
                 </>
+              )}
+              {sys.statMethod === "roll" && (
+                <Button size="sm" variant="quiet" aria-label={t("Roll {name}", { name: s.name })} onClick={() => onChange(rollStats(c, sys, rollDie, s.id))}>
+                  <Dices aria-hidden />
+                </Button>
               )}
               {s.description && <span className="text-sm text-ink-soft">{s.description}</span>}
             </li>
@@ -789,36 +893,41 @@ function GroupStep({ c, sys, registry, onChange, ids }: { c: Character; sys: Sys
         <section key={g.id} className={card}>
           <h4 className="flex items-baseline gap-3 font-serif text-lg font-bold">
             {g.name}{" "}
-            <Badge tone={g.picked.length === g.count ? "official" : "neutral"}>
-              {g.picked.length} / {g.count}
+            <Badge tone={g.used === g.count ? "official" : "neutral"}>
+              {g.used} / {g.count}
             </Badge>
           </h4>
           {g.description && <p className="text-sm text-ink-soft">{g.description}</p>}
           <ul className="mt-2 flex flex-col gap-2">
             {g.options.map((o) => {
-              const on = g.picked.includes(o.ref);
+              const times = g.picked.filter((x) => x === o.ref).length;
+              const on = times > 0;
+              const price = o.systemCost ?? 1;
+              const locked = g.locked.includes(o.ref);
               return (
                 <li key={o.ref} className={cx("flex flex-wrap items-start gap-3 rounded-md border p-3", on ? "border-indigo bg-indigo-wash/40" : "border-line")}>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-serif text-lg font-bold">{o.name}</span>
-                    <span className="block text-sm whitespace-pre-line text-ink-soft">{o.description}</span>
-                    {o.systemEffects?.length > 0 && (
-                      <span className="mt-1 block text-xs text-indigo">
-                        {o.systemEffects
-                          .map((e) => `${e.value.startsWith("-") ? "" : "+"}${e.value} ${e.target.replace(":", " ")}${e.when ? ` (${t("when {cond}", { cond: e.when })})` : ""}`)
-                          .join(", ")}
-                      </span>
+                    <span className="block font-serif text-lg font-bold">
+                      {o.name}
+                      {times > 1 && <span className="ml-1 text-ink-soft">×{times}</span>}
+                      {o.systemCost !== undefined && <span className="ml-2 font-sans text-sm font-medium text-gold">{price < 0 ? t("gives {n}", { n: -price }) : t("costs {n}", { n: price })}</span>}
+                    </span>
+                    {(o.prerequisite || locked) && (
+                      <span className={cx("block text-sm", locked ? "text-madder" : "text-ink-soft")}>{t("Needs: {what}", { what: o.prerequisite || o.systemRequires || "" })}</span>
                     )}
+                    <span className="block text-sm whitespace-pre-line text-ink-soft">{o.description}</span>
+                    {o.systemEffects?.length > 0 && <span className="mt-1 block text-xs text-indigo">{o.systemEffects.map((e) => effectText(e, sys)).join(", ")}</span>}
                   </span>
-                  {on ? (
+                  {on && (
                     <Button size="sm" onClick={() => onChange(dropFeature(c, g.id, o.ref))}>
                       {t("Remove")}
                     </Button>
-                  ) : (
+                  )}
+                  {(!on || o.repeatable) && (
                     <Button
                       size="sm"
                       variant="primary"
-                      disabled={g.picked.length >= g.count}
+                      disabled={locked || (price > 0 && g.used + price > g.count)}
                       onClick={() => {
                         try {
                           onChange(pickFeature(c, sys, registry, g.id, o.ref));

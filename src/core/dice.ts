@@ -7,6 +7,8 @@ export type Roller = (die: number) => number;
 export interface DiceTerm {
   count: number;
   die: number;
+  /** Only this many count, the highest or the lowest ("4d6k3", "2d20kl1"). */
+  keep?: { n: number; of: "highest" | "lowest" };
 }
 export interface DiceFormula {
   terms: DiceTerm[];
@@ -15,19 +17,19 @@ export interface DiceFormula {
 
 /** The first dice formula in a piece of text ("2d6+2 slashing" -> 2d6 + 2). Undefined when there are no dice. */
 export function parseDice(text: string): DiceFormula | undefined {
-  const m = /(\d*d\d+(?:\s*[+-]\s*(?:\d*d\d+|\d+))*)/i.exec(text.replace(/−/g, "-"));
+  const m = /(\d*d\d+(?:k[hl]?\d+)?(?:\s*[+-]\s*(?:\d*d\d+(?:k[hl]?\d+)?|\d+))*)/i.exec(text.replace(/−/g, "-"));
   if (!m) return undefined;
   const terms: DiceTerm[] = [];
   let modifier = 0;
   for (const part of m[1].replace(/\s+/g, "").match(/[+-]?[^+-]+/g) ?? []) {
     const sign = part.startsWith("-") ? -1 : 1;
     const body = part.replace(/^[+-]/, "");
-    const d = /^(\d*)d(\d+)$/i.exec(body);
+    const d = /^(\d*)d(\d+)(?:k([hl]?)(\d+))?$/i.exec(body);
     if (d) {
       const count = Number(d[1] || 1);
       const die = Number(d[2]);
       if (count < 1 || count > 100 || die < 1 || die > 1000) return undefined;
-      terms.push({ count: count * sign, die });
+      terms.push({ count: count * sign, die, ...(d[4] ? { keep: { n: Number(d[4]), of: d[3]?.toLowerCase() === "l" ? ("lowest" as const) : ("highest" as const) } } : {}) });
     } else modifier += sign * Number(body);
   }
   return terms.length ? { terms, modifier } : undefined;
@@ -48,14 +50,27 @@ export interface RollResult {
   total: number;
 }
 
+/** Which dice don't count, by position, when only some are kept. */
+export function leftOut(values: number[], keep: NonNullable<DiceTerm["keep"]>): number[] {
+  const order = values.map((_, i) => i).sort((a, b) => (keep.of === "highest" ? values[a] - values[b] : values[b] - values[a]));
+  return order.slice(0, Math.max(0, values.length - keep.n));
+}
+
 /** Rolls a formula. `critical` doubles the number of dice (a critical hit's damage). */
 export function rollFormula(f: DiceFormula, roll: Roller, critical = false): RollResult {
   const dice: DieResult[] = [];
   for (const t of f.terms) {
     const n = Math.abs(t.count) * (critical ? 2 : 1);
-    for (let i = 0; i < n; i++) dice.push({ die: t.die, value: roll(t.die), ...(t.count < 0 ? { negative: true } : {}) });
+    const rolled = Array.from({ length: n }, (): DieResult => ({ die: t.die, value: roll(t.die), ...(t.count < 0 ? { negative: true } : {}) }));
+    if (t.keep)
+      for (const i of leftOut(
+        rolled.map((d) => d.value),
+        t.keep,
+      ))
+        rolled[i].dropped = true;
+    dice.push(...rolled);
   }
-  const total = dice.reduce((s, d) => s + (d.negative ? -d.value : d.value), 0) + f.modifier;
+  const total = dice.reduce((s, d) => s + (d.dropped ? 0 : d.negative ? -d.value : d.value), 0) + f.modifier;
   return { dice, modifier: f.modifier, total };
 }
 
@@ -88,7 +103,7 @@ export function rollD20(bonus: number, mode: D20Mode, roll: Roller): D20Result {
 
 /** "2d6 + 3" for showing a formula. */
 export function formatFormula(f: DiceFormula, critical = false): string {
-  const parts = f.terms.map((t, i) => `${t.count < 0 ? "- " : i ? "+ " : ""}${Math.abs(t.count) * (critical ? 2 : 1)}d${t.die}`);
+  const parts = f.terms.map((t, i) => `${t.count < 0 ? "- " : i ? "+ " : ""}${Math.abs(t.count) * (critical ? 2 : 1)}d${t.die}${t.keep ? `k${t.keep.of === "lowest" ? "l" : ""}${t.keep.n}` : ""}`);
   if (f.modifier) parts.push(`${f.modifier < 0 ? "-" : "+"} ${Math.abs(f.modifier)}`);
   return parts.join(" ");
 }

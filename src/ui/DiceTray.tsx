@@ -286,7 +286,14 @@ export function BannerUndo(props: Parameters<typeof UndoButton>[0]) {
 
 // ---------- tray ----------
 
-export function DiceTray({ checks }: { checks: { label: string; options: (SelectOption & { bonus: number; name: string })[] }[] }) {
+export function DiceTray({
+  checks,
+  onlyOpen,
+}: {
+  checks: { label: string; options: (SelectOption & { bonus: number; name: string })[] }[];
+  /** No floating die to open it: it shows up with a roll. */
+  onlyOpen?: boolean;
+}) {
   const { rolls: list, open: isOpen, mode: m } = useTray();
   const [check, setCheck] = useState("");
   const last = list[0];
@@ -399,9 +406,10 @@ export function DiceTray({ checks }: { checks: { label: string; options: (Select
       </AnimatePresence>
       <button
         type="button"
+        hidden={onlyOpen && !isOpen}
         onClick={() => setOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="group grid size-14 place-items-center md:size-16 rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
+        className="group grid size-14 place-items-center [&[hidden]]:hidden md:size-16 rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
       >
         {/* The name is the hidden text plus the number on the die, so what's seen is also what's announced. */}
         <span className="sr-only">{isOpen ? t("Close the dice tray") : t("Open the dice tray")}</span>

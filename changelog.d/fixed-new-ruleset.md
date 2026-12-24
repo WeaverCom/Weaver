@@ -1,0 +1,2 @@
+- New ruleset: any name works now, even a single letter, and when something is missing or an id can't be used, Weaver says why. It used to do nothing.
+- A pack's license: "Other…" now lets you write one.
