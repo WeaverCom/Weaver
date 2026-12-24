@@ -95,5 +95,24 @@ test("on a phone the festive scene holds together while the page scrolls and the
   await expect.poll(async () => Math.round((await canvas("top").boundingBox())!.y)).toBe(Math.round(top - 300));
   await page.waitForTimeout(1300);
   expect((await canvas("land").evaluate((c: HTMLCanvasElement) => c.toDataURL())) === land, "scrolling leaves the land as it was").toBe(true);
+
+  // The menu's scene stays inside the menu, scrolls with it and isn't cut anew on the way.
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const menu = page.getByRole("dialog");
+  const scene = menu.locator("[data-scene=cloth]");
+  await page.waitForTimeout(600);
+  const [m, c] = [(await menu.boundingBox())!, (await scene.boundingBox())!];
+  expect(c.x).toBeGreaterThanOrEqual(m.x);
+  expect(c.x + c.width).toBeLessThanOrEqual(m.x + m.width + 1);
+  const moved = await menu.evaluate((e) => {
+    e.scrollTop = 9999;
+    return e.scrollTop;
+  });
+  expect(moved).toBeGreaterThan(20);
+  expect(Math.round((await scene.boundingBox())!.y)).toBe(Math.round(c.y - moved));
+  // The land has the room under the last button to itself.
+  const last = (await menu.getByRole("button", { name: "Import file" }).boundingBox())!;
+  const end = (await scene.boundingBox())!;
+  expect(end.y + end.height - (last.y + last.height)).toBeGreaterThan(80);
   await context.close();
 });
