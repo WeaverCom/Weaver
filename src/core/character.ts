@@ -2,6 +2,7 @@
  * Character model + pure rules helpers. No I/O here, so it is easy to test
  * and can be reused by the assistant tools.
  */
+import { PollReply } from "./schedule";
 import { z } from "zod";
 import { isSafeImageUrl } from "./packSecurity";
 import { Ability, Modifier, Ref, Resource, Ruleset } from "./schema";
@@ -62,7 +63,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 5,
+  current: 6,
   steps: [
     {
       to: 2,
@@ -110,6 +111,12 @@ export const CHARACTER_RECORD = defineFormat({
       to: 5,
       what: "A nickname, and what the character keeps about its party (party: nicknames, relationships, offers sent, offers answered); notebook pages can be a Party page",
       // Nothing to change: the new fields start empty.
+      up: (c: Old) => c,
+    },
+    {
+      to: 6,
+      what: "The player's answers to the GM's polls on when to play (replies)",
+      // Nothing to change: none yet.
       up: (c: Old) => c,
     },
   ],
@@ -251,6 +258,8 @@ export const Character = z.preprocess(
           .default([]),
       })
       .default({ bonds: [], outbox: [], answered: [] }),
+    /** The player's answers when the GM asks when everyone can play (core/schedule.ts). */
+    replies: z.array(PollReply).max(50).default([]),
     /** Data for characters of a homebrew game system (core/system.ts); unused by 5e rulesets. */
     sys: z
       .object({

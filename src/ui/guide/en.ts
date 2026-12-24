@@ -322,6 +322,21 @@ const en: GuideText = {
       ],
     },
     {
+      id: "calendar",
+      title: "Agreeing on a date",
+      body: [
+        { p: "A campaign's **Calendar** shows booked sessions and helps your group find a date. Everyone reads the times in their own time zone." },
+        {
+          ol: [
+            "**The GM asks.** Click **Ask when everyone can play**, choose the dates (for example **Next week**), the hours and how long you'll play, and mark your own times. Then click **Ask the players**.",
+            "**Everyone answers.** Mark the hours you're free or busy, suggest dates, and give each suggested date a thumbs up or down.",
+            "**The GM schedules.** Click **Schedule** beside a date. It shows on everyone's calendar.",
+          ],
+        },
+        { tip: "One thumbs down, or anyone busy at that time, makes a suggested date **Invalid**. It stays in the list, with the reason." },
+      ],
+    },
+    {
       id: "world",
       title: "Your world (for GMs)",
       body: [

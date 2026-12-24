@@ -20,6 +20,7 @@ import { emptyLore, Lore, RoleDef, shareableLore } from "./lore";
 import { msg } from "../i18n";
 import { defineFormat, isNewer, NEWER, upgrade } from "./versions";
 import { partyBoard } from "./party";
+import { EMPTY_SCHEDULE, PollReply, Schedule } from "./schedule";
 
 export const CAMPAIGN_FORMAT = "weaver.campaign";
 /** The campaign file's own format (core/versions.ts): the envelope; the campaign inside carries CAMPAIGN_RECORD. */
@@ -134,6 +135,11 @@ export const PartyBoard = z.object({
     .array(z.object({ by: z.string().max(100), id: z.string().max(100), accepted: z.boolean() }))
     .max(20000)
     .default([]),
+  /** The players' answers to the GM's polls on when to play, for everyone to see. */
+  replies: z
+    .array(PollReply.extend({ by: z.string().max(100) }))
+    .max(2000)
+    .default([]),
 });
 export type PartyBoard = z.infer<typeof PartyBoard>;
 
@@ -213,8 +219,16 @@ export const Encounter = z.object({
 });
 export type Encounter = z.infer<typeof Encounter>;
 
-/** The campaign's saved format (core/versions.ts). No changes yet. */
-export const CAMPAIGN_RECORD = defineFormat({ kind: "campaign", field: "v", current: 1, steps: [] });
+/** The campaign's saved format (core/versions.ts). */
+export const CAMPAIGN_RECORD = defineFormat({
+  kind: "campaign",
+  field: "v",
+  current: 2,
+  steps: [
+    // Nothing to change: both start empty.
+    { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
+  ],
+});
 
 const CampaignShape = z.object({
   /** The saved format (CAMPAIGN_RECORD); a newer one is refused, so it's never read as if it were current. */
@@ -256,7 +270,7 @@ const CampaignShape = z.object({
    * shares the campaign (core/party.ts `partyBoard`). Only what their players chose to share: anything kept
    * "only me and the GM" never gets here. Empty on the GM's own copy, which works it out from the party.
    */
-  board: PartyBoard.default({ members: [], bonds: [], offers: [], answered: [] }),
+  board: PartyBoard.default({ members: [], bonds: [], offers: [], answered: [], replies: [] }),
   handouts: z.array(Handout).default([]),
   combat: Combat.optional(),
   /** GM only: fights prepared ahead of time. Never shared. */
@@ -281,6 +295,8 @@ const CampaignShape = z.object({
   mixes: z.record(z.string(), z.record(z.string(), z.enum(["approved", "declined"]))).default({}),
   /** Sessions held so far, shared so "from session N" reveals work on players' devices. */
   sessionsHeld: z.number().int().min(0).default(0),
+  /** Booked sessions, and polls on when to play (core/schedule.ts). Shared. */
+  schedule: Schedule.default(EMPTY_SCHEDULE),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -425,6 +441,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     combat: incoming.combat,
     showing: incoming.showing,
     sessionsHeld: incoming.sessionsHeld,
+    schedule: incoming.schedule,
     // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
     updatedAt: incoming.updatedAt > existing.updatedAt ? incoming.updatedAt : existing.updatedAt,
   };
