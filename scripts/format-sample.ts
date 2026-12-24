@@ -49,7 +49,30 @@ for (const [ruleset, pack, cls, name] of [
   c = { ...c, name, story: { ...c.story, backstory: "Grew up by the river.", personality: "Curious." } };
   characters.push(fixed(c));
 }
-const campaign = fixed({ ...newCampaign("Fixture campaign", "5e-2024"), id: "fixture0-campaign", party: characters.slice(0, 1) });
+// What the first campaign tools keep. Releases before them don't know these fields.
+characters[0] = {
+  ...characters[0],
+  purchases: [{ id: "buy-1", shopId: "shop-1", item: "shelf-1", name: "Rope", quantity: 1, paidCp: 100, at: AT }],
+  limits: [{ id: "limit-1", text: "Spiders", kind: "line" }],
+};
+const day = { year: 12, month: 1, day: 2 };
+const campaign = fixed({
+  ...newCampaign("Fixture campaign", "5e-2024"),
+  id: "fixture0-campaign",
+  party: characters.slice(0, 1),
+  tables: [{ id: "table-1", name: "Weather", category: "weather", dice: "1d2", rows: [1, 2].map((from) => ({ from, weight: 1, text: from === 1 ? "Rain" : "Sun" })) }],
+  shops: [{ id: "shop-1", name: "The Copper Heron", description: "", open: true, items: [{ id: "shelf-1", name: "Rope", notes: "", priceCp: 100, stock: 3 }] }],
+  worldCalendar: {
+    months: [{ name: "Rainfall", days: 30 }],
+    weekdays: [],
+    moons: [{ name: "Moon", cycle: 29.5, offset: 0 }],
+    era: "AR",
+    today: day,
+    events: [{ id: "event-1", date: day, title: "The siege", notes: "", yearly: false, shared: true }],
+  },
+  rolls: [{ id: "roll-1", at: AT, label: "Ambush", total: 11, detail: "", secret: true }],
+  zero: { tone: "Grim", expectations: "", limits: [] },
+});
 
 /** Random ids (characters, inventory entries…) become numbered ones, the same each time, references kept. */
 const ids = new Map<string, string>();

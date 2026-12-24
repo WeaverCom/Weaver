@@ -7,6 +7,9 @@
 import { touch, type Campaign, type Combatant, type Handout, type StashItem } from "./campaign";
 import { freeId } from "./authoring";
 import { newEntry, newId, starterTypes, type EntryType, type LoreEntry } from "./lore";
+import type { TableResult } from "./tables";
+import { addEncounterMember, addStashItem, newEncounter, setStashGold } from "./campaignTools";
+import { itemByName } from "./equipment";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import type { EntityInput, Pack } from "./schema";
 import { t } from "../i18n";
@@ -77,6 +80,45 @@ export function itemToStash(campaign: Campaign, def: Item): Campaign {
     ? campaign.stash.items.map((x) => (x === existing ? { ...x, quantity: x.quantity + 1 } : x))
     : [...campaign.stash.items, { id: newId(), name: def.name, quantity: 1, notes: "", ref: def.ref }];
   return touch({ ...campaign, stash: { ...campaign.stash, items } });
+}
+
+// ---------- random tables -> campaign ----------
+
+/** Gold written in words ("12 gp"), so a table typed as plain text also fills the purse. */
+const GOLD = /^(\d[\d,. ]*)\s*(gp|gold( pieces?)?)$/i;
+
+/** What a table gave, to the party's loot: gold to the purse, everything else as things. */
+export function resultsToLoot(campaign: Campaign, results: TableResult[], reg: ContentRegistry): Campaign {
+  let next = campaign;
+  for (const r of results) {
+    const gold = r.ref ? undefined : GOLD.exec(r.text.trim())?.[1];
+    const gp = r.gp + (gold ? Number(gold.replace(/[,. ]/g, "")) || 0 : 0);
+    if (gp) next = setStashGold(next, next.stash.gp + gp);
+    if (gold || !r.text.trim() || r.quantity < 1) continue;
+    const def = r.ref ? reg.getKind(r.ref, "item") : itemByName(r.text.trim(), reg);
+    next = addStashItem(next, {
+      name: (def?.name ?? r.text).slice(0, 200),
+      quantity: Math.min(100_000, r.quantity),
+      notes: def && r.ref && r.text !== def.name ? r.text : "",
+      ...(def ? { ref: def.ref } : {}),
+    });
+  }
+  return next;
+}
+
+/** The results as text, one a line. */
+export const resultsText = (results: TableResult[]) =>
+  results.map((r) => [r.quantity !== 1 ? `${r.quantity} ×` : "", r.text, r.gp ? `${r.text ? "+ " : ""}${r.gp} gp` : ""].filter(Boolean).join(" ")).join("\n");
+
+/** The creatures a table gave, as a prepared fight. */
+export function resultsToFight(campaign: Campaign, results: TableResult[], name: string, reg: ContentRegistry): { campaign: Campaign; id: string } {
+  const made = newEncounter(campaign, name);
+  let next = made.campaign;
+  for (const r of results) {
+    const def = r.ref ? reg.getKind(r.ref, "creature") : undefined;
+    if (def && r.quantity > 0) next = addEncounterMember(next, made.id, { name: def.name, creatureRef: def.ref, hpMax: def.hp.average, ac: def.ac, count: r.quantity });
+  }
+  return { campaign: next, id: made.id };
 }
 
 // ---------- campaign -> compendium and across the campaign ----------

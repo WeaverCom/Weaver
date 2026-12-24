@@ -47,6 +47,13 @@ src/
     registry.ts    merges enabled packs, resolves `pack:id` refs, checks deps
     character.ts   character model, level-up, pending choices, rules helpers
     importPack.ts  safe import of untrusted .json / .zip packs
+    tables.ts      random tables: rolling, and reading them from plain text
+    difficulty.ts  how hard a fight is, from a rule's `fightGuide` (the numbers live in packs, never here)
+    shops.ts       shops: paying, stock (each purchase is noted on the character; the board carries what's sold)
+    rollLog.ts     the party's rolls, from the characters' logs; the GM's secret ones never leave their device
+    worldCalendar.ts  the world's own months, moons, events and timeline (schedule.ts is about real dates)
+    keepsake.ts    a character's story in chapters, for printing
+    testBench.ts   sample characters made with a pack, and what breaks
     soundscape.ts  the GM's sound scenes: catalogue, credits, amounts (played by ui/sound/engine.ts)
   agent/           optional AI assistant
     types.ts       provider-neutral contracts

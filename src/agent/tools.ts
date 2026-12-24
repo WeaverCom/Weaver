@@ -167,7 +167,7 @@ export const assistantTools = [
     description: "Search the enabled packs by keyword over names, tags and descriptions.",
     inputSchema: z.object({
       query: z.string(),
-      kind: z.enum(["class", "subclass", "species", "background", "feat", "spell", "item", "condition", "optional-feature", "language", "creature"]).optional(),
+      kind: z.enum(["class", "subclass", "species", "background", "feat", "spell", "item", "condition", "optional-feature", "language", "creature", "table"]).optional(),
     }),
     run: ({ query, kind }, { registry }) => JSON.stringify(registry.search(query, kind).map(summarize)),
   }),

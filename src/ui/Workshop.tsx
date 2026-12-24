@@ -14,6 +14,7 @@ import type { ProviderSettings } from "../agent/types";
 import { db, type StoredPack } from "../storage/db";
 import { EntityDetail } from "./EntityDetail";
 import { backgroundGivesNothing } from "../core/character";
+import { TestBench } from "./TestBench";
 import { Button, cx, Field, inputClass, Note, SelectBox, usePaged, Paged } from "./kit";
 import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
@@ -481,6 +482,8 @@ function PackEditor({
           </details>
         )}
       </section>
+
+      <TestBench pack={pack} others={others} />
 
       <section className={card}>
         <h3 className="font-serif text-xl font-bold">{t("Check and export")}</h3>

@@ -1,0 +1,1 @@
+- Shops: fill the shelves from the compendium with prices and stock, then open the shop. Players buy from their own device: the coins go, the item arrives, and the shelf empties for everyone.

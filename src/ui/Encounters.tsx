@@ -7,7 +7,8 @@ import { useState } from "react";
 import { Play, Plus, Save as SaveIcon, Swords, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Campaign, Encounter } from "../core/campaign";
-import type { Character } from "../core/character";
+import { totalLevel, type Character } from "../core/character";
+import { difficulty, fighting } from "../core/difficulty";
 import { addEncounterMember, encounterFromCombat, loadEncounter, newEncounter, removeEncounter, updateEncounter } from "../core/campaignTools";
 import { npcToCombatant } from "../core/bridge";
 import { systemCombat, type findSystem } from "../core/system";
@@ -17,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Button, cx, Field, inputClass, SelectBox } from "./kit";
 import { LookupPanel } from "./Lookup";
 import { ask } from "./confirm";
-import { t, tn } from "@/i18n";
+import { getLocale, msg, t, tn } from "@/i18n";
 
 type Save = (c: Campaign) => void;
 
@@ -27,6 +28,33 @@ export function partyCombatant(p: Character, system: ReturnType<typeof findSyste
     ? (({ hp, hpMax, ac }) => ({ ...(hp !== undefined ? { hp } : {}), ...(hpMax !== undefined ? { hpMax } : {}), ...(ac !== undefined ? { ac } : {}) }))(systemCombat(p, system, registry))
     : {};
   return { name: p.name, characterId: p.id, ...extra };
+}
+
+/** Names the core rules use for how hard a fight is, so they're translated. A pack may use others. */
+export const FIGHT_LEVELS = [msg("Low"), msg("Moderate"), msg("High")];
+
+/** How hard a fight is for the party, in the words of whichever rule says so; nothing when none does. */
+function DifficultyLine({ encounter: e, party, registry, short }: { encounter: Encounter; party: Character[]; registry: ContentRegistry; short?: boolean }) {
+  const d = difficulty(e, fighting(party).map(totalLevel), registry);
+  if (!d) return null;
+  const level = d.reached === undefined ? undefined : d.reached < 0 ? t("Easy") : t(d.budgets[d.reached].name);
+  if (short) return level ? <span className="text-ink-soft">· {level}</span> : null;
+  const number = (n: number) => n.toLocaleString(getLocale());
+  return (
+    <div role="status" aria-label={t("Difficulty")} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg border border-line bg-sunken/50 px-3 py-2 text-sm">
+      {level && <strong className={cx("font-serif text-lg", d.reached === d.budgets.length - 1 ? "text-madder" : d.reached! < 0 ? "text-moss" : "text-gold")}>{level}</strong>}
+      <span>
+        {number(d.total)} {d.unit}
+      </span>
+      {d.budgets.map((b) => (
+        <span key={b.name} className="text-ink-soft">
+          {t(b.name)} {number(b.points)}
+        </span>
+      ))}
+      {!d.budgets.length && <span className="text-ink-soft">{party.length ? t("These rules don't say how hard a fight is.") : t("Add the party to see how hard it is.")}</span>}
+      {d.unknown.length > 0 && <span className="text-ink-soft">{t("Not counted: {names}", { names: [...new Set(d.unknown)].join(", ") })}</span>}
+    </div>
+  );
 }
 
 const foes = (e: Encounter) => e.members.reduce((n, m) => n + m.count, 0);
@@ -92,7 +120,8 @@ export function PreparedFights({ campaign: c, registry, system, onSave }: { camp
           {c.encounters.map((e) => (
             <li key={e.id} className="inline-flex items-center overflow-hidden rounded-full border border-line bg-surface">
               <button type="button" className="px-3 py-1 text-sm hover:bg-sunken" onClick={() => setEditing(e.id)} title={t("Change {name}", { name: e.name })}>
-                <span className="font-medium">{e.name}</span> <span className="text-ink-soft">· {tn(foes(e), "{n} foe", "{n} foes")}</span>
+                <span className="font-medium">{e.name}</span> <span className="text-ink-soft">· {tn(foes(e), "{n} foe", "{n} foes")}</span>{" "}
+                <DifficultyLine short encounter={e} party={c.party} registry={registry} />
               </button>
               <button
                 type="button"
@@ -153,6 +182,7 @@ function EncounterEditor({
         <Switch checked={e.party} onCheckedChange={(party) => set({ party })} /> {t("Bring the party in when it's loaded")}
       </label>
 
+      <DifficultyLine encounter={e} party={c.party} registry={registry} />
       <div className="flex flex-col gap-1.5">
         {e.members.length ? (
           <table className="w-full text-sm">

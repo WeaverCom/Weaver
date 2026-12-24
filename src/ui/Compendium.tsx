@@ -46,6 +46,7 @@ const KINDS: [EntityKind | "all", string][] = [
   ["condition", msg("Conditions")],
   ["language", msg("Languages")],
   ["rule", msg("Rules")],
+  ["table", msg("Random tables")],
   ["system", msg("Game systems")],
 ];
 /** Results shown at once; the rest are a page away. */

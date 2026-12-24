@@ -20,6 +20,9 @@ import { DEFAULT_RULESET } from "./rulesets";
 /** Public keys whose signatures mark a pack as Official. Add with `npm run sign -- --generate-key`. */
 export const TRUSTED_KEYS: { id: string; name: string; publicKey: string }[] = [];
 
+/** The list Weaver's website publishes (built from examples/packs, vite.config.ts). Read only when the user asks. */
+export const COMMUNITY_LIST = "https://weavercom.github.io/registry/index.json";
+
 export const RegistryEntry = z.object({
   id: Slug,
   name: z.string().min(1).max(200),
@@ -60,6 +63,13 @@ export interface LoadedRegistry {
 
 type Fetch = (url: string) => Promise<{ ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer>; text(): Promise<string> }>;
 
+/** A pack's address may be written relative to its list's. */
+function withFullUrl(p: unknown, list: string): unknown {
+  const at = (p as { url?: unknown } | null)?.url;
+  if (typeof at !== "string" || !URL.canParse(at, list)) return p;
+  return { ...(p as object), url: new URL(at, list).href };
+}
+
 export async function loadRegistry(url: string, fetchFn: Fetch = fetch): Promise<LoadedRegistry> {
   let res: Awaited<ReturnType<Fetch>>;
   try {
@@ -79,7 +89,7 @@ export async function loadRegistry(url: string, fetchFn: Fetch = fetch): Promise
   const packs: RegistryEntry[] = [];
   let skipped = 0;
   for (const p of idx.data.packs) {
-    const r = RegistryEntry.safeParse(p);
+    const r = RegistryEntry.safeParse(withFullUrl(p, url));
     if (r.success) packs.push(r.data);
     else skipped++;
   }
@@ -162,4 +172,22 @@ export function availableUpdates(installed: { id: string; version: string }[], r
     }
   }
   return out;
+}
+
+/** Packs whose name, description or authors have every word asked for, across all the lists, by name. */
+export function findPacks(lists: LoadedRegistry[], query: string, ruleset?: string): { entry: RegistryEntry; list: LoadedRegistry }[] {
+  const plain = (x: string) =>
+    x
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "");
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  return lists
+    .flatMap((list) => list.packs.map((entry) => ({ entry, list })))
+    .filter(({ entry: e }) => {
+      if (ruleset && e.ruleset !== ruleset) return false;
+      const text = plain([e.name, e.description, ...e.authors].join(" "));
+      return words.every((w) => text.includes(w));
+    })
+    .sort((a, b) => a.entry.name.localeCompare(b.entry.name));
 }

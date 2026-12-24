@@ -3,6 +3,7 @@
  * the app will use it (schema, dependencies, references against the user's other packs) plus
  * quality hints. Works for any kind in the schema; the UI edits entries as JSON with live checks.
  */
+import { tableGaps } from "./tables";
 import { checkEffects, checkSystem, checkUse } from "./system";
 import { ContentRegistry, pointsInto, RegistryError } from "./registry";
 import { isPrivatePack } from "./importPack";
@@ -25,6 +26,7 @@ export const KIND_LABELS: Record<EntityKind, string> = {
   language: "Language",
   creature: "Creature",
   rule: "Rule",
+  table: "Random table",
   lore: "Lore",
 };
 
@@ -71,6 +73,8 @@ export function template(kind: EntityKind, id: string, opts: { classRef?: string
       return { ...base, kind, category: "standard" };
     case "rule":
       return { ...base, kind, category: "glossary" };
+    case "table":
+      return { ...base, kind, category: "loot", rows: [{ text: "First result" }, { text: "Second result", weight: 2 }] };
     case "lore":
       return { ...base, kind, target: opts.classRef ?? "srd-5-2:fighter" };
     case "system":
@@ -240,6 +244,12 @@ export function validatePack(raw: unknown, others: Pack[]): ValidationReport {
     }
     const where = `${t(KIND_LABELS[e.kind])} "${e.name}"`;
     if (!e.description && e.kind !== "class" && e.kind !== "creature" && e.kind !== "language") warnings.push(t("{entry} has no description.", { entry: where }));
+    if (e.kind === "table") {
+      const gaps = tableGaps(e);
+      if (gaps === "dice") errors.push(t("{entry}: its dice can't be read. Write them like 1d20 or 2d6.", { entry: where }));
+      else if (gaps?.missing.length) warnings.push(t("{entry}: no result for {numbers}.", { entry: where, numbers: gaps.missing.slice(0, 10).join(", ") }));
+      if (gaps && gaps !== "dice" && gaps.twice.length) warnings.push(t("{entry}: more than one result for {numbers}.", { entry: where, numbers: gaps.twice.slice(0, 10).join(", ") }));
+    }
     if (e.kind === "subclass" && !e.playstyle) warnings.push(t("{entry}: add playstyle hints so the assistant can recommend it.", { entry: where }));
     if ((e.kind === "class" || e.kind === "subclass") && e.features.some((f) => !f.description)) warnings.push(t("{entry}: some features have no text.", { entry: where }));
     if (e.kind === "background" && backgroundGivesNothing(e)) warnings.push(t("{entry} gives nothing to play with: add a feature, skills, tools, ability increases or a feat.", { entry: where }));

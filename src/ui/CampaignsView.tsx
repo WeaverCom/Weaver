@@ -4,7 +4,7 @@
  */
 import { visibleTies } from "../core/party";
 import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity,
   BookOpen,
@@ -30,7 +30,8 @@ import {
   UserPlus,
   Users,
   type LucideIcon,
-  Presentation,
+  Dices,
+  Store,
 } from "lucide-react";
 import { languageName } from "./languageName";
 import { toast } from "sonner";
@@ -58,8 +59,14 @@ import type { StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
 import { openShared, saveShared } from "./filePassword";
 import { useMedia } from "@/hooks/use-media";
-import { displayUrl } from "./DisplayScreen";
-import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox, Paged } from "./kit";
+import { DisplayControls } from "./DisplayControls";
+import { RandomTables } from "./RandomTables";
+import { RollsSection } from "./Rolls";
+import { SessionZeroPage } from "./SessionZero";
+import { ShopFront, ShopsEditor } from "./Shops";
+import { WorldCalendarView, WorldDateInput } from "./WorldCalendarView";
+import { worldDateText } from "../core/worldCalendar";
+import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox, Paged, Tabs } from "./kit";
 import { partyFace } from "./Portrait";
 import { ask } from "./confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -350,7 +357,7 @@ function NewCampaignDialog({ open, onClose, rulesets, onCreate }: { open: boolea
   );
 }
 
-type Section = "overview" | "calendar" | "party" | "world" | "handouts" | "loot" | "combat" | "sound" | "rules" | "sessions" | "connection";
+type Section = "overview" | "calendar" | "party" | "world" | "handouts" | "loot" | "shops" | "combat" | "dice" | "sound" | "rules" | "sessions" | "connection";
 
 /** One campaign, on its own page: a short header, a side menu, one section at a time. */
 function CampaignPage({
@@ -415,11 +422,12 @@ function CampaignPage({
     ["handouts", t("Handouts & quests"), ScrollText],
     ...(dm
       ? ([
-          ["loot", t("Loot"), Package],
+          ["loot", t("Loot & shops"), Package],
           ["combat", t("Combat"), Swords],
+          ["dice", t("Rolls & tables"), Dices],
           ["sound", t("Sound"), Music],
         ] as [Section, string, LucideIcon][])
-      : []),
+      : ([...(c.shops.length ? [["shops", t("Shops"), Store]] : []), ...(c.rules.shareRolls ? [["dice", t("Rolls"), Dices]] : [])] as [Section, string, LucideIcon][])),
     ["rules", t("Rules"), BookOpen],
     ...(dm
       ? ([
@@ -432,17 +440,8 @@ function CampaignPage({
   const actions = (
     <div className="flex shrink-0 items-center gap-2 max-md:gap-1">
       <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} hint={t("Takes back the last change to this campaign")} />
-      {dm && (
-        // A second window for the TV at the table: the shown map, whose turn it is, the party.
-        <Button
-          onClick={() => window.open(displayUrl(c.id), `weaver-display-${c.id}`, "popup")}
-          aria-label={t("Display for the table")}
-          title={t("Display for the table")}
-          className="px-2.5 max-md:hidden"
-        >
-          <Presentation />
-        </Button>
-      )}
+      {/* A second window for the TV at the table: the shown map, whose turn it is, the party, or what the GM picks. */}
+      {dm && <DisplayControls campaign={c} onSave={save} />}
       {dm && (
         <Button variant="primary" onClick={share} aria-label={t("Share with players")} className="max-md:px-2.5">
           <Download /> <span className="max-md:hidden">{t("Share with players")}</span>
@@ -488,6 +487,7 @@ function CampaignPage({
             )}
             <p className="text-ink-soft max-md:truncate max-md:text-xs">
               {dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
+              {c.worldCalendar && ` · ${worldDateText(c.worldCalendar, c.worldCalendar.today)}`}
             </p>
           </div>
           {roomy && actions}
@@ -527,7 +527,15 @@ function CampaignPage({
           <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:gap-3 max-md:p-3.5">
             {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
             {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
-            {section === "calendar" && <CalendarSection campaign={c} campaigns={campaigns} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} />}
+            {section === "calendar" && (
+              <TwoPages
+                label={t("Which calendar")}
+                pages={[
+                  { id: "play", name: t("When we play"), page: <CalendarSection campaign={c} campaigns={campaigns} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
+                  { id: "world", name: t("In the world"), page: <WorldCalendarView campaign={c} entries={dm ? c.lore.entries : playerView(c.lore, revealContext(c, mine)).entries} onSave={save} /> },
+                ]}
+              />
+            )}
             {section === "party" &&
               (dm ? (
                 <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} />
@@ -553,10 +561,39 @@ function CampaignPage({
                 />
               ))}
             {section === "handouts" && (dm ? <HandoutsEditor campaign={c} registry={registry} onSave={save} /> : <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />)}
-            {section === "loot" && dm && <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} />}
+            {section === "loot" && dm && (
+              <TwoPages
+                label={t("Loot & shops")}
+                pages={[
+                  { id: "loot", name: t("Loot"), page: <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
+                  { id: "shops", name: t("Shops"), page: <ShopsEditor campaign={c} registry={registry} onSave={save} /> },
+                ]}
+              />
+            )}
+            {section === "shops" && !dm && <ShopFront campaign={c} mine={mine} registry={registry} onUpdateCharacter={onUpdateCharacter} />}
+            {section === "dice" &&
+              (dm ? (
+                <TwoPages
+                  label={t("Rolls & tables")}
+                  pages={[
+                    { id: "rolls", name: t("Rolls"), page: <RollsSection campaign={c} mine={mine} onSave={save} /> },
+                    { id: "tables", name: t("Random tables"), page: <RandomTables campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
+                  ]}
+                />
+              ) : (
+                <RollsSection campaign={c} mine={mine} onSave={save} />
+              ))}
             {section === "combat" && dm && <CombatTracker campaign={c} registry={registry} onSave={save} />}
             {section === "sound" && dm && <SoundSection />}
-            {section === "rules" && <Rules campaign={c} packs={packs} onSave={save} />}
+            {section === "rules" && (
+              <TwoPages
+                label={t("Rules")}
+                pages={[
+                  { id: "rules", name: t("Rules"), page: <Rules campaign={c} packs={packs} onSave={save} /> },
+                  { id: "zero", name: t("Session zero"), page: <SessionZeroPage campaign={c} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
+                ]}
+              />
+            )}
             {section === "sessions" && dm && <Sessions campaign={c} registry={registry} onSave={save} />}
             {section === "connection" && dm && (
               <div className="flex flex-col gap-3">
@@ -569,6 +606,19 @@ function CampaignPage({
         </div>
       </div>
     </WorldRefsProvider>
+  );
+}
+
+/** A section with two pages of its own, one at a time. */
+function TwoPages({ label, pages }: { label: string; pages: { id: string; name: string; page: ReactNode }[] }) {
+  const [open, setOpen] = useState(pages[0].id);
+  return (
+    <>
+      <div>
+        <Tabs label={label} value={open} onChange={setOpen} options={pages.map((p) => [p.id, p.name])} />
+      </div>
+      {pages.find((p) => p.id === open)?.page}
+    </>
   );
 }
 
@@ -1275,6 +1325,23 @@ function Sessions({ campaign: c, registry, onSave }: { campaign: Campaign; regis
                   <Trash2 className="size-4" />
                 </button>
               </div>
+              {c.worldCalendar && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-ink-soft">{t("In the world:")}</span>
+                  {s.worldDate ? (
+                    <>
+                      <WorldDateInput cal={c.worldCalendar} value={s.worldDate} onChange={(worldDate) => update({ ...s, worldDate })} />
+                      <Button size="sm" variant="quiet" onClick={() => update({ ...s, worldDate: undefined })}>
+                        {t("Remove")}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button size="sm" onClick={() => update({ ...s, worldDate: c.worldCalendar!.today })}>
+                      <Plus /> {t("Add the date")}
+                    </Button>
+                  )}
+                </div>
+              )}
               <MentionArea rows={5} aria-label={t("Notes")} className={cx(inputClass, "font-serif")} value={s.notes} onChange={(e) => update({ ...s, notes: e.target.value })} />
               {c.party.length > 0 && (
                 <div>

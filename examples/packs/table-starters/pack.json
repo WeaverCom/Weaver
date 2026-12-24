@@ -1,0 +1,325 @@
+{
+  "manifest": {
+    "schemaVersion": 2,
+    "id": "table-starters",
+    "name": "Table Starters",
+    "version": "1.0.0",
+    "description": "Random tables for any fantasy game: weather, names, pockets, rumours and days on the road. Roll them in a campaign, or copy one in the Workshop and make it yours.",
+    "authors": [
+      "Weaver contributors"
+    ],
+    "license": "CC0-1.0",
+    "ruleset": "5e-2024",
+    "compatibleWith": [
+      "5e-2014"
+    ],
+    "dependencies": {}
+  },
+  "content": [
+    {
+      "kind": "table",
+      "id": "weather",
+      "name": "Weather for the day",
+      "description": "A new day's sky. Likelier results come up more often.",
+      "tags": [],
+      "category": "weather",
+      "rows": [
+        {
+          "text": "Clear and mild",
+          "weight": 5
+        },
+        {
+          "text": "Grey, with no wind at all",
+          "weight": 3
+        },
+        {
+          "text": "Steady rain until dusk",
+          "weight": 3
+        },
+        {
+          "text": "Fog thick enough to hide a house at {2d4} paces",
+          "weight": 2
+        },
+        {
+          "text": "Wind that tears at tents and cloaks",
+          "weight": 2
+        },
+        {
+          "text": "A thunderstorm in {1d6} hours",
+          "weight": 2
+        },
+        {
+          "text": "The first cold night of the season",
+          "weight": 1
+        },
+        {
+          "text": "Ash falls instead of rain",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "tavern-names",
+      "name": "Tavern names",
+      "description": "A sign to hang over the door.",
+      "tags": [],
+      "category": "name",
+      "rows": [
+        {
+          "text": "The Leaning Lantern"
+        },
+        {
+          "text": "The Third Kettle"
+        },
+        {
+          "text": "The Drowned Fiddle"
+        },
+        {
+          "text": "Widow Marrow's"
+        },
+        {
+          "text": "The Copper Heron"
+        },
+        {
+          "text": "The Last Dry Boot"
+        },
+        {
+          "text": "Seven Spoons"
+        },
+        {
+          "text": "The Patient Anvil"
+        },
+        {
+          "text": "The Hollow Turnip"
+        },
+        {
+          "text": "The Moth and Candle"
+        },
+        {
+          "text": "The Unpaid Bard"
+        },
+        {
+          "text": "The Salted Crown"
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "people-names",
+      "name": "Names for people met on the road",
+      "description": "For when the party asks who that was.",
+      "tags": [],
+      "category": "name",
+      "rows": [
+        {
+          "text": "Ansel Brook"
+        },
+        {
+          "text": "Mirra Voss"
+        },
+        {
+          "text": "Tobin Quill"
+        },
+        {
+          "text": "Ysolde Fenn"
+        },
+        {
+          "text": "Corrow Hask"
+        },
+        {
+          "text": "Della Reed"
+        },
+        {
+          "text": "Ivo Marsh"
+        },
+        {
+          "text": "Petra Lunde"
+        },
+        {
+          "text": "Osric Vane"
+        },
+        {
+          "text": "Senna Holt"
+        },
+        {
+          "text": "Bram Tallow"
+        },
+        {
+          "text": "Kestrel Dunn"
+        },
+        {
+          "text": "Hedda Moss"
+        },
+        {
+          "text": "Lucan Pike"
+        },
+        {
+          "text": "Orla Stitch"
+        },
+        {
+          "text": "Wim Garrow"
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "pockets",
+      "name": "What's in their pockets",
+      "description": "Small things from people who didn't expect to be searched.",
+      "tags": [],
+      "category": "loot",
+      "dice": "1d20",
+      "rows": [
+        {
+          "from": 1,
+          "to": 4,
+          "text": "Lint and a worn button"
+        },
+        {
+          "from": 5,
+          "to": 9,
+          "text": "",
+          "gp": "1d4"
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "A key that fits no lock nearby"
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "A letter, sealed, addressed to someone else"
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "A pair of loaded dice"
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "A silver ring",
+          "gp": "2d6"
+        },
+        {
+          "from": 20,
+          "text": "A small locked box",
+          "gp": "3d6",
+          "table": "odd-things"
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "odd-things",
+      "name": "Odd things",
+      "description": "Harmless, and hard to explain.",
+      "tags": [],
+      "category": "loot",
+      "rows": [
+        {
+          "text": "A compass that points at the nearest cat"
+        },
+        {
+          "text": "A spoon that is always warm"
+        },
+        {
+          "text": "A map of a town nobody has heard of"
+        },
+        {
+          "text": "A glass eye that is sometimes wet"
+        },
+        {
+          "text": "A candle that burns with no light"
+        },
+        {
+          "text": "Half of a wooden coin, cut very cleanly"
+        },
+        {
+          "text": "A music box that plays a tune the finder knew as a child"
+        },
+        {
+          "text": "A tooth, engraved with a date next year"
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "on-the-road",
+      "name": "On the road",
+      "description": "One for each day of travel.",
+      "tags": [],
+      "category": "event",
+      "rows": [
+        {
+          "text": "Nothing happens",
+          "weight": 6
+        },
+        {
+          "text": "A broken cart, and {1d3} people arguing beside it",
+          "weight": 3
+        },
+        {
+          "text": "Fresh tracks cross the road and stop",
+          "weight": 2
+        },
+        {
+          "text": "A shrine where someone left bread this morning",
+          "weight": 2
+        },
+        {
+          "text": "A bridge is out; the way round takes {1d6} hours",
+          "weight": 2
+        },
+        {
+          "text": "A stranger walks with the party for a while: {1d2} of their stories are true",
+          "weight": 2
+        },
+        {
+          "text": "Smoke, a long way off",
+          "weight": 2
+        },
+        {
+          "text": "Someone has been following since yesterday",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "tavern-rumours",
+      "name": "Rumours",
+      "description": "Overheard. Some of them are even true.",
+      "tags": [],
+      "category": "event",
+      "rows": [
+        {
+          "text": "The mill has been grinding at night, and the miller is away"
+        },
+        {
+          "text": "Nobody buried last winter has a name on their stone"
+        },
+        {
+          "text": "The toll keeper takes buttons instead of coins now"
+        },
+        {
+          "text": "A ship came in with every lamp lit and nobody aboard"
+        },
+        {
+          "text": "The old well answers, if you ask politely"
+        },
+        {
+          "text": "Somebody is paying good money for left boots"
+        },
+        {
+          "text": "There is a new star, and the astrologer won't talk about it"
+        },
+        {
+          "text": "The children all know a song that nobody taught them"
+        }
+      ]
+    }
+  ]
+}

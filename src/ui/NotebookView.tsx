@@ -18,6 +18,7 @@ import type { ContentRegistry } from "../core/registry";
 import { mapPlaceOf } from "../core/whereabouts";
 import { Badge, Button, cx, inputClass, SelectBox } from "./kit";
 import { ask } from "./confirm";
+import { KeepsakeButton } from "./KeepsakeBook";
 import { MentionArea, MentionInput, MentionText } from "./mentions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { t } from "@/i18n";
@@ -174,6 +175,7 @@ export function NotebookView({ character: c, campaign, registry, onChange }: { c
           <Button size="sm" variant="quiet" onClick={() => add("log")}>
             <Plus /> {t("Log")}
           </Button>
+          <KeepsakeButton character={c} campaign={campaign} registry={registry} />
         </div>
       </nav>
 
