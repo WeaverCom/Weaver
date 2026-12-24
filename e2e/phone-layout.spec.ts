@@ -37,8 +37,9 @@ for (const { width, height, size, font } of PHONES)
   test.describe(`${width}px, ${size} text, ${font}`, () => {
     test.use({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
 
-    test("every screen and dropdown stays on the screen", async ({ page }) => {
-      test.setTimeout(240_000);
+    /** Opens Weaver, and gives what the tests below share. They're several so that they can run side by side. */
+    const start = async (page: Page) => {
+      test.setTimeout(120_000);
       await page.addInitScript(
         ([size, font]) => {
           localStorage.setItem("weaver.webNoticeSeen", "1");
@@ -102,14 +103,45 @@ for (const { width, height, size, font } of PHONES)
           .getByRole("button", { name: new RegExp(`^${name}`) })
           .click();
       };
+      const wizard = async () => {
+        await page.getByRole("button", { name: "Quick build" }).click();
+        await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+        await page.getByRole("option", { name: /^Wizard/ }).click();
+        await page.getByRole("button", { name: "Build me a ready character" }).click();
+      };
+      const newCharacter = () => page.getByRole("button", { name: "New character" }).last().click();
+      /** A campaign with someone in the party, a fight and the world: empty sections hide what overflows. */
+      const campaign = async () => {
+        await page.getByRole("button", { name: "New campaign" }).first().click();
+        await page.getByRole("dialog").getByRole("textbox").first().fill("The Forgotten Realms");
+        await page.getByRole("button", { name: "Create" }).click();
+        await choose("Campaign section", "Party");
+        await page.getByRole("combobox", { name: "Add one of your characters" }).click();
+        await page.getByRole("option").first().click();
+        await expect(page.getByRole("main").getByRole("button", { name: "New hero", exact: true })).toBeVisible();
+        await choose("Campaign section", "Combat");
+        await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
+        await page
+          .getByRole("button", { name: /to the fight/ })
+          .first()
+          .click();
+        await page.getByRole("textbox", { name: "Search the compendium" }).fill("");
+        await choose("Campaign section", "World");
+        await page.getByRole("button", { name: "Start with suggested types" }).click();
+        await page.getByRole("combobox", { name: "New entry" }).click();
+        await page.getByRole("option").first().click();
+        await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Western Heartlands of the realm and beyond");
+      };
 
       await page.goto("./");
-      await page.getByRole("button", { name: "New character" }).last().click();
+      return { fits, popup, screen, choose, optionsOf, go, wizard, newCharacter, campaign };
+    };
+
+    test("building and playing a character stays on the screen", async ({ page }) => {
+      const { screen, choose, optionsOf, wizard, newCharacter } = await start(page);
+      await newCharacter();
       await screen("New character");
-      await page.getByRole("button", { name: "Quick build" }).click();
-      await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
-      await page.getByRole("option", { name: /^Wizard/ }).click();
-      await page.getByRole("button", { name: "Build me a ready character" }).click();
+      await wizard();
       for (const step of await optionsOf("Build step")) {
         await choose("Build step", step);
         await screen(`Build, ${step}`);
@@ -126,8 +158,10 @@ for (const { width, height, size, font } of PHONES)
       await page.getByRole("button", { name: "Customize" }).first().click();
       const customize = await page.getByRole("dialog").boundingBox();
       expect.soft(customize && customize.y >= 0 && customize.y + customize.height <= height, "Customize fits the screen's height").toBe(true);
-      await page.keyboard.press("Escape");
+    });
 
+    test("the compendium, packs, Workshop, settings and help stay on the screen", async ({ page }) => {
+      const { screen, choose, optionsOf, go } = await start(page);
       for (const name of ["Compendium", "Packs", "Workshop"]) {
         await go(name);
         await screen(name);
@@ -142,29 +176,21 @@ for (const { width, height, size, font } of PHONES)
           await screen(`${name}, ${part}`);
         }
       }
+    });
 
+    test("a campaign stays on the screen", async ({ page }) => {
+      const { fits, screen, choose, optionsOf, go, wizard, newCharacter, campaign } = await start(page);
+      await newCharacter();
+      await wizard();
       await go("Campaigns");
       await screen("Campaigns");
-      await page.getByRole("button", { name: "New campaign" }).first().click();
-      await page.getByRole("dialog").getByRole("textbox").first().fill("The Forgotten Realms");
-      await page.getByRole("button", { name: "Create" }).click();
-      // With someone in the party, a fight and the world: empty sections hide what overflows.
-      await choose("Campaign section", "Party");
-      await page.getByRole("combobox", { name: "Add one of your characters" }).click();
-      await page.getByRole("option").first().click();
-      await expect(page.getByRole("main").getByRole("button", { name: "New hero", exact: true })).toBeVisible();
-      await choose("Campaign section", "Combat");
-      await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
-      await page
-        .getByRole("button", { name: /to the fight/ })
-        .first()
-        .click();
-      await page.getByRole("textbox", { name: "Search the compendium" }).fill("");
-      await choose("Campaign section", "World");
-      await page.getByRole("button", { name: "Start with suggested types" }).click();
-      await page.getByRole("combobox", { name: "New entry" }).click();
-      await page.getByRole("option").first().click();
-      await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Western Heartlands of the realm and beyond");
+      await campaign();
+      // The messages about what was just added lie over the campaign's menu: closed one by one, front first.
+      const messages = page.locator("[data-sonner-toast]");
+      await expect(async () => {
+        if (await messages.count()) await page.locator("[data-sonner-toast][data-front=true] [data-close-button]").click({ timeout: 500 });
+        await expect(messages).toHaveCount(0, { timeout: 500 });
+      }).toPass({ timeout: 10_000 });
       for (const section of await optionsOf("Campaign section")) {
         await choose("Campaign section", section);
         await screen(`Campaign, ${section}`);
@@ -177,9 +203,16 @@ for (const { width, height, size, font } of PHONES)
         await tabs.nth(i).click();
         await fits(`Party member, ${await tabs.nth(i).textContent()}`);
       }
+    });
 
-      // Portuguese and Spanish words run longer. Parts are found by their place, as their names change.
-      for (const language of ["pt", "es"]) {
+    // Portuguese and Spanish words run longer. Parts are found by their place, as their names change.
+    for (const language of ["pt", "es"])
+      test(`a character and a campaign stay on the screen in another language (${language})`, async ({ page }) => {
+        const { fits, popup, go, wizard, newCharacter, campaign } = await start(page);
+        await newCharacter();
+        await wizard();
+        await go("Campaigns");
+        await campaign();
         await page.evaluate((language) => localStorage.setItem("weaver.locale", language), language);
         await page.reload();
         const open = async (place: "nav" | "ul", i: number) => {
@@ -209,8 +242,7 @@ for (const { width, height, size, font } of PHONES)
         await open("nav", 1);
         await page.locator("main li button").first().click();
         await everyPart("Campaign");
-      }
-    });
+      });
   });
 
 test("the party on a computer: buttons in sight, and the same numbers after its rules pack is turned off", async ({ page }) => {

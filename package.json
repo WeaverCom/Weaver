@@ -22,6 +22,7 @@
     "build:pages": "tsc && WEAVER_PAGES=1 WEAVER_BASE=${WEAVER_BASE:-/} vite build",
     "validate:packs": "tsx scripts/validate-packs.ts",
     "e2e": "playwright test",
+    "verify": "tsx scripts/verify.ts",
     "srd-audit": "tsx scripts/srd-audit.ts",
     "preview": "vite preview",
     "tauri": "tauri",

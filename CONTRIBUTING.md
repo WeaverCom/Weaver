@@ -27,10 +27,9 @@ npm run tauri dev      # the desktop app
 Before opening a pull request:
 
 ```sh
-npm run typecheck
-npm run check          # lint and formatting (Biome); `npm run format` fixes the formatting
-npm test
-npm run validate:packs # if you touched packs, the schema or the importer
+npm run verify         # types, lint, unit tests, audits and packs, side by side (seconds); `npm run format` fixes formatting
+npm run verify -- calendar picker   # also the browser tests in e2e/calendar.spec.ts and e2e/picker.spec.ts
+npm run verify -- e2e  # also every browser test (about a minute); once, before the pull request
 npm run schema         # if you changed src/core/schema.ts; commit the result
 npm run i18n           # if you added or changed interface text; commit src/i18n/locales/en.json
 ```
