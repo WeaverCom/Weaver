@@ -328,12 +328,15 @@ const en: GuideText = {
         { p: "A campaign's **Calendar** shows booked sessions and helps your group find a date. Everyone reads the times in their own time zone." },
         {
           ol: [
-            "**The GM asks.** Click **Ask when everyone can play**, choose the dates (for example **Next week**), the hours and how long you'll play, and mark your own times. Then click **Ask the players**.",
-            "**Everyone answers.** Mark the hours you're free or busy, suggest dates, and give each suggested date a thumbs up or down.",
+            "**The GM asks.** Click **Ask when everyone can play**, choose the dates (for example **Next week**), the hours and how long you'll play, and mark your own times. Sessions already booked, in this campaign and your others, show beside the hours. Then click **Ask the players**.",
+            "**Everyone answers.** Mark the hours you're free or busy, or pick **Suggest** and click the hour to start at. Give each suggested date a thumbs up or down.",
             "**The GM schedules.** Click **Schedule** beside a date. It shows on everyone's calendar.",
           ],
         },
         { tip: "One thumbs down, or anyone busy at that time, makes a suggested date **Invalid**. It stays in the list, with the reason." },
+        {
+          p: "To keep a session in your own calendar, pick its day and click **Add to your calendar**: **Google Calendar**, or a **Calendar file (.ics)** for Apple Calendar, Outlook and others. It's a copy, so add it again if the session moves.",
+        },
       ],
     },
     {

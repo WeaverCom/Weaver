@@ -51,12 +51,14 @@ test("the GM asks, a player answers, and a date someone can't make is invalid bu
   await gm.mouse.up();
   await expect(cell(gm, "Sat, Jan 16, 9:00 PM")).toHaveAttribute("data-state", "free");
   const suggest = async (page: Page, day: string, time: string) => {
-    await page.getByRole("combobox", { name: "Day", exact: true }).click();
-    await page.getByRole("option", { name: day }).click();
-    await page.getByRole("combobox", { name: "Start", exact: true }).click();
-    await page.getByRole("option", { name: time }).click();
     await page.getByRole("button", { name: "Suggest", exact: true }).click();
+    await cell(page, `${day}, ${time}`).click();
+    await expect(cell(page, `${day}, ${time}`)).toHaveAccessibleName(/suggested date/);
   };
+  await suggest(gm, "Thu, Jan 14", "6:00 PM");
+  // Picking it again takes it back.
+  await cell(gm, "Thu, Jan 14, 6:00 PM").click();
+  await expect(cell(gm, "Thu, Jan 14, 6:00 PM")).not.toHaveAccessibleName(/suggested date/);
   await suggest(gm, "Fri, Jan 15", "7:00 PM");
   await suggest(gm, "Sat, Jan 16", "6:00 PM");
   await shot(gm, "ask");
@@ -136,6 +138,45 @@ test("the GM asks, a player answers, and a date someone can't make is invalid bu
   await expect(gm.getByRole("button", { name: /^Saturday, January 16, session booked/ })).toBeVisible();
   await expect(gm.getByRole("region", { name: "Selected day" })).toContainText("The vault");
   await shot(gm, "booked");
+  // A copy for the GM's own calendar.
+  const add = gm.getByRole("button", { name: "Add to your calendar" });
+  await add.click();
+  await expect(gm.getByRole("menuitem", { name: "Google Calendar" })).toHaveAttribute(
+    "href",
+    /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&text=Table\+night%3A\+The\+vault&dates=/,
+  );
+  await shot(gm, "add");
+  const download = gm.waitForEvent("download");
+  await gm.getByRole("menuitem", { name: "Calendar file (.ics)" }).click();
+  const ics = await download;
+  expect(ics.suggestedFilename()).toBe("weaver-session-2027-01-16.ics");
+  expect(readFileSync(await ics.path(), "utf8")).toContain("SUMMARY:Table night: The vault");
   await section("Overview");
   await expect(gm.getByRole("button", { name: /^The vault/ })).toContainText("Sat, Jan 16");
+
+  // The next question shows what's booked already: here, and in another campaign.
+  const ask = async () => {
+    await section("Calendar");
+    await gm.getByRole("button", { name: "Ask when everyone can play" }).click();
+  };
+  await ask();
+  await expect(cell(gm, "Sat, Jan 16, 6:00 PM")).toHaveAccessibleName(/session booked/);
+  await gm.getByRole("button", { name: "All campaigns" }).click();
+  await gm.getByRole("button", { name: "New campaign" }).first().click();
+  await gm.getByRole("dialog").getByRole("textbox").first().fill("Second table");
+  await gm.getByRole("button", { name: "Create" }).click();
+  await ask();
+  await expect(cell(gm, "Sat, Jan 16, 6:00 PM")).toHaveAccessibleName(/session in Table night/);
+  await expect(gm.getByRole("list", { name: "On these days" })).toContainText("Table night");
+  await suggest(gm, "Fri, Jan 15", "7:00 PM");
+  await cell(gm, "Thu, Jan 14, 6:00 PM").hover();
+  await shot(gm, "other-campaign");
+  // Few days: the names fit on the hours.
+  await gm.getByLabel("First day").fill("2027-01-14");
+  await expect(gm.locator('[data-block="other"]')).toContainText("Table night");
+  await shot(gm, "few-days");
+  await gm.setViewportSize({ width: 360, height: 740 });
+  expect(await wide(gm)).toBeLessThanOrEqual(0);
+  await expect(gm.getByRole("list", { name: "On these days" })).toContainText("Table night");
+  await shot(gm, "phone-other-campaign");
 });

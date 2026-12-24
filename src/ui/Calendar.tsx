@@ -4,9 +4,28 @@
  * is kept where and when a suggested date counts as invalid.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Ellipsis, Lock, LockOpen, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarPlus,
+  CalendarX,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Ellipsis,
+  ExternalLink,
+  FileDown,
+  Lock,
+  LockOpen,
+  Pencil,
+  Plus,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  X,
+} from "lucide-react";
 import type { Campaign } from "../core/campaign";
 import type { Character } from "../core/character";
+import { googleCalendarLink, sessionFile } from "../core/calendarExport";
 import { boardOf } from "../core/party";
 import {
   bestTimes,
@@ -20,6 +39,8 @@ import {
   monthPage,
   nextBooking,
   NO_ANSWER,
+  sideBySide,
+  startAt,
   verdicts,
   windowsFor,
   withReply,
@@ -33,6 +54,7 @@ import {
 } from "../core/schedule";
 import { Button, Chip, cx, Disclosure, Field, inputClass, Note, SelectBox } from "./kit";
 import { ask } from "./confirm";
+import { saveTextFile } from "../platform/files";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getLocale, t, tn } from "@/i18n";
@@ -117,13 +139,37 @@ export function CalendarNotices({ campaign: c, mine, onGo }: { campaign: Campaig
   );
 }
 
-export function CalendarSection({ campaign: c, mine, onSave, onUpdateCharacter }: { campaign: Campaign; mine: Character[]; onSave: (c: Campaign) => void; onUpdateCharacter: (c: Character) => void }) {
+/** A booked session, to show beside the hours asked about. `campaign`: the other campaign it's from. */
+interface Planned {
+  booking: Booking;
+  campaign?: string;
+}
+
+export function CalendarSection({
+  campaign: c,
+  campaigns,
+  mine,
+  onSave,
+  onUpdateCharacter,
+}: {
+  campaign: Campaign;
+  /** Every campaign on this device: their sessions show beside the hours, only here. */
+  campaigns: Campaign[];
+  mine: Character[];
+  onSave: (c: Campaign) => void;
+  onUpdateCharacter: (c: Character) => void;
+}) {
   const dm = c.role === "dm";
   const [day, setDay] = useState(() => dayKey(new Date()));
   const [asking, setAsking] = useState(false);
   const [booking, setBooking] = useState<{ value: Booking; pollId?: string } | null>(null);
   const save = (patch: Partial<Schedule>) => onSave({ ...c, schedule: { ...c.schedule, ...patch } });
   const setPoll = (p: Poll) => save({ polls: c.schedule.polls.map((x) => (x.id === p.id ? p : x)) });
+
+  const planned: Planned[] = [
+    ...c.schedule.bookings.map((booking) => ({ booking })),
+    ...campaigns.filter((x) => x.id !== c.id).flatMap((x) => x.schedule.bookings.map((booking) => ({ booking, campaign: x.name || t("Another campaign") }))),
+  ];
 
   const open = c.schedule.polls.filter((p) => !p.closed).reverse();
   const closed = c.schedule.polls.filter((p) => p.closed).reverse();
@@ -152,6 +198,7 @@ export function CalendarSection({ campaign: c, mine, onSave, onUpdateCharacter }
   if (asking)
     return (
       <AskForm
+        planned={planned}
         onCancel={() => setAsking(false)}
         onAsk={(poll) => {
           save({ polls: [...c.schedule.polls, poll] });
@@ -178,22 +225,25 @@ export function CalendarSection({ campaign: c, mine, onSave, onUpdateCharacter }
                   <p className="text-sm text-ink-soft">{fmtSpan(b)}</p>
                   {b.note && <p className="mt-1 text-sm break-words whitespace-pre-line">{b.note}</p>}
                 </div>
-                {dm && (
-                  <span className="-mr-1 flex shrink-0">
-                    <IconButton label={t("Edit session")} onClick={() => setBooking({ value: b })}>
-                      <Pencil className="size-4" />
-                    </IconButton>
-                    <IconButton
-                      label={t("Delete session")}
-                      onClick={async () => {
-                        if (await ask({ title: t("Delete {name}?", { name: b.title || t("this session") }), action: t("Delete session"), danger: true }))
-                          save({ bookings: c.schedule.bookings.filter((x) => x.id !== b.id) });
-                      }}
-                    >
-                      <Trash2 className="size-4" />
-                    </IconButton>
-                  </span>
-                )}
+                <span className="-mr-1 flex shrink-0">
+                  <AddToCalendar booking={b} campaign={c.name} />
+                  {dm && (
+                    <>
+                      <IconButton label={t("Edit session")} onClick={() => setBooking({ value: b })}>
+                        <Pencil className="size-4" />
+                      </IconButton>
+                      <IconButton
+                        label={t("Delete session")}
+                        onClick={async () => {
+                          if (await ask({ title: t("Delete {name}?", { name: b.title || t("this session") }), action: t("Delete session"), danger: true }))
+                            save({ bookings: c.schedule.bookings.filter((x) => x.id !== b.id) });
+                        }}
+                      >
+                        <Trash2 className="size-4" />
+                      </IconButton>
+                    </>
+                  )}
+                </span>
               </article>
             ))}
             {suggested.length > 0 && (
@@ -242,7 +292,7 @@ export function CalendarSection({ campaign: c, mine, onSave, onUpdateCharacter }
                 </div>
                 {dm && <PollMenu poll={v.poll} onChange={setPoll} onDelete={() => save({ polls: c.schedule.polls.filter((p) => p.id !== v.poll.id) })} />}
               </div>
-              <AnswerEditor poll={v.poll} people={v.people} me={v.me} dates={v.dates} onAnswer={v.answer} onBook={v.book} />
+              <AnswerEditor poll={v.poll} people={v.people} me={v.me} dates={v.dates} planned={planned} onAnswer={v.answer} onBook={v.book} />
             </section>
           ))}
           {closed.length > 0 && (
@@ -276,6 +326,30 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
     <button type="button" aria-label={label} title={label} onClick={onClick} className="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink">
       {children}
     </button>
+  );
+}
+
+/** Puts a copy of a booked session in the person's own calendar. */
+function AddToCalendar({ booking: b, campaign }: { booking: Booking; campaign: string }) {
+  const title = [campaign, b.title || t("Session")].filter(Boolean).join(": ");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label={t("Add to your calendar")} title={t("Add to your calendar")} className="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink">
+        <CalendarPlus className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-max">
+        <DropdownMenuItem asChild>
+          <a href={googleCalendarLink(b, title)} target="_blank" rel="noopener noreferrer">
+            <ExternalLink /> {t("Google Calendar")}
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => void saveTextFile(`weaver-session-${dayKey(new Date(b.start))}.ics`, sessionFile(b, title), { name: t("Calendar file (.ics)"), ext: "ics", mime: "text/calendar" })}
+        >
+          <FileDown /> {t("Calendar file (.ics)")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -396,12 +470,20 @@ function Month({ day, onDay, bookings, polls }: { day: string; onDay: (day: stri
   );
 }
 
+const MAX_SUGGESTIONS = 20;
+
+const takeBack = (a: Answer, id: string): Answer => {
+  const { [id]: _, ...votes } = a.votes;
+  return { ...a, votes, suggestions: a.suggestions.filter((s) => s.id !== id) };
+};
+
 /** One person's answer to a poll: when they can, and the suggested dates with everyone's thumbs. */
 function AnswerEditor({
   poll,
   people,
   me,
   dates,
+  planned,
   onAnswer,
   onBook,
 }: {
@@ -409,43 +491,45 @@ function AnswerEditor({
   people: Person[];
   me: Person | undefined;
   dates: Verdict[];
+  planned: Planned[];
   onAnswer: (a: Answer) => void;
   onBook?: (v: Verdict) => void;
 }) {
-  const suggest = (start: string) =>
-    me &&
-    onAnswer({
-      ...me.answer,
-      suggestions: [...me.answer.suggestions, { id: crypto.randomUUID(), start }],
-    });
+  /** Suggests a date; picking your own suggestion again takes it back. */
+  const suggest = (start: string) => {
+    if (!me) return;
+    const same = dates.find((d) => Date.parse(d.suggestion.start) === Date.parse(start));
+    if (same) {
+      if (same.by.id === me.id) onAnswer(takeBack(me.answer, same.suggestion.id));
+    } else if (me.answer.suggestions.length < MAX_SUGGESTIONS) onAnswer({ ...me.answer, suggestions: [...me.answer.suggestions, { id: crypto.randomUUID(), start }] });
+  };
   const waiting = people.filter((p) => !p.answered);
-  const best = me && people.length > 1 && me.answer.suggestions.length < 20 ? bestTimes(poll, people) : [];
+  const best = me && people.length > 1 && me.answer.suggestions.length < MAX_SUGGESTIONS ? bestTimes(poll, people) : [];
   return (
     <>
-      <Times poll={poll} people={people} me={me} onChange={(slots) => me && onAnswer({ ...me.answer, slots })} />
-      <div className="flex flex-col gap-2">
-        <h5 className="font-serif text-lg font-bold">{t("Suggested dates")}</h5>
-        {dates.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {dates.map((v) => (
-              <DateRow key={v.suggestion.id} verdict={v} minutes={poll.minutes} me={me} onAnswer={onAnswer} onBook={onBook} />
-            ))}
-          </ul>
-        )}
-        {me && me.answer.suggestions.length < 20 && (
-          <SuggestDate key={`${poll.id}:${poll.windows[0].start}:${poll.windows.length}:${poll.minutes}`} poll={poll} taken={dates.map((d) => d.suggestion.start)} onSuggest={suggest} />
-        )}
-        {best.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-ink-soft">{t("Best so far:")}</span>
-            {best.map((b) => (
-              <Button key={b.start} size="sm" onClick={() => suggest(b.start)} title={t("Suggest this date")}>
-                <Plus /> {fmtDay(new Date(b.start))}, {fmtTime(new Date(b.start))} ({tn(b.free, "{n} free", "{n} free")})
-              </Button>
-            ))}
-          </div>
-        )}
-      </div>
+      <Times poll={poll} people={people} me={me} dates={dates} planned={planned} onChange={(slots) => me && onAnswer({ ...me.answer, slots })} onSuggest={suggest} />
+      {(dates.length > 0 || best.length > 0) && (
+        <div className="flex flex-col gap-2">
+          <h5 className="font-serif text-lg font-bold">{t("Suggested dates")}</h5>
+          {dates.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {dates.map((v) => (
+                <DateRow key={v.suggestion.id} verdict={v} minutes={poll.minutes} me={me} onAnswer={onAnswer} onBook={onBook} />
+              ))}
+            </ul>
+          )}
+          {best.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-ink-soft">{t("Best so far:")}</span>
+              {best.map((b) => (
+                <Button key={b.start} size="sm" onClick={() => suggest(b.start)} title={t("Suggest this date")}>
+                  <Plus /> {fmtDay(new Date(b.start))}, {fmtTime(new Date(b.start))} ({tn(b.free, "{n} free", "{n} free")})
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {people.length > 1 && waiting.length > 0 && <p className="text-sm text-ink-soft">{t("No answer yet: {names}", { names: names(waiting) })}</p>}
     </>
   );
@@ -510,13 +594,7 @@ function DateRow({ verdict: v, minutes, me, onAnswer, onBook }: { verdict: Verdi
         {thumb("up", v.up)}
         {thumb("down", v.down)}
         {me?.id === v.by.id && (
-          <IconButton
-            label={t("Take back {date}", { date: when })}
-            onClick={() => {
-              const { [id]: _, ...votes } = me.answer.votes;
-              onAnswer({ ...me.answer, votes, suggestions: me.answer.suggestions.filter((s) => s.id !== id) });
-            }}
-          >
+          <IconButton label={t("Take back {date}", { date: when })} onClick={() => onAnswer(takeBack(me.answer, id))}>
             <Trash2 className="size-4" />
           </IconButton>
         )}
@@ -527,37 +605,6 @@ function DateRow({ verdict: v, minutes, me, onAnswer, onBook }: { verdict: Verdi
         )}
       </div>
     </li>
-  );
-}
-
-/** Pick a day and a start inside the times asked for. */
-function SuggestDate({ poll, taken, onSuggest }: { poll: Poll; taken: string[]; onSuggest: (start: string) => void }) {
-  const starts = useMemo(() => {
-    const now = Date.now();
-    const out = new Map<string, string[]>();
-    for (const w of poll.windows)
-      for (let at = Date.parse(w.start); at + poll.minutes * MINUTE <= Date.parse(w.end); at += 30 * MINUTE) {
-        if (at < now) continue;
-        const key = dayKey(new Date(at));
-        out.set(key, [...(out.get(key) ?? []), new Date(at).toISOString()]);
-      }
-    return out;
-  }, [poll.windows, poll.minutes]);
-  const days = [...starts.keys()];
-  const [picked, setPicked] = useState("");
-  const [start, setStart] = useState("");
-  const day = starts.has(picked) ? picked : days[0];
-  const times = starts.get(day) ?? [];
-  const time = times.includes(start) ? start : times[0];
-  if (!time) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <SelectBox aria-label={t("Day")} className="w-auto" value={day} onValueChange={setPicked} options={days.map((d) => ({ value: d, label: fmtDay(new Date(`${d}T12:00`)) }))} />
-      <SelectBox aria-label={t("Start")} className="w-auto" value={time} onValueChange={setStart} options={times.map((s) => ({ value: s, label: fmtTime(new Date(s)) }))} />
-      <Button disabled={taken.includes(time)} onClick={() => onSuggest(time)}>
-        <Plus /> {t("Suggest")}
-      </Button>
-    </div>
   );
 }
 
@@ -589,18 +636,88 @@ interface Drag {
   set: boolean | undefined;
 }
 
+/** Something drawn over the hours: a session (of this campaign or another), a suggested date, or where one would go. */
+interface Block {
+  id: string;
+  kind: "session" | "other" | "suggested" | "aim";
+  start: string;
+  end: string;
+  label: string;
+  invalid?: boolean;
+}
+const BLOCKS = {
+  session: { Icon: CalendarCheck, box: "border-moss", text: "text-moss" },
+  other: { Icon: CalendarX, box: "border-madder", text: "text-madder" },
+  suggested: { Icon: CalendarPlus, box: "border-gold", text: "text-gold" },
+  aim: { Icon: CalendarPlus, box: "border-dashed border-gold", text: "text-gold" },
+};
+const overlaps = (a: Cell, b: Cell) => Date.parse(a.start) < Date.parse(b.end) && Date.parse(a.end) > Date.parse(b.start);
+
+/** A day's blocks, over its column of hours. They let every click through to the hours. */
+function DayBlocks({ blocks, cells, rows, column }: { blocks: Block[]; cells: Cell[]; rows: number; column: number }) {
+  const day = { start: cells[0].start, end: cells[cells.length - 1].end };
+  const [from, to] = [Date.parse(day.start), Date.parse(day.end)];
+  const here = sideBySide(blocks.filter((b) => overlaps(b, day)));
+  if (!here.length) return null;
+  const at = (time: number) => `${((Math.min(to, Math.max(from, time)) - from) / HOUR / rows) * 100}%`;
+  return (
+    <div aria-hidden className="pointer-events-none relative z-[1]" style={{ gridColumn: column, gridRow: `2 / span ${rows}` }}>
+      {here.map((b) => {
+        const { Icon, box, text } = BLOCKS[b.kind];
+        return (
+          <div
+            key={b.id}
+            data-block={b.kind}
+            className={cx("@container absolute overflow-hidden rounded-md border-2", box, b.invalid && "opacity-60")}
+            style={{
+              top: at(Date.parse(b.start)),
+              height: at(from + Math.min(to, Date.parse(b.end)) - Math.max(from, Date.parse(b.start))),
+              left: `${(b.lane / b.lanes) * 100}%`,
+              width: `${100 / b.lanes}%`,
+            }}
+          >
+            <span className={cx("flex w-fit max-w-full items-center gap-1 rounded-br-md bg-surface px-1 py-0.5 text-xs font-medium @max-[5rem]:p-px @max-[1.25rem]:hidden", text)}>
+              <Icon className="size-3.5 shrink-0 @max-[5rem]:size-3" />
+              <span className={cx("truncate @max-[5rem]:hidden", b.invalid && "line-through")}>{b.label}</span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * The hours asked about, a column a day: paint them free or busy (drag with a mouse, tap on a phone, arrows
- * and Enter on a keyboard; a day's name marks all of it), or see everyone's together.
+ * and Enter on a keyboard; a day's name marks all of it), suggest a date by picking its start, or see
+ * everyone's together. Sessions already booked and suggested dates are drawn over them.
  */
-function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; me: Person | undefined; onChange: (slots: Slot[]) => void }) {
+function Times({
+  poll,
+  people,
+  me,
+  dates,
+  planned,
+  onChange,
+  onSuggest,
+}: {
+  poll: Poll;
+  people: Person[];
+  me: Person | undefined;
+  dates: Verdict[];
+  planned: Planned[];
+  onChange: (slots: Slot[]) => void;
+  onSuggest: (start: string) => void;
+}) {
   const root = useRef<HTMLDivElement>(null);
+  /** How wide the hours are, in rem. */
+  const [width, setWidth] = useState(40);
   /** A week at a time; fewer days where big text on a small screen would leave no room to tap an hour. */
-  const [days, setDays] = useState(7);
+  const days = width < 15 ? 4 : 7;
   useLayoutEffect(() => {
     const box = root.current;
     if (!box) return;
-    const fit = () => setDays(box.clientWidth / Number.parseFloat(getComputedStyle(document.documentElement).fontSize) < 15 ? 4 : 7);
+    const fit = () => setWidth(Math.round(box.clientWidth / Number.parseFloat(getComputedStyle(document.documentElement).fontSize)));
     const watch = new ResizeObserver(fit);
     watch.observe(box);
     fit();
@@ -609,7 +726,10 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
   const pages = useMemo(() => pagesOf(poll.windows, days), [poll.windows, days]);
   const [at, setAt] = useState(0);
   const [group, setGroup] = useState(false);
-  const [brush, setBrush] = useState(true);
+  const [tool, setTool] = useState<"free" | "busy" | "suggest">("free");
+  const brush = tool === "free";
+  /** The hour pointed at while suggesting. */
+  const [aim, setAim] = useState<string>();
   const [drag, setDrag] = useState<Drag | null>(null);
   const [cursor, setCursor] = useState<[number, number]>([0, 0]);
   const pointer = useRef("");
@@ -619,6 +739,22 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
   const rows = Math.max(...columns.map((c) => c.length));
   const everyone = group || !me;
   const slots = me?.answer.slots ?? [];
+  const suggesting = tool === "suggest" && !everyone;
+
+  const blocks: Block[] = [
+    ...planned.map(({ booking: b, campaign }): Block => ({ id: b.id, kind: campaign ? "other" : "session", start: b.start, end: endOf(b), label: campaign ?? (b.title || t("Session")) })),
+    ...dates.map(
+      ({ suggestion: s, valid }): Block => ({ id: s.id, kind: "suggested", start: s.start, end: endOf({ start: s.start, minutes: poll.minutes }), label: t("Suggestion"), invalid: !valid }),
+    ),
+  ];
+  const aimed = suggesting && aim ? startAt(poll, aim) : undefined;
+  const preview: Block | undefined =
+    aimed && !dates.some((d) => Date.parse(d.suggestion.start) === Date.parse(aimed))
+      ? { id: "aim", kind: "aim", start: aimed, end: endOf({ start: aimed, minutes: poll.minutes }), label: fmtTime(new Date(aimed)) }
+      : undefined;
+  const inView = blocks.filter((b) => columns.some((cells) => cells.some((cell) => overlaps(b, cell))));
+  const key = [...new Map(inView.map((b) => [`${b.kind}:${b.label}`, b])).values()];
+  const blockWords = (b: Block) => (b.kind === "session" ? t("session booked") : b.kind === "other" ? t("session in {campaign}", { campaign: b.label }) : t("suggested date"));
 
   const paint = ({ from, to, set }: Drag) => {
     let next = slots;
@@ -640,7 +776,7 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
 
   const down = (e: PointerEvent, d: number, h: number) => {
     pointer.current = e.pointerType;
-    if (everyone || e.pointerType !== "mouse" || e.button !== 0) return;
+    if (everyone || suggesting || e.pointerType !== "mouse" || e.button !== 0) return;
     let now: Drag = { from: [d, h], to: [d, h], set: next(columns[d][h]) };
     setDrag(now);
     const move = (ev: globalThis.PointerEvent) => {
@@ -684,11 +820,14 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
       <div className="flex flex-wrap items-center gap-2">
         {!everyone && (
           <div role="group" aria-label={t("Mark hours as")} className="flex flex-wrap gap-2">
-            <Chip on={brush} onClick={() => setBrush(true)}>
+            <Chip on={tool === "free"} onClick={() => setTool("free")}>
               <Check aria-hidden className="size-4" /> {t("Free")}
             </Chip>
-            <Chip on={!brush} onClick={() => setBrush(false)}>
+            <Chip on={tool === "busy"} onClick={() => setTool("busy")}>
               <X aria-hidden className="size-4" /> {t("Busy")}
+            </Chip>
+            <Chip on={tool === "suggest"} title={t("Pick when the session starts")} onClick={() => setTool("suggest")}>
+              <CalendarPlus aria-hidden className="size-4" /> {t("Suggest")}
             </Chip>
           </div>
         )}
@@ -714,10 +853,11 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
         role="group"
         aria-label={everyone ? t("Everyone's times") : t("Your times")}
         onKeyDown={onKey}
+        onPointerLeave={() => setAim(undefined)}
         className="grid max-h-[22rem] gap-px overflow-y-auto select-none"
         style={{ gridTemplateColumns: `auto repeat(${columns.length}, minmax(0, 1fr))` }}
       >
-        <span className="sticky top-0 z-10 bg-surface" />
+        <span className="sticky top-0 z-10 bg-surface" style={{ gridColumn: 1, gridRow: 1 }} />
         {columns.map((cells, d) => {
           const date = new Date(cells[0].start);
           const label = (
@@ -726,8 +866,9 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
               <span className="block text-sm font-medium tabular-nums">{date.getDate()}</span>
             </>
           );
-          return everyone ? (
-            <span key={cells[0].start} className="sticky top-0 z-10 bg-surface pb-1 text-center">
+          const place = { gridColumn: d + 2, gridRow: 1 };
+          return everyone || suggesting ? (
+            <span key={cells[0].start} style={place} className="sticky top-0 z-10 bg-surface pb-1 text-center">
               {label}
             </span>
           ) : (
@@ -737,6 +878,7 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
               aria-label={t("Mark all of {day}", { day: fmtDay(date) })}
               title={t("Mark all of {day}", { day: fmtDay(date) })}
               onClick={() => wholeDay(d)}
+              style={place}
               className="sticky top-0 z-10 min-w-0 rounded-t-md bg-surface pb-1 text-center hover:bg-sunken"
             >
               {label}
@@ -746,12 +888,12 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
         {Array.from({ length: rows }, (_, h) => {
           const tallest = columns.find((c) => c[h])!;
           return [
-            <span key={`h${h}`} className="pr-2 text-right text-xs whitespace-nowrap text-ink-soft tabular-nums">
+            <span key={`h${h}`} style={{ gridColumn: 1, gridRow: h + 2 }} className="pr-2 text-right text-xs whitespace-nowrap text-ink-soft tabular-nums">
               {fmtHour(new Date(tallest[h].start))}
             </span>,
             ...columns.map((cells, d) => {
               const cell = cells[h];
-              if (!cell) return <span key={`${d},${h}`} />;
+              if (!cell) return null;
               const when = `${fmtDay(new Date(cell.start))}, ${fmtTime(new Date(cell.start))}`;
               const free = everyone ? said(cell, "free") : [];
               const busy = everyone ? said(cell, "busy") : [];
@@ -763,6 +905,7 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
                   : state === "busy"
                     ? t("Busy")
                     : t("not marked");
+              const over = [...new Set(blocks.filter((b) => overlaps(b, cell)).map(blockWords))];
               return (
                 <button
                   key={`${d},${h}`}
@@ -770,11 +913,22 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
                   data-cell={`${d},${h}`}
                   data-state={state}
                   tabIndex={cursorCell[0] === d && cursorCell[1] === h ? 0 : -1}
-                  aria-label={`${when}: ${words}`}
-                  onFocus={() => setCursor([d, h])}
+                  aria-label={`${when}: ${[words, ...over].join(", ")}`}
+                  title={over.join(", ") || undefined}
+                  style={{ gridColumn: d + 2, gridRow: h + 2 }}
+                  onFocus={(e) => {
+                    setCursor([d, h]);
+                    if (e.currentTarget.matches(":focus-visible")) setAim(cell.start);
+                  }}
+                  onPointerEnter={(e) => e.pointerType === "mouse" && setAim(cell.start)}
                   onPointerDown={(e) => down(e, d, h)}
                   onClick={(e) => {
                     setCursor([d, h]);
+                    if (suggesting) {
+                      const start = startAt(poll, cell.start);
+                      if (start) onSuggest(start);
+                      return;
+                    }
                     // A mouse already painted while pressed.
                     if (!everyone && (e.detail === 0 || pointer.current !== "mouse")) stroke(d, h);
                   }}
@@ -797,7 +951,24 @@ function Times({ poll, people, me, onChange }: { poll: Poll; people: Person[]; m
             }),
           ];
         })}
+        {columns.map((cells, d) => (
+          <DayBlocks key={cells[0].start} blocks={preview ? [...blocks, preview] : blocks} cells={cells} rows={rows} column={d + 2} />
+        ))}
       </div>
+      {/* Where the days are too narrow for names on the blocks. */}
+      {width / columns.length < 7 && key.length > 0 && (
+        <ul aria-label={t("On these days")} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {key.map((b) => {
+            const { Icon, text } = BLOCKS[b.kind];
+            return (
+              <li key={`${b.kind}:${b.label}`} className="flex min-w-0 items-center gap-1.5">
+                <Icon aria-hidden className={cx("size-4 shrink-0", text)} />
+                <span className="min-w-0 break-words">{b.label}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {everyone && (
         <p className="min-h-10 text-sm text-ink-soft" aria-live="polite">
           {fmtDay(new Date(looked.start))}, {fmtTime(new Date(looked.start))}.{" "}
@@ -821,7 +992,7 @@ function rangeOf(r: Range): [string, string] {
 }
 
 /** The GM's question: which days and hours, how long, and first of all when the GM can. */
-function AskForm({ onCancel, onAsk }: { onCancel: () => void; onAsk: (p: Poll) => void }) {
+function AskForm({ planned, onCancel, onAsk }: { planned: Planned[]; onCancel: () => void; onAsk: (p: Poll) => void }) {
   const [title, setTitle] = useState("");
   const [[from, to], setRange] = useState<[string, string]>(() => rangeOf("next"));
   const [days, setDays] = useState([0, 1, 2, 3, 4, 5, 6]);
@@ -922,7 +1093,7 @@ function AskForm({ onCancel, onAsk }: { onCancel: () => void; onAsk: (p: Poll) =
           ) : !fits ? (
             <Note tone="warn">{t("The session is longer than the hours you allow each day.")}</Note>
           ) : (
-            <AnswerEditor poll={poll} people={[me]} me={me} dates={verdicts(poll, [me])} onAnswer={setGm} />
+            <AnswerEditor poll={poll} people={[me]} me={me} dates={verdicts(poll, [me])} planned={planned} onAnswer={setGm} />
           )}
           <div className="flex flex-wrap items-center gap-3">
             <Button
