@@ -1,0 +1,5 @@
+- **Languages come from the packs.** A new Build step shows the languages your character knows and where each comes from (species, background, class, feats), and lets you choose the rest from a list. The sheet, the GM's party table and the assistant use them. Languages are in the Compendium and search too, and quick build picks them for you.
+- Characters you already play aren't sent back to Build: their choices wait in the Languages step until they next gain a level.
+- Workshop: write your own languages, let species, backgrounds, features and feats give them, and set the ones everyone knows in your ruleset.
+- Books from data files bring the languages their species, backgrounds and feats give. Import them again to get these.
+- The saved format of characters has a new version for this: an older Weaver won't open characters saved by this one.

@@ -5,7 +5,7 @@ import { ContentRegistry, type IndexedEntity } from "../core/registry";
 import { type Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
 import { saveShared } from "./filePassword";
 import { idFor } from "../core/rulesetMaker";
-import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetBases, rulesetName, type RulesetDef } from "../core/rulesets";
+import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetBases, rulesetName, type RulesetDef, rulesetDef } from "../core/rulesets";
 import { toast } from "sonner";
 import { Scale, Sparkles } from "lucide-react";
 import { NewRuleset } from "./NewRuleset";
@@ -603,6 +603,11 @@ function RulesetCard({
     for (const k of Object.keys(next) as (keyof typeof next)[]) if (next[k] === undefined || next[k] === "") delete next[k];
     onChange(next);
   };
+  const languages = info.languages ?? rulesetDef(info.basedOn ?? m.ruleset).languages ?? { fixed: [] };
+  const setLanguages = (fixed: string[], count: number) => {
+    const { choose } = languages;
+    set({ languages: { fixed, ...(count ? { choose: { from: choose?.from ?? [], fromCategories: choose?.fromCategories ?? [], count } } : {}) } });
+  };
   // It can build on any other ruleset, except one that already builds on it (that would go round in circles).
   const bases = rulesets.filter((r) => r.id !== m.id && !rulesetBases(r.id).includes(m.id));
   return (
@@ -632,6 +637,28 @@ function RulesetCard({
             ]}
           />
         </Field>
+        {!system && (
+          <>
+            <Field label={t("Languages everyone knows")} hint={t("Separate with commas.")}>
+              <AutoText
+                value={languages.fixed.join(", ")}
+                onSave={(text) =>
+                  setLanguages(
+                    text.split(",").flatMap((x) => x.trim() || []),
+                    languages.choose?.count ?? 0,
+                  )
+                }
+              />
+            </Field>
+            <Field label={t("Languages each character chooses")}>
+              <SelectBox
+                value={String(languages.choose?.count ?? 0)}
+                onValueChange={(v) => setLanguages(languages.fixed, Number(v))}
+                options={Array.from({ length: Math.max(6, (languages.choose?.count ?? 0) + 1) }, (_, n) => ({ value: String(n), label: String(n) }))}
+              />
+            </Field>
+          </>
+        )}
       </div>
       {!system && !info.basedOn && <p className="text-sm text-ink-soft">{t("It has no game system yet: add a Game system entry below, or make it build on another ruleset.")}</p>}
     </section>

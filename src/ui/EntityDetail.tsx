@@ -14,6 +14,7 @@ import { FlagButton } from "./flags";
 import { isFullyTranslated, isTranslated, tx } from "@/i18n/content";
 import { Badge, Clamp, cx, fmtMod, RulesText, spellLevelName } from "./kit";
 import { list, msg, t } from "@/i18n";
+import { categoryName, describeLanguages } from "./languageName";
 
 export const KIND_NAMES: Record<EntityKind, string> = {
   class: msg("Class"),
@@ -26,6 +27,7 @@ export const KIND_NAMES: Record<EntityKind, string> = {
   item: msg("Item"),
   creature: msg("Creature"),
   condition: msg("Condition"),
+  language: msg("Language"),
   rule: msg("Rule"),
   lore: msg("Lore"),
   system: msg("Game system"),
@@ -56,6 +58,8 @@ export function summary(e: IndexedEntity): string {
       return e.category ? t("{category} feat", { category: t(e.category) }) : t("Feat");
     case "class":
       return t("d{die} hit die, {abilities}", { die: e.hitDie, abilities: abilityList(e.primaryAbilities, "disjunction") });
+    case "language":
+      return e.speakers ? t("Spoken by {who}", { who: e.speakers }) : t("{group} language", { group: categoryName(e.category) });
     case "species":
       return t("{size}, speed {n} ft", { size: sizes(e.size), n: e.speed });
     default:
@@ -227,10 +231,16 @@ export function EntityBrief({
     if (e.abilityOptions.length) facts.push([t("Raises"), abilityList(e.abilityOptions)]);
     if (e.skillProficiencies.length) facts.push([t("Skills"), list(e.skillProficiencies.map((s) => t(s)))]);
     if (e.toolProficiencies.length) facts.push([t("Tool"), e.toolProficiencies.join(", ")]);
+    const spoken = describeLanguages(e.languages, registry);
+    if (spoken) facts.push([t("Languages"), spoken]);
     if (feat) {
       facts.push([t("Starting feat"), `${name(feat)}${e.featNote ? ` (${e.featNote})` : ""}`]);
       points.push({ name: name(feat), text: blurb(feat, registry, !original) });
     }
+  } else if (e.kind === "language") {
+    facts.push([t("Kind"), categoryName(e.category)]);
+    if (e.speakers) facts.push([t("Typical speakers"), e.speakers]);
+    if (e.script) facts.push([t("Script"), e.script]);
   } else if (e.kind === "spell") {
     facts.push([t("Spell level"), `${spellLevelName(e.level)}, ${t(e.school)}`]);
     if (e.castingTime) facts.push([t("Casting time"), [e.castingTime, e.ritual && t("ritual")].filter(Boolean).join(", ")]);
@@ -474,6 +484,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
             [t("Ability increases"), e.abilityOptions.length ? t("Choose among {abilities}", { abilities: abilityList(e.abilityOptions) }) : undefined],
             [t("Skills"), list(e.skillProficiencies.map((s) => t(s)))],
             [t("Tools"), e.toolProficiencies.join(", ")],
+            [t("Languages"), describeLanguages(e.languages, registry)],
             [t("Feat"), e.featRef ? `${featOf(e.featRef) ? name(featOf(e.featRef)!) : e.featRef}${e.featNote ? ` (${e.featNote})` : ""}` : undefined],
             [t("Feature"), e.features?.length ? e.features.map((f) => f.name).join(", ") : undefined],
           ]}
@@ -510,6 +521,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
           rows={[
             [t("Category"), e.category],
             [t("Prerequisite"), e.prerequisite],
+            [t("Languages"), describeLanguages(e.languages, registry)],
           ]}
         />
       )}
@@ -523,6 +535,15 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
           ]}
         />
       )}
+      {e.kind === "language" && (
+        <Facts
+          rows={[
+            [t("Kind"), categoryName(e.category)],
+            [t("Typical speakers"), e.speakers],
+            [t("Script"), e.script],
+          ]}
+        />
+      )}
       {e.kind === "creature" && <StatBlock c={e} />}
 
       {registry.loreOf(e.ref)[0] && (
@@ -531,7 +552,11 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
           <Clamp text={registry.loreOf(e.ref)[0].description} lines={4} />
         </div>
       )}
-      {e.description ? <RulesText className="mt-3">{e.description}</RulesText> : !compact && <p className="mt-3 text-ink-soft italic">{t("This pack has no description for it.")}</p>}
+      {e.description ? (
+        <RulesText className="mt-3">{e.description}</RulesText>
+      ) : (
+        !compact && e.kind !== "language" && <p className="mt-3 text-ink-soft italic">{t("This pack has no description for it.")}</p>
+      )}
       {e.kind === "spell" && e.higherLevel && (
         <RulesText className="mt-2">
           <strong>{t("At higher levels.")}</strong> {e.higherLevel}

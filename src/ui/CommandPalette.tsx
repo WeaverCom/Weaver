@@ -25,7 +25,7 @@ export const PAGES: [Page, string, string, LucideIcon][] = [
   ["help", msg("Help"), msg("How things work, and what to do when they don't"), LifeBuoy],
 ];
 
-const SEARCHED: EntityKind[] = ["rule", "condition", "spell", "item", "class", "subclass", "species", "background", "feat", "optional-feature", "creature"];
+const SEARCHED: EntityKind[] = ["rule", "condition", "spell", "item", "class", "subclass", "species", "background", "feat", "optional-feature", "language", "creature"];
 
 /** Best name matches first: exact, then starts with, then contains. */
 export function findEntries(registry: ContentRegistry, query: string, limit = 30, kinds: EntityKind[] = SEARCHED): IndexedEntity[] {

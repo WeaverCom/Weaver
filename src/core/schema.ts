@@ -22,7 +22,7 @@ export const PACK_FORMAT = defineFormat({
   steps: [
     {
       to: 2,
-      what: "Game systems: effects that multiply, set or limit; rolls that cost and change tracks; dice sizes from formulas; rests that give back a part; stats rolled with dice; conditions on what shows; features with a price and requirements",
+      what: "Game systems: effects that multiply, set or limit; rolls that cost and change tracks; dice sizes from formulas; rests that give back a part; stats rolled with dice; conditions on what shows; features with a price and requirements. Languages: their own entries, and what gives them",
       up: (p) => p,
     },
   ],
@@ -157,6 +157,21 @@ export const ProficiencyGrant = z.object({
 });
 export type ProficiencyGrant = z.infer<typeof ProficiencyGrant>;
 
+/** Languages to choose: any of `from`, else any in `fromCategories`, else any that isn't secret. */
+export const LanguageChoice = z.object({
+  count: z.number().int().min(1).max(20),
+  from: z.array(z.string().min(1).max(100)).max(100).default([]),
+  fromCategories: z.array(z.string().min(1).max(40)).max(10).default([]),
+});
+export type LanguageChoice = z.infer<typeof LanguageChoice>;
+
+/** Languages something gives, by name: `fixed` ones, and some to choose. */
+export const LanguageGrant = z.object({
+  fixed: z.array(z.string().min(1).max(100)).max(50).default([]),
+  choose: LanguageChoice.optional(),
+});
+export type LanguageGrant = z.infer<typeof LanguageGrant>;
+
 export const Feature = z.object({
   level: z.number().int().min(1).max(20),
   name: z.string().min(1).max(200),
@@ -165,6 +180,7 @@ export const Feature = z.object({
   modifiers: z.array(Modifier).default([]),
   resource: Resource.optional(),
   proficiencies: ProficiencyGrant.optional(),
+  languages: LanguageGrant.optional(),
   /** A state the player switches on and off in Play (Rage): its modifiers apply only while it's on. */
   toggle: z.boolean().optional(),
 });
@@ -178,6 +194,7 @@ export const Trait = z.object({
   modifiers: z.array(Modifier).default([]),
   resource: Resource.optional(),
   proficiencies: ProficiencyGrant.optional(),
+  languages: LanguageGrant.optional(),
 });
 
 /** Rules text that opens with the level a trait unlocks at: "Starting at 3rd level", "When you reach character level 5". */
@@ -387,6 +404,7 @@ export const BackgroundDef = EntityBase.extend({
   abilityOptions: z.array(Ability).default([]),
   skillProficiencies: z.array(z.string().max(60)).default([]),
   toolProficiencies: z.array(z.string().max(100)).default([]),
+  languages: LanguageGrant.optional(),
   /** 2014 backgrounds' special feature (Charlatan's False Identity, Acolyte's Shelter of the Faithful). */
   features: z.array(z.object({ name: z.string().min(1).max(200), description: Text })).default([]),
   featRef: Ref.optional(),
@@ -458,6 +476,7 @@ export const FeatDef = EntityBase.extend({
   repeatable: z.boolean().default(false),
   modifiers: z.array(Modifier).default([]),
   proficiencies: ProficiencyGrant.optional(),
+  languages: LanguageGrant.optional(),
   grants: Grants.optional(),
   grantedSpells: z.array(GrantedSpells).default([]),
   /** What it adds in a homebrew game system (see SystemEffect). */
@@ -545,6 +564,16 @@ export const OptionalFeatureDef = EntityBase.extend({
   prerequisite: z.string().max(500).optional(),
   repeatable: z.boolean().default(false),
   modifiers: z.array(Modifier).default([]),
+});
+
+/** A language characters and creatures speak. Traits, features, backgrounds and feats give it by its name. */
+export const LanguageDef = EntityBase.extend({
+  kind: z.literal("language"),
+  /** "standard", "rare", "exotic", or any group of your own. A "secret" one is never part of "any language". */
+  category: z.string().min(1).max(40).default("standard"),
+  script: z.string().max(100).optional(),
+  /** Who usually speaks it, in words. */
+  speakers: z.string().max(300).optional(),
 });
 
 /** A creature stat block (familiars, Wild Shape forms, summons, companions, foes). */
@@ -846,6 +875,7 @@ export const Entity = z.discriminatedUnion("kind", [
   ItemDef,
   ConditionDef,
   OptionalFeatureDef,
+  LanguageDef,
   CreatureDef,
   RuleDef,
   LoreDef,
@@ -866,6 +896,7 @@ export const ENTITY_KINDS = [
   "spell",
   "item",
   "condition",
+  "language",
   "creature",
   "rule",
   "lore",
@@ -905,13 +936,15 @@ export const PackManifest = z.object({
   /**
    * The ruleset this pack defines (declare it in the pack whose id is the ruleset id): its name, the ruleset it
    * builds on (every pack for that one works in this one too, so a variant only adds or replaces), and where
-   * creation-time ability increases come from.
+   * creation-time ability increases come from, and the languages everyone starts with.
    */
   rulesetInfo: z
     .object({
       name: z.string().min(1).max(120).optional(),
       basedOn: Ruleset.optional(),
       abilityIncreases: z.enum(["background", "species"]).optional(),
+      /** Languages every character knows, and how many they choose. */
+      languages: LanguageGrant.optional(),
     })
     .optional(),
 });

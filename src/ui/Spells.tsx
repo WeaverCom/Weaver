@@ -31,8 +31,8 @@ interface Props {
   onChange: (c: Character) => void;
 }
 
-/** A chosen spell shown as a removable pill. */
-function Taken({ name, title, onRemove }: { name: string; title?: string; onRemove: () => void }) {
+/** Something chosen (a spell, a language) shown as a removable pill. */
+export function Taken({ name, title, onRemove }: { name: string; title?: string; onRemove: () => void }) {
   return (
     <span title={title} className="inline-flex items-center gap-1 rounded-full border border-indigo bg-indigo-wash py-0.5 pr-1 pl-3 text-sm">
       {name}

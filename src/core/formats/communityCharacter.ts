@@ -744,6 +744,21 @@ function variantTraits(mod: Raw | undefined) {
   return { traits, replaces };
 }
 
+/** Languages a background or feat gives. The first alternative is used; ones the data only calls "other" are left out. */
+function languagesOf(list: Raw[] | undefined) {
+  const first = list?.[0];
+  if (!first) return undefined;
+  const fixed = Object.keys(first)
+    .filter((k) => first[k] === true && k !== "other")
+    .map(titleCase);
+  const from = ((first.choose?.from ?? []) as string[]).filter((x) => x !== "other").map(titleCase);
+  const any = Number(first.anyStandard ?? 0) + Number(first.any ?? 0);
+  const count = any + (from.length ? Number(first.choose.count ?? 1) : 0);
+  if (!fixed.length && !count) return undefined;
+  // A choice from a list along with free ones becomes free ones: a grant holds one choice.
+  return { fixed, ...(count ? { choose: { count, from: any ? [] : from, fromCategories: [] } } : {}) };
+}
+
 // ---------- backgrounds ----------
 
 function featFromKey(key: string, core: CoreIndex): { ref: string; note?: string } {
@@ -790,6 +805,7 @@ export function convertBackgrounds(backgrounds: Raw[], core: CoreIndex): Entity[
       abilityOptions: abilityFrom.filter((a) => ABILITIES.includes(a as Ability)) as Ability[],
       skillProficiencies: skillsFrom(b.skillProficiencies).fixed,
       toolProficiencies: keys(b.toolProficiencies?.[0]).map(titleCase),
+      ...(languagesOf(b.languageProficiencies) ? { languages: languagesOf(b.languageProficiencies) } : {}),
       features: backgroundFeatures(b, core),
       ...(feat ? { featRef: feat.ref } : {}),
       ...(feat?.note ? { featNote: feat.note } : {}),
@@ -889,7 +905,7 @@ function featRequirements(pre: Raw[] | undefined) {
   };
 }
 
-/** Skill picks a feat gives (Skilled: three skills or tools -> 3 skills). Tools/languages are left to the player. */
+/** Skill picks a feat gives (Skilled: three skills or tools -> 3 skills). Tools are left to the player. */
 function featSkillGrant(f: Raw) {
   for (const src of [...(f.skillProficiencies ?? []), ...(f.skillToolLanguageProficiencies ?? [])]) {
     const choose = Array.isArray(src.choose) ? src.choose[0] : src.choose;
@@ -926,6 +942,7 @@ export function convertFeats(feats: Raw[], core: CoreIndex, opts: { srdOnly?: bo
       ...(increase ? { abilityIncrease: increase } : {}),
       repeatable: !!f.repeatable,
       ...(featSkillGrant(f) ? { grants: { skills: featSkillGrant(f) } } : {}),
+      ...(languagesOf(f.languageProficiencies) ? { languages: languagesOf(f.languageProficiencies) } : {}),
       grantedSpells: grantedSpellsOf(f.additionalSpells, core),
     });
   }

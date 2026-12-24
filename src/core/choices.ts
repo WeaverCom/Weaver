@@ -10,12 +10,13 @@ import { hitPoints } from "./hp";
 import type { ContentRegistry } from "./registry";
 import { rulesetDef } from "./rulesets";
 import { expertiseAllowed, skillSlots } from "./skills";
+import { languageSlots, languagesLeft } from "./languages";
 import { castingSources, effectiveSpells, spellChoiceSlots } from "./spellcasting";
 import { equipmentSources } from "./equipment";
 import { t } from "../i18n";
 
 /** UI section that resolves the item (the wizard renders that section's editor). */
-export type ChoiceSection = "basics" | "background" | "abilities" | "classes" | "options" | "feats" | "spells" | "skills" | "hp" | "inventory";
+export type ChoiceSection = "basics" | "background" | "abilities" | "classes" | "options" | "feats" | "spells" | "skills" | "languages" | "hp" | "inventory";
 
 export interface PendingItem {
   id: string;
@@ -81,6 +82,20 @@ export function allPendingChoices(c: Character, reg: ContentRegistry): PendingIt
   }
   const expertise = expertiseAllowed(c, reg) - c.skills.expertise.length;
   if (expertise > 0) out.push({ id: "expertise", section: "skills", label: t("Choose skills for Expertise"), remaining: expertise });
+
+  // Characters from before Weaver asked for languages aren't held back by them.
+  if (!c.languages.optional) {
+    for (const slot of languageSlots(c, reg)) {
+      const remaining = languagesLeft(slot);
+      if (remaining > 0)
+        out.push({
+          id: `languages:${slot.source}`,
+          section: "languages",
+          label: slot.source === "ruleset" ? t("Choose your starting languages") : t("Choose languages: {what}", { what: slot.label }),
+          remaining,
+        });
+    }
+  }
 
   if (c.hp.method === "rolled") {
     const missing = hitPoints(c, reg).rollSlots.reduce((n, s) => n + Math.max(0, s.count - (c.hp.rolls[s.classRef] ?? []).filter(Boolean).length), 0);

@@ -57,6 +57,8 @@ import { Skills } from "./Skills";
 import { Feats } from "./Feats";
 import { SpellNumbers, Spells } from "./Spells";
 import { SheetView } from "./SheetView";
+import { Languages } from "./Languages";
+import { languageSlots, languagesLeft } from "../core/languages";
 import { Customize } from "./Customize";
 import { Inventory } from "./Inventory";
 import { CoinPurse, StartingEquipment } from "./StartingEquipment";
@@ -231,6 +233,8 @@ export function CharacterView({
     ]),
   );
   const todoSections = new Set<string>(todo.map((t) => t.section));
+  /** For the GM's lock: a language still to choose keeps its step open, also when nothing asks for it (older characters). */
+  const openSections = languageSlots(c, registry).some((s) => languagesLeft(s) > 0) ? new Set([...todoSections, "languages"]) : todoSections;
   const statusOf = (id: SectionId): "todo" | "done" | undefined =>
     // Appearance is optional: ticked once there's a portrait, never in the way of Play.
     id === "appearance"
@@ -495,6 +499,12 @@ export function CharacterView({
       node: <Skills character={c} registry={registry} onChange={onChange} />,
     },
     {
+      id: "languages",
+      title: t("Languages"),
+      intro: t("What your character speaks, reads and writes."),
+      node: <Languages character={c} registry={registry} onChange={onChange} />,
+    },
+    {
       id: "inventory",
       rules: ["Attunement", "Armor Training", "Weapon", "Carrying Capacity"],
       title: t("Equipment"),
@@ -550,7 +560,7 @@ export function CharacterView({
     },
   ];
   /** Sections the GM's lock holds: decisions already made, except where a choice is still open. A retired or dead character keeps them all. */
-  const locked: ReadonlySet<string> = isFrozen(c) ? new Set<string>(LOCKED_SECTIONS) : lockedSections(campaign, c.id, level, todoSections);
+  const locked: ReadonlySet<string> = isFrozen(c) ? new Set<string>(LOCKED_SECTIONS) : lockedSections(campaign, c.id, level, openSections);
   /** A locked section is shown read-only. Classes keep a way to level up. */
   const lockedNode = (s: (typeof sections)[number]) => (
     <div className="flex flex-col gap-4">

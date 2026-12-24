@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { SheetModel } from "../core/sheet";
 import { t } from "@/i18n";
+import { txPart } from "@/i18n/content";
 import { PrintFrame } from "./PrintFrame";
 
 const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -163,7 +164,7 @@ export function ClassicSheet({ model: m, featureText = "full", onDone }: { model
                   [t("Armor"), m.proficiencies.armor],
                   [t("Weapons"), m.proficiencies.weapons],
                   [t("Tools"), m.proficiencies.tools],
-                  [t("Languages"), m.proficiencies.languages],
+                  [t("Languages"), m.proficiencies.languages.map((l) => txPart(l, "").name)],
                 ] as [string, string[]][]
               ).map(([k, v]) => (
                 <p key={k}>

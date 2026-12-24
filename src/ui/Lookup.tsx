@@ -18,7 +18,7 @@ import { txName } from "@/i18n/content";
 export const LOOKUP_KINDS = {
   combat: ["condition", "rule", "creature", "spell", "item", "optional-feature", "feat"],
   play: ["rule", "condition", "spell", "item", "feat", "optional-feature"],
-  table: ["rule", "condition", "creature", "spell", "item", "lore"],
+  table: ["rule", "condition", "creature", "spell", "item", "language", "lore"],
 } satisfies Record<string, EntityKind[]>;
 
 export interface LookupAction {

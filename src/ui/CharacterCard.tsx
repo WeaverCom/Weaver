@@ -19,6 +19,8 @@ import { EntityDetail } from "./EntityDetail";
 import { Sigil } from "./Sigil";
 import { STORY_FIELDS } from "./fields";
 import { AppearanceView } from "./Appearance";
+import { languageEntry } from "../core/languages";
+import { languageName } from "./languageName";
 import { txName } from "@/i18n/content";
 import { t } from "@/i18n";
 
@@ -205,8 +207,8 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                     <Stat
                       label={t("Languages")}
                       value={
-                        <span className="block truncate text-base font-semibold" title={sheet.proficiencies.languages.join(", ")}>
-                          {sheet.proficiencies.languages.join(", ") || "–"}
+                        <span className="block truncate text-base font-semibold" title={sheet.proficiencies.languages.map((l) => languageName(registry, l)).join(", ")}>
+                          {sheet.proficiencies.languages.map((l) => languageName(registry, l)).join(", ") || "–"}
                         </span>
                       }
                     />
@@ -325,7 +327,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                             <div key={label} className="contents">
                               <dt className="text-sm text-ink-soft">{label}</dt>
                               <dd>
-                                <Chips items={names(list)} />
+                                <Chips items={list === sheet.proficiencies.languages ? list.map((name) => ({ name, ref: languageEntry(registry, name, character.ruleset)?.ref })) : names(list)} />
                               </dd>
                             </div>
                           ))}

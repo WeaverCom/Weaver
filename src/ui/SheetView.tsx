@@ -256,7 +256,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
           [t("Armor"), m.proficiencies.armor.join(", ") || t("None")],
           [t("Weapons"), m.proficiencies.weapons.join(", ") || t("None")],
           [t("Tools"), m.proficiencies.tools.join(", ") || t("None")],
-          [t("Languages"), m.proficiencies.languages.join(", ") || t("None")],
+          [t("Languages"), m.proficiencies.languages.map((l) => txPart(l, "").name).join(", ") || t("None")],
         ]}
       />
     ),

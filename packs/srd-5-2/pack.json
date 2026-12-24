@@ -1,9 +1,9 @@
 {
  "manifest": {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "srd-5-2",
   "name": "System Reference Document 5.2",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "The free 5th Edition (2024 rules) content: 12 classes with one subclass each, 9 species, 4 backgrounds, feats, the SRD spell list, weapons, armor, gear, magic items, conditions, creatures, and the rules glossary (actions, skills, senses).",
   "authors": [
    "Wizards of the Coast (SRD 5.2)",
@@ -890,7 +890,12 @@
      "level": 1,
      "name": "Druidic",
      "description": "You know Druidic, the secret language of Druids. While learning this ancient tongue, you also unlocked the magic of communicating with animals; you always have the Speak with Animals spell prepared.\n  You can use Druidic to leave hidden messages. You and others who know Druidic automatically spot such a message. Others spot the message's presence with a successful DC 15 Intelligence (Investigation) check but can't decipher it without magic.",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Druidic"
+      ]
+     }
     },
     {
      "level": 1,
@@ -2244,7 +2249,15 @@
      "level": 2,
      "name": "Deft Explorer",
      "description": "Thanks to your travels, you gain the following benefits.\n  Expertise. Choose one of your skill proficiencies with which you lack Expertise. You gain Expertise in that skill.\n  Languages. You know two languages of your choice from the language tables in \"Character Creation.\"",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [],
+      "choose": {
+       "count": 2,
+       "from": [],
+       "fromCategories": []
+      }
+     }
     },
     {
      "level": 2,
@@ -2589,7 +2602,17 @@
      "level": 1,
      "name": "Thieves' Cant",
      "description": "You picked up various languages in the communities where you plied your roguish talents. You know Thieves' Cant and one other language of your choice, which you choose from the language tables in \"Character Creation.\"",
-     "modifiers": []
+     "modifiers": [],
+     "languages": {
+      "fixed": [
+       "Thieves' Cant"
+      ],
+      "choose": {
+       "count": 1,
+       "from": [],
+       "fromCategories": []
+      }
+     }
     },
     {
      "level": 1,
@@ -50464,6 +50487,158 @@
    "repeatable": false,
    "modifiers": [],
    "grantedSpells": []
+  },
+  {
+   "id": "language-common",
+   "name": "Common",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-common-sign-language",
+   "name": "Common Sign Language",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-draconic",
+   "name": "Draconic",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-dwarvish",
+   "name": "Dwarvish",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-elvish",
+   "name": "Elvish",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-giant",
+   "name": "Giant",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-gnomish",
+   "name": "Gnomish",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-goblin",
+   "name": "Goblin",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-halfling",
+   "name": "Halfling",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-orc",
+   "name": "Orc",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "standard"
+  },
+  {
+   "id": "language-abyssal",
+   "name": "Abyssal",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "rare"
+  },
+  {
+   "id": "language-celestial",
+   "name": "Celestial",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "rare"
+  },
+  {
+   "id": "language-deep-speech",
+   "name": "Deep Speech",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "rare"
+  },
+  {
+   "id": "language-infernal",
+   "name": "Infernal",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "rare"
+  },
+  {
+   "id": "language-sylvan",
+   "name": "Sylvan",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "rare"
+  },
+  {
+   "id": "language-thieves-cant",
+   "name": "Thieves' Cant",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "rare"
+  },
+  {
+   "id": "language-undercommon",
+   "name": "Undercommon",
+   "description": "",
+   "tags": [],
+   "kind": "language",
+   "category": "rare"
+  },
+  {
+   "id": "language-druidic",
+   "name": "Druidic",
+   "description": "The secret language of Druids. You can use Druidic to leave hidden messages. You and others who know Druidic automatically spot such a message. Others spot the message's presence with a successful DC 15 Intelligence (Investigation) check but can't decipher it without magic.",
+   "tags": [],
+   "kind": "language",
+   "category": "rare"
+  },
+  {
+   "id": "language-primordial",
+   "name": "Primordial",
+   "description": "Primordial includes the Aquan, Auran, Ignan, and Terran dialects. Creatures that know one of these dialects can communicate with those that know a different one.",
+   "tags": [],
+   "kind": "language",
+   "category": "rare"
   }
  ]
 }

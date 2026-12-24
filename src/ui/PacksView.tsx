@@ -37,6 +37,7 @@ const KIND_PLURAL: Record<string, [string, string]> = {
   item: msgn("{n} item", "{n} items"),
   creature: msgn("{n} creature", "{n} creatures"),
   condition: msgn("{n} condition", "{n} conditions"),
+  language: msgn("{n} language", "{n} languages"),
   system: msgn("{n} game system", "{n} game systems"),
 };
 function contentsOf(pack: Pack): [string, number, string[]][] {
