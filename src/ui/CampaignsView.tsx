@@ -75,6 +75,7 @@ import { UndoRedo } from "./UndoRedo";
 import { useUndoHistory } from "./undoHistory";
 import { msg, t, tn } from "@/i18n";
 import { PageTitle } from "./Embroidery";
+import { CampaignConnectionNote } from "./CampaignConnection";
 import { CalendarNotices, CalendarSection } from "./Calendar";
 
 interface Props {
@@ -453,6 +454,7 @@ function CampaignPage({
           </div>
         </header>
 
+        <CampaignConnectionNote campaign={c} />
         {!dm && <ShownMapNotice campaign={c} characters={mine} />}
         {dm && <GmPhoneHint />}
         <div className="grid gap-5 md:grid-cols-[12rem_1fr]">

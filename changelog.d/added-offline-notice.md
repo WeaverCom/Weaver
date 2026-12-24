@@ -1,0 +1,1 @@
+- **Without internet, Weaver says so** when you're in a connected campaign: you won't receive its updates until you're back, and what you change is kept and sent then. It also notices a network that has no internet behind it.
