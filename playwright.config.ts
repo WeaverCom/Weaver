@@ -1,10 +1,12 @@
 // End-to-end tests: the website build (as deployed to GitHub Pages) driven in a real browser.
-// Run with: npm run build:pages && npm run e2e   (needs `npx playwright install chromium` once)
+// Run with: npm run verify -- e2e (all of them), or npm run verify -- calendar picker (only those files).
+// Needs `npx playwright install chromium` once, or WEAVER_CHROMIUM with the path of a Chromium you have.
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
+  workers: process.env.CI ? undefined : "60%",
   forbidOnly: !!process.env.CI,
   // One retry on CI only to tell a flaky test from a broken one in the report; a test that passes only on
   // the retry still fails the run, so flakiness gets fixed instead of hidden.
@@ -14,7 +16,12 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173/",
     viewport: { width: 1280, height: 800 },
-    trace: "retain-on-failure",
+    // Recording every test makes them about a third slower: only a retry on CI is recorded. For a trace of a local
+    // failure, add --trace on.
+    trace: "on-first-retry",
+    // A button that isn't there fails the test in seconds, not at the end of its time.
+    actionTimeout: process.env.CI ? 20_000 : 8_000,
+    launchOptions: { executablePath: process.env.WEAVER_CHROMIUM || undefined },
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } }],

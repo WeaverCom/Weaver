@@ -86,10 +86,14 @@ jobs:
       - name: Bundled packs contain only SRD material
         run: npm run srd-audit
 
-  e2e:
-    name: End-to-end (browser)
+  e2e-shard:
+    name: Browser tests (${{ matrix.shard }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -113,16 +117,29 @@ jobs:
       - name: Website build
         run: npm run build:pages
       - name: Tests and screenshots
-        run: npm run e2e
+        run: npm run e2e -- --shard=${{ matrix.shard }}/3
       - name: Screenshots and report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-${{ github.run_id }}
+          name: e2e-${{ github.run_id }}-${{ matrix.shard }}
           path: |
             e2e-screenshots/
             playwright-report/
           retention-days: 14
+
+  # One result for all the shards, under the name the branch rules ask for.
+  e2e:
+    name: End-to-end (browser)
+    if: ${{ always() }}
+    needs: e2e-shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.e2e-shard.result }}
+        run: '[ "$RESULT" = success ]'
 
   rust:
     name: Desktop (Rust)
@@ -135,24 +152,43 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 2
+      # A pull request that leaves the desktop side alone skips the slow steps; main always runs them. The job still
+      # reports, as the branch rules ask for it. (HEAD^1 is main: a pull request is checked out merged into it.)
+      - name: Did the desktop side change?
+        id: changed
+        working-directory: .
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- src-tauri .github/workflows/ci.yml; then
+            echo "rust=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: System libraries for Tauri
+        if: steps.changed.outputs.rust == 'true'
         working-directory: .
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libsecret-1-dev
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        if: steps.changed.outputs.rust == 'true'
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: steps.changed.outputs.rust == 'true'
         with:
           workspaces: src-tauri
       # Tauri embeds the web build; an empty folder is enough to compile and test the Rust side.
       - name: Placeholder web build
+        if: steps.changed.outputs.rust == 'true'
         working-directory: .
         run: mkdir -p dist && echo '<!doctype html>' > dist/index.html
       - name: Tests (pack unzip limits, keychain glue)
+        if: steps.changed.outputs.rust == 'true'
         run: cargo test --locked
       - name: Formatting
+        if: steps.changed.outputs.rust == 'true'
         run: cargo fmt --check
       - name: Clippy
+        if: steps.changed.outputs.rust == 'true'
         run: cargo clippy --locked --all-targets -- -D warnings

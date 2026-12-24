@@ -62,7 +62,8 @@ for (const scheme of ["light", "dark"] as const) {
 for (const scheme of ["light", "dark"] as const)
   test.describe(`on a phone (${scheme})`, () => {
     test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
-    test("building, playing and running a campaign are accessible", async ({ page }) => {
+    /** Opens Weaver with a ready wizard, and gives what the two tests below share. */
+    const start = async (page: Page) => {
       test.setTimeout(120_000);
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
@@ -92,6 +93,11 @@ for (const scheme of ["light", "dark"] as const)
       await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
       await page.getByRole("option", { name: /^Wizard/ }).click();
       await page.getByRole("button", { name: "Build me a ready character" }).click();
+      return { problems, check, pick, each };
+    };
+
+    test("building and playing are accessible", async ({ page }) => {
+      const { problems, check, each } = await start(page);
       await each("Build step");
       for (const name of ["Sheet", "Notebook", "Play"]) {
         await page.getByRole("tab", { name: new RegExp(name) }).click();
@@ -102,7 +108,11 @@ for (const scheme of ["light", "dark"] as const)
         await sections.nth(i).click();
         await check(`Play, ${await sections.nth(i).textContent()}`);
       }
+      expect(problems, problems.join("\n")).toEqual([]);
+    });
 
+    test("running a campaign is accessible", async ({ page }) => {
+      const { problems, check, pick, each } = await start(page);
       await page.getByRole("button", { name: "Open menu" }).click();
       await nav(page, "Campaigns").click();
       await page.getByRole("button", { name: "New campaign" }).first().click();
