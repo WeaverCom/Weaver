@@ -3,7 +3,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
@@ -113,8 +113,27 @@ self.addEventListener("fetch", (e) => {
   },
 });
 
+/** The community pack list the app searches (core/registryClient.ts), published with the website from examples/packs. */
+const packList = (): Plugin => ({
+  name: "weaver-pack-list",
+  apply: "build",
+  generateBundle() {
+    const dir = new URL("./examples/packs/", import.meta.url);
+    const packs = readdirSync(dir)
+      .sort()
+      .map((name) => {
+        const source = readFileSync(new URL(`${name}/pack.json`, dir));
+        const { id, name: title, version, license, ruleset, authors, description } = JSON.parse(source.toString()).manifest;
+        const file = `${id}-${version}.json`;
+        this.emitFile({ type: "asset", fileName: `registry/${file}`, source });
+        return { id, name: title, version, url: file, sha256: createHash("sha256").update(source).digest("hex"), license, ruleset, authors, description };
+      });
+    this.emitFile({ type: "asset", fileName: "registry/index.json", source: JSON.stringify({ format: "weaver.registry", version: 1, name: "Weaver community", packs }, null, 2) });
+  },
+});
+
 export default defineConfig(() => ({
-  plugins: [react(), tailwindcss(), ...(pages ? [pagesHeaders(), offline()] : [])],
+  plugins: [react(), tailwindcss(), ...(pages ? [pagesHeaders(), offline(), packList()] : [])],
   base: process.env.WEAVER_BASE ?? "/",
   // Unit tests only; e2e/ is run by Playwright.
   test: { exclude: ["**/node_modules/**", "e2e/**", "private-scripts/**"] },

@@ -1,0 +1,1 @@
+- Find packs online: press one button in Packs to search what the community shares, by name, author or rules, and install it. Nothing is downloaded until you ask.

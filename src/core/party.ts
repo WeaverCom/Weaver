@@ -70,6 +70,9 @@ export function partyBoard(party: Character[]): PartyBoard {
     offers: party.flatMap((p) => p.party.outbox.filter((o) => ids.has(o.to)).map((o) => ({ ...o, from: p.id }))),
     answered: party.flatMap((p) => p.party.answered.map((a) => ({ by: p.id, ...a }))),
     replies: party.flatMap((p) => p.replies.map((r) => ({ by: p.id, ...r }))),
+    sold: party.flatMap((p) => p.purchases.map((x) => ({ id: x.id, item: x.item, quantity: x.quantity }))),
+    // Added only while the GM shares rolls (campaign.ts `sharedCampaign`).
+    rolls: [],
   };
 }
 

@@ -3,7 +3,7 @@
   "version": 1,
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 2,
+    "v": 3,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",
@@ -18,7 +18,8 @@
       "approveLevelUps": false,
       "advancement": "milestone",
       "hpMethods": [],
-      "encumbrance": ""
+      "encumbrance": "",
+      "shareRolls": false
     },
     "party": [],
     "sessions": [],
@@ -39,7 +40,15 @@
       "bonds": [],
       "offers": [],
       "answered": [],
-      "replies": []
+      "replies": [],
+      "sold": [
+        {
+          "id": "buy-1",
+          "item": "shelf-1",
+          "quantity": 1
+        }
+      ],
+      "rolls": []
     },
     "handouts": [],
     "encounters": [],
@@ -55,12 +64,76 @@
     "roles": [],
     "roleValues": {},
     "mixes": {},
+    "tables": [],
+    "shops": [
+      {
+        "id": "shop-1",
+        "name": "The Copper Heron",
+        "description": "",
+        "open": true,
+        "items": [
+          {
+            "id": "shelf-1",
+            "name": "Rope",
+            "notes": "",
+            "priceCp": 100,
+            "stock": 3
+          }
+        ]
+      }
+    ],
+    "rolls": [],
+    "zero": {
+      "tone": "Grim",
+      "expectations": "",
+      "limits": []
+    },
+    "display": {
+      "show": "auto",
+      "label": ""
+    },
     "sessionsHeld": 0,
     "schedule": {
       "polls": [],
       "bookings": []
     },
     "createdAt": "2026-12-01T10:00:00.000Z",
-    "updatedAt": "2026-12-01T10:00:00.000Z"
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "worldCalendar": {
+      "months": [
+        {
+          "name": "Rainfall",
+          "days": 30
+        }
+      ],
+      "weekdays": [],
+      "moons": [
+        {
+          "name": "Moon",
+          "cycle": 29.5,
+          "offset": 0
+        }
+      ],
+      "era": "AR",
+      "today": {
+        "year": 12,
+        "month": 1,
+        "day": 2
+      },
+      "events": [
+        {
+          "id": "event-1",
+          "date": {
+            "year": 12,
+            "month": 1,
+            "day": 2
+          },
+          "title": "The siege",
+          "notes": "",
+          "yearly": false,
+          "shared": true
+        }
+      ]
+    }
   }
 }

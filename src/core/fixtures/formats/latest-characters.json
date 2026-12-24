@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 7,
+      "v": 8,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
       "ruleset": "5e-2024",
@@ -44,6 +44,24 @@
         "answered": []
       },
       "replies": [],
+      "purchases": [
+        {
+          "id": "buy-1",
+          "shopId": "shop-1",
+          "item": "shelf-1",
+          "name": "Rope",
+          "quantity": 1,
+          "paidCp": 100,
+          "at": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "limits": [
+        {
+          "id": "limit-1",
+          "text": "Spiders",
+          "kind": "line"
+        }
+      ],
       "sys": {
         "stats": {},
         "values": {},
@@ -354,7 +372,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 7,
+      "v": 8,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
       "ruleset": "5e-2014",
@@ -394,6 +412,8 @@
         "answered": []
       },
       "replies": [],
+      "purchases": [],
+      "limits": [],
       "sys": {
         "stats": {},
         "values": {},
@@ -679,13 +699,13 @@
     {
       "id": "srd-5-2",
       "name": "System Reference Document 5.2",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "private": false
     },
     {
       "id": "srd-5-1",
       "name": "System Reference Document 5.1 (2014 rules)",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "private": false
     }
   ]

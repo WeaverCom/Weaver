@@ -1,9 +1,9 @@
-import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { SheetModel } from "../core/sheet";
 import { t } from "@/i18n";
 import { txPart } from "@/i18n/content";
 import { PrintFrame } from "./PrintFrame";
+import { usePrintOnce } from "./printOnce";
 
 const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
@@ -13,20 +13,7 @@ const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
  * It only exists while printing.
  */
 export function ClassicSheet({ model: m, featureText = "full", onDone }: { model: SheetModel; featureText?: "full" | "names"; onDone: () => void }) {
-  useEffect(() => {
-    document.body.classList.add("printing-classic");
-    const done = () => {
-      document.body.classList.remove("printing-classic");
-      onDone();
-    };
-    window.addEventListener("afterprint", done, { once: true });
-    const id = window.setTimeout(() => window.print(), 80);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener("afterprint", done);
-      document.body.classList.remove("printing-classic");
-    };
-  }, [onDone]);
+  usePrintOnce(onDone);
 
   const h = m.header;
   const box = "border border-black p-1.5";

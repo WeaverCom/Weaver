@@ -5,12 +5,15 @@
  */
 import { useEffect, useState } from "react";
 import { Maximize2, Minimize2, Presentation, X } from "lucide-react";
-import { type Campaign, sharedCampaign } from "../core/campaign";
+import { type Campaign, type DisplayChoice, sharedCampaign } from "../core/campaign";
 import { currentCombatant, turnOrder } from "../core/campaignTools";
 import { playerView } from "../core/lore";
 import { currentHp } from "../core/play";
 import type { ContentRegistry } from "../core/registry";
+import { rollFeed } from "../core/rollLog";
 import { Button, cx } from "./kit";
+import { MentionText } from "./mentions";
+import { rollerName } from "./Rolls";
 import { partyFace } from "./Portrait";
 import { Sigil } from "./Sigil";
 import { MapView } from "./world/MapView";
@@ -56,7 +59,9 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
   // Players' view only: the shared copy, then what's revealed to this party.
   const shared = sharedCampaign(c);
   const lore = playerView(shared.lore, revealContext(c, c.party));
-  const shown = c.showing && lore.entries.find((e) => e.id === c.showing?.entryId && e.image);
+  // Picked by the GM (a handout, a picture…); on "auto", the map being shown.
+  const pick = c.display.show === "auto" ? undefined : c.display;
+  const shown = !pick && c.showing && lore.entries.find((e) => e.id === c.showing?.entryId && e.image);
   const combat = shared.combat?.active ? shared.combat : undefined;
   const now = currentCombatant(combat);
   const order = combat ? turnOrder(combat) : [];
@@ -96,7 +101,9 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
       )}
 
       <main className={cx("relative min-h-0 flex-1 [--world-map-h:100%]", shown && "text-ink")}>
-        {shown ? (
+        {pick ? (
+          <Picked campaign={c} pick={pick} names={new Set(lore.entries.map((e) => e.id))} />
+        ) : shown ? (
           <MapView
             key={`${shown.id}:${c.showing?.since}`}
             entries={lore.entries}
@@ -142,6 +149,87 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
           })}
         </footer>
       )}
+    </div>
+  );
+}
+
+/** What the GM picked for the display. `names`: entries the party knows, the only ones named here. */
+function Picked({ campaign: c, pick, names }: { campaign: Campaign; pick: DisplayChoice; names: ReadonlySet<string> }) {
+  if (pick.show === "picture") {
+    const entry = c.lore.entries.find((e) => e.id === pick.id);
+    return entry?.image ? (
+      <figure className="flex size-full flex-col items-center gap-3 p-6">
+        <img src={entry.image} alt={names.has(entry.id) ? entry.name : ""} className="min-h-0 w-full flex-1 object-contain" />
+        {names.has(entry.id) && <figcaption className="font-serif text-4xl font-bold">{entry.name}</figcaption>}
+      </figure>
+    ) : (
+      <Woven title={c.name} />
+    );
+  }
+  if (pick.show === "handout") {
+    const h = c.veiled ? undefined : c.handouts.find((x) => x.id === pick.id && !x.hidden && !x.to.length);
+    return h ? (
+      <article className="weave grid size-full place-items-center overflow-y-auto p-10">
+        <div className="max-w-[60ch] min-w-[min(44rem,100%)] rounded-xl bg-surface px-12 py-10 text-ink shadow-lg">
+          <h1 className="mb-4 font-serif text-5xl font-bold">{h.title}</h1>
+          <MentionText text={h.body} className="font-serif text-3xl leading-relaxed" />
+        </div>
+      </article>
+    ) : (
+      <Woven title={c.name} />
+    );
+  }
+  if (pick.show === "rolls") {
+    // Never the secret ones. The GM chose to put them here, so players needn't share theirs with each other for it.
+    const rolls = rollFeed(c)
+      .filter((r) => !r.secret)
+      .slice(0, 6);
+    return rolls.length ? (
+      <ol className="weave flex size-full flex-col justify-center gap-4 overflow-hidden p-10">
+        {rolls.map((r, i) => (
+          <li key={r.id} className={cx("flex items-center gap-8 rounded-xl bg-rail-raised px-8", i === 0 ? "py-6" : "py-2 opacity-70")}>
+            <span className={cx("min-w-28 text-right font-serif font-bold text-gold-rail tabular-nums", i === 0 ? "text-8xl" : "text-4xl")}>{r.total}</span>
+            <span className={cx("min-w-0 truncate", i === 0 ? "text-4xl" : "text-2xl")}>
+              <strong className="font-serif">{rollerName(c, r)}</strong> {r.label}
+            </span>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <Woven title={c.name} />
+    );
+  }
+  return <Countdown key={pick.until} until={pick.until} label={pick.label} />;
+}
+
+function Woven({ title }: { title: string }) {
+  return (
+    <div className="weave grid size-full place-items-center p-8 text-center">
+      <h1 className="font-serif text-7xl font-bold">{title}</h1>
+    </div>
+  );
+}
+
+function Countdown({ until, label }: { until?: string; label: string }) {
+  const end = until ? Date.parse(until) : 0;
+  const [now, setNow] = useState(Date.now);
+  const over = now >= end;
+  useEffect(() => {
+    if (over) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [over]);
+  const left = Math.max(0, Math.ceil((end - now) / 1000));
+  const two = (n: number) => String(n).padStart(2, "0");
+  const hours = Math.floor(left / 3600);
+  return (
+    <div role="timer" className="weave grid size-full place-items-center p-8 text-center">
+      <div>
+        {label && <p className="mb-4 font-serif text-5xl font-bold">{label}</p>}
+        <p className={cx("font-serif text-[min(16rem,28vw)] leading-none font-bold tabular-nums", left <= 10 ? "text-gold-rail" : "")}>
+          {over ? t("Time's up") : `${hours ? `${hours}:` : ""}${two(Math.floor((left % 3600) / 60))}:${two(left % 60)}`}
+        </p>
+      </div>
     </div>
   );
 }

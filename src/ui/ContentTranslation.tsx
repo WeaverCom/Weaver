@@ -20,7 +20,7 @@ import { Button, Note } from "./kit";
 const SCOPES: { id: string; label: string; kinds: EntityKind[] }[] = [
   { id: "options", label: msg("Character options: species, backgrounds, classes, subclasses and feats"), kinds: ["species", "background", "class", "subclass", "feat", "optional-feature", "lore"] },
   { id: "spells", label: msg("Spells"), kinds: ["spell"] },
-  { id: "rules", label: msg("Rules and conditions"), kinds: ["rule", "condition", "language"] },
+  { id: "rules", label: msg("Rules and conditions"), kinds: ["rule", "condition", "language", "table"] },
   { id: "items", label: msg("Items"), kinds: ["item"] },
 ];
 

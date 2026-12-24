@@ -1,0 +1,1 @@
+- Choose what the table display shows: follow the game, a handout, a picture, a countdown or the latest rolls. The same button starts a sound scene.

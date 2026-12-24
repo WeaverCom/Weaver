@@ -4,7 +4,7 @@
   "createdAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 7,
+      "v": 8,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
       "ruleset": "5e-2024",
@@ -44,6 +44,24 @@
         "answered": []
       },
       "replies": [],
+      "purchases": [
+        {
+          "id": "buy-1",
+          "shopId": "shop-1",
+          "item": "shelf-1",
+          "name": "Rope",
+          "quantity": 1,
+          "paidCp": 100,
+          "at": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "limits": [
+        {
+          "id": "limit-1",
+          "text": "Spiders",
+          "kind": "line"
+        }
+      ],
       "sys": {
         "stats": {},
         "values": {},
@@ -354,7 +372,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 7,
+      "v": 8,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
       "ruleset": "5e-2014",
@@ -394,6 +412,8 @@
         "answered": []
       },
       "replies": [],
+      "purchases": [],
+      "limits": [],
       "sys": {
         "stats": {},
         "values": {},
@@ -677,7 +697,7 @@
   ],
   "campaigns": [
     {
-      "v": 2,
+      "v": 3,
       "id": "fixture0-campaign",
       "name": "Fixture campaign",
       "ruleset": "5e-2024",
@@ -692,11 +712,12 @@
         "approveLevelUps": false,
         "advancement": "milestone",
         "hpMethods": [],
-        "encumbrance": ""
+        "encumbrance": "",
+        "shareRolls": false
       },
       "party": [
         {
-          "v": 7,
+          "v": 8,
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "Aria Vell",
           "ruleset": "5e-2024",
@@ -736,6 +757,24 @@
             "answered": []
           },
           "replies": [],
+          "purchases": [
+            {
+              "id": "buy-1",
+              "shopId": "shop-1",
+              "item": "shelf-1",
+              "name": "Rope",
+              "quantity": 1,
+              "paidCp": 100,
+              "at": "2026-12-01T10:00:00.000Z"
+            }
+          ],
+          "limits": [
+            {
+              "id": "limit-1",
+              "text": "Spiders",
+              "kind": "line"
+            }
+          ],
           "sys": {
             "stats": {},
             "values": {},
@@ -1058,7 +1097,9 @@
         "bonds": [],
         "offers": [],
         "answered": [],
-        "replies": []
+        "replies": [],
+        "sold": [],
+        "rolls": []
       },
       "handouts": [],
       "encounters": [],
@@ -1074,13 +1115,105 @@
       "roles": [],
       "roleValues": {},
       "mixes": {},
+      "tables": [
+        {
+          "id": "table-1",
+          "name": "Weather",
+          "category": "weather",
+          "dice": "1d2",
+          "rows": [
+            {
+              "from": 1,
+              "weight": 1,
+              "text": "Rain"
+            },
+            {
+              "from": 2,
+              "weight": 1,
+              "text": "Sun"
+            }
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "id": "shop-1",
+          "name": "The Copper Heron",
+          "description": "",
+          "open": true,
+          "items": [
+            {
+              "id": "shelf-1",
+              "name": "Rope",
+              "notes": "",
+              "priceCp": 100,
+              "stock": 3
+            }
+          ]
+        }
+      ],
+      "rolls": [
+        {
+          "id": "roll-1",
+          "at": "2026-12-01T10:00:00.000Z",
+          "label": "Ambush",
+          "total": 11,
+          "detail": "",
+          "secret": true
+        }
+      ],
+      "zero": {
+        "tone": "Grim",
+        "expectations": "",
+        "limits": []
+      },
+      "display": {
+        "show": "auto",
+        "label": ""
+      },
       "sessionsHeld": 0,
       "schedule": {
         "polls": [],
         "bookings": []
       },
       "createdAt": "2026-12-01T10:00:00.000Z",
-      "updatedAt": "2026-12-01T10:00:00.000Z"
+      "updatedAt": "2026-12-01T10:00:00.000Z",
+      "worldCalendar": {
+        "months": [
+          {
+            "name": "Rainfall",
+            "days": 30
+          }
+        ],
+        "weekdays": [],
+        "moons": [
+          {
+            "name": "Moon",
+            "cycle": 29.5,
+            "offset": 0
+          }
+        ],
+        "era": "AR",
+        "today": {
+          "year": 12,
+          "month": 1,
+          "day": 2
+        },
+        "events": [
+          {
+            "id": "event-1",
+            "date": {
+              "year": 12,
+              "month": 1,
+              "day": 2
+            },
+            "title": "The siege",
+            "notes": "",
+            "yearly": false,
+            "shared": true
+          }
+        ]
+      }
     }
   ],
   "packs": []

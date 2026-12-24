@@ -9,6 +9,7 @@ import { describeRole, packRole } from "../core/packRole";
 import { db, type StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
 import { Badge, Button, cx, Disclosure, inputClass, Note, SelectBox, Paged } from "./kit";
+import { Search } from "lucide-react";
 import { openShared } from "./filePassword";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
@@ -38,6 +39,7 @@ const KIND_PLURAL: Record<string, [string, string]> = {
   creature: msgn("{n} creature", "{n} creatures"),
   condition: msgn("{n} condition", "{n} conditions"),
   language: msgn("{n} language", "{n} languages"),
+  table: msgn("{n} random table", "{n} random tables"),
   system: msgn("{n} game system", "{n} game systems"),
 };
 function contentsOf(pack: Pack): [string, number, string[]][] {
@@ -324,6 +326,9 @@ export function PacksView({ packs, onChange }: Props) {
               }}
             />
           </label>
+          <Button className="ml-2" onClick={() => document.getElementById("find-packs")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            <Search /> {t("Find packs online")}
+          </Button>
           <Disclosure className="mt-3" summary={<span className="font-medium text-indigo">{t("Importing your own data files")}</span>}>
             <div className="flex max-w-[72ch] flex-col gap-2 text-sm">
               <p>

@@ -14,8 +14,10 @@
 import { z } from "zod";
 import { blockMessage, scanValue } from "./packSecurity";
 import { AbilityMethod, scoresWithFeats } from "./abilities";
-import { Character, HpMethod, Offer, totalLevel } from "./character";
-import { Ruleset } from "./schema";
+import { Character, HpMethod, Limit, Offer, totalLevel } from "./character";
+import { Ruleset, TableRow } from "./schema";
+import { sharedCalendar, WorldCalendar, WorldDate } from "./worldCalendar";
+import { partyRolls } from "./rollLog";
 import { emptyLore, Lore, RoleDef, shareableLore } from "./lore";
 import { msg } from "../i18n";
 import { defineFormat, isNewer, NEWER, upgrade } from "./versions";
@@ -50,6 +52,8 @@ export const CampaignRules = z.object({
   hpMethods: z.array(HpMethod).default([]),
   /** Carrying rules every character uses. "" = each player chooses. */
   encumbrance: z.enum(["", "off", "standard", "variant"]).default(""),
+  /** Everyone in the party sees everyone's rolls (and the GM's, except the secret ones). Off by default. */
+  shareRolls: z.boolean().default(false),
 });
 export type CampaignRules = z.infer<typeof CampaignRules>;
 
@@ -58,6 +62,8 @@ export const SessionNote = z.object({
   date: z.string(),
   title: z.string().max(200).default(""),
   notes: z.string().max(100000).default(""),
+  /** When it happened in the world (core/worldCalendar.ts). */
+  worldDate: WorldDate.optional(),
 });
 export type SessionNote = z.infer<typeof SessionNote>;
 
@@ -104,6 +110,20 @@ export const Gift = StashItem.extend({
 });
 export type Gift = z.infer<typeof Gift>;
 
+/** A roll the party may see: a player's (from their character's log) or the GM's. */
+export const SharedRoll = z.object({
+  id: z.string().max(100),
+  /** The character who rolled; unset for the GM. */
+  by: z.string().max(100).optional(),
+  at: z.string().max(40),
+  label: z.string().max(200),
+  total: z.number(),
+  detail: z.string().max(300).default(""),
+  /** GM only: rolled behind the screen. Never shared. */
+  secret: z.boolean().default(false),
+});
+export type SharedRoll = z.infer<typeof SharedRoll>;
+
 /** Who a shared party fact is for: the party member it's about, or everyone in the party. */
 const Audience = z.enum(["them", "party"]);
 
@@ -140,6 +160,13 @@ export const PartyBoard = z.object({
     .array(PollReply.extend({ by: z.string().max(100) }))
     .max(2000)
     .default([]),
+  /** What the party bought, so every device knows what's left on the shelves. */
+  sold: z
+    .array(z.object({ id: z.string().max(100), item: z.string().max(100), quantity: z.number().int().min(1) }))
+    .max(50_000)
+    .default([]),
+  /** The party's latest rolls, while the GM lets everyone see them. */
+  rolls: z.array(SharedRoll).max(100).default([]),
 });
 export type PartyBoard = z.infer<typeof PartyBoard>;
 
@@ -223,12 +250,65 @@ export type Encounter = z.infer<typeof Encounter>;
 export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
-  current: 2,
+  current: 3,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
+    // Nothing to change: all of them start empty.
+    { to: 3, what: "The GM's own random tables, shops, the world's calendar, shared rolls, session zero, what the table display shows; an in-world date on sessions", up: (c) => c },
   ],
 });
+
+/** A table the GM wrote for this campaign (packs bring their own: schema.ts TableDef). */
+export const CampaignTable = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(200),
+  category: z.string().min(1).max(40).default("other"),
+  dice: z.string().max(40).optional(),
+  rows: z.array(TableRow).max(1_000).default([]),
+});
+export type CampaignTable = z.infer<typeof CampaignTable>;
+
+/** Something on a shop's shelf. */
+export const ShopItem = z.object({
+  id: z.string().min(1),
+  ref: z.string().max(300).optional(),
+  name: z.string().min(1).max(200),
+  notes: z.string().max(2_000).default(""),
+  /** Price of one, in copper pieces. */
+  priceCp: z.number().int().min(0).max(10_000_000_000).default(0),
+  /** How many the shop had to start with. Unset: it never runs out. */
+  stock: z.number().int().min(0).max(1_000_000).optional(),
+});
+export type ShopItem = z.infer<typeof ShopItem>;
+export const Shop = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(200),
+  description: z.string().max(5_000).default(""),
+  /** Closed shops stay with the GM. */
+  open: z.boolean().default(false),
+  items: z.array(ShopItem).max(500).default([]),
+});
+export type Shop = z.infer<typeof Shop>;
+
+/** What the table display shows, when it isn't left to follow the game. GM only. */
+export const DisplayChoice = z.object({
+  show: z.enum(["auto", "handout", "picture", "countdown", "rolls"]).default("auto"),
+  /** The handout or world entry shown. */
+  id: z.string().max(100).optional(),
+  /** Countdown: when it ends, and what it's for. */
+  until: z.string().max(40).optional(),
+  label: z.string().max(120).default(""),
+});
+export type DisplayChoice = z.infer<typeof DisplayChoice>;
+
+/** What the table agreed on before playing. */
+export const SessionZero = z.object({
+  tone: z.string().max(10_000).default(""),
+  expectations: z.string().max(10_000).default(""),
+  limits: z.array(Limit).max(200).default([]),
+});
+export type SessionZero = z.infer<typeof SessionZero>;
 
 const CampaignShape = z.object({
   /** The saved format (CAMPAIGN_RECORD); a newer one is refused, so it's never read as if it were current. */
@@ -249,6 +329,7 @@ const CampaignShape = z.object({
     advancement: "milestone",
     hpMethods: [],
     encumbrance: "",
+    shareRolls: false,
   }),
   /** The GM's copies of the party's characters (from their character files). */
   party: z.array(Character).default([]),
@@ -270,7 +351,7 @@ const CampaignShape = z.object({
    * shares the campaign (core/party.ts `partyBoard`). Only what their players chose to share: anything kept
    * "only me and the GM" never gets here. Empty on the GM's own copy, which works it out from the party.
    */
-  board: PartyBoard.default({ members: [], bonds: [], offers: [], answered: [], replies: [] }),
+  board: PartyBoard.default({ members: [], bonds: [], offers: [], answered: [], replies: [], sold: [], rolls: [] }),
   handouts: z.array(Handout).default([]),
   combat: Combat.optional(),
   /** GM only: fights prepared ahead of time. Never shared. */
@@ -293,6 +374,16 @@ const CampaignShape = z.object({
   roleValues: z.record(z.string(), z.record(z.string(), z.string().max(200))).default({}),
   /** The GM's decisions on entries from other rules editions, by character id, then entry ref. */
   mixes: z.record(z.string(), z.record(z.string(), z.enum(["approved", "declined"]))).default({}),
+  /** GM only: random tables written for this campaign. */
+  tables: z.array(CampaignTable).max(500).default([]),
+  shops: z.array(Shop).max(200).default([]),
+  /** The world's own calendar, today's date in it and what happened when. */
+  worldCalendar: WorldCalendar.optional(),
+  /** The GM's rolls; the players' come from their characters. */
+  rolls: z.array(SharedRoll).max(100).default([]),
+  zero: SessionZero.default({ tone: "", expectations: "", limits: [] }),
+  /** GM only. */
+  display: DisplayChoice.default({ show: "auto", label: "" }),
   /** Sessions held so far, shared so "from session N" reveals work on players' devices. */
   sessionsHeld: z.number().int().min(0).default(0),
   /** Booked sessions, and polls on when to play (core/schedule.ts). Shared. */
@@ -390,7 +481,12 @@ export const sharedCampaign = (c: Campaign): Campaign => ({
   pinned: [],
   lore: c.veiled ? emptyLore(c.lore) : shareableLore(c.lore),
   handouts: c.veiled ? [] : c.handouts.filter((h) => !h.hidden),
-  board: partyBoard(c.party),
+  board: { ...partyBoard(c.party), rolls: c.rules.shareRolls ? partyRolls(c.party) : [] },
+  tables: [],
+  shops: c.shops.filter((s) => s.open),
+  worldCalendar: c.worldCalendar && sharedCalendar(c.worldCalendar, c.veiled),
+  rolls: c.rules.shareRolls ? c.rolls.filter((r) => !r.secret) : [],
+  display: { show: "auto", label: "" },
   sessionsHeld: Math.max(c.sessionsHeld, c.sessions.length),
 });
 
@@ -416,7 +512,7 @@ export function parseCampaignFile(text: string): Campaign {
   if (isNewer(CAMPAIGN_RECORD, env.data.campaign)) throw new CampaignFileError(msg("This campaign file was made by a newer Weaver. Update Weaver to open it."));
   const parsed = Campaign.safeParse(env.data.campaign);
   if (!parsed.success) throw new CampaignFileError(msg("The campaign file is damaged or incomplete."));
-  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, encounters: [] };
+  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, encounters: [], tables: [] };
 }
 
 /** Joining again (an updated rules file) keeps what the player has locally and takes the new rules. */
@@ -442,6 +538,10 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     showing: incoming.showing,
     sessionsHeld: incoming.sessionsHeld,
     schedule: incoming.schedule,
+    shops: incoming.shops,
+    worldCalendar: incoming.worldCalendar,
+    rolls: incoming.rolls,
+    zero: incoming.zero,
     // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
     updatedAt: incoming.updatedAt > existing.updatedAt ? incoming.updatedAt : existing.updatedAt,
   };

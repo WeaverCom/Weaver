@@ -25,7 +25,7 @@ portable version and the website ([weavercom.github.io](https://weavercom.github
 | Personal sync | Only if you link your own Firebase project or choose a sync folder | Your data, encrypted (with your password too, when protection is on) | Your own Firebase project (Google), or the folder service you chose |
 | Shared campaign folder | Only if your GM uses one | Campaign files, encrypted | The folder service you and your GM use (for example Google Drive, Dropbox, OneDrive) |
 | Add a session to Google Calendar | Only when you click it | The session's title, campaign name, time and note, in the link that opens | Google |
-| Pack registries | Only when you browse or install from a registry | A request for the registry index and pack files, which includes your IP address | Whoever hosts that registry |
+| Pack registries | Only when you press "Look for packs", or install one | A request for the pack lists and pack files, which includes your IP address | GitHub, which hosts Weaver's community list, and whoever hosts any other list you added |
 
 Each of these services handles your data under its own terms and privacy policy. We have no access to it:
 your API keys are sent only to the provider they belong to, and Firebase projects belong to the GM or to you,

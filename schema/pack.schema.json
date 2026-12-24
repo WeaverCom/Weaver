@@ -99,6 +99,7 @@
                   "language",
                   "creature",
                   "rule",
+                  "table",
                   "lore"
                 ]
               }
@@ -4540,6 +4541,61 @@
                   "wis",
                   "cha"
                 ]
+              },
+              "fightGuide": {
+                "type": "object",
+                "properties": {
+                  "unit": {
+                    "default": "XP",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "worth": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 10
+                    },
+                    "additionalProperties": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10000000
+                    }
+                  },
+                  "levels": {
+                    "default": [],
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "perCharacter": {
+                          "minItems": 1,
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10000000
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "perCharacter"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "worth"
+                ]
               }
             },
             "required": [
@@ -4547,6 +4603,109 @@
               "name",
               "kind",
               "category"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 20000
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "kind": {
+                "type": "string",
+                "const": "table"
+              },
+              "category": {
+                "default": "other",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "dice": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "rows": {
+                "default": [],
+                "maxItems": 1000,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000
+                    },
+                    "weight": {
+                      "default": 1,
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    },
+                    "text": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "ref": {
+                      "type": "string",
+                      "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
+                    },
+                    "quantity": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "gp": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "table": {
+                      "type": "string",
+                      "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
+                    },
+                    "times": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind"
             ]
           },
           {

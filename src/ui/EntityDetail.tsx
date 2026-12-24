@@ -15,6 +15,7 @@ import { isFullyTranslated, isTranslated, tx } from "@/i18n/content";
 import { Badge, Clamp, cx, fmtMod, RulesText, spellLevelName } from "./kit";
 import { list, msg, t } from "@/i18n";
 import { categoryName, describeLanguages } from "./languageName";
+import { TableRows, tableCategory } from "./TableRows";
 
 export const KIND_NAMES: Record<EntityKind, string> = {
   class: msg("Class"),
@@ -29,6 +30,7 @@ export const KIND_NAMES: Record<EntityKind, string> = {
   condition: msg("Condition"),
   language: msg("Language"),
   rule: msg("Rule"),
+  table: msg("Random table"),
   lore: msg("Lore"),
   system: msg("Game system"),
 };
@@ -60,6 +62,8 @@ export function summary(e: IndexedEntity): string {
       return t("d{die} hit die, {abilities}", { die: e.hitDie, abilities: abilityList(e.primaryAbilities, "disjunction") });
     case "language":
       return e.speakers ? t("Spoken by {who}", { who: e.speakers }) : t("{group} language", { group: categoryName(e.category) });
+    case "table":
+      return t("{category} table", { category: tableCategory(e.category) });
     case "species":
       return t("{size}, speed {n} ft", { size: sizes(e.size), n: e.speed });
     default:
@@ -545,6 +549,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
         />
       )}
       {e.kind === "creature" && <StatBlock c={e} />}
+      {e.kind === "table" && !compact && <TableRows e={e} registry={registry} />}
 
       {registry.loreOf(e.ref)[0] && (
         <div className="mt-3">
@@ -555,7 +560,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
       {e.description ? (
         <RulesText className="mt-3">{e.description}</RulesText>
       ) : (
-        !compact && e.kind !== "language" && <p className="mt-3 text-ink-soft italic">{t("This pack has no description for it.")}</p>
+        !compact && e.kind !== "language" && e.kind !== "table" && <p className="mt-3 text-ink-soft italic">{t("This pack has no description for it.")}</p>
       )}
       {e.kind === "spell" && e.higherLevel && (
         <RulesText className="mt-2">

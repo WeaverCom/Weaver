@@ -20,7 +20,7 @@ Whoever creates or shares a pack is responsible for its content. Every pack decl
 
 ## 3. Export and share
 
-Workshop → **Export pack**. Weaver shows the file's **SHA-256**. When you share the file anywhere (forum, Discord, your site), post the SHA-256 next to it so people can compare it in the import screen. Choose **Without a password** for a pack you publish: registries only read plain packs.
+Workshop → **Test bench** makes sample characters with your pack and shows what breaks. Then **Export pack**. Weaver shows the file's **SHA-256**. When you share the file anywhere (forum, Discord, your site), post the SHA-256 next to it so people can compare it in the import screen. Choose **Without a password** for a pack you publish: registries only read plain packs.
 
 Use semantic versions: bump **patch** for fixes, **minor** for new content, **major** when you remove or rename ids (characters that use them would lose them).
 
@@ -34,7 +34,9 @@ A registry is a static `index.json` you can host for free (GitHub Pages, a gist,
                "sha256": "...", "license": "CC-BY-4.0", "ruleset": "5e-2024", "authors": ["..."], "description": "..." } ] }
 ```
 
-Generate an entry with `npm run sign -- my-pack.json --url https://.../my-pack-1.0.0.json --unsigned` (it runs the same checks as the app and prints the entry). See `registry/index.example.json`. Users add your index URL under **Packs → Registries**; Weaver checks the SHA-256 of every download and shows updates when you raise the version.
+Generate an entry with `npm run sign -- my-pack.json --url https://.../my-pack-1.0.0.json --unsigned` (it runs the same checks as the app and prints the entry). See `registry/index.example.json`. A pack's `url` may also be relative to the index. Users add your index URL under **Packs → Find packs online → Other pack lists**; Weaver checks the SHA-256 of every download and shows updates when you raise the version.
+
+Weaver's own community list is published with the website from `examples/packs/` (one folder per pack, with its `pack.json`). To get a pack in it, open a pull request that adds a folder there; its content must be yours to share.
 
 ## 5. Official packs (maintainers)
 

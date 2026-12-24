@@ -1,0 +1,1 @@
+- Session zero, in the campaign's Rules: the tone, what you expect of each other, and limits everyone sees. Players can also tell the GM a limit in private; the GM sees it without a name.

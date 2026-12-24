@@ -22,7 +22,7 @@ export const PACK_FORMAT = defineFormat({
   steps: [
     {
       to: 2,
-      what: "Game systems: effects that multiply, set or limit; rolls that cost and change tracks; dice sizes from formulas; rests that give back a part; stats rolled with dice; conditions on what shows; features with a price and requirements. Languages: their own entries, and what gives them",
+      what: "Game systems: effects that multiply, set or limit; rolls that cost and change tracks; dice sizes from formulas; rests that give back a part; stats rolled with dice; conditions on what shows; features with a price and requirements. Languages: their own entries, and what gives them. Random tables, and numbers for how hard a fight is",
       up: (p) => p,
     },
   ],
@@ -617,6 +617,55 @@ export const ConditionDef = EntityBase.extend({
   systemEffects: z.array(SystemEffect).max(30).default([]),
 });
 
+/** Dice, or a plain number: "2d6", "1d4+1", "3". */
+const DiceText = z.string().max(40);
+/**
+ * One result of a random table. `from`-`to` are its numbers on the table's dice; on a table without dice, `weight`
+ * says how likely it is beside the others. In the text, dice in braces are rolled: "{2d6} rats".
+ */
+export const TableRow = z.object({
+  from: z.number().int().min(0).max(100_000).optional(),
+  to: z.number().int().min(0).max(100_000).optional(),
+  weight: z.number().int().min(1).max(10_000).default(1),
+  text: z.string().max(2_000).default(""),
+  /** The entry it stands for (an item, a creature), and how many. */
+  ref: Ref.optional(),
+  quantity: DiceText.optional(),
+  /** Gold that comes with it. */
+  gp: DiceText.optional(),
+  /** Another table to roll on as well, and how many times. */
+  table: Ref.optional(),
+  times: DiceText.optional(),
+});
+export type TableRow = z.infer<typeof TableRow>;
+
+/** A random table: loot, encounters, names, weather, or anything a GM rolls for. */
+export const TableDef = EntityBase.extend({
+  kind: z.literal("table"),
+  /** "loot", "encounter", "name", "weather", "event", or any group of your own. */
+  category: z.string().min(1).max(40).default("other"),
+  /** What to roll ("1d100"). Unset: a row is picked by its weight. */
+  dice: DiceText.optional(),
+  rows: z.array(TableRow).max(1_000).default([]),
+});
+
+/**
+ * How hard a fight is, for a ruleset that measures it: what each creature is worth by its challenge rating, and
+ * what a party can take. The hardest level whose budget (added up over the party) the foes reach is the answer.
+ */
+export const FightGuide = z.object({
+  /** The word for the points ("XP"). */
+  unit: z.string().min(1).max(20).default("XP"),
+  /** Challenge rating, as written on the creature, to its worth. */
+  worth: z.record(z.string().max(10), z.number().min(0).max(10_000_000)),
+  /** From easiest to hardest: the points each character adds, by character level (the first is level 1). */
+  levels: z
+    .array(z.object({ name: z.string().min(1).max(40), perCharacter: z.array(z.number().min(0).max(10_000_000)).min(1).max(100) }))
+    .max(10)
+    .default([]),
+});
+export type FightGuide = z.infer<typeof FightGuide>;
+
 /**
  * Rules text that isn't a character option: the basic actions (Dash, Dodge...), skills, senses and the
  * rules glossary. The interface reads these to explain things instead of hard-coding rules text.
@@ -628,6 +677,8 @@ export const RuleDef = EntityBase.extend({
   time: z.string().max(100).optional(),
   /** Skills: the ability the skill uses. */
   ability: Ability.optional(),
+  /** The rule for how hard a fight is, as numbers: prepared fights show it. */
+  fightGuide: FightGuide.optional(),
 });
 
 /** An id that can appear in a formula: letters, digits and underscores, starting with a letter ("might", "max_hp"). */
@@ -878,6 +929,7 @@ export const Entity = z.discriminatedUnion("kind", [
   LanguageDef,
   CreatureDef,
   RuleDef,
+  TableDef,
   LoreDef,
   SystemDef,
 ]);
@@ -899,6 +951,7 @@ export const ENTITY_KINDS = [
   "language",
   "creature",
   "rule",
+  "table",
   "lore",
 ] as const satisfies readonly EntityKind[];
 export type ClassDef = z.infer<typeof ClassDef>;

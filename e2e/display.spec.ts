@@ -13,7 +13,8 @@ test("the table display follows the GM: the campaign's name, then whose turn it 
   await page.getByRole("dialog").getByRole("textbox").first().fill("Table night");
   await page.getByRole("button", { name: "Create" }).click();
 
-  const [tv] = await Promise.all([page.waitForEvent("popup"), page.getByRole("button", { name: "Display for the table" }).click()]);
+  await page.getByRole("button", { name: "Display for the table" }).click();
+  const [tv] = await Promise.all([page.waitForEvent("popup"), page.getByRole("button", { name: "Open the display" }).click()]);
   await tv.setViewportSize({ width: 1920, height: 1080 });
   await expect(tv.getByRole("heading", { name: "Table night" })).toBeVisible();
   // Players' view only: none of the GM's tools.

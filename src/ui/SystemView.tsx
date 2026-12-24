@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Dices, Download, Ellipsis, Sparkles, Trash2, Zap } from "lucide-react";
 import type { Campaign } from "../core/campaign";
 import type { Character } from "../core/character";
@@ -43,7 +43,8 @@ import { toast } from "sonner";
 import { Inventory } from "./Inventory";
 import { AppearanceEditor } from "./Appearance";
 import { Customize, useParts } from "./Arrange";
-import { DiceTray, rollReport } from "./DiceTray";
+import { withEvents } from "../core/activity";
+import { DiceTray, onRoll, rollReport } from "./DiceTray";
 import { rollDie } from "./dice";
 import { CompanionsTab, Pips } from "./PlayView";
 import { STORY_FIELDS } from "./fields";
@@ -81,7 +82,17 @@ const card = "rounded-lg border border-line bg-surface p-4";
  * can then rearrange, hide and compact any page whatever the system says. It borrows the rest of Weaver
  * (items, conditions, companions, story, portrait, dice tray) only where the system uses it.
  */
-export function SystemView({ character: c, registry, system: sys, onChange, onDelete, onExport, assistantOpen, onToggleAssistant, campaign }: Props) {
+export function SystemView({ character: c, registry, system: sys, onChange: onSave, onDelete, onExport, assistantOpen, onToggleAssistant, campaign }: Props) {
+  // Rolls join the character's log, from the character as it is after what the roll itself changed.
+  const latest = useRef(c);
+  latest.current = c;
+  const save = useRef(onSave);
+  save.current = onSave;
+  const onChange = useCallback((next: Character) => {
+    latest.current = next;
+    save.current(next);
+  }, []);
+  useEffect(() => onRoll((r) => onChange(withEvents(latest.current, [{ kind: "roll", name: r.label, amount: r.total, detail: r.detail }]))), [onChange]);
   const { vars } = systemModel(c, sys, registry);
   const sections = sectionsOf(sys).filter((s) => holds(s.when, vars));
   const problems = systemProblems(c, sys, registry);

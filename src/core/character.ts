@@ -63,7 +63,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 7,
+  current: 8,
   steps: [
     {
       to: 2,
@@ -125,6 +125,12 @@ export const CHARACTER_RECORD = defineFormat({
       // A character already in play isn't sent back to building: its choices wait, unasked, until it next levels up.
       up: (c: Old) => (c.languages ? c : { ...c, languages: { picks: [], optional: (c.classes ?? []).length > 0 } }),
     },
+    {
+      to: 8,
+      what: "What it bought in the campaign's shops (purchases), and the limits its player told the GM (limits)",
+      // Nothing to change: none yet.
+      up: (c: Old) => c,
+    },
   ],
 });
 
@@ -162,6 +168,23 @@ export const Offer = z.object({
   amount: z.number().int().min(0).max(10_000).optional(),
 });
 export type Offer = z.infer<typeof Offer>;
+
+/** Something a player doesn't want in the game at all (a line), or only off screen (a veil). */
+export const Limit = z.object({ id: z.string().max(100), text: z.string().min(1).max(500), kind: z.enum(["line", "veil"]).default("line") });
+export type Limit = z.infer<typeof Limit>;
+
+/** Something bought in one of the campaign's shops (Campaign.shops). */
+export const Purchase = z.object({
+  id: z.string().max(100),
+  shopId: z.string().max(100),
+  /** The shelf's item id. */
+  item: z.string().max(100),
+  name: z.string().max(200),
+  quantity: z.number().int().min(1).max(1_000_000),
+  paidCp: z.number().int().min(0),
+  at: z.string().max(40),
+});
+export type Purchase = z.infer<typeof Purchase>;
 
 /** A familiar, mount, summon or wild-shape form the character brings along. */
 export const Companion = z.object({
@@ -266,6 +289,10 @@ export const Character = z.preprocess(
       .default({ bonds: [], outbox: [], answered: [] }),
     /** The player's answers when the GM asks when everyone can play (core/schedule.ts). */
     replies: z.array(PollReply).max(50).default([]),
+    /** Bought in the campaign's shops, so their shelves empty for everyone. */
+    purchases: z.array(Purchase).max(2_000).default([]),
+    /** Session zero: limits its player told the GM about in private. Only the GM's device gets them. */
+    limits: z.array(Limit).max(50).default([]),
     /** Data for characters of a homebrew game system (core/system.ts); unused by 5e rulesets. */
     sys: z
       .object({

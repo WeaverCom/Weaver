@@ -74,6 +74,7 @@ import { RelationGraph } from "./RelationGraph";
 import { isPartyNode, PartySide, withParty } from "./partyGraph";
 import { type Tie, visibleTies } from "../../core/party";
 import { RelationsEditor, RelationsList } from "./Relations";
+import { EntryDates } from "../WorldCalendarView";
 import { iconOf, TYPE_ICONS } from "./icons";
 import { KindMenu } from "./KindMenu";
 import { ColorPicker, TagsInput } from "./EntryLook";
@@ -1082,6 +1083,7 @@ function EntryEditor({
         )}
       </div>
 
+      <EntryDates cal={c.worldCalendar} entryId={entry.id} />
       {entry.image ? (
         <div className="flex flex-col gap-2">
           <Picture entry={entry} onOpenMap={onOpenMap} />
