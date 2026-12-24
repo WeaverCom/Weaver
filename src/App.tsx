@@ -33,6 +33,9 @@ import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
 import { CampaignConnectionHost } from "./ui/CampaignConnection";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
 import { announceToDm } from "./ui/activity";
+import { campaignNews, reminders, topicOf } from "./core/notifications";
+import { forgetNotifications, NotificationBell, notify, startNotifications } from "./ui/notifications";
+import type { CampaignTarget } from "./ui/CampaignsView";
 import { newEvents } from "./core/activity";
 import { choicesToMake, mixedEntries, mixStatus } from "./core/mixing";
 import { campaignAbilityMethods, campaignAllowsPack, mergeParty, type Campaign } from "./core/campaign";
@@ -206,8 +209,12 @@ export default function App() {
           getCharacters: () => db.listCharacters(),
           applyCampaign: async (camp) => {
             // The GM hears about what players just did in Play (characters already in the party only).
+            const old = (await db.listCampaigns()).find((x) => x.id === camp.id);
+            if (old) {
+              const mine = (await db.listCharacters()).filter((x) => x.campaignId === camp.id);
+              void notify(campaignNews(old, camp, mine));
+            }
             if (camp.role === "dm") {
-              const old = (await db.listCampaigns()).find((x) => x.id === camp.id);
               const news = camp.party.flatMap((m) => {
                 const was = old?.party.find((p) => p.id === m.id);
                 return was ? [{ name: m.name, events: newEvents(was.log, m.log) }] : [];
@@ -223,10 +230,17 @@ export default function App() {
                     .filter((x) => !before.has(x.ref) && mixStatus(camp.mixes, m.id, x.ref) === "pending")
                     .map((x) => ({ who: m.name, x }));
                 });
-                for (const { who, x } of pending)
-                  toast(t("{name} wants to use {entry} ({edition}). Approve or decline it in the campaign.", { name: who, entry: x.name, edition: t(rulesetDef(x.ruleset).name) }), {
-                    action: { label: t("Review"), onClick: () => setTab("campaigns") },
-                  });
+                void notify(
+                  pending.map(({ who, x }) => ({
+                    id: `mix:${camp.id}:${who}:${x.ref}`,
+                    kind: "mix" as const,
+                    at: new Date().toISOString(),
+                    campaignId: camp.id,
+                    campaign: camp.name,
+                    who,
+                    what: `${x.name} (${t(rulesetDef(x.ruleset).name)})`,
+                  })),
+                );
               }
             }
             await db.saveCampaign(camp);
@@ -244,6 +258,34 @@ export default function App() {
       }
     })();
   }, []);
+
+  const [campaignTarget, setCampaignTarget] = useState<CampaignTarget>();
+  const requests = useRef(0);
+  useEffect(() => {
+    startNotifications((n) => {
+      setMenuOpen(false);
+      if (n.characterId) {
+        setSelectedId(n.characterId);
+        setTab("character");
+        return;
+      }
+      const topic = topicOf(n.kind);
+      requests.current++;
+      setCampaignTarget({
+        id: n.campaignId,
+        section: topic === "sessions" ? "calendar" : n.kind === "handout" ? "handouts" : n.kind === "device" ? "connection" : "party",
+        at: requests.current,
+      });
+      setTab("campaigns");
+    });
+  }, []);
+  // The next session is near: said once a day before and once an hour before.
+  useEffect(() => {
+    const check = () => void notify(reminders(campaigns));
+    check();
+    const timer = setInterval(check, 60_000);
+    return () => clearInterval(timer);
+  }, [campaigns]);
 
   // Once Weaver is up, the other screens are fetched too: they open at once, also offline.
   useEffect(() => {
@@ -418,6 +460,7 @@ export default function App() {
 
   async function deleteCampaign(id: string) {
     await db.deleteCampaign(id);
+    void forgetNotifications(id);
     setCampaigns((cs) => cs.filter((c) => c.id !== id));
     scheduleSync();
   }
@@ -643,6 +686,7 @@ export default function App() {
     return `${lvl ? (cls ? t("Level {n} {classes}", { n: lvl, classes: cls }) : t("Level {n}", { n: lvl })) : t("Not started")}, ${where}`;
   };
   const goTo = (t: Tab) => {
+    setCampaignTarget(undefined);
     setTab(t);
     setMenuOpen(false);
   };
@@ -678,17 +722,15 @@ export default function App() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3 px-1 pt-1">
         <WeaveMark />
-        <div className="min-w-0 flex-1">
-          <h1 className="font-serif text-2xl leading-none font-bold tracking-tight">{t("Weaver")}</h1>
-          <p className="mt-1 text-xs text-rail-soft">{t("5th Edition characters from content packs")}</p>
-        </div>
+        <h1 className="min-w-0 flex-1 font-serif text-2xl leading-none font-bold tracking-tight">{t("Weaver")}</h1>
+        {roomy && <NotificationBell className="-mr-2 text-rail-soft" />}
         {!menuOpen && (
           <button
             type="button"
             onClick={() => setMini(true)}
             aria-label={t("Fold the side bar")}
             title={t("Fold the side bar")}
-            className="hidden size-8 shrink-0 place-items-center self-start rounded-md text-rail-soft hover:bg-rail-raised hover:text-rail-ink md:grid"
+            className="hidden size-8 shrink-0 place-items-center rounded-md text-rail-soft hover:bg-rail-raised hover:text-rail-ink md:grid"
           >
             <ChevronsLeft className="size-4" />
           </button>
@@ -839,6 +881,7 @@ export default function App() {
       >
         <ChevronsRight className="size-4" />
       </button>
+      {roomy && <NotificationBell side="right" className="text-rail-soft" />}
       <button
         type="button"
         onClick={() => setSearchOpen(true)}
@@ -924,7 +967,8 @@ export default function App() {
           </Sheet>
           <h1 className="font-serif text-xl font-bold">{t("Weaver")}</h1>
           <h2 className="truncate text-sm text-rail-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
-          <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="ml-auto grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
+          {!roomy && <NotificationBell className="ml-auto" />}
+          <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
             <Search className="size-5" />
           </button>
         </header>
@@ -1063,6 +1107,7 @@ export default function App() {
                     onOpenCharacter={openCharacter}
                     onAssign={(id, campaignId) => void assignCharacter(id, campaignId)}
                     onUpdateCharacter={(ch) => void saveCharacter(ch)}
+                    start={campaignTarget}
                   />
                 )}
                 {tab === "settings" && <SettingsView key={settingsStart?.at} start={settingsStart?.section} settings={assistant} onChange={setAssistant} packs={packs} />}

@@ -197,7 +197,7 @@ test("Tab goes past a message that pops up, both ways, and closing it gives focu
   // The message comes after everything else on the page, so the page's first control comes next.
   const close = page.getByRole("button", { name: "Close toast" });
   const last = page.getByRole("button", { name: "Mark as dead" });
-  const first = page.getByRole("button", { name: "Fold the side bar" });
+  const first = page.getByRole("button", { name: "Notifications" });
   await tabTo(page, close);
   // Past the end of the page focus may stop at the browser itself once, before it starts over.
   await tabTo(page, first, 2);

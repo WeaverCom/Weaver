@@ -34,6 +34,8 @@ import type { Pack } from "../core/schema";
 import type { StoredPack } from "../storage/db";
 import { SaveToPack } from "./Bridge";
 import { toast } from "sonner";
+import { giftNews } from "../core/notifications";
+import { notify } from "./notifications";
 import { deriveSheet } from "../core/sheet";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { rollDie } from "./dice";
@@ -216,12 +218,12 @@ export function useGiftsArrive(ch: Character, campaign: Campaign | undefined, re
   useEffect(() => {
     if (!campaign || !key || done.current === key) return;
     done.current = key;
+    const news = giftNews(campaign, ch);
     const r = claimGifts(campaign, ch, registry);
     if (!r.gifts.length) return;
     onChange(r.character);
     markArrived(ch.id, r.itemIds);
-    const what = r.gifts.map((g) => (g.gp ? t("{n} gold pieces", { n: g.gp }) : `${g.name}${g.quantity > 1 ? ` × ${g.quantity}` : ""}`)).join(", ");
-    toast(t("From your GM: {items}. It's in your equipment.", { items: what }));
+    void notify(news);
   }, [key, campaign, ch, registry, onChange]);
 }
 

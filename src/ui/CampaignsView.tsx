@@ -75,6 +75,8 @@ import { UndoRedo } from "./UndoRedo";
 import { useUndoHistory } from "./undoHistory";
 import { msg, t, tn } from "@/i18n";
 import { PageTitle } from "./Embroidery";
+import { campaignNews } from "../core/notifications";
+import { notify } from "./notifications";
 import { CampaignConnectionNote } from "./CampaignConnection";
 import { CalendarNotices, CalendarSection } from "./Calendar";
 
@@ -94,6 +96,15 @@ interface Props {
   onAssign: (characterId: string, campaignId: string | undefined) => void;
   /** Save one of this device's characters (its campaign roles). */
   onUpdateCharacter: (c: Character) => void;
+  /** A campaign and section to open (from a notification); `at` tells one request from the next. */
+  start?: CampaignTarget;
+}
+
+/** Where a notification leads. */
+export interface CampaignTarget {
+  id: string;
+  section: Section;
+  at: number;
 }
 
 const METHOD_NAMES: Record<AbilityMethod, string> = { "point-buy": msg("Point buy"), "standard-array": msg("Standard array"), manual: msg("Manual") };
@@ -110,7 +121,16 @@ async function readFiles(list: FileList): Promise<{ name: string; text: string }
 
 export function CampaignsView(props: Props) {
   const { campaigns, onSave } = props;
-  const [openId, setOpenId] = useState<string | null>(null);
+  const { start } = props;
+  /** The last request, kept while this page is open: the app forgets it when the person moves on. */
+  const [entry, setEntry] = useState(start);
+  const [openId, setOpenId] = useState<string | null>(start?.id ?? null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `at` marks a new request, also for the same campaign
+  useEffect(() => {
+    if (!start) return;
+    setEntry(start);
+    setOpenId(start.id);
+  }, [start?.at]);
   const [creating, setCreating] = useState(false);
   const open = campaigns.find((c) => c.id === openId);
   useEffect(() => {
@@ -129,6 +149,14 @@ export function CampaignsView(props: Props) {
         }
         const c = joinCampaign(existing, incoming);
         await onSave(c);
+        if (existing)
+          void notify(
+            campaignNews(
+              existing,
+              c,
+              props.characters.filter((x) => x.campaignId === c.id),
+            ),
+          );
         setOpenId(c.id);
         void syncCampaignsNow(c.id);
         toast.success(existing ? t("Updated the rules of {name}.", { name: c.name }) : t("Joined {name}.", { name: c.name }));
@@ -152,7 +180,7 @@ export function CampaignsView(props: Props) {
     }
   }
 
-  if (open) return <CampaignPage key={open.id} campaign={open} {...props} onBack={() => setOpenId(null)} />;
+  if (open) return <CampaignPage key={`${open.id}:${entry?.id === open.id ? entry.at : ""}`} campaign={open} {...props} start={entry} onBack={() => setOpenId(null)} />;
 
   const transferButton = (
     <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3.5 py-1.5 font-medium hover:bg-sunken">
@@ -336,9 +364,10 @@ function CampaignPage({
   onAssign,
   onUpdateCharacter,
   onBack,
+  start,
 }: Props & { campaign: Campaign; onBack: () => void }) {
   const dm = c.role === "dm";
-  const [section, setSection] = useState<Section>("overview");
+  const [section, setSection] = useState<Section>(start?.id === c.id ? start.section : "overview");
   const roomy = useMedia("(min-width: 48rem)");
   const mine = characters.filter((x) => x.campaignId === c.id);
   // Every change made on this page can be undone (Ctrl+Z, or the Undo button) and redone (Ctrl+Shift+Z).

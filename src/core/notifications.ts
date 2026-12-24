@@ -1,0 +1,157 @@
+/**
+ * What's worth telling someone about their campaigns: worked out by comparing a campaign as it was with the
+ * one that just arrived. Each piece of news is data, not text, so it reads in the person's language, and has
+ * an id made from what it's about, so the same thing is never told twice.
+ */
+import { z } from "zod";
+import { handoutsFor, type Campaign } from "./campaign";
+import type { Character } from "./character";
+import { customItems, customItemKey, mixStatus } from "./mixing";
+import { levelRequests } from "./progress";
+import { hasAnswered, nextBooking } from "./schedule";
+
+export const NEWS_KINDS = [
+  // For players
+  "ask",
+  "booked",
+  "moved",
+  "cancelled",
+  "handout",
+  "gift",
+  "offer",
+  // For everyone
+  "soon",
+  // For the GM
+  "answered",
+  "joined",
+  "level",
+  "item",
+  "mix",
+  "device",
+] as const;
+export type NewsKind = (typeof NEWS_KINDS)[number];
+
+export const News = z.object({
+  id: z.string().max(300),
+  kind: z.enum(NEWS_KINDS),
+  at: z.string(),
+  campaignId: z.string(),
+  campaign: z.string(),
+  /** One of this device's characters it's for: opening it goes there. */
+  characterId: z.string().optional(),
+  /** Who did it, or whom it's about. */
+  who: z.string().optional(),
+  what: z.string().optional(),
+  /** When a session starts. */
+  start: z.string().optional(),
+  /** A level, or an amount of gold. */
+  n: z.number().optional(),
+});
+export type News = z.infer<typeof News>;
+
+/** What can be turned off together. */
+export const TOPICS = {
+  sessions: ["ask", "booked", "moved", "cancelled", "soon", "answered"],
+  story: ["handout", "gift", "offer"],
+  requests: ["joined", "level", "item", "mix", "device"],
+} as const satisfies Record<string, readonly NewsKind[]>;
+export type Topic = keyof typeof TOPICS;
+export const topicOf = (kind: NewsKind): Topic => (Object.keys(TOPICS) as Topic[]).find((k) => (TOPICS[k] as readonly NewsKind[]).includes(kind))!;
+
+const about = (c: Campaign, kind: NewsKind, key: string, more: Partial<News> = {}): News => ({ id: `${kind}:${key}`, kind, at: new Date().toISOString(), campaignId: c.id, campaign: c.name, ...more });
+
+/** What's new for this person in a campaign that just arrived. `mine` are their characters in it. */
+export function campaignNews(old: Campaign, next: Campaign, mine: readonly Character[], now = Date.now()): News[] {
+  return next.role === "dm" ? gmNews(old, next, new Set(mine.map((m) => m.id))) : playerNews(old, next, mine, now);
+}
+
+function playerNews(old: Campaign, next: Campaign, mine: readonly Character[], now: number): News[] {
+  const out: News[] = [];
+  const open = new Set(old.schedule.polls.filter((p) => !p.closed).map((p) => p.id));
+  for (const p of next.schedule.polls)
+    if (!p.closed && !open.has(p.id) && !mine.some((m) => m.replies.some((r) => r.pollId === p.id && hasAnswered(r)))) out.push(about(next, "ask", p.id, { what: p.title }));
+
+  const before = new Map(old.schedule.bookings.map((b) => [b.id, b]));
+  for (const b of next.schedule.bookings) {
+    const was = before.get(b.id);
+    before.delete(b.id);
+    if (Date.parse(b.start) < now || was?.start === b.start) continue;
+    out.push(about(next, was ? "moved" : "booked", `${b.id}:${b.start}`, { what: b.title, start: b.start }));
+  }
+  for (const b of before.values()) if (Date.parse(b.start) > now) out.push(about(next, "cancelled", `${b.id}:${b.start}`, { what: b.title, start: b.start }));
+
+  const ids = mine.map((m) => m.id);
+  const read = new Set(handoutsFor(old, ids).map((h) => h.id));
+  for (const h of handoutsFor(next, ids)) if (!read.has(h.id)) out.push(about(next, "handout", h.id, { what: h.title }));
+
+  for (const m of mine) {
+    out.push(...giftNews(next, m));
+    const done = new Set(m.party.answered.map((a) => a.id));
+    const had = new Set(old.board.offers.map((o) => o.id));
+    for (const o of next.board.offers)
+      if (o.to === m.id && !had.has(o.id) && !done.has(o.id)) out.push(about(next, "offer", o.id, { characterId: m.id, who: next.board.members.find((x) => x.id === o.from)?.name ?? "" }));
+  }
+  return out;
+}
+
+/** Gifts from the GM this character hasn't received yet. */
+export const giftNews = (c: Campaign, ch: Character): News[] =>
+  c.gifts
+    .filter((g) => g.characterId === ch.id && !ch.claimedGifts.includes(g.id))
+    .map((g) => about(c, "gift", g.id, { characterId: ch.id, who: ch.name, ...(g.gp ? { n: g.gp } : { what: g.quantity > 1 ? `${g.name} × ${g.quantity}` : g.name }) }));
+
+/** The GM's own characters (`own`) are left out: they know what they did. */
+function gmNews(old: Campaign, next: Campaign, own: ReadonlySet<string>): News[] {
+  const out: News[] = [];
+  const was = new Map(old.party.map((m) => [m.id, m]));
+  const asked = new Set(levelRequests(old).map((r) => `${r.character.id}:${r.level}`));
+  for (const r of levelRequests(next))
+    if (!own.has(r.character.id) && !asked.has(`${r.character.id}:${r.level}`)) out.push(about(next, "level", `${r.character.id}:${r.level}`, { who: r.character.name, n: r.level }));
+  for (const m of next.party) {
+    if (own.has(m.id)) continue;
+    const before = was.get(m.id);
+    if (!before) out.push(about(next, "joined", `${next.id}:${m.id}`, { who: m.name }));
+    const items = new Set((before ? customItems(before) : []).map((e) => e.id));
+    for (const e of customItems(m))
+      if (!items.has(e.id) && mixStatus(next.mixes, m.id, customItemKey(e.id)) === "pending") out.push(about(next, "item", `${m.id}:${e.id}`, { who: m.name, what: e.name }));
+    for (const p of next.schedule.polls) {
+      if (p.closed) continue;
+      const said = (c: Character | undefined) => !!c?.replies.some((r) => r.pollId === p.id && hasAnswered(r));
+      if (said(m) && !said(before)) out.push(about(next, "answered", `${p.id}:${m.id}`, { who: m.name }));
+    }
+  }
+  return out;
+}
+
+const HOUR = 3_600_000;
+/** Reminds of the next session a day before and an hour before. */
+export function reminders(campaigns: readonly Campaign[], now = Date.now()): News[] {
+  return campaigns.flatMap((c) => {
+    const b = nextBooking(c.schedule, now);
+    const left = b ? Date.parse(b.start) - now : 0;
+    if (!b || left <= 0 || left > 24 * HOUR) return [];
+    return [about(c, "soon", `${b.id}:${b.start}:${left <= HOUR ? "hour" : "day"}`, { what: b.title, start: b.start })];
+  });
+}
+
+export interface Box {
+  /** Newest first. */
+  items: (News & { read: boolean })[];
+  /** Ids already told, also of cleared ones. */
+  told: string[];
+}
+export const EMPTY_BOX: Box = { items: [], told: [] };
+const KEEP = 100;
+
+/** Puts news in the box; what was told before stays out. Returns what was really new. */
+export function receive(box: Box, news: readonly News[]): { box: Box; fresh: News[] } {
+  const told = new Set(box.told);
+  const fresh = news.filter((n) => !told.has(n.id) && told.add(n.id));
+  if (!fresh.length) return { box, fresh };
+  // An hour before the session, yesterday's reminder is of no use; a moved session replaces its old date.
+  const stale = (x: News) => fresh.some((n) => x.start && n.start && n.campaignId === x.campaignId && x.id.split(":")[1] === n.id.split(":")[1] && (n.kind === x.kind || n.start !== x.start));
+  return {
+    box: { items: [...fresh.map((n) => ({ ...n, read: false })).reverse(), ...box.items.filter((x) => !stale(x))].slice(0, KEEP), told: [...told].slice(-1000) },
+    fresh,
+  };
+}

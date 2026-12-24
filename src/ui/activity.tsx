@@ -11,6 +11,7 @@ import type { ContentRegistry } from "../core/registry";
 import { txName } from "@/i18n/content";
 import { getLocale, t } from "@/i18n";
 import { cx, Paged } from "./kit";
+import { wants } from "./notifications";
 
 /** The event's subject in the reader's packs when the ref resolves, else the name the player saw. */
 function nameIn(e: ActivityEvent, reg: ContentRegistry | undefined): string {
@@ -73,7 +74,7 @@ export function announceToPlayer(events: ActivityEvent[], reg: ContentRegistry) 
 /** The GM's pop-up when a player's actions arrive. A burst becomes one summary. */
 export function announceToDm(byCharacter: { name: string; events: ActivityEvent[] }[], reg: ContentRegistry, onOpen?: () => void) {
   const all = byCharacter.flatMap((x) => x.events.map((e) => ({ who: x.name, e })));
-  if (!all.length) return;
+  if (!all.length || !wants("table")) return;
   if (all.length > 4) {
     toast(t("{n} new things happened at the table", { n: all.length }), { id: "table-burst", ...(onOpen && { action: { label: t("See"), onClick: onOpen } }) });
     return;
@@ -81,7 +82,7 @@ export function announceToDm(byCharacter: { name: string; events: ActivityEvent[
   for (const { who, e } of all) toast(`${who}: ${describe(e, reg)}`, { id: `table-${e.id}`, icon: <Activity className="size-4" /> });
 }
 
-function ago(iso: string): string {
+export function ago(iso: string): string {
   const s = Math.round((Date.parse(iso) - Date.now()) / 1000);
   const rtf = new Intl.RelativeTimeFormat(getLocale(), { numeric: "auto" });
   if (Math.abs(s) < 60) return rtf.format(s > -10 ? 0 : s, "second");
