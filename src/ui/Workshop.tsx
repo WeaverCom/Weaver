@@ -1,6 +1,6 @@
 import { EntryForm } from "./SchemaForm";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, template, validateEntity, validatePack } from "../core/authoring";
+import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, rebase, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
 import { type Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
 import { saveShared } from "./filePassword";
@@ -273,6 +273,9 @@ function PackEditor({
       .slice(0, 20);
   }, [copyQuery, publicPacks, m.ruleset, KINDS]);
 
+  // Only packs of its own rules can be built on; one of another edition stays listed while ticked, to untick it.
+  const buildable = publicPacks.filter((p) => p.pack.manifest.id in m.dependencies || packFitsRuleset(p.pack.manifest, m.ruleset));
+
   function addEntry(entry: Entity) {
     setContent([...pack.content, entry]);
     setSelected(entry.id);
@@ -349,7 +352,13 @@ function PackEditor({
             <LicenseInput value={m.license} onSave={(license) => setManifest({ license })} />
           </Field>
           <Field label={t("Rules edition")} hint={t('Any id works, such as a future "5e-2026" or your own system.')}>
-            <AutoText value={m.ruleset} onSave={(v) => v.trim() && setManifest({ ruleset: v.trim().toLowerCase() })} />
+            <AutoText
+              value={m.ruleset}
+              onSave={(v) => {
+                const ruleset = v.trim().toLowerCase();
+                if (ruleset) setManifest({ ruleset, dependencies: rebase(pack, rulesetDef(m.ruleset).corePackId, rulesetDef(ruleset).corePackId) });
+              }}
+            />
           </Field>
           <Field label={t("Also works with")} hint={t("Other edition ids this pack fits, separated by commas.")}>
             <AutoText
@@ -375,7 +384,7 @@ function PackEditor({
           <legend className="text-sm font-medium">{t("Builds on")}</legend>
           <p className="mb-1 text-sm text-ink-soft">{t("Packs yours needs, for example the core rules when you add a subclass to a core class.")}</p>
           <div className="flex flex-col gap-1">
-            {publicPacks.map((p) => {
+            {buildable.map((p) => {
               const id = p.pack.manifest.id;
               const on = id in m.dependencies;
               return (
@@ -399,7 +408,17 @@ function PackEditor({
         </fieldset>
       </section>
 
-      {m.id === m.ruleset && <RulesetCard manifest={m} rulesets={rulesets} system={system} onChange={(rulesetInfo) => setManifest({ rulesetInfo })} />}
+      {m.id === m.ruleset && (
+        <RulesetCard
+          manifest={m}
+          rulesets={rulesets}
+          system={system}
+          onChange={(rulesetInfo) => {
+            const coreOf = (base?: string) => (base ? rulesetDef(base).corePackId : undefined);
+            setManifest({ rulesetInfo, dependencies: rebase(pack, coreOf(m.rulesetInfo?.basedOn), coreOf(rulesetInfo?.basedOn)) });
+          }}
+        />
+      )}
 
       <section className={card}>
         <h3 className="font-serif text-xl font-bold">{t("How to expand {ruleset}", { ruleset: rulesetName(m.ruleset) })}</h3>

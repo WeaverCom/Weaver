@@ -9,7 +9,7 @@
  * problems back, so it can fix them before the person even sees the card.
  */
 import { z } from "zod";
-import { KIND_LABELS, newManifest, template, validateEntity, validatePack } from "../core/authoring";
+import { KIND_LABELS, newManifest, rebase, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
 import { availableRulesets, rulesetDef } from "../core/rulesets";
 import { newRulesetPack, SYSTEM_PRESETS } from "../core/rulesetMaker";
@@ -137,6 +137,8 @@ export function applyPackChange(packs: StoredPack[], ch: PackChange): Pack {
         const info = { ...m.rulesetInfo };
         if (ch.basedOn !== undefined) info.basedOn = ch.basedOn === "none" || !ch.basedOn ? undefined : ch.basedOn;
         if (ch.abilityIncreases === "background" || ch.abilityIncreases === "species") info.abilityIncreases = ch.abilityIncreases;
+        const coreOf = (base?: string) => (base ? rulesetDef(base).corePackId : undefined);
+        if (ch.dependsOn === undefined) m.dependencies = rebase(pack, coreOf(m.rulesetInfo?.basedOn), coreOf(info.basedOn));
         m.rulesetInfo = info;
       }
       return Pack.parse({ ...pack, manifest: m });
@@ -197,13 +199,7 @@ const access = (ctx: AssistantContext): WorkshopAccess => {
   return ctx.workshop;
 };
 const summary = (e: IndexedEntity) => ({ ref: e.ref, kind: e.kind, name: e.name, pack: e.packId });
-const registryOf = (packs: StoredPack[]) => {
-  try {
-    return ContentRegistry.from(packs.filter((p) => p.enabled && readable(p)).map((p) => p.pack));
-  } catch {
-    return ContentRegistry.from([]);
-  }
-};
+const registryOf = (packs: StoredPack[]) => ContentRegistry.load(packs.filter((p) => p.enabled && readable(p)).map((p) => p.pack)).registry;
 const kindSchema = (kind: EntityKind) => {
   const option = Entity.options.find((o) => o.shape.kind.value === kind);
   return option ? z.toJSONSchema(option, { io: "input" }) : undefined;

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
 import { copyForCampaign, fitCampaign } from "./core/notebook";
 import { abilityGenOf, newCharacter, setAbilityGen, type Character } from "./core/character";
-import { ContentRegistry, nameFromRef, RegistryError } from "./core/registry";
+import { ContentRegistry, nameFromRef, type PackProblem } from "./core/registry";
+import { LeftOutPacks } from "./ui/LeftOutPacks";
 import { Pack } from "./core/schema";
 import { availableRulesets, DEFAULT_RULESET, defineRulesets, packFitsRuleset, rulesetDef, rulesetShort } from "./core/rulesets";
 import { db, type StoredPack } from "./storage/db";
@@ -302,18 +303,19 @@ export default function App() {
     defineRulesets(packs.map((p) => p.pack.manifest));
     return availableRulesets(packs.filter((p) => p.enabled).map((p) => p.pack.manifest));
   }, [packs]);
-  const { registries, registryError } = useMemo(() => {
+  const { registries, leftOut } = useMemo(() => {
     const out = new Map<string, ContentRegistry>();
-    const errors: string[] = [];
+    const leftOut: { ruleset: string; problem: PackProblem }[] = [];
+    const enabled = packs.filter((p) => p.enabled).map((p) => p.pack);
     for (const r of rulesets) {
-      try {
-        out.set(r.id, ContentRegistry.from(packs.filter((p) => p.enabled && packFitsRuleset(p.pack.manifest, r.id)).map((p) => p.pack)));
-      } catch (e) {
-        errors.push(`${t(r.name)}: ${e instanceof RegistryError ? e.message : String(e)}`);
-        out.set(r.id, ContentRegistry.from([]));
-      }
+      const { registry, problems } = ContentRegistry.load(
+        enabled.filter((p) => packFitsRuleset(p.manifest, r.id)),
+        enabled.map((p) => p.manifest.id),
+      );
+      out.set(r.id, registry);
+      leftOut.push(...problems.map((problem) => ({ ruleset: r.id, problem })));
     }
-    return { registries: out, registryError: errors.length ? errors.join("\n") : null };
+    return { registries: out, leftOut };
   }, [packs, rulesets]);
   const registryFor = (ruleset: string) => registries.get(ruleset) ?? ContentRegistry.from([]);
   /** For callbacks made once at startup (sync), which must see the current packs. */
@@ -337,14 +339,16 @@ export default function App() {
                 grew = true;
               }
       }
-      try {
-        out.set(camp.id, ContentRegistry.from(fit.filter((p) => ids.has(p.pack.manifest.id)).map((p) => p.pack)));
-      } catch {
-        out.set(camp.id, registries.get(camp.ruleset) ?? ContentRegistry.from([]));
-      }
+      out.set(
+        camp.id,
+        ContentRegistry.load(
+          fit.filter((p) => ids.has(p.pack.manifest.id)).map((p) => p.pack),
+          packs.filter((p) => p.enabled).map((p) => p.pack.manifest.id),
+        ).registry,
+      );
     }
     return out;
-  }, [campaigns, packs, registries]);
+  }, [campaigns, packs]);
   /** What a character can use: its campaign's packs when it plays in one, else every enabled pack of its rules. */
   /**
    * Every pack of every edition: resolves entries a character took from another edition, or from a pack
@@ -352,14 +356,7 @@ export default function App() {
    */
   const fullRegistry = useMemo(() => {
     const on = new Set(packs.filter((p) => p.enabled).map((p) => p.pack.manifest.id));
-    // A pack that's off and can't load must not take the others down with it.
-    for (const list of [packs, packs.filter((p) => p.enabled)])
-      try {
-        return ContentRegistry.from(list.map((p) => p.pack)).withListing((id) => on.has(id));
-      } catch {
-        // Try without the packs that are off.
-      }
-    return undefined;
+    return ContentRegistry.load(packs.map((p) => p.pack)).registry.withListing((id) => on.has(id));
   }, [packs]);
   /** Showing other editions' content in the builder: off by default, and off again for every character opened. */
   const [showOtherEditions, setShowOtherEditions] = useState(false);
@@ -1028,12 +1025,7 @@ export default function App() {
                 </Note>
               )}
               {pendingImport && <ImportReview parsed={pendingImport} existingIds={new Set(characters.map((c) => c.id))} onConfirm={confirmImport} onCancel={() => setPendingImport(null)} />}
-              {registryError && (
-                <Note tone="error" title={t("Some packs can't be loaded together")}>
-                  <pre className="mt-1 text-sm whitespace-pre-wrap">{registryError}</pre>
-                  <p className="mt-1 text-sm">{t("Turn off or remove the pack named above in Packs.")}</p>
-                </Note>
-              )}
+              {leftOut.length > 0 && <LeftOutPacks leftOut={leftOut} packs={packs} />}
               {tab === "character" &&
                 (selected ? (
                   <CharacterScreen

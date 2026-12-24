@@ -2608,8 +2608,8 @@
   "Some characters": "Algumas personagens",
   "Some features (like Unarmored Defense) give another way to work out AC.": "Algumas características (como Defesa Sem Armadura) dão outra forma de calcular a CA.",
   "Some magic items only work while you're attuned to them": "Alguns itens mágicos só funcionam enquanto estiver sintonizado com eles",
-  "Some packs can't be loaded together": "Alguns pacotes não podem ser carregados juntos",
   "Some packs this file uses aren't installed. Their content shows as missing until you add them in Packs:": "Alguns pacotes que este ficheiro usa não estão instalados. O conteúdo aparece em falta até os adicionar em Pacotes:",
+  "Some packs were left out": "Alguns pacotes ficaram de fora",
   "Some parts can't be read and are left out: {list}": "Algumas partes não podem ser lidas e ficam de fora: {list}",
   "Someone is looking for you, and they're good at it.": "Alguém anda à sua procura, e tem jeito para isso.",
   "Someone new": "Alguém novo",
@@ -3009,7 +3009,6 @@
   "Turn down": "Recusar",
   "Turn off": "Desligar",
   "Turn off all shown": "Desligar todos os mostrados",
-  "Turn off or remove the pack named above in Packs.": "Desligue ou remova o pacote indicado acima em Pacotes.",
   "Turn on all shown": "Ligar todos os mostrados",
   "Turning pages": "Virar páginas",
   "Twill": "Sarja",
@@ -3826,5 +3825,8 @@
   "{who} wrote in an item: {what}": "{who} escreveu um objeto: {what}",
   "{x}% from the left, {y}% from the top": "{x}% a partir da esquerda, {y}% a partir do topo",
   "{year} rules": "regras de {year}",
+  "“{pack}” can't be used with {rules}: it builds on “{dep}”, which is for another edition.": "“{pack}” não pode ser usado com {rules}: baseia-se em “{dep}”, que é de outra edição.",
+  "“{pack}” needs “{dep}” {version} or newer. Update it.": "“{pack}” precisa de “{dep}” {version} ou mais recente. Atualize-o.",
+  "“{pack}” needs “{dep}”. Turn that on, or add it.": "“{pack}” precisa de “{dep}”. Ative-o ou adicione-o.",
   "…and {n} more.": "…e mais {n}."
 }

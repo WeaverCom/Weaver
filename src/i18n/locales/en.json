@@ -2553,8 +2553,8 @@
   "Some characters": "Some characters",
   "Some features (like Unarmored Defense) give another way to work out AC.": "Some features (like Unarmored Defense) give another way to work out AC.",
   "Some magic items only work while you're attuned to them": "Some magic items only work while you're attuned to them",
-  "Some packs can't be loaded together": "Some packs can't be loaded together",
   "Some packs this file uses aren't installed. Their content shows as missing until you add them in Packs:": "Some packs this file uses aren't installed. Their content shows as missing until you add them in Packs:",
+  "Some packs were left out": "Some packs were left out",
   "Some parts can't be read and are left out: {list}": "Some parts can't be read and are left out: {list}",
   "Someone is looking for you, and they're good at it.": "Someone is looking for you, and they're good at it.",
   "Someone new": "Someone new",
@@ -2947,7 +2947,6 @@
   "Turn down": "Turn down",
   "Turn off": "Turn off",
   "Turn off all shown": "Turn off all shown",
-  "Turn off or remove the pack named above in Packs.": "Turn off or remove the pack named above in Packs.",
   "Turn on all shown": "Turn on all shown",
   "Turning pages": "Turning pages",
   "Twill": "Twill",
@@ -3745,5 +3744,8 @@
   "{who} wrote in an item: {what}": "{who} wrote in an item: {what}",
   "{x}% from the left, {y}% from the top": "{x}% from the left, {y}% from the top",
   "{year} rules": "{year} rules",
+  "“{pack}” can't be used with {rules}: it builds on “{dep}”, which is for another edition.": "“{pack}” can't be used with {rules}: it builds on “{dep}”, which is for another edition.",
+  "“{pack}” needs “{dep}” {version} or newer. Update it.": "“{pack}” needs “{dep}” {version} or newer. Update it.",
+  "“{pack}” needs “{dep}”. Turn that on, or add it.": "“{pack}” needs “{dep}”. Turn that on, or add it.",
   "…and {n} more.": "…and {n} more."
 }

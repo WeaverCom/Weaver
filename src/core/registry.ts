@@ -12,6 +12,21 @@ export type IndexedEntity<K extends EntityKind = EntityKind> = Extract<Entity, {
 
 export class RegistryError extends Error {}
 
+/** Why a pack can't be loaded with the others. */
+export interface PackProblem {
+  packId: string;
+  /** Needs a pack that isn't there, one of another edition, or a newer version of it; or has a mistake of its own. */
+  kind: "missing" | "edition" | "old" | "broken";
+  /** The pack it needs. */
+  dep?: string;
+  version?: string;
+  /** In plain words, for whoever makes the pack. */
+  message: string;
+}
+
+/** Does anything in the pack refer to an entry of another pack ("srd-5-1:fighter")? */
+export const pointsInto = (pack: Pick<Pack, "content">, packId: string) => JSON.stringify(pack.content).includes(`"${packId}:`);
+
 export function qualify(ref: string, packId: string): string {
   return ref.includes(":") ? ref : `${packId}:${ref}`;
 }
@@ -58,44 +73,71 @@ export class ContentRegistry {
     return this.packs.get(packId)?.ruleset;
   }
 
-  /**
-   * Load packs. Dependencies are checked across the whole set, so order does
-   * not matter. Throws RegistryError listing every problem found.
-   */
-  static from(packs: Pack[]): ContentRegistry {
+  /** Indexes the packs and lists what's wrong. Dependencies are checked across the whole set, so order does not matter. */
+  private static build(packs: Pack[], elsewhere: ReadonlySet<string>): { reg: ContentRegistry; problems: PackProblem[] } {
     const reg = new ContentRegistry();
-    const errors: string[] = [];
+    const problems: PackProblem[] = [];
 
     for (const pack of packs) {
-      if (reg.packs.has(pack.manifest.id)) {
-        errors.push(`duplicate pack id "${pack.manifest.id}"`);
+      const packId = pack.manifest.id;
+      if (reg.packs.has(packId)) {
+        problems.push({ packId, kind: "broken", message: `duplicate pack id "${packId}"` });
         continue;
       }
-      reg.packs.set(pack.manifest.id, pack.manifest);
+      reg.packs.set(packId, pack.manifest);
       for (const entity of pack.content) {
-        const ref = `${pack.manifest.id}:${entity.id}`;
-        if (reg.entities.has(ref)) errors.push(`duplicate entity "${ref}"`);
-        reg.entities.set(ref, { ...entity, ref, packId: pack.manifest.id } as IndexedEntity);
+        const ref = `${packId}:${entity.id}`;
+        if (reg.entities.has(ref)) problems.push({ packId, kind: "broken", message: `duplicate entity "${ref}"` });
+        reg.entities.set(ref, { ...entity, ref, packId } as IndexedEntity);
       }
     }
 
-    for (const m of reg.packs.values()) {
+    for (const pack of packs) {
+      const m = pack.manifest;
       for (const [dep, minVersion] of Object.entries(m.dependencies)) {
         const found = reg.packs.get(dep);
-        if (!found) errors.push(`pack "${m.id}" needs "${dep}" which is not enabled`);
-        else if (compareVersions(found.version, minVersion) < 0) errors.push(`pack "${m.id}" needs "${dep}" >= ${minVersion}, found ${found.version}`);
+        if (!found) {
+          // Turned on, but for another edition: only matters when something in the pack points into it.
+          const other = elsewhere.has(dep);
+          if (!other || pointsInto(pack, dep)) problems.push({ packId: m.id, kind: other ? "edition" : "missing", dep, message: `pack "${m.id}" needs "${dep}" which is not enabled` });
+        } else if (compareVersions(found.version, minVersion) < 0)
+          problems.push({ packId: m.id, kind: "old", dep, version: minVersion, message: `pack "${m.id}" needs "${dep}" >= ${minVersion}, found ${found.version}` });
       }
     }
 
     for (const e of reg.entities.values()) {
       if (e.kind === "subclass") {
         const target = reg.entities.get(qualify(e.classRef, e.packId));
-        if (target?.kind !== "class") errors.push(`subclass "${e.ref}" points to unknown class "${e.classRef}"`);
+        if (target?.kind !== "class") problems.push({ packId: e.packId, kind: "broken", message: `subclass "${e.ref}" points to unknown class "${e.classRef}"` });
       }
     }
+    return { reg, problems };
+  }
 
-    if (errors.length) throw new RegistryError(errors.join("\n"));
+  /** Load packs, all or nothing. Throws RegistryError listing every problem found. */
+  static from(packs: Pack[]): ContentRegistry {
+    const { reg, problems } = ContentRegistry.build(packs, new Set());
+    if (problems.length) throw new RegistryError(problems.map((p) => p.message).join("\n"));
     return reg;
+  }
+
+  /**
+   * Load the packs that can be loaded: one with a problem is left out (and whatever needs it), never the rest.
+   * `elsewhere`: ids of packs that are turned on for other editions.
+   */
+  static load(packs: Pack[], elsewhere: Iterable<string> = []): { registry: ContentRegistry; problems: PackProblem[] } {
+    const others = new Set(elsewhere);
+    let left = [...new Map(packs.map((p) => [p.manifest.id, p])).values()];
+    const all: PackProblem[] = [];
+    for (;;) {
+      const { reg, problems } = ContentRegistry.build(left, others);
+      if (!problems.length) return { registry: reg, problems: all };
+      const out = new Set(problems.map((p) => p.packId));
+      all.push(...problems);
+      left = left.filter((p) => !out.has(p.manifest.id));
+      // What was left out is missing for the packs that need it, whatever its edition.
+      for (const id of out) others.delete(id);
+    }
   }
 
   manifests(): PackManifest[] {
