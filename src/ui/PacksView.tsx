@@ -8,7 +8,7 @@ import { availableRulesets, DEFAULT_RULESET, RULESETS, rulesetDef } from "../cor
 import { describeRole, packRole } from "../core/packRole";
 import { db, type StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
-import { Badge, Button, cx, Disclosure, inputClass, Note, SelectBox, Intro, Paged } from "./kit";
+import { Badge, Button, cx, Disclosure, inputClass, Note, SelectBox, Paged } from "./kit";
 import { openShared } from "./filePassword";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
@@ -87,16 +87,15 @@ function InstalledCheck({ packs }: { packs: StoredPack[] }) {
         .filter((r) => r.findings.length > 0),
     );
   return (
-    <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={run}>{t("Check installed packs for problems")}</Button>
-        <span className="text-sm text-ink-soft max-md:hidden">{t("Looks for scripts, hidden characters, odd links and ids that pose as official ones.")}</span>
-      </div>
+    <>
+      <Button size="sm" onClick={run} title={t("Looks for scripts, hidden characters, odd links and ids that pose as official ones.")}>
+        {t("Check installed packs for problems")}
+      </Button>
       {report &&
         (report.length === 0 ? (
-          <p className="text-sm text-moss">{t("All {n} installed packs passed.", { n: packs.length })}</p>
+          <p className="w-full text-sm text-moss">{t("All {n} installed packs passed.", { n: packs.length })}</p>
         ) : (
-          <ul className="flex flex-col gap-2 text-sm">
+          <ul className="flex w-full flex-col gap-2 text-sm">
             {report.map((r) => (
               <li key={r.name} className="rounded-md border border-line p-2">
                 <p className="font-medium">{r.name}</p>
@@ -111,7 +110,7 @@ function InstalledCheck({ packs }: { packs: StoredPack[] }) {
             ))}
           </ul>
         ))}
-    </section>
+    </>
   );
 }
 
@@ -305,21 +304,12 @@ export function PacksView({ packs, onChange }: Props) {
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
       <header className="selvedge">
         <PageTitle emblem="chest">{t("Content packs")}</PageTitle>
-        <Intro>
-          {t(
-            "Everything a character can choose (classes, species, spells, items) comes from packs. The free System Reference Documents for both rules editions come with Weaver; anything else you add here. Packs are data only: Weaver never runs code from a pack. Turn a pack off to hide its content without removing it.",
-          )}
-        </Intro>
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
         <section className="rounded-md border border-line bg-surface p-4">
           <h3 className="font-serif text-xl font-bold">{t("Add packs")}</h3>
-          <p className="mb-3 max-w-[72ch] text-sm text-ink-soft max-md:hidden">
-            {t(
-              "Choose one or more Weaver packs (.zip or .json): you'll see what each one contains before anything is installed. To convert data files you own into a private pack, select its .json files instead (see below).",
-            )}
-          </p>
+          <p className="mb-3 max-w-[72ch] text-sm text-ink-soft max-md:hidden">{t("Weaver packs (.zip or .json). You see what's in each before it's installed.")}</p>
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-indigo bg-indigo px-3.5 py-1.5 font-medium text-on-indigo hover:brightness-110">
             {t("Choose files…")}
             <input
@@ -493,23 +483,23 @@ export function PacksView({ packs, onChange }: Props) {
           </section>
         )}
 
-        <InstalledCheck packs={packs} />
-
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="font-serif text-xl font-bold">{t("Installed")}</h3>
             <p className="text-sm text-ink-soft">{tn(packs.length, "{n} pack, {on} turned on", "{n} packs, {on} turned on", { on: enabledCount })}</p>
           </div>
-          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-            {Object.entries(TRUST).map(([k, [label, tone, meaning]]) => (
-              <div key={k} className="flex items-baseline gap-2">
-                <dt>
-                  <Badge tone={tone}>{t(label)}</Badge>
-                </dt>
-                <dd className="text-ink-soft">{t(meaning)}</dd>
-              </div>
-            ))}
-          </dl>
+          <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("What the labels mean")}</span>}>
+            <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+              {Object.entries(TRUST).map(([k, [label, tone, meaning]]) => (
+                <div key={k} className="flex items-baseline gap-2">
+                  <dt>
+                    <Badge tone={tone}>{t(label)}</Badge>
+                  </dt>
+                  <dd className="text-ink-soft">{t(meaning)}</dd>
+                </div>
+              ))}
+            </dl>
+          </Disclosure>
           <div className="flex flex-wrap items-center gap-2">
             <input
               className={cx(inputClass, "min-w-[12rem] flex-1")}
@@ -545,7 +535,6 @@ export function PacksView({ packs, onChange }: Props) {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-ink-soft">{t("Showing {n}.", { n: shown.length })}</span>
             <Button size="sm" disabled={shown.every((p) => p.enabled)} onClick={() => setEnabled(shown, true)}>
               {t("Turn on all shown")}
             </Button>
@@ -561,6 +550,7 @@ export function PacksView({ packs, onChange }: Props) {
             >
               {t("Turn off all shown")}
             </Button>
+            <InstalledCheck packs={packs} />
           </div>
 
           {(["ruleset", "expansion"] as const).map((role) => {

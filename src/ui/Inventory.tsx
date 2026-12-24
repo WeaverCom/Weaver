@@ -120,7 +120,7 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                   {/* Wide enough for the name; on a phone the controls wrap under it instead of squeezing it. */}
                   <button type="button" className="min-w-[min(100%,11rem)] flex-1 text-left" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}>
                     <span className={cx("font-medium", e.equipped && "text-indigo")}>{name}</span>
-                    <span className="block text-sm text-ink-soft">{facts.join(" · ")}</span>
+                    <span className="block text-sm text-ink-soft">{facts.join(", ")}</span>
                   </button>
                   <label className="flex items-center gap-1.5 text-sm">
                     {t("Qty")}
@@ -227,7 +227,7 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                       <span className="min-w-0 flex-1">
                         {i.name}{" "}
                         <span className="text-sm text-ink-soft">
-                          {i.itemType} · {registry.packName(i.packId)}
+                          {i.itemType}, {registry.packName(i.packId)}
                         </span>
                       </span>
                       <Button

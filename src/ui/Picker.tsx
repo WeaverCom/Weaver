@@ -64,7 +64,7 @@ function FullRules({ e, registry }: { e: IndexedEntity; registry: ContentRegistr
 /** The book an entry comes from, with its edition when that isn't the character's ("PHB · 5th Edition (2014 rules)"). */
 export function sourceLabel(registry: ContentRegistry, packId: string, ruleset: string): string {
   const rs = registry.rulesetOf(packId);
-  return rs && rs !== ruleset ? `${registry.packName(packId)} · ${t(rulesetDef(rs).name)}` : registry.packName(packId);
+  return rs && rs !== ruleset ? `${registry.packName(packId)}, ${t(rulesetDef(rs).name)}` : registry.packName(packId);
 }
 
 /** A group's heading: the book, and its edition when the list mixes editions. */
@@ -343,7 +343,6 @@ export function Picker({ noun, items, value, registry, onChoose: choose, several
               >
                 {chooseLabel(txName(preview))}
               </Button>
-              <span className="text-sm text-ink-soft">{t("You can change this later.")}</span>
             </div>
           </SheetContent>
         </Sheet>
@@ -388,7 +387,6 @@ export function Picker({ noun, items, value, registry, onChoose: choose, several
               <Button size="sm" onClick={() => setReading(true)}>
                 <ScrollText /> {t("All the rules")}
               </Button>
-              <span className="ml-auto text-sm text-ink-soft">{t("You can change this later.")}</span>
             </div>
             <Dialog open={more} onOpenChange={setMore}>
               <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">

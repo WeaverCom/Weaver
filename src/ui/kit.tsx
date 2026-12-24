@@ -425,33 +425,6 @@ export function OptionList({ children, empty, pageKey }: { children: ReactNode; 
 const OPTIONS_PER_PAGE = 8;
 
 /** Rules text that shows its first lines right away, with "Read more" when it's long. */
-/** A page's introduction: two lines, then "Read more", so it never pushes the page's content down. */
-export function Intro({ children, className }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [open, setOpen] = useState(false);
-  const [long, setLong] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const check = () => !open && setLong(el.scrollHeight > el.clientHeight + 1);
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [open]);
-  return (
-    <div className={className}>
-      <p ref={ref} className={cx("max-w-[72ch] text-ink-soft", !open && "line-clamp-2")}>
-        {children}
-      </p>
-      {(long || open) && (
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-sm font-medium text-indigo hover:underline">
-          {open ? t("Show less") : t("Read more")}
-        </button>
-      )}
-    </div>
-  );
-}
 
 export function Clamp({ text, lines = 4, className }: { text: string; lines?: 2 | 3 | 4 | 6; className?: string }) {
   const [open, setOpen] = useState(false);

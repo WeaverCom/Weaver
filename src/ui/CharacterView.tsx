@@ -2,30 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { removeLevel } from "../core/levelDown";
-import { FloatingUndo, UNDO_SLOT, UndoButton } from "./DiceTray";
+import { UNDO_SLOT, UndoButton } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
 import { useUndoKeys } from "./undoKeys";
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Dices,
-  Download,
-  Ellipsis,
-  Flag,
-  ImagePlus,
-  Lock,
-  Pencil,
-  NotebookPen,
-  PencilRuler,
-  Printer,
-  ScrollText,
-  Sparkles,
-  Swords,
-  Trash2,
-  Undo2,
-  Zap,
-} from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, ImagePlus, Lock, Pencil, NotebookPen, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2, Zap } from "lucide-react";
 import { NotebookView } from "./NotebookView";
 import { PartyStrip, useOffersSettle } from "./Party";
 import { WorldRefsProvider, worldRefsOf } from "./mentions";
@@ -206,7 +186,7 @@ export function CharacterView({
     if (prev) save({ ...prev, updatedAt: new Date().toISOString() });
   };
   const canUndo = history.current.states.length > 0;
-  // Ctrl+Z in Build (the Sheet's floating Undo button and Play's own history answer it there).
+  // Ctrl+Z in Build (the Sheet's Undo button and Play's own history answer it there).
   useUndoKeys(mode === "build" ? { undo, canUndo } : undefined);
   // The campaign's structured house rules (hit point method, carrying rules) apply to every character in it.
   useEffect(() => {
@@ -396,7 +376,7 @@ export function CharacterView({
                       {cl.subclassRef && <Badge tone="official">{registry.get(cl.subclassRef)?.name ?? cl.subclassRef}</Badge>}
                       {def && (
                         <span className="ml-auto text-sm text-ink-soft">
-                          {t("d{die} hit die", { die: def.hitDie })} · {registry.packName(def.packId)}
+                          {t("d{die} hit die", { die: def.hitDie })}, {registry.packName(def.packId)}
                         </span>
                       )}
                     </li>
@@ -412,7 +392,7 @@ export function CharacterView({
                     groups={groupByBook(classes, registry).map(([packId, list]) => ({
                       label:
                         registry.rulesetOf(packId) && registry.rulesetOf(packId) !== c.ruleset
-                          ? `${registry.packName(packId)} · ${t(rulesetDef(registry.rulesetOf(packId)!).name)}`
+                          ? `${registry.packName(packId)}, ${t(rulesetDef(registry.rulesetOf(packId)!).name)}`
                           : registry.packName(packId),
                       options: list.map((k) => ({ value: k.ref, label: c.classes.some((cl) => cl.classRef === k.ref) ? t("{name} (current)", { name: txName(k) }) : txName(k) })),
                     }))}
@@ -674,12 +654,12 @@ export function CharacterView({
   return (
     // `@` in any text box here suggests the campaign's world and party.
     <WorldRefsProvider refs={worldRefs}>
-      {/* Room at the bottom so the floating Undo (and, in Play, the dice button) never covers the last buttons.
+      {/* Room at the bottom so the dice button never covers the last buttons.
           Phones: Build, Sheet and Play sit in a bar at the bottom, in thumb reach; --bottom-bar lifts the floating buttons above it. */}
       <div
         className={cx(
           "flex flex-col gap-4 max-md:gap-3 max-md:[--bottom-bar:4.25rem] max-md:[--dice-bottom:max(0.5rem,env(safe-area-inset-bottom))]",
-          mode === "play" && todo.length === 0 ? "max-md:pb-24 md:max-lg:pb-36 lg:h-full lg:min-h-0" : "max-md:pb-24 md:h-full md:min-h-0",
+          mode === "play" && todo.length === 0 ? "max-md:pb-24 md:max-lg:pb-24 lg:h-full lg:min-h-0" : "max-md:pb-24 md:h-full md:min-h-0",
         )}
       >
         <header className="no-print overflow-hidden rounded-xl border border-rail-line bg-surface">
@@ -749,17 +729,14 @@ export function CharacterView({
                   {c.nickname.trim() && <span className="truncate font-serif text-lg text-gold-rail italic">“{c.nickname.trim()}”</span>}
                 </div>
                 <p className="text-sm text-rail-soft max-md:truncate max-md:text-xs">
-                  {level > 0 ? t("Level {n}", { n: level }) : t("Not started")}
-                  {subtitle.length > 0 && ` · ${subtitle.join(" · ")}`}
-                  {` · ${campaign ? campaign.name : t(rules.name)}`}
+                  {/* One class says the level itself ("Wizard 3"); with more, the total comes first. */}
+                  {[level === 0 ? t("Not started") : c.classes.length > 1 && t("Level {n}", { n: level }), ...subtitle, campaign ? campaign.name : t(rules.name)].filter(Boolean).join(", ")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:gap-1">
-                {/* Phones: Undo sits here (Play puts its own in), not floating over the page. */}
-                <div id={UNDO_SLOT} className="contents md:hidden">
-                  {phone && (mode === "build" || mode === "sheet") && (
-                    <UndoButton rail keys={mode === "sheet"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />
-                  )}
+                {/* Undo sits here in every mode (Play puts its own in), not floating over the page. */}
+                <div id={UNDO_SLOT} className="contents">
+                  {(mode === "build" || mode === "sheet") && <UndoButton keys={mode === "sheet"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
                 </div>
                 {/* Phones: in the menu, so the name has room. */}
                 {!phone && (
@@ -817,7 +794,7 @@ export function CharacterView({
                             level > 0 ? t("Level {n}", { n: level }) : t("Not started"),
                             ...subtitle,
                             mode === "build" ? t("step: {step}", { step: visible.find((s) => s.id === current)?.title ?? "" }) : mode,
-                          ].join(" · "),
+                          ].join(", "),
                           ruleset: c.ruleset,
                           snapshot: c,
                         })
@@ -876,8 +853,6 @@ export function CharacterView({
             {error}
           </Note>
         )}
-        {/* Sheet: Undo floats in the corner. Build has it beside Back and Next; Play has its own, above the dice button. */}
-        {mode === "sheet" && !phone && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
         {mode === "notebook" ? (
           <NotebookView character={c} campaign={campaign} registry={registry} onChange={onChange} />
         ) : mode === "play" && todo.length > 0 ? (
@@ -953,13 +928,6 @@ export function CharacterView({
                 setFinished(true);
                 setMode("sheet");
               }}
-              undo={
-                phone ? undefined : (
-                  <Button onClick={undo} disabled={!canUndo} title={canUndo ? t("Takes back your last change to this character") : t("Nothing to undo yet")}>
-                    <Undo2 /> <span className="max-sm:sr-only">{t("Undo")}</span>
-                  </Button>
-                )
-              }
               action={
                 level === 0 && classes.length > 0 ? (
                   <Popover>
@@ -1016,14 +984,11 @@ function BuildSteps({
   current,
   onStep,
   statusOf,
-  undo,
   action,
   onFinish,
 }: {
   /** The last step's button: the build is done (it can still be changed). */
   onFinish: () => void;
-  /** The Undo button, shown beside Back and Next. */
-  undo?: ReactNode;
   /** Something to offer in the step's header (Quick build for a new character). */
   action?: ReactNode;
   sections: StepSection[];
@@ -1142,7 +1107,6 @@ function BuildSteps({
             ) : (
               <span />
             )}
-            {undo}
             {!stepDone && (
               // What's still missing here, where Next will appear.
               <span className="ml-auto text-right text-sm text-ink-soft">
@@ -1269,7 +1233,7 @@ function CampaignStory({ c, campaign, onChange }: { c: Character; campaign: Camp
   const label = (id: string) => {
     const e = entries.find((x) => x.id === id);
     const up = e?.parentId ? entries.find((x) => x.id === e.parentId)?.name : undefined;
-    return e ? (up ? `${e.name} · ${up}` : e.name) : "";
+    return e ? (up ? `${e.name}, ${up}` : e.name) : "";
   };
   const placeOptions = [{ value: NO_PLACE, label: t("Not set") }, ...places.map((e) => ({ value: e.id, label: label(e.id) || t("Untitled") }))];
   return (

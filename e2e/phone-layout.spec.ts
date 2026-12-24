@@ -79,11 +79,15 @@ for (const { width, height, size, font } of PHONES)
         });
         await fits(`${name}, everything unfolded`);
       };
+      // A finger lifts after a tap; a mouse left on a message would hold it open over the list.
+      const lift = () => page.mouse.move(0, height - 1);
       const choose = async (list: string, option: string) => {
+        await lift();
         await page.getByRole("combobox", { name: list, exact: true }).click();
         await page.getByRole("option", { name: option, exact: true }).click();
       };
       const optionsOf = async (list: string) => {
+        await lift();
         await page.getByRole("combobox", { name: list, exact: true }).click();
         const names = await page.getByRole("option").allTextContents();
         await page.keyboard.press("Escape");

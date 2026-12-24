@@ -25,7 +25,6 @@ import {
   Network,
   Plus,
   Settings2,
-  Sparkles,
   Swords,
   Trash2,
   X,
@@ -554,16 +553,14 @@ export function WorldEditor({
 
   if (!lore.types.length)
     return (
-      <div className="flex flex-col gap-3 rounded-lg border border-dashed border-line p-5">
+      <div className="flex flex-col gap-3">
         <h4 className="font-serif text-xl font-bold">{t("Build your world")}</h4>
         <p className="max-w-[68ch] text-ink-soft max-md:hidden">
-          {t(
-            "Write down the people, places, factions and maps of your campaign, and reveal each piece to your players when the story gets there. Start with some suggested kinds of entry; you can rename, change or delete every one of them.",
-          )}
+          {t("Write down the people, places, factions and maps of your campaign, and reveal each one to your players when the story gets there.")}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={() => setLore({ types: suggestedTypes() })}>
-            <Sparkles /> {t("Start with suggested types")}
+            {t("Start with suggested types")}
           </Button>
           <Button onClick={() => setLore({ types: starterTypes([{ name: t("Notes"), icon: "scroll", fields: [t("Text")] }]) })}>{t("Start from scratch")}</Button>
         </div>
@@ -847,7 +844,7 @@ export function WorldEditor({
                   ) : e.reveal.mode === "everyone" ? (
                     <Eye className="size-3.5 shrink-0 text-indigo" aria-label={t("Revealed")} />
                   ) : (
-                    <Sparkles className="size-3.5 shrink-0 text-gold" aria-label={t("Revealed for some")} />
+                    <Eye className="size-3.5 shrink-0 text-gold" aria-label={t("Revealed for some")} />
                   )
                 }
               />
@@ -1319,7 +1316,7 @@ function KindsManager({ lore, setLore }: { lore: Lore; setLore: (l: Partial<Lore
         </Button>
         {missing > 0 && (
           <Button size="sm" onClick={() => setLore({ types: mergeKinds(lore.types, suggestedKinds()) })}>
-            <Sparkles /> {tn(missing, "Add {n} suggested kind", "Add {n} suggested kinds")}
+            <Plus /> {tn(missing, "Add {n} suggested kind", "Add {n} suggested kinds")}
           </Button>
         )}
       </div>

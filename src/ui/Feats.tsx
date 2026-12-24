@@ -145,7 +145,7 @@ function FeatSlotView({ slot, character: c, registry, onChange }: Props & { slot
             muted={blockers.length > 0}
             name={txName(feat)}
             blurb={blurb(feat)}
-            meta={[feat.category, blockers.length ? `needs ${blockers.join(", ")}` : feat.prerequisite, sourceLabel(registry, feat.packId, c.ruleset)].filter(Boolean).join(" · ")}
+            meta={[feat.category, blockers.length ? `needs ${blockers.join(", ")}` : feat.prerequisite, sourceLabel(registry, feat.packId, c.ruleset)].filter(Boolean).join(", ")}
             action={
               <Button size="sm" variant="primary" disabled={blockers.length > 0} onClick={() => onChange(chooseFeat(c, slot, feat.ref, registry))}>
                 {t("Choose")}

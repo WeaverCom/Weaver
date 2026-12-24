@@ -1,0 +1,4 @@
+- **Less clutter**: the introductions above the Compendium, Packs, Workshop, Help and Campaigns are gone, along with the hints in the side bar, repeated reassurances, and sparkles on anything that isn't the assistant. A character's level is no longer said twice under their name.
+- **Undo** sits in the character's banner on computers too, in Build, Sheet and Play, instead of floating over the page.
+- On phones, a campaign's buttons share a line with "All campaigns", so its name has the full width.
+- Packs keeps its label legend folded, and theme descriptions are shown in full.

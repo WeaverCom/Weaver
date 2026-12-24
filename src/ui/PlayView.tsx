@@ -48,8 +48,7 @@ import { Customize, useParts } from "./Arrange";
 import { LOOKUP_KINDS, LookupButton } from "./Lookup";
 import { loadUndo, saveUndo } from "./undoStore";
 import { rollDie } from "./dice";
-import { BannerUndo, DiceTray, FloatingUndo, UndoButton, onRoll, rollDice, rollTest } from "./DiceTray";
-import { useMedia } from "@/hooks/use-media";
+import { BannerUndo, DiceTray, onRoll, rollDice, rollTest } from "./DiceTray";
 import { newEvents, switchEvents, withEvents } from "../core/activity";
 import { announceToPlayer } from "./activity";
 import { Dices, Lock, Star } from "lucide-react";
@@ -127,7 +126,7 @@ function Uses({ r, c, registry, onChange }: { r: ResourceState; c: Character; re
         </span>
       )}
       <span className="text-xs text-ink-soft">
-        {r.die ? `d${r.die} · ` : ""}
+        {r.die ? `d${r.die}, ` : ""}
         {t("{left} of {max} left,", { left: r.max - r.used, max: r.max })}{" "}
         {r.recharge === "short"
           ? t("back on a short rest")
@@ -257,17 +256,11 @@ function PlayScreen({ c, registry, onChange: save }: TabProps) {
   ];
   const shownTabs = tabs.filter(([id]) => tabsArr.visible.some((p) => p.id === id)).sort((a, b) => tabsArr.all.findIndex((p) => p.id === a[0]) - tabsArr.all.findIndex((p) => p.id === b[0]));
   const current: PlayTab = shownTabs.some(([id]) => id === tab) ? tab : (shownTabs[0]?.[0] ?? "actions");
-  const phone = useMedia("(max-width: 47.99rem)");
   const undoHint = t("Takes back the last change to hit points, slots, uses or conditions");
   return (
     <div className="flex flex-col gap-5 lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]">
-      {/* Phones: Undo is an icon in the banner and the dice button sits in the bottom bar, so neither covers the page. */}
-      {phone && <BannerUndo onUndo={undo} canUndo={canUndo} hint={undoHint} />}
-      {partsArr.visible.some((p) => p.id === "dice") ? (
-        <DiceTray checks={checks} above={phone ? undefined : <UndoButton onUndo={undo} canUndo={canUndo} hint={undoHint} />} />
-      ) : (
-        !phone && <FloatingUndo onUndo={undo} canUndo={canUndo} hint={undoHint} />
-      )}
+      <BannerUndo onUndo={undo} canUndo={canUndo} hint={undoHint} />
+      {partsArr.visible.some((p) => p.id === "dice") && <DiceTray checks={checks} />}
       {/* Desktop: hit points and numbers in a column on the left, the sections on the right; each scrolls inside itself, the page doesn't. */}
       <div className="@container relative flex min-w-0 flex-col gap-5 lg:min-h-0 lg:overflow-y-auto">
         {partsArr.visible.some((p) => p.id === "vitals") && <Vitals c={c} registry={registry} onChange={onChange} />}
@@ -541,19 +534,15 @@ function Vitals({ c, registry, onChange }: TabProps) {
             <input type="checkbox" className="size-4 [--check:var(--gold)]" checked={c.play.heroicInspiration} onChange={(e) => onChange(setPlay(c, { heroicInspiration: e.target.checked }))} />
             <Term rule="Heroic Inspiration">{t("Heroic Inspiration")}</Term>
           </label>
-          <span className="flex items-center gap-2 text-sm">
-            <Term rule="Concentration">{t("Concentrating on")}</Term>
-            {conc ? (
-              <>
-                <strong>{conc.name}</strong>
-                <Button size="sm" variant="quiet" onClick={() => onChange(endConcentration(c))}>
-                  {t("End")}
-                </Button>
-              </>
-            ) : (
-              <span className="text-ink-soft">{t("nothing")}</span>
-            )}
-          </span>
+          {conc && (
+            <span className="flex items-center gap-2 text-sm">
+              <Term rule="Concentration">{t("Concentrating on")}</Term>
+              <strong>{conc.name}</strong>
+              <Button size="sm" variant="quiet" onClick={() => onChange(endConcentration(c))}>
+                {t("End")}
+              </Button>
+            </span>
+          )}
         </div>
       </div>
     </section>
@@ -591,7 +580,7 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
       <Star className={cx("size-4", pinned && "fill-gold text-gold")} />
     </button>
   );
-  const meta = [o.source, o.facts].filter(Boolean).join(" · ");
+  const meta = [o.source, o.facts].filter(Boolean).join(", ");
   // Rolls and uses: on the card, and again in the pop-up so it can be used from there.
   const controls = (
     <>
@@ -648,7 +637,7 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
             <div className="flex items-start justify-between gap-3 pr-8">
               <div className="min-w-0">
                 <DialogTitle className="font-serif text-2xl font-bold">{shown.name}</DialogTitle>
-                <DialogDescription className="text-sm text-ink-soft">{[kindLabel, meta].filter(Boolean).join(" · ")}</DialogDescription>
+                <DialogDescription className="text-sm text-ink-soft">{[kindLabel, meta].filter(Boolean).join(", ")}</DialogDescription>
               </div>
               {pin}
             </div>
@@ -970,7 +959,7 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
                       </button>
                     </div>
                     {/* The short version; the full text opens in a pop-up from the spell's name. */}
-                    <p className="mt-1 text-sm text-ink-soft">{[d.castingTime, d.range, d.duration].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-1 text-sm text-ink-soft">{[d.castingTime, d.range, d.duration].filter(Boolean).join(", ")}</p>
                     <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
                       {d.level === 0 ? (
                         <span className="text-sm text-ink-soft">{t("Cast at will, no slot needed.")}</span>
@@ -1020,7 +1009,7 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
             <Dialog open onOpenChange={(o) => !o && setDetail(null)}>
               <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
                 <DialogTitle className="font-serif text-2xl font-bold">{d.name}</DialogTitle>
-                <DialogDescription className="text-sm text-ink-soft">{[d.level === 0 ? t("Cantrip") : spellLevelName(d.level), t(d.school)].join(" · ")}</DialogDescription>
+                <DialogDescription className="text-sm text-ink-soft">{[d.level === 0 ? t("Cantrip") : spellLevelName(d.level), t(d.school)].join(", ")}</DialogDescription>
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
                   {(
                     [
@@ -1038,8 +1027,8 @@ function SpellsTab({ c, registry, onChange, spells }: TabProps & { spells: PlayS
                 </dl>
                 {d.material && <p className="mt-1 text-xs text-ink-soft">{t("Material: {value}", { value: d.material })}</p>}
                 <p className="mt-2 text-sm text-ink-soft">
-                  {sp.how === "cantrip" ? t("Cantrip") : sp.how === "prepared" ? t("Prepared") : sp.how === "always" ? t("Always prepared") : t("Chosen")} · {sp.source}
-                  {sp.saveDc !== undefined && ` · ${t("DC {dc}, attack {bonus}", { dc: sp.saveDc, bonus: fmtMod(sp.attackBonus ?? 0) })}`}
+                  {sp.how === "cantrip" ? t("Cantrip") : sp.how === "prepared" ? t("Prepared") : sp.how === "always" ? t("Always prepared") : t("Chosen")}, {sp.source}
+                  {sp.saveDc !== undefined && `, ${t("DC {dc}, attack {bonus}", { dc: sp.saveDc, bonus: fmtMod(sp.attackBonus ?? 0) })}`}
                 </p>
                 <RulesText className="mt-2">{d.description}</RulesText>
                 {d.higherLevel && (

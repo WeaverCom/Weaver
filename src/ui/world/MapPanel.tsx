@@ -298,7 +298,7 @@ export function SelectedEditor(p: EditorProps) {
         {len && (
           <p className="text-sm">
             <strong>{len.length}</strong>
-            {len.days !== undefined && <span className="text-ink-soft"> · {t("{days} days of travel", { days: len.days })}</span>}
+            {len.days !== undefined && <span className="text-ink-soft">, {t("{days} days of travel", { days: len.days })}</span>}
           </p>
         )}
       </div>

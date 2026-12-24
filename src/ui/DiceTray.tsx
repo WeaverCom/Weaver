@@ -240,14 +240,13 @@ function DieGlyph({ die }: { die: number }) {
 
 // ---------- floating buttons ----------
 
-/** Undo, floating in the bottom-right corner (above the dice button where there is one), so it's always in reach. */
+/** Undo, an icon in the character's banner, so it's always in reach and covers nothing. */
 export function UndoButton({
   onUndo,
   canUndo,
   hint,
   onRedo,
   canRedo,
-  rail,
   keys = true,
 }: {
   onUndo: () => void;
@@ -256,69 +255,38 @@ export function UndoButton({
   /** Redo, by keyboard only (Ctrl+Shift+Z or Ctrl+Y). */
   onRedo?: () => void;
   canRedo?: boolean;
-  /** An icon in the character's banner (phones) instead of a floating button. */
-  rail?: boolean;
   /** Ctrl+Z works too; off where the screen already listens for it. */
   keys?: boolean;
 }) {
   // Ctrl+Z does the same as the button.
   useUndoKeys(keys ? { undo: onUndo, canUndo, redo: onRedo, canRedo } : undefined);
-  if (rail)
-    return (
-      <button
-        type="button"
-        onClick={onUndo}
-        disabled={!canUndo}
-        aria-label={t("Undo")}
-        title={canUndo ? hint : t("Nothing to undo yet")}
-        className="no-print grid size-9 shrink-0 place-items-center rounded-md text-rail-ink hover:bg-rail-raised disabled:opacity-40"
-      >
-        <Undo2 className="size-5" aria-hidden />
-      </button>
-    );
   return (
     <button
       type="button"
       onClick={onUndo}
       disabled={!canUndo}
+      aria-label={t("Undo")}
       title={canUndo ? `${hint} (Ctrl+Z)` : t("Nothing to undo yet")}
-      // Phones: just the icon, and only while there's something to undo, so it covers less of the page.
-      className="no-print inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink shadow-lg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:text-ink-soft disabled:shadow-sm disabled:hover:bg-surface max-sm:w-11 max-sm:px-0 max-sm:disabled:hidden"
+      className="no-print grid size-9 shrink-0 place-items-center rounded-md text-rail-ink hover:bg-rail-raised disabled:opacity-40 md:border md:border-rail-line md:bg-rail-raised md:hover:bg-rail-line"
     >
-      <Undo2 className="size-4" aria-hidden /> <span className="max-sm:sr-only">{t("Undo")}</span>
+      <Undo2 className="size-5 md:size-4" aria-hidden />
     </button>
   );
 }
 
-/** Where a phone shows Undo: an icon in the character's banner, so nothing floats over the page. */
+/** Where Undo shows: a place in the character's banner. */
 export const UNDO_SLOT = "character-undo-slot";
 
-/** Undo as an icon in the banner's slot (phones); renders nothing until the slot is there. */
+/** Play's Undo, put in the banner's slot; renders nothing until the slot is there. */
 export function BannerUndo(props: Parameters<typeof UndoButton>[0]) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setSlot(document.getElementById(UNDO_SLOT)), []);
-  return slot ? createPortal(<UndoButton {...props} rail />, slot) : null;
-}
-
-/** Undo alone in the corner, for screens without a dice button. */
-export function FloatingUndo(props: Parameters<typeof UndoButton>[0]) {
-  return (
-    // Phones: in the left corner, clear of the right column where numbers and buttons sit.
-    <div className="no-print fixed right-4 bottom-[calc(1rem+var(--bottom-bar,0px))] z-40 max-md:right-auto max-md:left-4">
-      <UndoButton {...props} />
-    </div>
-  );
+  return slot ? createPortal(<UndoButton {...props} />, slot) : null;
 }
 
 // ---------- tray ----------
 
-export function DiceTray({
-  checks,
-  above,
-}: {
-  checks: { label: string; options: (SelectOption & { bonus: number; name: string })[] }[] /** Shown above the dice button, and above the tray while it is open (e.g. Undo). */;
-  above?: ReactNode;
-}) {
+export function DiceTray({ checks }: { checks: { label: string; options: (SelectOption & { bonus: number; name: string })[] }[] }) {
   const { rolls: list, open: isOpen, mode: m } = useTray();
   const [check, setCheck] = useState("");
   const last = list[0];
@@ -339,7 +307,7 @@ export function DiceTray({
             transition={{ duration: 0.16 }}
             className={cx(
               "flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3.5 shadow-2xl",
-              above ? "max-h-[min(40rem,calc(100vh-10rem))]" : "max-h-[min(40rem,calc(100vh-6rem))]",
+              "max-h-[min(40rem,calc(100vh-7.5rem))]",
               // Phones: below the top bar, so the menu and search stay in reach while it's open.
               "max-md:max-h-[calc(100dvh-10rem)]",
             )}
@@ -429,15 +397,11 @@ export function DiceTray({
           </motion.section>
         )}
       </AnimatePresence>
-      {/* Above the tray while it's open, just above the dice button while it's closed (moved with CSS order, so
-          the button stays the same element and keeps keyboard focus). */}
-      {/* Phones: in the left corner instead of stacked on the dice button, so the two don't cover a column of text. */}
-      {above && <div className={cx(isOpen ? "-order-1" : "order-1", "max-md:fixed max-md:bottom-[calc(1rem+var(--bottom-bar,0px))] max-md:left-4")}>{above}</div>}
       <button
         type="button"
         onClick={() => setOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="order-2 group grid size-14 place-items-center md:size-16 rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
+        className="group grid size-14 place-items-center md:size-16 rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
       >
         {/* The name is the hidden text plus the number on the die, so what's seen is also what's announced. */}
         <span className="sr-only">{isOpen ? t("Close the dice tray") : t("Open the dice tray")}</span>

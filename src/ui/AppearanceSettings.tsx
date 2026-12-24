@@ -142,23 +142,23 @@ const nightInfo = (l: NightLook): [Swatch, string, string, string?] =>
 /** A tiny Weaver window: the rail, a character card, an action button and the gold "to do" mark. */
 function MiniWeaver({ s }: { s: Swatch }) {
   return (
-    <span aria-hidden className="flex h-16 overflow-hidden rounded-md sm:h-20" style={{ background: s.ground, boxShadow: `inset 0 0 0 1px ${s.line}` }}>
+    <span aria-hidden className="flex h-20 overflow-hidden rounded-md" style={{ background: s.ground, boxShadow: `inset 0 0 0 1px ${s.line}` }}>
       <span className="flex w-[24%] flex-col gap-1.5 p-2" style={{ background: s.rail }}>
         <span className="mb-1 h-2.5 w-2.5 rounded-sm" style={{ background: s.gold }} />
         {[0.9, 0.55, 0.55, 0.55].map((o, i) => (
           <span key={i} className="h-1.5 rounded-full" style={{ background: s.railInk, opacity: o, width: i === 0 ? "80%" : "65%" }} />
         ))}
       </span>
-      <span className="flex flex-1 flex-col gap-1.5 p-2">
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-2">
         <span className="flex flex-1 flex-col gap-1 rounded p-1.5" style={{ background: s.surface, boxShadow: `inset 0 0 0 1px ${s.line}` }}>
           <span className="h-2 w-1/2 rounded-full" style={{ background: s.ink }} />
           <span className="h-1 w-3/4 rounded-full" style={{ background: s.soft }} />
           <span className="h-1 w-2/3 rounded-full" style={{ background: s.soft }} />
           <span className="mt-auto flex items-center gap-1">
-            <span className="h-2.5 w-8 rounded-sm" style={{ background: s.accent }} />
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.gold }} />
-            <span className="ml-auto h-1.5 w-1.5 rounded-full" style={{ background: s.green }} />
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.red }} />
+            <span className="h-2.5 w-8 min-w-0 rounded-sm" style={{ background: s.accent }} />
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.gold }} />
+            <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: s.green }} />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: s.red }} />
           </span>
         </span>
       </span>
@@ -224,9 +224,7 @@ function LookGallery<L extends string>({
                   <span className="font-serif text-[1.05rem] leading-tight font-bold">{title}</span>
                   {family && <span className="text-xs text-ink-soft">{family}</span>}
                 </span>
-                <span className="mt-0.5 block text-sm leading-snug text-ink-soft sm:line-clamp-1" title={hint}>
-                  {hint}
-                </span>
+                <span className="mt-0.5 block text-sm leading-snug text-ink-soft">{hint}</span>
               </span>
             </Pickable>
           );
@@ -349,7 +347,6 @@ export function AppearanceSettings({ part = "look" }: { part?: "look" | "reading
               active={a.mode === "system" && theme === "dark"}
             />
           )}
-          {a.mode === "system" && <p className="-mt-3 text-sm text-ink-soft">{t("Follows your system.")}</p>}
         </>
       )}
       {part === "reading" && (
@@ -427,7 +424,7 @@ export function AppearanceSettings({ part = "look" }: { part?: "look" | "reading
             onPick={(contrast) => set({ contrast })}
           />
           <p className="rounded-lg border border-line bg-sunken/60 p-3 font-serif">
-            <strong>{t("Thalia Brightwater")}</strong> · {t("Level 3 Bard, AC 14")}. <span className="text-ink-soft">{t("Hit points, spell slots and limited uses come back after a long rest.")}</span>
+            <strong>{t("Thalia Brightwater")}</strong>, {t("Level 3 Bard, AC 14")}. <span className="text-ink-soft">{t("Hit points, spell slots and limited uses come back after a long rest.")}</span>
           </p>
         </div>
       )}

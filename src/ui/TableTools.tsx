@@ -114,9 +114,9 @@ export function LootStash({
       </div>
       <Paged items={c.stash.items} size={10}>
         {(shown) => (
-          <ul className="divide-y divide-line rounded-md border border-line">
+          <ul className="divide-y divide-line border-y border-line">
             {shown.map((x) => (
-              <li key={x.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+              <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="font-medium">{x.name}</span> <span className="text-ink-soft">× {x.quantity}</span>
                 </span>
@@ -151,11 +151,11 @@ export function LootStash({
                 </button>
               </li>
             ))}
-            {c.stash.items.length === 0 && <li className="px-3 py-3 text-sm text-ink-soft">{t("The stash is empty.")}</li>}
+            {c.stash.items.length === 0 && <li className="py-3 text-sm text-ink-soft">{t("The stash is empty.")}</li>}
           </ul>
         )}
       </Paged>
-      <div className="flex flex-wrap items-end gap-2 rounded-md border border-line p-3">
+      <div className="flex flex-wrap items-end gap-2">
         <Field label={t("Party gold (gp)")}>
           <input type="number" min={0} className={cx(inputClass, "w-28")} value={c.stash.gp} onChange={(e) => onSave(setStashGold(c, Number(e.target.value) || 0))} />
         </Field>
@@ -191,7 +191,7 @@ export function LootStash({
                   return (
                     <li key={g.id} className="flex flex-wrap items-center gap-2">
                       <span>{g.gp ? `${g.gp} gp` : `${g.name} × ${g.quantity}`}</span>
-                      <span className="text-ink-soft">→ {ch?.name ?? t("someone who left")}</span>
+                      <span className="text-ink-soft">{t("for {name}", { name: ch?.name ?? t("someone who left") })}</span>
                       <span title={taken ? undefined : t("It lands in {name}'s equipment the next time their sheet is open.", { name: ch?.name ?? "" })}>
                         <Badge tone={taken ? "official" : "neutral"}>{taken ? t("received") : t("on its way")}</Badge>
                       </span>
@@ -688,7 +688,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                   {x.conditions.map((name) => {
                     const def = findCondition(name);
                     const end = x.conditionEnds[name];
-                    const label = `${name}${end ? ` · ${t("until round {n}", { n: end })}` : ""}`;
+                    const label = `${name}${end ? `, ${t("until round {n}", { n: end })}` : ""}`;
                     return def ? (
                       <button
                         key={name}

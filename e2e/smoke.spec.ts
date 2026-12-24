@@ -69,7 +69,7 @@ test("runs a fight: adds monsters from the compendium and a timed condition", as
     .getByRole("button", { name: /^Put on / })
     .first()
     .click();
-  await expect(page.getByText(/Prone · until round/).first()).toBeVisible();
+  await expect(page.getByText(/Prone, until round/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -117,7 +117,7 @@ test("levels up, removes the level, and undoes the removal", async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test("undo stays above the dice tray when it opens", async ({ page }) => {
+test("undo stays clear of the dice tray when it opens", async ({ page }) => {
   await page.getByRole("button", { name: "New character" }).last().click();
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
@@ -128,7 +128,7 @@ test("undo stays above the dice tray when it opens", async ({ page }) => {
   const tray = await page.getByRole("region", { name: "Dice tray" }).boundingBox();
   const undo = await page.getByRole("button", { name: "Undo" }).boundingBox();
   expect(tray && undo).toBeTruthy();
-  // Entirely above the tray, not hidden behind it.
+  // In the banner, not hidden behind the tray.
   expect(undo!.y + undo!.height).toBeLessThanOrEqual(tray!.y + 1);
 });
 

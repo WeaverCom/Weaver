@@ -278,7 +278,7 @@ export function MapStage(p: StageProps) {
   const lengthText = (pts: MapPoint[]) => {
     if (!map.width || pts.length < 2) return "";
     const d = describeLength(pathLength(pts, aspect, map.width), map);
-    return d.days !== undefined ? t("{length} · {days} days", { length: d.length, days: d.days }) : d.length;
+    return d.days !== undefined ? t("{length}, {days} days", { length: d.length, days: d.days }) : d.length;
   };
   const measuring = tool === "measure" && measure.length ? (measure.length === 1 && hover ? [measure[0], hover] : measure) : [];
   const gridId = `grid-${entry.id}`;
@@ -440,7 +440,7 @@ export function MapStage(p: StageProps) {
                           stroke="var(--surface)"
                           strokeWidth={unit(4)}
                         >
-                          {[r.label, on ? lengthText(pts) : ""].filter(Boolean).join(" · ")}
+                          {[r.label, on ? lengthText(pts) : ""].filter(Boolean).join(", ")}
                         </text>
                       )}
                     </g>
@@ -616,9 +616,8 @@ export function MapStage(p: StageProps) {
 
       {measuring.length === 2 && (
         <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-surface/95 px-3 py-1.5 text-sm font-semibold shadow-md">
-          {[map.width ? lengthText(measuring) : "", map.grid ? tn(Math.round(distance(measuring[0], measuring[1], aspect, map.grid.cells)), "{n} cell", "{n} cells") : ""]
-            .filter(Boolean)
-            .join(" · ") || t("Set the map's scale to measure distances.")}
+          {[map.width ? lengthText(measuring) : "", map.grid ? tn(Math.round(distance(measuring[0], measuring[1], aspect, map.grid.cells)), "{n} cell", "{n} cells") : ""].filter(Boolean).join(", ") ||
+            t("Set the map's scale to measure distances.")}
         </div>
       )}
 
