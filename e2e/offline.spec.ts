@@ -2,6 +2,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const link = { kind: "firebase", apiKey: "not-a-real-key", projectId: "test-project" };
+/** Everything sent to Firebase. */
+const google = (url: URL) => url.hostname.endsWith(".googleapis.com");
 
 /** A campaign joined from its file, connected through a Firebase project that answers `reply`. */
 async function join(page: Page, connected = true) {
@@ -28,7 +30,7 @@ for (const [device, viewport] of [
   test.describe(device, () => {
     test.use({ viewport, reducedMotion: "reduce" });
     test("losing the internet and getting it back", async ({ page, context }) => {
-      await context.route(/googleapis\.com/, (r) => r.fulfill({ status: 400, json: { error: { message: "TEST" } } }));
+      await context.route(google, (r) => r.fulfill({ status: 400, json: { error: { message: "TEST" } } }));
       await join(page);
       const message = page.locator("[data-sonner-toast]").filter({ hasText: "You're offline" });
       const note = page.getByRole("main").getByRole("status").filter({ hasText: "You're offline" });
@@ -49,7 +51,7 @@ for (const [device, viewport] of [
 
 test("a network without internet behind it is noticed too", async ({ page, context }) => {
   let reachable = false;
-  await context.route(/googleapis\.com/, (r) => (reachable ? r.fulfill({ status: 400, json: { error: { message: "TEST" } } }) : r.abort()));
+  await context.route(google, (r) => (reachable ? r.fulfill({ status: 400, json: { error: { message: "TEST" } } }) : r.abort()));
   await join(page);
   const message = page.locator("[data-sonner-toast]").filter({ hasText: "Can't reach your campaign" });
   await expect(message).toBeVisible({ timeout: 15_000 });
