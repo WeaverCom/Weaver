@@ -5,20 +5,11 @@
 import { useState } from "react";
 import { Dices, GitFork } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { newRulesetPack, SYSTEM_PRESETS, type RulesetStart } from "../core/rulesetMaker";
+import { idFor, idProblem, newRulesetPack, SYSTEM_PRESETS, type RulesetStart } from "../core/rulesetMaker";
 import type { RulesetDef } from "../core/rulesets";
-import { Slug, type Pack } from "../core/schema";
-import { Button, Chip, cx, Field, inputClass, SelectBox } from "./kit";
+import type { Pack } from "../core/schema";
+import { Button, Chip, cx, Field, inputClass, Note, SelectBox } from "./kit";
 import { t } from "@/i18n";
-
-const slugify = (s: string) =>
-  s
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
 
 export function NewRuleset({
   open,
@@ -37,18 +28,30 @@ export function NewRuleset({
   const [name, setName] = useState("");
   const [id, setId] = useState("");
   const [idEdited, setIdEdited] = useState(false);
-  const [how, setHow] = useState<"variant" | "system">("variant");
+  const [how, setHow] = useState<"variant" | "system">("system");
   const [basedOn, setBasedOn] = useState(rulesets[0]?.id ?? "5e-2024");
   const [abilities, setAbilities] = useState<"" | "background" | "species">("");
   const [preset, setPreset] = useState(SYSTEM_PRESETS[0].id);
-  const finalId = idEdited ? id : slugify(name);
-  const taken = takenIds.includes(finalId);
-  const valid = !!name.trim() && Slug.safeParse(finalId).success && !taken;
+  const [tried, setTried] = useState(false);
+  const [failed, setFailed] = useState("");
+  const finalId = idEdited ? id : name.trim() ? idFor(name, takenIds) : "";
+  const idWrong = idEdited ? idProblem(finalId, takenIds) : undefined;
+  const nameWrong = tried && !name.trim() ? t("Give it a name first.") : undefined;
   const card = (on: boolean) => cx("flex flex-col gap-1 rounded-lg border p-3 text-left", on ? "border-indigo bg-indigo-wash" : "border-line hover:bg-sunken");
 
   const create = () => {
     const start: RulesetStart = how === "variant" ? { kind: "variant", basedOn, ...(abilities ? { abilityIncreases: abilities } : {}) } : { kind: "system", preset };
-    onCreate(newRulesetPack(finalId, name.trim(), start));
+    setTried(true);
+    if (!name.trim() || idWrong) return;
+    try {
+      onCreate(newRulesetPack(finalId, name.trim(), start));
+    } catch (e) {
+      // Shouldn't happen; if it does, say so instead of doing nothing.
+      setFailed(e instanceof Error ? e.message.slice(0, 300) : String(e));
+      return;
+    }
+    setTried(false);
+    setFailed("");
     setName("");
     setId("");
     setIdEdited(false);
@@ -60,12 +63,21 @@ export function NewRuleset({
         <DialogTitle>{t("New ruleset")}</DialogTitle>
         <DialogDescription>{t("Characters can be made with it, and anyone can write packs for it. Everything stays editable.")}</DialogDescription>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t("Name")}>
-            <input className={inputClass} placeholder={t("Grim 5e, Starfall…")} value={name} onChange={(e) => setName(e.target.value)} />
+          <Field label={t("Name")} hint={nameWrong && <span className="text-madder">{nameWrong}</span>}>
+            <input
+              aria-label={t("Name")}
+              aria-invalid={!!nameWrong}
+              maxLength={120}
+              className={inputClass}
+              placeholder={t("Grim 5e, Starfall…")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           </Field>
-          <Field label={t("Id")} hint={taken ? <span className="text-madder">{t("That id is taken.")}</span> : t("Lowercase letters, digits and dashes. It can't change later.")}>
+          <Field label={t("Id")} hint={idWrong ? <span className="text-madder">{idWrong}</span> : t("Made from the name unless you write one. It can't change later.")}>
             <input
               className={inputClass}
+              aria-invalid={!!idWrong}
               value={finalId}
               onChange={(e) => {
                 setIdEdited(true);
@@ -121,8 +133,13 @@ export function NewRuleset({
           </fieldset>
         )}
 
+        {failed && (
+          <Note tone="error" title={t("It couldn't be made")}>
+            {failed}
+          </Note>
+        )}
         <div className="flex justify-end">
-          <Button variant="primary" disabled={!valid} onClick={create}>
+          <Button variant="primary" onClick={create}>
             {t("Create ruleset")}
           </Button>
         </div>

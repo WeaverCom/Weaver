@@ -8,7 +8,7 @@
         "schemaVersion": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 1
+          "maximum": 2
         },
         "id": {
           "type": "string",
@@ -49,14 +49,14 @@
         },
         "ruleset": {
           "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9.-]{1,40}$"
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,40}$"
         },
         "compatibleWith": {
           "default": [],
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9.-]{1,40}$"
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,40}$"
           }
         },
         "dependencies": {
@@ -124,7 +124,7 @@
             },
             "basedOn": {
               "type": "string",
-              "pattern": "^[a-z0-9][a-z0-9.-]{1,40}$"
+              "pattern": "^[a-z0-9][a-z0-9.-]{0,40}$"
             },
             "abilityIncreases": {
               "type": "string",
@@ -2911,7 +2911,17 @@
                   "properties": {
                     "target": {
                       "type": "string",
-                      "pattern": "^(stat|derived|track|roll|rank):[a-z][a-z0-9_]*$"
+                      "pattern": "^(stat|derived|track|roll|rank|pick):[a-z][a-z0-9_]*$"
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "multiply",
+                        "set",
+                        "atLeast",
+                        "atMost"
+                      ]
                     },
                     "value": {
                       "type": "string",
@@ -2977,6 +2987,15 @@
                     "maxLength": 300
                   }
                 }
+              },
+              "systemRequires": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "systemCost": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
               }
             },
             "required": [
@@ -3427,7 +3446,17 @@
                   "properties": {
                     "target": {
                       "type": "string",
-                      "pattern": "^(stat|derived|track|roll|rank):[a-z][a-z0-9_]*$"
+                      "pattern": "^(stat|derived|track|roll|rank|pick):[a-z][a-z0-9_]*$"
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "multiply",
+                        "set",
+                        "atLeast",
+                        "atMost"
+                      ]
                     },
                     "value": {
                       "type": "string",
@@ -3530,7 +3559,17 @@
                   "properties": {
                     "target": {
                       "type": "string",
-                      "pattern": "^(stat|derived|track|roll|rank):[a-z][a-z0-9_]*$"
+                      "pattern": "^(stat|derived|track|roll|rank|pick):[a-z][a-z0-9_]*$"
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "multiply",
+                        "set",
+                        "atLeast",
+                        "atMost"
+                      ]
                     },
                     "value": {
                       "type": "string",
@@ -4205,8 +4244,13 @@
                 "enum": [
                   "free",
                   "array",
-                  "pool"
+                  "pool",
+                  "roll"
                 ]
+              },
+              "statDice": {
+                "type": "string",
+                "maxLength": 40
               },
               "statArray": {
                 "default": [],
@@ -4280,7 +4324,7 @@
               },
               "derived": {
                 "default": [],
-                "maxItems": 60,
+                "maxItems": 120,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -4314,7 +4358,7 @@
               },
               "tracks": {
                 "default": [],
-                "maxItems": 30,
+                "maxItems": 60,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -4350,7 +4394,9 @@
                       "type": "string",
                       "enum": [
                         "pips",
-                        "number"
+                        "number",
+                        "bar",
+                        "clock"
                       ]
                     },
                     "description": {
@@ -4386,6 +4432,28 @@
                       "default": "",
                       "type": "string",
                       "maxLength": 500
+                    },
+                    "restores": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "track": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                          },
+                          "amount": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "track",
+                          "amount"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -4396,7 +4464,7 @@
               },
               "rolls": {
                 "default": [],
-                "maxItems": 40,
+                "maxItems": 80,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -4417,13 +4485,14 @@
                         "sum",
                         "pool",
                         "under",
-                        "best"
+                        "best",
+                        "action"
                       ]
                     },
                     "dice": {
                       "default": "2d6",
                       "type": "string",
-                      "maxLength": 40
+                      "maxLength": 120
                     },
                     "bonus": {
                       "type": "string",
@@ -4448,6 +4517,9 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 100
+                        },
+                        "onesCancel": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -4507,7 +4579,7 @@
                     },
                     "outcomes": {
                       "default": [],
-                      "maxItems": 10,
+                      "maxItems": 100,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -4531,12 +4603,82 @@
                             "default": "",
                             "type": "string",
                             "maxLength": 300
+                          },
+                          "changes": {
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "track": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                }
+                              },
+                              "required": [
+                                "track",
+                                "amount"
+                              ]
+                            }
                           }
                         },
                         "required": [
                           "label"
                         ]
                       }
+                    },
+                    "costs": {
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "track": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                          },
+                          "amount": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "track",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "changes": {
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "track": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                          },
+                          "amount": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "track",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "when": {
+                      "type": "string",
+                      "maxLength": 200
                     },
                     "description": {
                       "default": "",
@@ -4617,13 +4759,14 @@
                       "sum",
                       "pool",
                       "under",
-                      "best"
+                      "best",
+                      "action"
                     ]
                   },
                   "dice": {
                     "default": "2d6",
                     "type": "string",
-                    "maxLength": 40
+                    "maxLength": 120
                   },
                   "bonus": {
                     "type": "string",
@@ -4648,6 +4791,9 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 100
+                      },
+                      "onesCancel": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -4707,7 +4853,7 @@
                   },
                   "outcomes": {
                     "default": [],
-                    "maxItems": 10,
+                    "maxItems": 100,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -4731,12 +4877,82 @@
                           "default": "",
                           "type": "string",
                           "maxLength": 300
+                        },
+                        "changes": {
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "track": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                              },
+                              "amount": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "track",
+                              "amount"
+                            ]
+                          }
                         }
                       },
                       "required": [
                         "label"
                       ]
                     }
+                  },
+                  "costs": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "track": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                        },
+                        "amount": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "track",
+                        "amount"
+                      ]
+                    }
+                  },
+                  "changes": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "track": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                        },
+                        "amount": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "track",
+                        "amount"
+                      ]
+                    }
+                  },
+                  "when": {
+                    "type": "string",
+                    "maxLength": 200
                   },
                   "description": {
                     "default": "",
@@ -4747,7 +4963,7 @@
               },
               "groups": {
                 "default": [],
-                "maxItems": 20,
+                "maxItems": 40,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -4779,6 +4995,10 @@
                       "default": "",
                       "type": "string",
                       "maxLength": 500
+                    },
+                    "when": {
+                      "type": "string",
+                      "maxLength": 200
                     }
                   },
                   "required": [
@@ -4952,7 +5172,7 @@
               },
               "sections": {
                 "default": [],
-                "maxItems": 12,
+                "maxItems": 20,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -5013,6 +5233,10 @@
                             "default": "",
                             "type": "string",
                             "maxLength": 5000
+                          },
+                          "when": {
+                            "type": "string",
+                            "maxLength": 200
                           }
                         },
                         "required": [
@@ -5020,6 +5244,10 @@
                           "kind"
                         ]
                       }
+                    },
+                    "when": {
+                      "type": "string",
+                      "maxLength": 200
                     }
                   },
                   "required": [

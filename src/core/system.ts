@@ -6,9 +6,10 @@
  */
 import type { Character } from "./character";
 import { rulesetBases } from "./rulesets";
-import { evalFormula, formulaNames } from "./formula";
-import type { SystemEffect, SystemUse } from "./schema";
-import { performRoll, type ResolvedRoll, type Roller } from "./systemRoll";
+import { parseDice, rollFormula } from "./dice";
+import { evalFormula, formulaNames, MAYBE } from "./formula";
+import type { SystemEffect, SystemUse, TrackChange } from "./schema";
+import { performRoll, type ResolvedRoll, type Roller, type RollReport } from "./systemRoll";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import { t } from "../i18n";
 
@@ -36,6 +37,7 @@ export interface AppliedEffect {
   source: string;
   target: string;
   value: number;
+  op: NonNullable<SystemEffect["op"]>;
   note?: string;
 }
 
@@ -91,8 +93,40 @@ export interface SystemModel {
   vars: Record<string, number>;
   derived: Computed[];
   applied: AppliedEffect[];
-  trackDelta: Record<string, number>;
-  rollDelta: Record<string, number>;
+  /** A number after the effects on it ("track:health", "roll:attack"…). */
+  change: (target: string, base: number) => number;
+}
+
+/** What a feature or condition is called in formulas: `second-wind` is `@has_second_wind`, `wounded` is `@on_wounded`. */
+export const formulaName = (prefix: "has" | "on", entryId: string) => `${prefix}_${entryId.replace(/-/g, "_")}`;
+const idOf = (ref: string) => ref.slice(ref.indexOf(":") + 1);
+
+/** Does something with a condition show? Yes without one, and when the condition itself has a mistake (so it can be found). */
+export function holds(when: string | undefined, vars: Record<string, number>): boolean {
+  if (!when?.trim()) return true;
+  const x = evalFormula(when, vars);
+  return !x.ok || x.value !== 0;
+}
+
+/** What the character has, for formulas: features taken, conditions, items carried, experience. */
+function haveVars(c: Character, reg: ContentRegistry | undefined): Record<string, number> {
+  const out: Record<string, number> = { xp: c.xp, items_count: 0, items_weight: 0 };
+  for (const p of c.sys.picks) out[formulaName("has", idOf(p.ref))] = (out[formulaName("has", idOf(p.ref))] ?? 0) + 1;
+  for (const ref of c.play.conditions) out[formulaName("on", idOf(ref))] = 1;
+  for (const e of c.inventory) {
+    out.items_count += e.quantity;
+    out.items_weight += e.quantity * ((e.ref ? reg?.getKind(e.ref, "item")?.weight : undefined) ?? 0);
+  }
+  return out;
+}
+
+type Op = AppliedEffect["op"];
+const OPS: Op[] = ["add", "multiply", "set", "atLeast", "atMost"];
+function applyOp(op: Op, x: number, v: number): number {
+  if (op === "add") return x + v;
+  if (op === "multiply") return Math.floor(x * v);
+  if (op === "set") return v;
+  return op === "atLeast" ? Math.max(x, v) : Math.min(x, v);
 }
 
 /**
@@ -101,7 +135,7 @@ export interface SystemModel {
  * ranks; then derived numbers; then effects on derived numbers, track maximums and roll bonuses.
  */
 export function systemModel(c: Character, sys: SystemEntry, reg?: ContentRegistry): SystemModel {
-  const vars: Record<string, number> = { level: c.sys.level, ...fieldVars(c, sys) };
+  const vars: Record<string, number> = { ...haveVars(c, reg), level: c.sys.level, ...fieldVars(c, sys) };
   for (const s of sys.stats) vars[s.id] = statValue(c, sys, s.id);
   for (const k of sys.skills) vars[`rank_${k.id}`] = c.sys.ranks[k.id] ?? 0;
   // Tracks as they stand before effects: effects may depend on them.
@@ -113,54 +147,64 @@ export function systemModel(c: Character, sys: SystemEntry, reg?: ContentRegistr
   }
 
   const applied: AppliedEffect[] = [];
-  const stat: Record<string, number> = {};
-  const derivedDelta: Record<string, number> = {};
-  const trackDelta: Record<string, number> = {};
-  const rollDelta: Record<string, number> = {};
-  const rank: Record<string, number> = {};
-  for (const src of effectSources(c, reg)) {
-    for (const e of src.effects) {
-      if (e.when) {
-        const w = evalFormula(e.when, vars);
-        if (!w.ok || w.value === 0) continue;
-      }
-      const v = evalFormula(e.value, vars);
-      if (!v.ok || v.value === 0) continue;
-      const [kind, id] = e.target.split(":");
-      const into = kind === "stat" ? stat : kind === "derived" ? derivedDelta : kind === "track" ? trackDelta : kind === "roll" ? rollDelta : rank;
-      into[id] = (into[id] ?? 0) + v.value;
-      applied.push({ source: src.name, target: e.target, value: v.value, ...(e.note ? { note: e.note } : {}) });
-    }
-  }
-  for (const [id, d] of Object.entries(stat)) if (id in vars) vars[id] += d;
-  for (const [id, d] of Object.entries(rank)) if (`rank_${id}` in vars) vars[`rank_${id}`] += d;
+  const change = (target: string, base: number) => OPS.reduce((x, op) => applied.filter((a) => a.target === target && a.op === op).reduce((n, a) => applyOp(op, n, a.value), x), base);
 
   const byId = new Map(sys.derived.map((d) => [d.id, d]));
-  const done = new Map<string, Computed>();
-  const visiting = new Set<string>();
-  const compute = (id: string): Computed => {
-    const known = done.get(id);
-    if (known) return known;
-    const d = byId.get(id)!;
-    if (visiting.has(id)) return { id, name: d.name, error: "refers to itself" };
-    visiting.add(id);
-    for (const name of formulaNames(d.formula)) if (byId.has(name) && !done.has(name)) compute(name);
-    visiting.delete(id);
-    const r = evalFormula(d.formula, vars);
-    const out: Computed = r.ok ? { id, name: d.name, value: r.value + (derivedDelta[id] ?? 0) } : { id, name: d.name, error: r.error };
-    if (out.value !== undefined) vars[id] = out.value;
-    done.set(id, out);
-    return out;
+  /** Every derived number from the values as they stand, in the order they need each other. */
+  const derive = (): Computed[] => {
+    const done = new Map<string, Computed>();
+    const visiting = new Set<string>();
+    const compute = (id: string): Computed => {
+      const known = done.get(id);
+      if (known) return known;
+      const d = byId.get(id)!;
+      if (visiting.has(id)) return { id, name: d.name, error: "refers to itself" };
+      visiting.add(id);
+      for (const name of formulaNames(d.formula)) if (byId.has(name) && !done.has(name)) compute(name);
+      visiting.delete(id);
+      const r = evalFormula(d.formula, vars);
+      const out: Computed = r.ok ? { id, name: d.name, value: change(`derived:${id}`, r.value) } : { id, name: d.name, error: r.error };
+      if (out.value !== undefined) vars[id] = out.value;
+      done.set(id, out);
+      return out;
+    };
+    return sys.derived.map((d) => compute(d.id));
   };
-  const derived = sys.derived.map((d) => compute(d.id));
-  // Track maximums after everything else, so they can use derived numbers.
-  for (const t of sys.tracks) {
-    const max = evalFormula(t.max, vars);
-    const final = max.ok ? Math.max(0, max.value + (trackDelta[t.id] ?? 0)) : 0;
-    vars[`${t.id}_max`] = final;
-    vars[t.id] = Math.max(0, Math.min(final, c.sys.tracks[t.id] ?? (t.start === "full" ? final : 0)));
+  const placeTracks = () => {
+    for (const t of sys.tracks) {
+      const max = evalFormula(t.max, vars);
+      const final = max.ok ? Math.max(0, change(`track:${t.id}`, max.value)) : 0;
+      vars[`${t.id}_max`] = final;
+      vars[t.id] = Math.max(0, Math.min(final, c.sys.tracks[t.id] ?? (t.start === "full" ? final : 0)));
+    }
+  };
+
+  // Derived numbers and tracks as they stand before effects: what effects do may depend on them.
+  const sources = effectSources(c, reg);
+  if (sources.length) {
+    derive();
+    placeTracks();
+    const found: AppliedEffect[] = [];
+    for (const src of sources) {
+      for (const e of src.effects) {
+        if (e.when) {
+          const w = evalFormula(e.when, vars);
+          if (!w.ok || w.value === 0) continue;
+        }
+        const v = evalFormula(e.value, vars);
+        const op = e.op ?? "add";
+        if (!v.ok || (op === "add" && v.value === 0)) continue;
+        found.push({ source: src.name, target: e.target, value: v.value, op, ...(e.note ? { note: e.note } : {}) });
+      }
+    }
+    applied.push(...found);
+    for (const s of sys.stats) vars[s.id] = change(`stat:${s.id}`, vars[s.id]);
+    for (const k of sys.skills) vars[`rank_${k.id}`] = change(`rank:${k.id}`, vars[`rank_${k.id}`]);
   }
-  return { vars, derived, applied, trackDelta, rollDelta };
+  const derived = derive();
+  // Track maximums after everything else, so they can use derived numbers.
+  placeTracks();
+  return { vars, derived, applied, change };
 }
 
 /** Values and derived numbers (see systemModel). */
@@ -174,7 +218,7 @@ export interface TrackState {
   name: string;
   max: number;
   current: number;
-  style: "pips" | "number";
+  style: SystemEntry["tracks"][number]["style"];
   recharge?: string;
   error?: string;
 }
@@ -204,11 +248,34 @@ export const adjustTrack = (c: Character, sys: SystemEntry, id: string, delta: n
   return t ? setTrack(c, sys, id, t.current + delta, reg) : c;
 };
 
-/** A rest: every track that comes back after it is refilled to its maximum. */
+/** Changes tracks by formulas (`extra`: values only these can read, such as @total). Says what really changed. */
+function changeTracks(c: Character, sys: SystemEntry, changes: readonly TrackChange[], reg?: ContentRegistry, extra: Record<string, number> = {}): { character: Character; changed: TrackNote[] } {
+  const vars = { ...systemModel(c, sys, reg).vars, ...extra };
+  const changed: TrackNote[] = [];
+  let next = c;
+  for (const ch of changes) {
+    const before = trackStates(next, sys, reg).find((x) => x.id === ch.track);
+    const v = evalFormula(ch.amount, vars);
+    if (!before || !v.ok) continue;
+    next = setTrack(next, sys, ch.track, before.current + v.value, reg);
+    const after = trackStates(next, sys, reg).find((x) => x.id === ch.track)!.current;
+    if (after !== before.current) changed.push({ track: ch.track, name: before.name, by: after - before.current });
+  }
+  return { character: next, changed };
+}
+
+/** A track that moved, and by how much. */
+export interface TrackNote {
+  track: string;
+  name: string;
+  by: number;
+}
+
+/** A rest: every track that comes back after it is refilled to its maximum, then the ones it changes by an amount. */
 export function restSystem(c: Character, sys: SystemEntry, restId: string, reg?: ContentRegistry): Character {
   const tracks = { ...c.sys.tracks };
   for (const t of trackStates(c, sys, reg)) if (t.recharge === restId) tracks[t.id] = t.max;
-  return touch(c, { tracks });
+  return changeTracks(touch(c, { tracks }), sys, sys.rests.find((r) => r.id === restId)?.restores ?? [], reg).character;
 }
 
 /** Everything back to the start (the "go back to the present" button). */
@@ -228,6 +295,13 @@ export const setLevel = (c: Character, sys: SystemEntry, level: number): Charact
 
 export function setRank(c: Character, sys: SystemEntry, id: string, value: number): Character {
   return touch(c, { ranks: { ...c.sys.ranks, [id]: Math.max(0, Math.min(sys.skillRanks.max, Math.round(value))) } });
+}
+
+/** Rolls every stat with the system's dice ("3d6", "4d6k3"), or only one. */
+export function rollStats(c: Character, sys: SystemEntry, roller: Roller, only?: string): Character {
+  const dice = parseDice(sys.statDice || "3d6");
+  if (!dice) return c;
+  return sys.stats.filter((s) => !only || s.id === only).reduce((next, s) => setStat(next, sys, s.id, rollFormula(dice, roller).total), c);
 }
 
 /** Points spent above each stat's minimum (pool method). */
@@ -260,7 +334,7 @@ export function rankBudgetFor(c: Character, sys: SystemEntry): number {
 
 /** Stats, fields, ranks and the level, before any effect: what budget formulas may read. */
 function baseVarsOf(c: Character, sys: SystemEntry): Record<string, number> {
-  const vars: Record<string, number> = { level: c.sys.level, ...fieldVars(c, sys) };
+  const vars: Record<string, number> = { ...haveVars(c, undefined), level: c.sys.level, ...fieldVars(c, sys) };
   for (const s of sys.stats) vars[s.id] = statValue(c, sys, s.id);
   return vars;
 }
@@ -295,6 +369,7 @@ export function statProblems(c: Character, sys: SystemEntry): string[] {
       .join();
     if (want !== have) out.push(t("Assign each of {values} to a stat, once.", { values: sys.statArray.join(", ") }));
   }
+  if (sys.statMethod === "roll" && sys.stats.some((s) => c.sys.stats[s.id] === undefined)) out.push(t("Roll your stats."));
   const ranks = rankBudgetFor(c, sys);
   if (ranks > 0) {
     const spent = rankPointsSpent(c, sys);
@@ -325,11 +400,18 @@ export interface RollSpec extends ResolvedRoll {
   text: string;
   description: string;
   error?: string;
+  /** What it costs right now. */
+  costs: UseCost[];
+  affordable: boolean;
+  changes: TrackChange[];
+  /** Its condition doesn't hold: not on the sheet (a feature can still use it). */
+  hidden: boolean;
 }
 
 /** Every roll with its numbers worked out from this character (bonus, dice count, target), after effects. */
 export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry): RollSpec[] {
   const m = systemModel(c, sys, reg);
+  const tracks = trackStates(c, sys, reg);
   type Body = SystemEntry["rolls"][number];
   const resolve = (id: string, name: string, r: Omit<Body, "id" | "name">, vars: Record<string, number>): RollSpec => {
     const errors: string[] = [];
@@ -339,26 +421,31 @@ export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry)
       if (!x.ok) errors.push(x.error);
       return x.ok ? x.value : fallback;
     };
-    const delta = m.rollDelta[id] ?? 0;
-    const bonus = num(r.bonus) + (r.mode === "pool" || r.mode === "under" ? 0 : delta);
-    const pool = r.mode === "pool" && r.pool ? { count: Math.max(0, num(r.pool.count) + delta), die: r.pool.die, successAt: r.pool.successAt } : undefined;
-    const target = r.mode === "under" ? num(r.target) + delta : undefined;
+    const changed = (n: number) => m.change(`roll:${id}`, n);
+    const bonus = r.mode === "pool" || r.mode === "under" || r.mode === "action" ? 0 : changed(num(r.bonus));
+    const pool =
+      r.mode === "pool" && r.pool ? { count: Math.max(0, changed(num(r.pool.count))), die: r.pool.die, successAt: r.pool.successAt, ...(r.pool.onesCancel ? { onesCancel: true } : {}) } : undefined;
+    const target = r.mode === "under" ? changed(num(r.target)) : undefined;
+    const dice = r.dice.replace(/\{([^{}]*)\}/g, (_, f: string) => String(num(f)));
+    const costs = costsOf(r.costs ?? [], tracks, vars);
     const best = r.mode === "best" && r.best ? { count: num(r.best.count), die: r.best.die, keep: r.best.keep, zeroRule: r.best.zeroRule } : undefined;
     const sign = (n: number) => (n ? (n > 0 ? `+${n}` : String(n)) : "");
     const text =
-      r.mode === "pool" && pool
-        ? `${pool.count}d${pool.die}, ${pool.successAt}+ counts`
-        : r.mode === "under"
-          ? `${r.dice} ≤ ${target}`
-          : r.mode === "best" && best
-            ? `${best.count <= 0 && best.zeroRule ? 2 : best.count}d${best.die} ${best.count <= 0 && best.zeroRule ? "lowest" : best.keep}${sign(bonus)}`
-            : `${r.dice}${sign(bonus)}`;
+      r.mode === "action"
+        ? ""
+        : r.mode === "pool" && pool
+          ? `${pool.count}d${pool.die}, ${pool.successAt}+ counts`
+          : r.mode === "under"
+            ? `${dice} ≤ ${target}`
+            : r.mode === "best" && best
+              ? `${best.count <= 0 && best.zeroRule ? 2 : best.count}d${best.die} ${best.count <= 0 && best.zeroRule ? "lowest" : best.keep}${sign(bonus)}`
+              : `${dice}${sign(bonus)}`;
     return {
       id,
       name,
       mode: r.mode,
-      dice: r.dice,
-      bonus: r.mode === "pool" || r.mode === "under" ? 0 : bonus,
+      dice,
+      bonus,
       ...(pool ? { pool } : {}),
       ...(target !== undefined ? { target } : {}),
       ...(best ? { best } : {}),
@@ -368,6 +455,10 @@ export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry)
       outcomes: r.outcomes.map((o) => ({ ...o })),
       text,
       description: r.description,
+      costs,
+      affordable: costs.every((k) => k.current >= k.amount),
+      changes: r.changes ?? [],
+      hidden: !holds(r.when, vars),
       ...(errors.length ? { error: errors[0] } : {}),
     };
   };
@@ -379,6 +470,37 @@ export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry)
   return [...own, ...perSkill];
 }
 
+export interface RollDone {
+  character: Character;
+  report: RollReport;
+  spec: RollSpec;
+  /** The tracks it moved, costs included. */
+  changed: TrackNote[];
+}
+
+/** Makes one of the system's rolls: pays what it costs, rolls, then does what the roll and its result do to tracks. Throws when it can't be paid. */
+export function makeRoll(
+  c: Character,
+  sys: SystemEntry,
+  reg: ContentRegistry | undefined,
+  id: string,
+  roller: Roller,
+  opts: { advantage?: "advantage" | "disadvantage"; dc?: number } = {},
+): RollDone | undefined {
+  const spec = rollSpecs(c, sys, reg).find((r) => r.id === id);
+  if (!spec) return undefined;
+  mustAfford(spec.costs);
+  const paid = changeTracks(
+    c,
+    sys,
+    spec.costs.map((k) => ({ track: k.track, amount: String(-k.amount) })),
+    reg,
+  );
+  const report = performRoll(spec, roller, opts.advantage, opts.dc);
+  const after = changeTracks(paid.character, sys, [...spec.changes, ...(report.outcome?.changes ?? [])], reg, { total: report.total, success: (report.passed ?? report.success) ? 1 : 0 });
+  return { character: after.character, report, spec, changed: [...paid.changed, ...after.changed] };
+}
+
 // ---------- feature groups ----------
 
 export interface GroupSlot {
@@ -387,37 +509,57 @@ export interface GroupSlot {
   description: string;
   count: number;
   picked: string[];
+  /** Picks used: one each, unless a feature has a price of its own. */
+  used: number;
   options: IndexedEntity<"feat">[];
+  /** Options whose requirement isn't met yet. */
+  locked: string[];
 }
 
+const priceOf = (reg: ContentRegistry, ref: string) => reg.getKind(ref, "feat")?.systemCost ?? 1;
+
 export function groupSlots(c: Character, sys: SystemEntry, reg: ContentRegistry): GroupSlot[] {
-  const { vars } = systemValues(c, sys, reg);
+  const m = systemModel(c, sys, reg);
   const gains = gainsUpTo(c, sys);
   const feats = reg.all("feat");
-  return sys.groups.map((g) => {
-    const n = evalFormula(g.count, vars);
+  return sys.groups.flatMap((g) => {
+    const picked = c.sys.picks.filter((p) => p.group === g.id).map((p) => p.ref);
+    // A group that isn't offered any more still shows what was taken from it.
+    if (!holds(g.when, m.vars) && !picked.length) return [];
+    const n = evalFormula(g.count, m.vars);
     const options = feats.filter((f) => g.categories.length === 0 || (f.category !== undefined && g.categories.includes(f.category)));
-    return {
-      id: g.id,
-      name: g.name,
-      description: g.description,
-      count: (n.ok ? Math.max(0, n.value) : 0) + (gains.picks[g.id] ?? 0),
-      picked: c.sys.picks.filter((p) => p.group === g.id).map((p) => p.ref),
-      options,
-    };
+    return [
+      {
+        id: g.id,
+        name: g.name,
+        description: g.description,
+        count: Math.max(0, m.change(`pick:${g.id}`, (n.ok ? Math.max(0, n.value) : 0) + (gains.picks[g.id] ?? 0))),
+        picked,
+        used: picked.reduce((sum, ref) => sum + priceOf(reg, ref), 0),
+        options,
+        locked: options.filter((o) => !holds(o.systemRequires, m.vars)).map((o) => o.ref),
+      },
+    ];
   });
 }
 
 export function pickFeature(c: Character, sys: SystemEntry, reg: ContentRegistry, group: string, ref: string): Character {
   const slot = groupSlots(c, sys, reg).find((g) => g.id === group);
   if (!slot) throw new Error("That group doesn't exist.");
-  if (slot.picked.includes(ref)) return c;
-  if (slot.picked.length >= slot.count) throw new Error(`${slot.name}: you already took ${slot.count}.`);
-  if (!slot.options.some((o) => o.ref === ref)) throw new Error("That isn't one of the options.");
+  const option = slot.options.find((o) => o.ref === ref);
+  if (slot.picked.includes(ref) && !option?.repeatable) return c;
+  const price = priceOf(reg, ref);
+  if (price > 0 && slot.used + price > slot.count) throw new Error(`${slot.name}: you already took ${slot.count}.`);
+  if (!option) throw new Error("That isn't one of the options.");
+  if (slot.locked.includes(ref)) throw new Error(`${option.name}: its requirement isn't met.`);
   return touch(c, { picks: [...c.sys.picks, { group, ref }] });
 }
 
-export const dropFeature = (c: Character, group: string, ref: string): Character => touch(c, { picks: c.sys.picks.filter((p) => !(p.group === group && p.ref === ref)) });
+/** Gives back one pick of a feature. */
+export function dropFeature(c: Character, group: string, ref: string): Character {
+  const i = c.sys.picks.map((p) => `${p.group} ${p.ref}`).lastIndexOf(`${group} ${ref}`);
+  return i < 0 ? c : touch(c, { picks: c.sys.picks.filter((_, j) => j !== i) });
+}
 
 // ---------- using features: costs and rolls ----------
 
@@ -438,17 +580,25 @@ export interface UseInfo {
   note: string;
 }
 
+function costsOf(costs: readonly { track: string; amount: string; label?: string }[], tracks: TrackState[], vars: Record<string, number>): UseCost[] {
+  return costs.flatMap((k) => {
+    const t = tracks.find((x) => x.id === k.track);
+    const a = evalFormula(k.amount, vars);
+    return t && a.ok ? [{ track: k.track, name: t.name, amount: Math.max(0, a.value), current: t.current, ...(k.label ? { label: k.label } : {}) }] : [];
+  });
+}
+
+function mustAfford(costs: UseCost[]): void {
+  const short = costs.find((k) => k.current < k.amount);
+  if (short) throw new Error(t("Not enough {name}: {need} needed, {left} left.", { name: short.name, need: short.amount, left: short.current }));
+}
+
 /** What using a feature costs this character right now, and whether they can pay. */
 export function useInfo(c: Character, sys: SystemEntry, reg: ContentRegistry, ref: string): UseInfo | undefined {
   const use = reg.getKind(ref, "feat")?.systemUse;
   if (!use) return undefined;
   const m = systemModel(c, sys, reg);
-  const tracks = trackStates(c, sys, reg);
-  const costs: UseCost[] = use.costs.flatMap((k) => {
-    const t = tracks.find((x) => x.id === k.track);
-    const a = evalFormula(k.amount, m.vars);
-    return t && a.ok ? [{ track: k.track, name: t.name, amount: Math.max(0, a.value), current: t.current, ...(k.label ? { label: k.label } : {}) }] : [];
-  });
+  const costs = costsOf(use.costs, trackStates(c, sys, reg), m.vars);
   const dc = use.dc ? evalFormula(use.dc, m.vars) : undefined;
   return { costs, affordable: costs.every((k) => k.current >= k.amount), ...(use.roll ? { roll: use.roll } : {}), ...(dc?.ok ? { dc: dc.value } : {}), note: use.note };
 }
@@ -457,8 +607,7 @@ export function useInfo(c: Character, sys: SystemEntry, reg: ContentRegistry, re
 export function payUse(c: Character, sys: SystemEntry, reg: ContentRegistry, ref: string): { character: Character; info: UseInfo } {
   const info = useInfo(c, sys, reg, ref);
   if (!info) throw new Error("That feature has nothing to use.");
-  const short = info.costs.find((k) => k.current < k.amount);
-  if (short) throw new Error(`Not enough ${short.name}: ${short.amount} needed, ${short.current} left.`);
+  mustAfford(info.costs);
   let next = c;
   for (const k of info.costs) next = adjustTrack(next, sys, k.track, -k.amount, reg);
   return { character: next, info };
@@ -478,8 +627,10 @@ export function initiativeFor(c: Character, sys: SystemEntry, reg: ContentRegist
 export function systemProblems(c: Character, sys: SystemEntry, reg: ContentRegistry): string[] {
   const out = statProblems(c, sys);
   for (const g of groupSlots(c, sys, reg)) {
-    if (g.picked.length < g.count) out.push(`${g.name}: choose ${g.count - g.picked.length} more.`);
-    if (g.picked.length > g.count) out.push(`${g.name}: you have ${g.picked.length - g.count} too many.`);
+    if (g.used < g.count) out.push(`${g.name}: choose ${g.count - g.used} more.`);
+    if (g.used > g.count) out.push(`${g.name}: you have ${g.used - g.count} too many.`);
+    for (const ref of new Set(g.picked.filter((x) => g.locked.includes(x))))
+      out.push(t("{group}: {name} needs something you don't have.", { group: g.name, name: g.options.find((o) => o.ref === ref)?.name ?? ref }));
   }
   return out;
 }
@@ -564,32 +715,64 @@ export function systemCombat(c: Character, sys: SystemEntry, reg?: ContentRegist
   return { ...(track ? { hp: track.current, hpMax: track.max } : {}), ...(ac !== undefined ? { ac } : {}), initiative: init?.ok ? init.value : 0 };
 }
 
-/** Problems with the system's own formulas and references, for authors: unknown names, cycles, syntax. */
-export function checkSystem(
-  sys: Pick<SystemEntry, "stats" | "derived" | "tracks" | "rolls" | "groups" | "skills"> &
-    Partial<Pick<SystemEntry, "fields" | "sections" | "steps" | "combat" | "tableSummary" | "levels" | "statBudgetFormula" | "skillRanks" | "skillRoll">>,
-): string[] {
-  const out: string[] = [];
-  const fields = sys.fields ?? [];
-  const numericFields = fields.filter((f) => f.type === "number" || f.type === "counter" || f.type === "checkbox").map((f) => f.id);
-  const choiceIndexes = fields.filter((f) => f.type === "choice").map((f) => `${f.id}_index`);
-  const known = new Set<string>([
+type Checked = Parameters<typeof checkSystem>[0];
+
+/** Every name a formula of the system can read (besides @has_… and @on_…). */
+export function knownNames(sys: Checked): Set<string> {
+  return new Set<string>([
     "level",
+    "xp",
+    "items_count",
+    "items_weight",
     ...sys.stats.map((s) => s.id),
     ...sys.derived.map((d) => d.id),
     ...sys.skills.map((k) => `rank_${k.id}`),
-    ...numericFields,
-    ...choiceIndexes,
+    ...(sys.fields ?? []).flatMap((f) => (f.type === "number" || f.type === "counter" || f.type === "checkbox" ? [f.id] : f.type === "choice" ? [`${f.id}_index`] : [])),
     ...sys.tracks.flatMap((t) => [t.id, `${t.id}_max`]),
   ]);
+}
+
+/** What's wrong with a formula: names that don't exist, or bad syntax. */
+export function formulaProblems(formula: string | undefined, known: Set<string>): string[] {
+  if (!formula) return [];
+  const names = formulaNames(formula);
+  const unknown = names.filter((n) => !known.has(n) && !MAYBE.test(n));
+  const r = evalFormula(formula, Object.fromEntries(names.map((n) => [n, 1])));
+  return [
+    ...unknown.map((n) => `@${n} isn't a stat, derived value, track, number field or skill rank.`),
+    // Dividing by something that happens to be 0 with these made-up values isn't a mistake in the formula.
+    ...(!r.ok && !/unknown value|division by zero|isn't a number/.test(r.error) ? [`${r.error}.`] : []),
+  ];
+}
+
+/** Problems with the system's own formulas and references, for authors: unknown names, cycles, syntax. */
+export function checkSystem(
+  sys: Pick<SystemEntry, "stats" | "derived" | "tracks" | "rolls" | "groups" | "skills"> &
+    Partial<Pick<SystemEntry, "fields" | "sections" | "steps" | "combat" | "tableSummary" | "levels" | "statBudgetFormula" | "skillRanks" | "skillRoll" | "rests" | "statMethod" | "statDice">>,
+): string[] {
+  const out: string[] = [];
+  const fields = sys.fields ?? [];
+  const known = knownNames(sys);
   const ids = [...sys.stats.map((s) => s.id), ...sys.derived.map((d) => d.id), ...sys.tracks.map((t) => t.id), ...fields.map((f) => f.id)];
   for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) out.push(`The id "${id}" is used twice.`);
-  const test = (where: string, formula: string | undefined) => {
-    if (!formula) return;
-    const names = formulaNames(formula);
-    for (const n of names) if (!known.has(n)) out.push(`${where}: @${n} isn't a stat, derived value, track, number field or skill rank.`);
-    const r = evalFormula(formula, Object.fromEntries(names.map((n) => [n, 1])));
-    if (!r.ok && !/unknown value/.test(r.error)) out.push(`${where}: ${r.error}.`);
+  const test = (where: string, formula: string | undefined, extra: string[] = []) => {
+    for (const p of formulaProblems(formula, extra.length ? new Set([...known, ...extra]) : known)) out.push(`${where}: ${p}`);
+  };
+  const testChanges = (where: string, changes: readonly TrackChange[] | undefined, extra: string[] = []) => {
+    for (const ch of changes ?? []) {
+      if (!sys.tracks.some((t) => t.id === ch.track)) out.push(`${where}: "${ch.track}" isn't a track.`);
+      test(where, ch.amount, extra);
+    }
+  };
+  /** What a roll has besides its own number: dice, costs, changes, its condition. */
+  const testRoll = (where: string, r: Omit<(typeof sys.rolls)[number], "id" | "name">, extra: string[] = []) => {
+    if (r.mode === "sum" || r.mode === "under") {
+      for (const [, f] of r.dice.matchAll(/\{([^{}]*)\}/g)) test(`${where} (dice)`, f, extra);
+      if (!/\d*d\d+/i.test(r.dice.replace(/\{[^{}]*\}/g, "1"))) out.push(`${where}: "${r.dice}" isn't dice like 2d6.`);
+    }
+    testChanges(`${where} (cost)`, r.costs, extra);
+    for (const x of [r, ...r.outcomes]) testChanges(where, x.changes, [...extra, "total", "success"]);
+    test(`${where} (shown when)`, r.when, extra);
   };
   for (const d of sys.derived) test(`Derived "${d.name}"`, d.formula);
   for (const t of sys.tracks) test(`Track "${t.name}"`, t.max);
@@ -607,26 +790,25 @@ export function checkSystem(
       if (!r.best) out.push(`Roll "${r.name}" keeps the best die but has no settings for it.`);
       else test(`Roll "${r.name}" (dice count)`, r.best.count);
     }
-    if (r.mode !== "pool" && r.mode !== "best" && !/\d*d\d+/i.test(r.dice)) out.push(`Roll "${r.name}": "${r.dice}" isn't dice like 2d6.`);
+    testRoll(`Roll "${r.name}"`, r);
   }
-  for (const g of sys.groups) test(`Group "${g.name}"`, g.count);
+  for (const g of sys.groups) {
+    test(`Group "${g.name}"`, g.count);
+    test(`Group "${g.name}" (shown when)`, g.when);
+  }
+  for (const r of sys.rests ?? []) testChanges(`Rest "${r.name}"`, r.restores);
+  if (sys.statMethod === "roll" && !parseDice(sys.statDice || "3d6")) out.push(`Stats: "${sys.statDice}" isn't dice like 3d6 or 4d6k3.`);
   test("Stat points", (sys as { statBudgetFormula?: string }).statBudgetFormula);
   test("Skill ranks budget", (sys as { skillRanks?: { budgetFormula?: string } }).skillRanks?.budgetFormula);
   const skillRoll = (sys as { skillRoll?: Omit<(typeof sys.rolls)[number], "id" | "name"> }).skillRoll;
   if (skillRoll) {
-    const sk = known;
-    const withSkill = new Set([...sk, "stat", "rank"]);
     for (const [where, f] of [
       ["bonus", skillRoll.bonus],
       ["dice count", skillRoll.best?.count ?? skillRoll.pool?.count],
       ["target", skillRoll.target],
-    ] as const) {
-      if (!f) continue;
-      const names = formulaNames(f);
-      for (const n of names) if (!withSkill.has(n)) out.push(`Skill roll ${where}: @${n} isn't a known value (@stat and @rank are the skill's).`);
-      const r = evalFormula(f, Object.fromEntries(names.map((n) => [n, 1])));
-      if (!r.ok && !/unknown value/.test(r.error)) out.push(`Skill roll ${where}: ${r.error}.`);
-    }
+    ] as const)
+      test(`Skill roll ${where}`, f, ["stat", "rank"]);
+    testRoll("Skill roll", skillRoll, ["stat", "rank"]);
   }
   test("Combat initiative", sys.combat?.initiative);
   if (
@@ -649,6 +831,8 @@ export function checkSystem(
     fields: new Set(fields.map((f) => f.id)),
     features: groupIds,
   };
+  for (const sec of sys.sections ?? []) test(`Sheet page "${sec.name}" (shown when)`, sec.when);
+  for (const sec of sys.sections ?? []) for (const w of sec.widgets) test(`Sheet page "${sec.name}" (shown when)`, w.when);
   for (const sec of sys.sections ?? [])
     for (const w of sec.widgets) for (const id of w.ids) if (widgetRefs[w.kind] && !widgetRefs[w.kind].has(id)) out.push(`Sheet page "${sec.name}": "${id}" isn't one of the ${w.kind}.`);
   if (sys.levels) {
@@ -678,34 +862,21 @@ export function checkSystem(
 }
 
 /** Problems with what using a feature costs: a track or roll that isn't in the system, a bad formula. */
-export function checkUse(where: string, use: SystemUse, sys: Parameters<typeof checkSystem>[0]): string[] {
+export function checkUse(where: string, use: SystemUse, sys: Checked): string[] {
   const out: string[] = [];
-  const known = new Set<string>([
-    "level",
-    ...sys.stats.map((s) => s.id),
-    ...sys.derived.map((d) => d.id),
-    ...sys.skills.map((k) => `rank_${k.id}`),
-    ...(sys.fields ?? []).flatMap((f) => (f.type === "choice" ? [f.id, `${f.id}_index`] : [f.id])),
-    ...sys.tracks.flatMap((t) => [t.id, `${t.id}_max`]),
-  ]);
+  const known = knownNames(sys);
   for (const k of use.costs) {
     if (!sys.tracks.some((t) => t.id === k.track)) out.push(`${where}: "${k.track}" isn't a track.`);
-    const names = formulaNames(k.amount);
-    for (const n of names) if (!known.has(n)) out.push(`${where}: @${n} isn't a known value.`);
-    const r = evalFormula(k.amount, Object.fromEntries(names.map((n) => [n, 1])));
-    if (!r.ok && !/unknown value/.test(r.error)) out.push(`${where}: ${r.error}.`);
+    for (const p of formulaProblems(k.amount, known)) out.push(`${where}: ${p}`);
   }
   if (use.roll && !sys.rolls.some((r) => r.id === use.roll) && !(sys.skillRoll && use.roll.startsWith("skill_") && sys.skills.some((k) => `skill_${k.id}` === use.roll)))
     out.push(`${where}: "${use.roll}" isn't a roll.`);
-  if (use.dc) {
-    const names = formulaNames(use.dc);
-    for (const n of names) if (!known.has(n)) out.push(`${where}: @${n} isn't a known value.`);
-  }
+  for (const p of formulaProblems(use.dc, known)) out.push(`${where}: ${p}`);
   return out;
 }
 
 /** Problems with effects on a feat, item or condition: a target that isn't in the system, a bad formula. */
-export function checkEffects(where: string, effects: SystemEffect[], sys: Parameters<typeof checkSystem>[0]): string[] {
+export function checkEffects(where: string, effects: SystemEffect[], sys: Checked): string[] {
   const out: string[] = [];
   const targets: Record<string, Set<string>> = {
     stat: new Set(sys.stats.map((s) => s.id)),
@@ -713,25 +884,13 @@ export function checkEffects(where: string, effects: SystemEffect[], sys: Parame
     track: new Set(sys.tracks.map((t) => t.id)),
     roll: new Set([...sys.rolls.map((r) => r.id), ...(sys.skillRoll ? sys.skills.map((k) => `skill_${k.id}`) : [])]),
     rank: new Set(sys.skills.map((k) => k.id)),
+    pick: new Set(sys.groups.map((g) => g.id)),
   };
-  const known = new Set<string>([
-    "level",
-    ...sys.stats.map((s) => s.id),
-    ...sys.derived.map((d) => d.id),
-    ...sys.skills.map((k) => `rank_${k.id}`),
-    ...(sys.fields ?? []).flatMap((f) => (f.type === "choice" ? [f.id, `${f.id}_index`] : [f.id])),
-    ...sys.tracks.flatMap((t) => [t.id, `${t.id}_max`]),
-  ]);
+  const known = knownNames(sys);
   for (const e of effects) {
     const [kind, id] = e.target.split(":");
     if (!targets[kind]?.has(id)) out.push(`${where}: ${e.target} isn't in the system.`);
-    for (const f of [e.value, e.when]) {
-      if (!f) continue;
-      const names = formulaNames(f);
-      for (const n of names) if (!known.has(n)) out.push(`${where}: @${n} isn't a known value.`);
-      const r = evalFormula(f, Object.fromEntries(names.map((n) => [n, 1])));
-      if (!r.ok && !/unknown value/.test(r.error)) out.push(`${where}: ${r.error}.`);
-    }
+    for (const f of [e.value, e.when]) for (const p of formulaProblems(f, known)) out.push(`${where}: ${p}`);
   }
   return out;
 }

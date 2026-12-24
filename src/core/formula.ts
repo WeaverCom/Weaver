@@ -20,7 +20,18 @@ const FUNCTIONS: Record<string, (...a: number[]) => number> = {
   half: (x) => Math.floor(x / 2),
   /** choose(i, a, b, c…): the i-th of the values, counting from 1 (0 or past the end gives 0). For things that depend on a choice. */
   choose: (i, ...values) => values[Math.floor(i) - 1] ?? 0,
+  /** if(test, a, b): a when the test isn't zero, else b (0 when left out). */
+  if: (test, a = 0, b = 0) => (test !== 0 ? a : b),
+  /** clamp(x, low, high): x, kept between the two. */
+  clamp: (x, low = -Infinity, high = Infinity) => Math.max(low, Math.min(high, x)),
+  /** steps(x, 3, 7, 12): how many of the numbers x has reached. For things that grow at certain levels. */
+  steps: (x, ...at) => at.filter((n) => x >= n).length,
+  pow: (x, y = 2) => x ** y,
+  sqrt: (x) => Math.sqrt(x),
 };
+
+/** Names that count as 0 when nothing gives them a value. */
+export const MAYBE = /^(has|on)_/;
 
 const MAX_LENGTH = 200;
 const MAX_DEPTH = 20;
@@ -44,7 +55,7 @@ function tokenize(text: string): Token[] | string {
       i += m[0].length;
     } else if (/[a-z]/i.test(c)) {
       const m = /^[a-z][a-z0-9_]*/i.exec(text.slice(i))!;
-      if (!(m[0].toLowerCase() in FUNCTIONS) || text[i + m[0].length] !== "(") return `unknown word "${m[0]}" (write @${m[0].toLowerCase()} to use a value)`;
+      if (!Object.hasOwn(FUNCTIONS, m[0].toLowerCase()) || text[i + m[0].length] !== "(") return `unknown word "${m[0]}" (write @${m[0].toLowerCase()} to use a value)`;
       out.push({ t: "fn", v: m[0].toLowerCase() });
       i += m[0].length;
     } else if (["<=", ">=", "==", "!=", "&&", "||"].includes(text.slice(i, i + 2))) {
@@ -141,6 +152,8 @@ export function evalFormula(text: string, vars: Record<string, number> = {}): Fo
     if (!tk) return fail("the formula ends too soon");
     if (tk.t === "num") return tk.v;
     if (tk.t === "var") {
+      // What a character may or may not have: a feature taken (@has_mage), a condition (@on_wounded). 0 when they don't.
+      if (!(tk.v in vars) && MAYBE.test(tk.v)) return 0;
       if (!(tk.v in vars)) return fail(`unknown value @${tk.v}`);
       return vars[tk.v];
     }

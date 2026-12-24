@@ -33,7 +33,7 @@ function lost(saved: unknown, loaded: unknown, path = ""): string[] {
   return Object.entries(saved).flatMap(([k, v]) => {
     const now = (loaded as Record<string, unknown>)[k];
     // A format number the upgrade raised (records inside records, like a campaign's party) is no loss.
-    if (k === "v" && typeof v === "number" && typeof now === "number" && now >= v) return [];
+    if ((k === "v" || k === "schemaVersion") && typeof v === "number" && typeof now === "number" && now >= v) return [];
     return lost(v, now, `${path}.${k}`);
   });
 }

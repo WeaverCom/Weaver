@@ -1,9 +1,10 @@
 import { EntryForm } from "./SchemaForm";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
 import { type Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
 import { saveShared } from "./filePassword";
+import { idFor } from "../core/rulesetMaker";
 import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetBases, rulesetName, type RulesetDef } from "../core/rulesets";
 import { toast } from "sonner";
 import { Scale, Sparkles } from "lucide-react";
@@ -18,6 +19,8 @@ import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
 import { PageTitle } from "./Embroidery";
 import { tr } from "@/i18n/rich";
+import { SystemDesigner, useSystemCtx } from "./SystemDesigner";
+import { useAutosave } from "./useAutosave";
 import { UndoRedo } from "./UndoRedo";
 import { useUndoHistory } from "./undoHistory";
 
@@ -33,33 +36,6 @@ const LICENSES = ["CC-BY-4.0", "CC-BY-SA-4.0", "CC0-1.0", "MIT", msg("All rights
 async function sha256(text: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/**
- * Saves `value` a moment after it stops changing (and right away when the editor closes), so nothing
- * typed in the Workshop is lost. `save` is read at the moment it runs, so it always sees the latest pack.
- */
-function useAutosave<T>(value: T, save: (v: T) => void, enabled: boolean, delay = 500) {
-  const latest = useRef({ value, save, enabled });
-  latest.current = { value, save, enabled };
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flush = useCallback(() => {
-    if (!timer.current) return;
-    clearTimeout(timer.current);
-    timer.current = null;
-    if (latest.current.enabled) latest.current.save(latest.current.value);
-  }, []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the value changes; what to save is read from the ref
-  useEffect(() => {
-    if (!enabled) return;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      if (latest.current.enabled) latest.current.save(latest.current.value);
-    }, delay);
-  }, [value, enabled]);
-  useEffect(() => flush, [flush]);
-  return flush;
 }
 
 /** A text field (or box) that saves as you type. */
@@ -78,11 +54,39 @@ function AutoText({
   className?: string;
   "aria-label"?: string;
   placeholder?: string;
+  maxLength?: number;
 }) {
   const [text, setText] = useState(value);
   const flush = useAutosave(text, onSave, text !== value);
   const props = { className: cx(inputClass, className), value: text, onBlur: flush, ...aria };
   return multiline ? <textarea {...props} rows={rows} onChange={(e) => setText(e.target.value)} /> : <input {...props} onChange={(e) => setText(e.target.value)} />;
+}
+
+/** A licence from the list, or any other in your own words. */
+function LicenseInput({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+  const [other, setOther] = useState(!LICENSES.includes(value));
+  return (
+    <span className="flex flex-col gap-1.5">
+      <SelectBox
+        aria-label={t("License")}
+        value={other ? "other" : value}
+        onValueChange={(v) => {
+          setOther(v === "other");
+          if (v !== "other") onSave(v);
+        }}
+        options={[...LICENSES.map((l) => ({ value: l, label: t(l) })), { value: "other", label: t("Other…") }]}
+      />
+      {other && (
+        <AutoText
+          aria-label={t("Name of the license")}
+          placeholder={t("Its name, or your own terms in a few words")}
+          maxLength={200}
+          value={LICENSES.includes(value) ? "" : value}
+          onSave={(v) => v.trim() && onSave(v.trim())}
+        />
+      )}
+    </span>
+  );
 }
 
 /** Create and edit your own packs. Entries are edited as JSON with live schema checks and a preview. */
@@ -97,13 +101,23 @@ export function Workshop({ packs, onChange, assistant }: Props) {
   const [newRuleset, setNewRuleset] = useState(DEFAULT_RULESET);
   const current = authored.find((p) => p.pack.manifest.id === selectedId);
   const idTaken = packs.some((p) => p.pack.manifest.id === newId);
-  const idValid = Slug.safeParse(newId).success && !idTaken;
+  const finalId =
+    newId ||
+    (newName.trim()
+      ? idFor(
+          newName,
+          packs.map((p) => p.pack.manifest.id),
+          "my-pack",
+        )
+      : "");
+  const idWrong = finalId && !Slug.safeParse(finalId).success ? t("Only lowercase letters, digits and dashes, starting with a letter or digit.") : idTaken ? t("That id is taken.") : undefined;
 
   async function save(pack: Pack) {
     const existing = packs.find((p) => p.pack.manifest.id === pack.manifest.id);
     const stored: StoredPack = { pack, sha256: "authored", enabled: existing?.enabled ?? true, source: "authored", importedAt: new Date().toISOString() };
-    await db.savePack(stored);
+    // On screen first: two edits close together must each build on the other.
     onChange([...packs.filter((p) => p.pack.manifest.id !== pack.manifest.id), stored]);
+    await db.savePack(stored);
   }
 
   const [makingRuleset, setMakingRuleset] = useState(false);
@@ -112,12 +126,13 @@ export function Workshop({ packs, onChange, assistant }: Props) {
     await save(pack);
     setSelectedId(pack.manifest.id);
     setMakingRuleset(false);
+    requestAnimationFrame(() => document.getElementById("game-designer")?.scrollIntoView({ block: "start" }));
     toast.success(t("{name} is ready. New characters can pick it as their rules.", { name: pack.manifest.name }));
   }
 
   async function create() {
-    await save({ manifest: newManifest(newId, newName.trim() || newId, newRuleset), content: [] });
-    setSelectedId(newId);
+    await save({ manifest: newManifest(finalId, newName.trim() || finalId, newRuleset), content: [] });
+    setSelectedId(finalId);
     setNewId("");
     setNewName("");
   }
@@ -148,8 +163,8 @@ export function Workshop({ packs, onChange, assistant }: Props) {
             </div>
           )}
           <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-start">
-            <Field label={t("Pack id")} hint={idTaken ? <span className="text-madder">{t("That id is taken.")}</span> : t("Lowercase letters, digits and dashes. It can't change later.")}>
-              <input className={inputClass} aria-label={t("New pack id")} placeholder="my-homebrew" value={newId} onChange={(e) => setNewId(e.target.value.toLowerCase())} />
+            <Field label={t("Pack id")} hint={idWrong ? <span className="text-madder">{idWrong}</span> : t("Made from the name unless you write one. It can't change later.")}>
+              <input className={inputClass} aria-label={t("New pack id")} placeholder={finalId || "my-homebrew"} value={newId} onChange={(e) => setNewId(e.target.value.toLowerCase())} />
             </Field>
             <Field label={t("Name")} hint={t("What players see.")}>
               <input className={inputClass} aria-label={t("New pack name")} placeholder={t("My homebrew")} value={newName} onChange={(e) => setNewName(e.target.value)} />
@@ -157,7 +172,7 @@ export function Workshop({ packs, onChange, assistant }: Props) {
             <Field label={t("Rules")}>
               <SelectBox aria-label={t("Ruleset of the new pack")} value={newRuleset} onValueChange={setNewRuleset} options={rulesets.map((r) => ({ value: r.id, label: r.name }))} />
             </Field>
-            <Button variant="primary" className="sm:mt-[1.7rem]" disabled={!idValid} onClick={create}>
+            <Button variant="primary" className="sm:mt-[1.7rem]" disabled={!finalId || !!idWrong} title={finalId ? idWrong : t("Give it a name first.")} onClick={create}>
               {t("New pack")}
             </Button>
           </div>
@@ -173,7 +188,7 @@ export function Workshop({ packs, onChange, assistant }: Props) {
         {current ? (
           <UndoablePackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} rulesets={rulesets} />
         ) : (
-          <p className="text-ink-soft">{authored.length ? t("Choose one of your packs above.") : t("Fill in an id and a name above to start your first pack.")}</p>
+          <p className="text-ink-soft">{authored.length ? t("Choose one of your packs above.") : t("Write a name above to start your first pack, or make a ruleset.")}</p>
         )}
       </div>
     </div>
@@ -228,7 +243,7 @@ function PackEditor({
 }) {
   const pack = stored.pack;
   const m = pack.manifest;
-  const [selected, setSelectedState] = useState<string | null>(startOn !== undefined ? startOn : (pack.content[0]?.id ?? null));
+  const [selected, setSelectedState] = useState<string | null>(startOn !== undefined ? startOn : (pack.content.find((e) => e.kind !== "system")?.id ?? null));
   const setSelected = (id: string | null) => {
     setSelectedState(id);
     onSelect?.(id);
@@ -268,16 +283,36 @@ function PackEditor({
     if (await saveShared(`${m.id}-${m.version}.json`, text, "weaver-pack")) setExported(await sha256(text));
   }
 
-  const entry = pack.content.find((e) => e.id === selected);
+  // The game system has the designer to itself, above everything else; the other entries are in the list.
+  const system = pack.content.find((e) => e.kind === "system");
+  const listed = pack.content.filter((e) => e !== system);
+  const entry = listed.find((e) => e.id === selected);
   // The pack's entries in pages, turned to the one being edited.
-  const entryPage = usePaged(pack.content, 10, { selected: pack.content.findIndex((e) => e.id === selected) });
+  const entryPage = usePaged(listed, 10, { selected: listed.findIndex((e) => e.id === selected) });
   const card = "flex flex-col gap-3 rounded-md border border-line bg-surface p-4";
   return (
     <div className="flex flex-col gap-6">
+      {system && (
+        <section id="game-designer" className={card}>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-serif text-xl font-bold">{t("The game: {name}", { name: system.name })}</h3>
+            {toolbar}
+          </div>
+          <EntryEditor
+            key={system.id}
+            entry={system}
+            packId={m.id}
+            others={others}
+            siblings={listed}
+            onApply={(next, siblings) => setContent(siblings ? [next, ...siblings] : pack.content.map((e) => (e.id === system.id ? next : e)))}
+            onDelete={() => setContent(listed)}
+          />
+        </section>
+      )}
       <section className={card}>
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-serif text-xl font-bold">{t("About this pack")}</h3>
-          {toolbar}
+          {!system && toolbar}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Name")}>
@@ -311,11 +346,7 @@ function PackEditor({
             />
           </Field>
           <Field label={t("License")} hint={t("What others may do with your pack.")}>
-            <SelectBox
-              value={LICENSES.includes(m.license) ? m.license : "other"}
-              onValueChange={(v) => v !== "other" && setManifest({ license: v })}
-              options={[...LICENSES.map((l) => ({ value: l, label: t(l) })), { value: "other", label: t("Other…") }]}
-            />
+            <LicenseInput value={m.license} onSave={(license) => setManifest({ license })} />
           </Field>
           <Field label={t("Rules edition")} hint={t('Any id works, such as a future "5e-2026" or your own system.')}>
             <AutoText value={m.ruleset} onSave={(v) => v.trim() && setManifest({ ruleset: v.trim().toLowerCase() })} />
@@ -368,15 +399,7 @@ function PackEditor({
         </fieldset>
       </section>
 
-      {m.id === m.ruleset && (
-        <RulesetCard
-          manifest={m}
-          rulesets={rulesets}
-          system={pack.content.find((e) => e.kind === "system")}
-          onChange={(rulesetInfo) => setManifest({ rulesetInfo })}
-          onEditSystem={(id) => setSelected(id)}
-        />
-      )}
+      {m.id === m.ruleset && <RulesetCard manifest={m} rulesets={rulesets} system={system} onChange={(rulesetInfo) => setManifest({ rulesetInfo })} />}
 
       <section className={card}>
         <h3 className="font-serif text-xl font-bold">{t("How to expand {ruleset}", { ruleset: rulesetName(m.ruleset) })}</h3>
@@ -472,7 +495,7 @@ function PackEditor({
       </section>
 
       <section className={card}>
-        <h3 className="font-serif text-xl font-bold">{t("Entries ({n})", { n: pack.content.length })}</h3>
+        <h3 className="font-serif text-xl font-bold">{t("Entries ({n})", { n: listed.length })}</h3>
         <p className="text-sm text-ink-soft">{t("Start from a template, or copy an existing entry and change it. Your own packs and free packs can be copied; private packs can't.")}</p>
         <div className="flex flex-wrap gap-2">
           <SelectBox
@@ -529,7 +552,7 @@ function PackEditor({
         <div className="grid gap-4 lg:grid-cols-[14rem_1fr]">
           <div className="flex min-w-0 flex-col self-start rounded-md border border-line">
             <ul className="py-1">
-              {pack.content.length === 0 && <li className="px-3 py-1 text-sm text-ink-soft">{t("No entries yet.")}</li>}
+              {listed.length === 0 && <li className="px-3 py-1 text-sm text-ink-soft">{t("No entries yet.")}</li>}
               {entryPage.shown.map((e) => (
                 <li key={e.id}>
                   <button type="button" onClick={() => setSelected(e.id)} className={cx("flex w-full flex-col px-3 py-1 text-left", e.id === selected ? "bg-indigo-wash" : "hover:bg-sunken")}>
@@ -548,6 +571,7 @@ function PackEditor({
               packId={m.id}
               others={others}
               siblings={pack.content.filter((e) => e.id !== entry.id)}
+              system={authoring.system}
               onApply={(next) => setContent(pack.content.map((e) => (e.id === entry.id ? next : e)))}
               onDelete={() => {
                 setContent(pack.content.filter((e) => e.id !== entry.id));
@@ -567,13 +591,11 @@ function RulesetCard({
   rulesets,
   system,
   onChange,
-  onEditSystem,
 }: {
   manifest: PackManifest;
   rulesets: RulesetDef[];
   system?: Entity;
   onChange: (info: NonNullable<PackManifest["rulesetInfo"]>) => void;
-  onEditSystem: (entryId: string) => void;
 }) {
   const info = m.rulesetInfo ?? {};
   const set = (patch: Partial<NonNullable<PackManifest["rulesetInfo"]>>) => {
@@ -611,16 +633,7 @@ function RulesetCard({
           />
         </Field>
       </div>
-      {system ? (
-        <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-          {t("Its game system (stats, dice, health, skills, steps and sheet) is the entry {name}.", { name: system.name })}
-          <Button size="sm" onClick={() => onEditSystem(system.id)}>
-            {t("Edit the game system")}
-          </Button>
-        </p>
-      ) : (
-        !info.basedOn && <p className="text-sm text-ink-soft">{t("It has no game system yet: add a Game system entry below, or make it build on another ruleset.")}</p>
-      )}
+      {!system && !info.basedOn && <p className="text-sm text-ink-soft">{t("It has no game system yet: add a Game system entry below, or make it build on another ruleset.")}</p>}
     </section>
   );
 }
@@ -630,6 +643,7 @@ function EntryEditor({
   packId,
   others,
   siblings,
+  system,
   onApply,
   onDelete,
 }: {
@@ -637,7 +651,10 @@ function EntryEditor({
   packId: string;
   others: Pack[];
   siblings: Entity[];
-  onApply: (e: Entity) => void;
+  /** The game system the entry is for, when its ruleset has one. */
+  system?: Extract<Entity, { kind: "system" }>;
+  /** Saves the entry; a game system can change the pack's other entries with it (its classes, spells…). */
+  onApply: (e: Entity, siblings?: Entity[]) => void;
   onDelete: () => void;
 }) {
   const [mode, setMode] = useState<"form" | "json">("form");
@@ -676,6 +693,9 @@ function EntryEditor({
   // Saves by itself a moment after each change, whenever the entry is valid.
   const valid = !!parsed.entity && !jsonError;
   useAutosave(parsed.entity, (e) => e && onApply(e), valid && dirty);
+  const designing = entry.kind === "system";
+  const usesSystem = !designing && (entry.kind === "feat" || entry.kind === "item" || entry.kind === "condition");
+  const systemCtx = useSystemCtx(usesSystem ? system : undefined, refRegistry, packId);
   /** How the entry was when it was opened, for "Undo changes". */
   const [opened] = useState(entry);
   const changedSinceOpen = JSON.stringify(parsed.entity ?? draft) !== JSON.stringify(opened);
@@ -689,7 +709,7 @@ function EntryEditor({
   }
 
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+    <div className={cx("grid min-w-0 gap-4", !designing && "xl:grid-cols-2")}>
       <div className="flex min-w-0 flex-col gap-3">
         <div role="tablist" aria-label={t("How to edit")} className="flex w-fit gap-1 rounded-xl bg-sunken p-1">
           {(["form", "json"] as const).map((m) => (
@@ -701,12 +721,25 @@ function EntryEditor({
               onClick={() => show(m)}
               className={cx("rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", mode === m ? "bg-card text-indigo shadow-sm" : "text-ink-soft hover:text-ink")}
             >
-              {m === "form" ? t("Form") : t("Advanced: JSON")}
+              {m === "form" ? (designing ? t("Design") : t("Form")) : t("Advanced: JSON")}
             </button>
           ))}
         </div>
-        {mode === "form" ? (
-          <EntryForm kind={entry.kind} value={draft} onChange={setDraft} registry={refRegistry} />
+        {mode === "form" && designing ? (
+          <SystemDesigner
+            draft={draft}
+            system={(parsed.entity?.kind === "system" ? parsed.entity : entry) as Extract<Entity, { kind: "system" }>}
+            packId={packId}
+            others={others}
+            siblings={siblings}
+            onDraft={setDraft}
+            onAll={(next, rest) => {
+              setDraft(structuredClone(next) as unknown as Record<string, unknown>);
+              onApply(next, rest);
+            }}
+          />
+        ) : mode === "form" ? (
+          <EntryForm kind={entry.kind} value={draft} onChange={setDraft} registry={refRegistry} system={systemCtx} />
         ) : (
           <>
             <p className="text-sm text-ink-soft">{t("The same entry as data, for people who like to edit it directly. Changes here show up in the form.")}</p>
@@ -769,7 +802,7 @@ function EntryEditor({
           </Button>
         </div>
       </div>
-      {preview?.e && (
+      {preview?.e && !designing && (
         <div className="min-w-0 rounded-md border border-line p-4">
           <p className="mb-2 text-sm text-ink-soft">
             {t("Preview: how players will see it")}
