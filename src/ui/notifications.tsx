@@ -69,6 +69,10 @@ const openPanel = (open: boolean) => {
   if (open) for (const id of ["news", ...state.box.items.filter((x) => !x.read).map((x) => x.id)]) toast.dismiss(id);
   set({ open });
 };
+/** For what opens over the page (menu, search): by touch it opens first, and the list then ignores the tap outside it. */
+export const closeNotifications = () => {
+  if (state.open) openPanel(false);
+};
 const openOne = (n: News) => {
   keep({ ...state.box, items: state.box.items.map((x) => (x.id === n.id ? { ...x, read: true } : x)) });
   follow(n);

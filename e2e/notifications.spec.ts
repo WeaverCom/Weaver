@@ -87,3 +87,28 @@ for (const [device, viewport] of [
       await expect(bell).toHaveAccessibleName("Notifications, 1 new");
     });
   });
+
+test.describe("phone, by touch", () => {
+  test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+
+  // A tap on the menu or search opens it before the list hears of the tap: the list once stayed, on top of them.
+  test("the list gives way to the menu and to search", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+    await page.goto("./");
+    const list = page.getByText("Nothing new in your campaigns.");
+    for (const [button, opened] of [
+      ["Open menu", page.getByRole("navigation", { name: "Main" })],
+      ["Search", page.getByRole("dialog").getByRole("combobox")],
+    ] as const) {
+      await page.getByRole("button", { name: "Notifications" }).tap();
+      await expect(list).toBeVisible();
+      await page.getByRole("button", { name: button, exact: true }).tap();
+      await expect(opened).toBeVisible();
+      await expect(list).toHaveCount(0);
+      await page.screenshot({ path: `e2e-screenshots/notifications-then-${button === "Search" ? "search" : "menu"}.png` });
+      await page.keyboard.press("Escape");
+      await expect(opened).toHaveCount(0);
+      await expect(list).toHaveCount(0);
+    }
+  });
+});
