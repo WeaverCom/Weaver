@@ -3,6 +3,7 @@ import srd from "../../packs/srd-5-2/pack.json";
 import { newCharacter } from "./character";
 import { newCampaign } from "./campaign";
 import { makeBackup, parseBackup, restorePlan } from "./backup";
+import { sceneFrom } from "./soundscape";
 import { newManifest, template } from "./authoring";
 import { Pack } from "./schema";
 
@@ -27,6 +28,14 @@ describe("backups", () => {
     expect(r.campaigns[0].name).toBe("Ashes");
     expect(r.packs[0]).toMatchObject({ enabled: false, source: "authored" });
     expect(r.skipped).toEqual([]);
+  });
+  it("carries sound scenes, and leaves out one it can't read", () => {
+    const tavern = sceneFrom("tavern", "tavern");
+    const b = makeBackup([], [], [], [tavern]);
+    expect(parseBackup(JSON.stringify(b)).scenes).toEqual([tavern]);
+    const r = parseBackup(JSON.stringify({ ...b, scenes: [tavern, { name: "Broken" }] }));
+    expect([r.scenes.length, r.skipped]).toEqual([1, ["Broken"]]);
+    expect(parseBackup(JSON.stringify(makeBackup([], [], []))).scenes).toEqual([]);
   });
   it("refuses other files and unsafe content", () => {
     expect(() => parseBackup("{}")).toThrow(/isn't a Weaver backup/);

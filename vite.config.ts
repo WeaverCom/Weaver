@@ -19,6 +19,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self' data:",
+  "media-src 'self' blob:",
   "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -66,10 +67,10 @@ const offline = (): Plugin => ({
       type: "asset",
       fileName: "sw.js",
       source: `// Weaver offline cache, build ${version}. Pages are served network-first (new deploys show up at once),
-// hashed assets cache-first; fonts are cached the first time they're used. Only this site's own files are
+// hashed assets cache-first; fonts and sounds are cached the first time they're used. Only this site's own files are
 // cached; requests to other sites (the user's AI provider, Firebase) never pass through here.
 const CACHE = "weaver-${version}";
-const FILES = ${JSON.stringify(["./", "theme-init.js", "favicon.png", "logo.svg", "icon-512.png", "manifest.webmanifest", ...files.filter((f) => f !== "index.html" && !/\.(woff2?|ttf)$/.test(f))])};
+const FILES = ${JSON.stringify(["./", "theme-init.js", "favicon.png", "logo.svg", "icon-512.png", "manifest.webmanifest", ...files.filter((f) => f !== "index.html" && !/\.(woff2?|ttf)$/.test(f) && !/\/audio-/.test(f))])};
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
@@ -120,7 +121,11 @@ export default defineConfig(() => ({
   define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version) },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // The licenses of every library bundled into the app, as licenses.md next to index.html (their notices must ship with each copy).
-  build: { license: { fileName: "licenses.md" } },
+  build: {
+    license: { fileName: "licenses.md" },
+    // Recordings get a name of their own, so the offline cache can leave them until they're played.
+    rolldownOptions: { output: { chunkFileNames: (c: { facadeModuleId?: string | null }) => (/\.mp3\?/.test(c.facadeModuleId ?? "") ? "assets/audio-[name]-[hash].js" : "assets/[name]-[hash].js") } },
+  },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

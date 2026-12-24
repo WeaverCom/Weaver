@@ -42,6 +42,7 @@ import { campaignAbilityMethods, campaignAllowsPack, mergeParty, type Campaign }
 import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
+import { SoundButton } from "./ui/sound/SoundSection";
 import { ChevronDown, ChevronsLeft, ChevronsRight, Download, Flag, Loader2, Menu, Plus, RefreshCw, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useMedia } from "@/hooks/use-media";
@@ -739,18 +740,21 @@ export default function App() {
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={() => {
-          setMenuOpen(false);
-          setSearchOpen(true);
-        }}
-        className="flex h-9 items-center gap-2 rounded-lg border border-rail-line bg-rail-raised/60 px-2.5 text-sm text-rail-soft transition-colors hover:border-rail-soft/60 hover:text-rail-ink"
-      >
-        <Search className="size-4" />
-        <span className="min-w-0 flex-1 truncate text-left">{t("Search rules and more")}</span>
-        <Kbd className="bg-rail text-rail-soft pointer-coarse:hidden">{navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} K</Kbd>
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            setSearchOpen(true);
+          }}
+          className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-rail-line bg-rail-raised/60 px-2.5 text-sm text-rail-soft transition-colors hover:border-rail-soft/60 hover:text-rail-ink"
+        >
+          <Search className="size-4" />
+          <span className="min-w-0 flex-1 truncate text-left">{t("Search rules and more")}</span>
+          <Kbd className="bg-rail text-rail-soft pointer-coarse:hidden">{navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} K</Kbd>
+        </button>
+        {roomy && <SoundButton covered={menuOpen || searchOpen} className="text-rail-soft" />}
+      </div>
 
       <nav aria-label={t("Main")} className="flex flex-col gap-0.5">
         {PAGES.map(([id, labelKey, , Icon]) => {
@@ -880,6 +884,7 @@ export default function App() {
         <ChevronsRight className="size-4" />
       </button>
       {roomy && <NotificationBell side="right" className="text-rail-soft" />}
+      {roomy && <SoundButton side="right" covered={searchOpen} className="text-rail-soft" />}
       <button
         type="button"
         onClick={() => setSearchOpen(true)}
@@ -965,7 +970,9 @@ export default function App() {
           </Sheet>
           <h1 className="font-serif text-xl font-bold">{t("Weaver")}</h1>
           <h2 className="truncate text-sm text-rail-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
-          {!roomy && <NotificationBell className="ml-auto" />}
+          <span className="ml-auto" />
+          {!roomy && <SoundButton covered={menuOpen || searchOpen} />}
+          {!roomy && <NotificationBell />}
           <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
             <Search className="size-5" />
           </button>

@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 23 December 2026_
+_Last updated: 24 December 2026_
 
 Weaver is a free, open-source app for tabletop role-playing games. This policy covers the desktop app, the
 portable version and the website ([weavercom.github.io](https://weavercom.github.io/)).
@@ -53,6 +53,8 @@ records, are never added to the app or shared, and are kept only as long as tax 
   chats, identity and your own packs are then stored encrypted, and so are your sync folder and backups.
   Only your password or your personal recovery code opens them: nobody else can, including the Weaver
   project, so we can't recover your data if you lose both.
+- Audio files you add for your campaign's sounds stay on this device. With a password, their names are
+  encrypted, but the audio itself is not, and backups leave it out.
 - Each time you save a file to pass on (a character, a campaign, a pack, a backup), you choose whether it
   needs a password to open. We can't recover that password either.
 - You can remove your data at any time by deleting it in the app, clearing the website's data in your

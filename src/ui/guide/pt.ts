@@ -360,6 +360,9 @@ const pt: GuideText = {
           tip: "Os **papéis das personagens** (no separador **Regras**) são coisas como terra natal ou fação. Os jogadores escolhem os seus, ou o Mestre define-os, e pode revelar entradas só, por exemplo, a membros de um culto.",
         },
         { tip: "Em **Combate**, **Novo combate** prepara um combate com antecedência; o botão de reproduzir carrega-o quando começa. Os jogadores não veem nada dele até começar o combate." },
+        {
+          tip: "Em **Som**, escolha uma cena (uma taberna, uma tempestade no mar) e carregue em **Tocar**. Defina a quantidade de cada som, de poucos clientes na taberna a uma sala cheia, e o seu volume; adicione sons e música, também **deste dispositivo**. Toca só no seu dispositivo e continua enquanto usa o resto do Weaver: o botão da nota musical muda a cena ou para-a.",
+        },
       ],
     },
     {

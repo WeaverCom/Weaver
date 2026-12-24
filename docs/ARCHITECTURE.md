@@ -47,6 +47,7 @@ src/
     registry.ts    merges enabled packs, resolves `pack:id` refs, checks deps
     character.ts   character model, level-up, pending choices, rules helpers
     importPack.ts  safe import of untrusted .json / .zip packs
+    soundscape.ts  the GM's sound scenes: catalogue, credits, amounts (played by ui/sound/engine.ts)
   agent/           optional AI assistant
     types.ts       provider-neutral contracts
     tools.ts       read-only tools over character + registry

@@ -356,6 +356,9 @@ const en: GuideText = {
         },
         { tip: "**Character roles** (in the **Rules** tab) are things like hometown or faction. Players pick theirs, or you set them, and you can reveal entries only to, say, members of a cult." },
         { tip: "In **Combat**, **New fight** sets up a fight ahead of time; the play button loads it into the tracker when it begins. Players see nothing of it until you start the fight." },
+        {
+          tip: "In **Sound**, pick a scene (a tavern, a storm at sea) and press **Play scene**. Set how much there is of each sound, from a few tavern guests to a packed room, and how loud it is; add sounds and music, also **from your device**. It plays on your device only, and goes on while you use the rest of Weaver: the note button changes the scene or stops it.",
+        },
       ],
     },
     {
