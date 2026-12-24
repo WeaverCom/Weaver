@@ -914,8 +914,11 @@ export default function App() {
             <SheetContent side="left" className="weave w-[18rem] overflow-y-auto border-rail-line bg-rail p-4 text-rail-ink [&>button]:text-rail-soft">
               <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
               <SheetDescription className="sr-only">{t("Pages and characters")}</SheetDescription>
-              <FestiveScene on="cloth" className="fixed inset-0 -z-10" />
-              {rail}
+              {/* The scene is as tall as what's in the menu and scrolls with it, its land in the room below the last button. */}
+              <div className="relative isolate -m-4 shrink-0 grow p-4 in-data-[festival]:pb-28">
+                <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
+                {rail}
+              </div>
             </SheetContent>
           </Sheet>
           <h1 className="font-serif text-xl font-bold">{t("Weaver")}</h1>
@@ -925,9 +928,11 @@ export default function App() {
           </button>
         </header>
 
-        <aside className={cx("weave no-print relative isolate hidden bg-rail text-rail-ink md:block md:overflow-y-auto md:[scrollbar-width:none]", mini ? "px-1.5 py-3" : "p-4")}>
-          <FestiveScene on="cloth" className={cx("fixed inset-y-0 left-0 -z-10", mini ? "w-16" : "w-[17rem]")} />
-          {mini ? miniRail : rail}
+        <aside className="weave no-print relative hidden bg-rail text-rail-ink md:block md:overflow-y-auto md:[scrollbar-width:none]">
+          <div className={cx("relative isolate min-h-full", mini ? "px-1.5 py-3" : "p-4 in-data-[festival]:pb-28")}>
+            <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
+            {mini ? miniRail : rail}
+          </div>
         </aside>
 
         <main className="print-flat relative min-w-0 md:overflow-y-auto">
