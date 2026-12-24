@@ -4,7 +4,7 @@
   "mode": "co-dm",
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 1,
+    "v": 2,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",
@@ -23,7 +23,7 @@
     },
     "party": [
       {
-        "v": 5,
+        "v": 6,
         "id": "00000000-0000-4000-8000-000000000001",
         "name": "Aria Vell",
         "ruleset": "5e-2024",
@@ -62,6 +62,7 @@
           "outbox": [],
           "answered": []
         },
+        "replies": [],
         "sys": {
           "stats": {},
           "values": {},
@@ -331,7 +332,9 @@
         },
         "appearance": {
           "fields": [],
-          "description": ""
+          "description": "",
+          "frame": "",
+          "frameColor": ""
         },
         "log": [],
         "accent": "",
@@ -368,7 +371,8 @@
       "members": [],
       "bonds": [],
       "offers": [],
-      "answered": []
+      "answered": [],
+      "replies": []
     },
     "handouts": [],
     "encounters": [],
@@ -385,6 +389,10 @@
     "roleValues": {},
     "mixes": {},
     "sessionsHeld": 0,
+    "schedule": {
+      "polls": [],
+      "bookings": []
+    },
     "createdAt": "2026-12-01T10:00:00.000Z",
     "updatedAt": "2026-12-01T10:00:00.000Z"
   }

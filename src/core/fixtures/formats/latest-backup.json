@@ -4,7 +4,7 @@
   "createdAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 5,
+      "v": 6,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
       "ruleset": "5e-2024",
@@ -43,6 +43,7 @@
         "outbox": [],
         "answered": []
       },
+      "replies": [],
       "sys": {
         "stats": {},
         "values": {},
@@ -312,7 +313,9 @@
       },
       "appearance": {
         "fields": [],
-        "description": ""
+        "description": "",
+        "frame": "",
+        "frameColor": ""
       },
       "log": [],
       "accent": "",
@@ -338,16 +341,16 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 5,
+      "v": 6,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
       "ruleset": "5e-2014",
       "campaignRoles": {},
       "abilityScores": {
         "str": 15,
-        "dex": 14,
+        "dex": 16,
         "con": 13,
-        "int": 8,
+        "int": 9,
         "wis": 12,
         "cha": 10
       },
@@ -362,7 +365,10 @@
           "int": 8
         },
         "backgroundBonus": {},
-        "speciesBonus": {}
+        "speciesBonus": {
+          "dex": 2,
+          "int": 1
+        }
       },
       "encumbrance": "off",
       "status": "active",
@@ -374,6 +380,7 @@
         "outbox": [],
         "answered": []
       },
+      "replies": [],
       "sys": {
         "stats": {},
         "values": {},
@@ -614,7 +621,9 @@
       },
       "appearance": {
         "fields": [],
-        "description": ""
+        "description": "",
+        "frame": "",
+        "frameColor": ""
       },
       "log": [],
       "accent": "",
@@ -642,7 +651,7 @@
   ],
   "campaigns": [
     {
-      "v": 1,
+      "v": 2,
       "id": "fixture0-campaign",
       "name": "Fixture campaign",
       "ruleset": "5e-2024",
@@ -661,7 +670,7 @@
       },
       "party": [
         {
-          "v": 5,
+          "v": 6,
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "Aria Vell",
           "ruleset": "5e-2024",
@@ -700,6 +709,7 @@
             "outbox": [],
             "answered": []
           },
+          "replies": [],
           "sys": {
             "stats": {},
             "values": {},
@@ -969,7 +979,9 @@
           },
           "appearance": {
             "fields": [],
-            "description": ""
+            "description": "",
+            "frame": "",
+            "frameColor": ""
           },
           "log": [],
           "accent": "",
@@ -1006,7 +1018,8 @@
         "members": [],
         "bonds": [],
         "offers": [],
-        "answered": []
+        "answered": [],
+        "replies": []
       },
       "handouts": [],
       "encounters": [],
@@ -1023,6 +1036,10 @@
       "roleValues": {},
       "mixes": {},
       "sessionsHeld": 0,
+      "schedule": {
+        "polls": [],
+        "bookings": []
+      },
       "createdAt": "2026-12-01T10:00:00.000Z",
       "updatedAt": "2026-12-01T10:00:00.000Z"
     }

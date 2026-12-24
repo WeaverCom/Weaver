@@ -324,6 +324,21 @@ const pt: GuideText = {
       ],
     },
     {
+      id: "calendar",
+      title: "Combinar uma data",
+      body: [
+        { p: "O **Calendário** de uma campanha mostra as sessões marcadas e ajuda o grupo a encontrar uma data. Cada pessoa vê as horas no seu fuso horário." },
+        {
+          ol: [
+            "**O GM pergunta.** Clique em **Perguntar quando todos podem jogar**, escolha as datas (por exemplo **Próxima semana**), as horas e a duração, e marque os seus horários. Depois clique em **Perguntar aos jogadores**.",
+            "**Todos respondem.** Marque as horas em que está livre ou ocupado, sugira datas e vote a favor ou contra cada data sugerida.",
+            "**O GM marca.** Clique em **Marcar** ao lado de uma data. Ela aparece no calendário de todos.",
+          ],
+        },
+        { tip: "Um voto contra, ou alguém ocupado a essa hora, torna uma data sugerida **Inválida**. Ela continua na lista, com o motivo." },
+      ],
+    },
+    {
       id: "world",
       title: "O seu mundo (para Mestres)",
       body: [

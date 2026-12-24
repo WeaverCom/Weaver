@@ -69,6 +69,7 @@ export function partyBoard(party: Character[]): PartyBoard {
     ),
     offers: party.flatMap((p) => p.party.outbox.filter((o) => ids.has(o.to)).map((o) => ({ ...o, from: p.id }))),
     answered: party.flatMap((p) => p.party.answered.map((a) => ({ by: p.id, ...a }))),
+    replies: party.flatMap((p) => p.replies.map((r) => ({ by: p.id, ...r }))),
   };
 }
 

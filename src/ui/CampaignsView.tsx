@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   BookOpen,
+  CalendarDays,
   Lock,
   LockOpen,
   Package,
@@ -74,6 +75,7 @@ import { UndoRedo } from "./UndoRedo";
 import { useUndoHistory } from "./undoHistory";
 import { msg, t, tn } from "@/i18n";
 import { PageTitle } from "./Embroidery";
+import { CalendarNotices, CalendarSection } from "./Calendar";
 
 interface Props {
   campaigns: Campaign[];
@@ -317,7 +319,7 @@ function NewCampaignDialog({ open, onClose, rulesets, onCreate }: { open: boolea
   );
 }
 
-type Section = "overview" | "party" | "world" | "handouts" | "loot" | "combat" | "rules" | "sessions" | "connection";
+type Section = "overview" | "calendar" | "party" | "world" | "handouts" | "loot" | "combat" | "rules" | "sessions" | "connection";
 
 /** One campaign, on its own page: a short header, a side menu, one section at a time. */
 function CampaignPage({
@@ -374,6 +376,7 @@ function CampaignPage({
 
   const sections: [Section, string, LucideIcon][] = [
     ["overview", t("Overview"), LayoutDashboard],
+    ["calendar", t("Calendar"), CalendarDays],
     ["party", dm ? t("Party") : t("Your characters"), Users],
     ["world", t("World"), Globe],
     ["handouts", t("Handouts & quests"), ScrollText],
@@ -483,6 +486,7 @@ function CampaignPage({
           <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:gap-3 max-md:p-3.5">
             {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
             {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
+            {section === "calendar" && <CalendarSection campaign={c} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} />}
             {section === "party" &&
               (dm ? (
                 <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} />
@@ -575,6 +579,8 @@ function Overview({
       ) : (
         <p className="text-ink-soft">{t("Your GM hasn't written a description yet.")}</p>
       )}
+
+      <CalendarNotices campaign={c} mine={mine} onGo={() => onGo("calendar")} />
 
       {dm ? (
         <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3", c.link ? "border-line bg-sunken/40" : "border-gold/60 bg-gold-wash/40")}>

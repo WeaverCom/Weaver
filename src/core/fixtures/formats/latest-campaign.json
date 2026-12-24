@@ -3,7 +3,7 @@
   "version": 1,
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 1,
+    "v": 2,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",
@@ -38,7 +38,8 @@
       ],
       "bonds": [],
       "offers": [],
-      "answered": []
+      "answered": [],
+      "replies": []
     },
     "handouts": [],
     "encounters": [],
@@ -55,6 +56,10 @@
     "roleValues": {},
     "mixes": {},
     "sessionsHeld": 0,
+    "schedule": {
+      "polls": [],
+      "bookings": []
+    },
     "createdAt": "2026-12-01T10:00:00.000Z",
     "updatedAt": "2026-12-01T10:00:00.000Z"
   }

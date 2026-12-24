@@ -328,6 +328,21 @@ const es: GuideText = {
       ],
     },
     {
+      id: "calendar",
+      title: "Acordar una fecha",
+      body: [
+        { p: "El **Calendario** de una campaña muestra las sesiones programadas y ayuda al grupo a encontrar una fecha. Cada persona ve las horas en su zona horaria." },
+        {
+          ol: [
+            "**El GM pregunta.** Haz clic en **Preguntar cuándo pueden jugar todos**, elige las fechas (por ejemplo **Próxima semana**), las horas y la duración, y marca tus horarios. Luego haz clic en **Preguntar a los jugadores**.",
+            "**Todos responden.** Marca las horas en que estás libre u ocupado, propón fechas y vota a favor o en contra de cada fecha propuesta.",
+            "**El GM programa.** Haz clic en **Programar** junto a una fecha. Aparece en el calendario de todos.",
+          ],
+        },
+        { tip: "Un voto en contra, o alguien ocupado a esa hora, hace que una fecha propuesta sea **No válida**. Sigue en la lista, con el motivo." },
+      ],
+    },
+    {
       id: "world",
       title: "Tu mundo (para GMs)",
       body: [
