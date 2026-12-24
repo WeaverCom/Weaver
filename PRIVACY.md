@@ -24,6 +24,7 @@ portable version and the website ([weavercom.github.io](https://weavercom.github
 | Campaign sync with Firebase | Only if your GM sets it up and you join | Your display name, an anonymous sign-in ID and your campaign data, encrypted with the campaign key | The GM's own Firebase project (Google) |
 | Personal sync | Only if you link your own Firebase project or choose a sync folder | Your data, encrypted (with your password too, when protection is on) | Your own Firebase project (Google), or the folder service you chose |
 | Shared campaign folder | Only if your GM uses one | Campaign files, encrypted | The folder service you and your GM use (for example Google Drive, Dropbox, OneDrive) |
+| Add a session to Google Calendar | Only when you click it | The session's title, campaign name, time and note, in the link that opens | Google |
 | Pack registries | Only when you browse or install from a registry | A request for the registry index and pack files, which includes your IP address | Whoever hosts that registry |
 
 Each of these services handles your data under its own terms and privacy policy. We have no access to it:

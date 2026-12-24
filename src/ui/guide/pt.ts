@@ -330,12 +330,15 @@ const pt: GuideText = {
         { p: "O **Calendário** de uma campanha mostra as sessões marcadas e ajuda o grupo a encontrar uma data. Cada pessoa vê as horas no seu fuso horário." },
         {
           ol: [
-            "**O GM pergunta.** Clique em **Perguntar quando todos podem jogar**, escolha as datas (por exemplo **Próxima semana**), as horas e a duração, e marque os seus horários. Depois clique em **Perguntar aos jogadores**.",
-            "**Todos respondem.** Marque as horas em que está livre ou ocupado, sugira datas e vote a favor ou contra cada data sugerida.",
+            "**O GM pergunta.** Clique em **Perguntar quando todos podem jogar**, escolha as datas (por exemplo **Próxima semana**), as horas e a duração, e marque os seus horários. As sessões já marcadas, nesta campanha e nas outras, aparecem junto às horas. Depois clique em **Perguntar aos jogadores**.",
+            "**Todos respondem.** Marque as horas em que está livre ou ocupado, ou escolha **Sugerir** e clique na hora de início. Vote a favor ou contra cada data sugerida.",
             "**O GM marca.** Clique em **Marcar** ao lado de uma data. Ela aparece no calendário de todos.",
           ],
         },
         { tip: "Um voto contra, ou alguém ocupado a essa hora, torna uma data sugerida **Inválida**. Ela continua na lista, com o motivo." },
+        {
+          p: "Para ter uma sessão no seu próprio calendário, escolha o dia dela e clique em **Adicionar ao seu calendário**: **Google Calendar**, ou um **Ficheiro de calendário (.ics)** para o Apple Calendar, o Outlook e outros. É uma cópia: adicione-a de novo se a sessão mudar de data.",
+        },
       ],
     },
     {

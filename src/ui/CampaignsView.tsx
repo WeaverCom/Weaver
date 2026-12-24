@@ -354,6 +354,7 @@ type Section = "overview" | "calendar" | "party" | "world" | "handouts" | "loot"
 /** One campaign, on its own page: a short header, a side menu, one section at a time. */
 function CampaignPage({
   campaign: c,
+  campaigns,
   characters,
   packs,
   registryFor,
@@ -525,7 +526,7 @@ function CampaignPage({
           <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:gap-3 max-md:p-3.5">
             {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
             {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
-            {section === "calendar" && <CalendarSection campaign={c} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} />}
+            {section === "calendar" && <CalendarSection campaign={c} campaigns={campaigns} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} />}
             {section === "party" &&
               (dm ? (
                 <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} />

@@ -138,6 +138,36 @@ export const inWindows = (poll: Pick<Poll, "windows">, start: string, minutes: n
   return poll.windows.some((w) => ms(w.start) <= from && ms(w.end) >= to);
 };
 
+/**
+ * When a session suggested by picking the time `at` starts: then, or as late as still fits in that day's times.
+ * Undefined when it doesn't fit or would have started already.
+ */
+export function startAt(poll: Pick<Poll, "windows" | "minutes">, at: string, now = Date.now()): string | undefined {
+  const w = poll.windows.find((x) => ms(x.start) <= ms(at) && ms(at) < ms(x.end));
+  if (!w) return undefined;
+  const start = Math.min(ms(at), ms(w.end) - poll.minutes * MINUTE);
+  return start < ms(w.start) || start < now ? undefined : iso(start);
+}
+
+/** Stretches of time as columns side by side: each one's place (`lane`) among those it overlaps with (`lanes`). */
+export function sideBySide<T extends { start: string; end: string }>(items: readonly T[]): (T & { lane: number; lanes: number })[] {
+  const out: (T & { lane: number; lanes: number })[] = [];
+  let group: typeof out = [];
+  /** When each lane of the group is free again. */
+  let ends: number[] = [];
+  for (const item of [...items].sort((a, b) => ms(a.start) - ms(b.start))) {
+    if (ends.every((e) => e <= ms(item.start))) [group, ends] = [[], []];
+    const free = ends.findIndex((e) => e <= ms(item.start));
+    const lane = free < 0 ? ends.length : free;
+    ends[lane] = ms(item.end);
+    const placed = { ...item, lane, lanes: 1 };
+    group.push(placed);
+    out.push(placed);
+    for (const x of group) x.lanes = ends.length;
+  }
+  return out;
+}
+
 /** Every suggested date with what the group makes of it: the valid ones first, best liked on top. */
 export function verdicts(poll: Poll, people: readonly Person[]): Verdict[] {
   const seen = new Set<string>();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Campaign, joinCampaign, mergeParty, newCampaign, sharedCampaign, touch } from "./campaign";
 import { newCharacter } from "./character";
-import { bestTimes, during, mark, monthPage, nextBooking, NO_ANSWER, verdicts, windowsFor, withReply, type Answer, type Person, type Poll, type Slot } from "./schedule";
+import { bestTimes, during, mark, monthPage, nextBooking, NO_ANSWER, sideBySide, startAt, verdicts, windowsFor, withReply, type Answer, type Person, type Poll, type Slot } from "./schedule";
 
 const at = (h: number, day = 5) => new Date(Date.UTC(2027, 0, day, h)).toISOString();
 const slot = (a: number, b: number, free: boolean, day = 5): Slot => ({ start: at(a, day), end: at(b, day), free });
@@ -18,6 +18,26 @@ const poll = (p: Partial<Poll> = {}): Poll => ({
   closed: false,
   createdAt: at(0),
   ...p,
+});
+
+describe("suggesting on the hours", () => {
+  it("starts at the hour picked, or as late as still fits", () => {
+    expect(startAt(poll(), at(19), 0)).toBe(at(19));
+    expect(startAt(poll(), at(23), 0)).toBe(at(21));
+    expect(startAt(poll({ minutes: 600 }), at(19), 0)).toBeUndefined();
+    expect(startAt(poll(), at(12), 0)).toBeUndefined();
+    expect(startAt(poll(), at(19), Date.parse(at(20)))).toBeUndefined();
+  });
+
+  it("puts only what overlaps side by side", () => {
+    const x = (id: string, a: number, b: number) => ({ id, start: at(a), end: at(b) });
+    const placed = sideBySide([x("c", 22, 24), x("a", 18, 20), x("b", 19, 22)]);
+    expect(placed.map((p) => [p.id, p.lane, p.lanes])).toEqual([
+      ["a", 0, 2],
+      ["b", 1, 2],
+      ["c", 0, 1],
+    ]);
+  });
 });
 
 describe("marking time", () => {
