@@ -9,6 +9,7 @@
 import { Character, CHARACTER_RECORD } from "./character";
 import { Campaign, CAMPAIGN_RECORD } from "./campaign";
 import { defineFormat, isNewer, upgrade } from "./versions";
+import { Scene } from "./soundscape";
 import { parsePackJson, PackImportError } from "./importPack";
 import { blockMessage, scanValue } from "./packSecurity";
 import type { Pack } from "./schema";
@@ -33,11 +34,13 @@ export interface Backup {
   characters: Character[];
   campaigns: Campaign[];
   packs: BackupPack[];
+  /** The GM's sound scenes, without audio files of their own. Backups from before them have none. */
+  scenes?: Scene[];
 }
 
 export class BackupError extends Error {}
 
-export function makeBackup(characters: Character[], campaigns: Campaign[], packs: { pack: Pack; enabled: boolean; source: string; private?: boolean }[]): Backup {
+export function makeBackup(characters: Character[], campaigns: Campaign[], packs: { pack: Pack; enabled: boolean; source: string; private?: boolean }[], scenes: Scene[] = []): Backup {
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
@@ -45,6 +48,7 @@ export function makeBackup(characters: Character[], campaigns: Campaign[], packs
     characters,
     campaigns,
     packs: packs.filter((p) => p.source !== "bundled").map((p) => ({ pack: p.pack, enabled: p.enabled, source: p.source as BackupPack["source"], ...(p.private ? { private: true } : {}) })),
+    ...(scenes.length ? { scenes } : {}),
   };
 }
 
@@ -53,6 +57,7 @@ export interface ParsedBackup {
   characters: Character[];
   campaigns: Campaign[];
   packs: BackupPack[];
+  scenes: Scene[];
   /** Parts that couldn't be read, by name, so the player knows what's missing. */
   skipped: string[];
   /** Characters and campaigns saved by a newer Weaver (by name), left out until Weaver is updated. */
@@ -74,7 +79,7 @@ export function parseBackup(text: string): ParsedBackup {
   const name = (x: unknown) => String((x as { name?: unknown; manifest?: { name?: unknown } })?.name ?? (x as { pack?: { manifest?: { name?: unknown } } })?.pack?.manifest?.name ?? "unnamed");
 
   // Characters and campaigns: the same scan as a character file, then the schema.
-  const people = { characters: list("characters"), campaigns: list("campaigns") };
+  const people = { characters: list("characters"), campaigns: list("campaigns"), scenes: list("scenes") };
   const unsafe = blockMessage(scanValue(people), "This backup");
   if (unsafe) throw new BackupError(unsafe);
   // Records from a newer Weaver are left out (and listed): read here they'd lose what this version doesn't know.
@@ -92,6 +97,13 @@ export function parseBackup(text: string): ParsedBackup {
     else (isNewer(CAMPAIGN_RECORD, c) ? newer : skipped).push(name(c));
   }
 
+  const scenes: Scene[] = [];
+  for (const s of people.scenes) {
+    const r = Scene.safeParse(s);
+    if (r.success) scenes.push(r.data);
+    else skipped.push(name(s));
+  }
+
   // Packs: exactly like importing a pack file.
   const packs: BackupPack[] = [];
   for (const p of list("packs")) {
@@ -103,7 +115,7 @@ export function parseBackup(text: string): ParsedBackup {
       skipped.push(`${name(p)}${e instanceof PackImportError ? ` (${e.message})` : ""}`);
     }
   }
-  return { createdAt: typeof raw.createdAt === "string" ? raw.createdAt : "", characters, campaigns, packs, skipped, newer };
+  return { createdAt: typeof raw.createdAt === "string" ? raw.createdAt : "", characters, campaigns, packs, scenes, skipped, newer };
 }
 
 /** What a restore changes: things the device doesn't have, and things the backup has a newer copy of. */

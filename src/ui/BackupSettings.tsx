@@ -9,6 +9,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { BackupError, makeBackup, parseBackup, restorePlan } from "../core/backup";
+import { newSoundBox, type Scene, SoundBox, scenesToKeep } from "../core/soundscape";
 import { db } from "../storage/db";
 import { saveTextFile } from "../platform/files";
 import { ask } from "./confirm";
@@ -18,13 +19,29 @@ import { sealFile } from "../core/vault";
 import { dataKey } from "../storage/keyring";
 import { t, tn } from "@/i18n";
 
+const soundBox = async () => {
+  const raw = await db.getSounds();
+  return raw === undefined ? undefined : SoundBox.parse(raw);
+};
+/** Scenes of a backup that this device doesn't have, or has only as Weaver made them. */
+async function scenesToRestore(scenes: Scene[]): Promise<SoundBox | undefined> {
+  if (!scenes.length) return undefined;
+  const box = (await soundBox()) ?? newSoundBox();
+  const untouched = new Map(newSoundBox().scenes.map((s) => [s.id, JSON.stringify(s)]));
+  const news = scenes.filter((s) => {
+    const have = box.scenes.find((x) => x.id === s.id);
+    return !have || (JSON.stringify(have) === untouched.get(s.id) && JSON.stringify(s) !== untouched.get(s.id));
+  });
+  return news.length ? { ...box, scenes: [...box.scenes.filter((s) => !news.some((n) => n.id === s.id)), ...news] } : undefined;
+}
+
 /**
  * Saves a backup file of everything (sealed with the password when Weaver is protected, else with or without one, as chosen). True when saved.
  * Also used before turning protection on, so there's a copy if the password is ever lost.
  */
 export async function saveBackup(): Promise<boolean> {
-  const [characters, campaigns, packs] = await Promise.all([db.listCharacters(), db.listCampaigns(), db.listPacks()]);
-  const backup = makeBackup(characters, campaigns, packs);
+  const [characters, campaigns, packs, sounds] = await Promise.all([db.listCharacters(), db.listCampaigns(), db.listPacks(), soundBox()]);
+  const backup = makeBackup(characters, campaigns, packs, sounds && scenesToKeep(sounds));
   const day = new Date().toISOString().slice(0, 10);
   const key = dataKey();
   const vault = key && (await db.getVault());
@@ -76,7 +93,8 @@ export function BackupSettings() {
         const have = installed.get(p.pack.manifest.id);
         return !have || (have.source !== "bundled" && have.pack.manifest.version !== p.pack.manifest.version);
       });
-      const total = newCharacters.length + newCampaigns.length + newPacks.length;
+      const sounds = await scenesToRestore(parsed.scenes);
+      const total = newCharacters.length + newCampaigns.length + newPacks.length + (sounds ? 1 : 0);
       if (!total) {
         toast(
           parsed.newer.length
@@ -103,6 +121,7 @@ export function BackupSettings() {
       if (!ok) return;
       for (const c of newCharacters) await db.saveCharacter(c);
       for (const c of newCampaigns) await db.saveCampaign(c);
+      if (sounds) await db.saveSounds(sounds);
       for (const p of newPacks)
         await db.savePack({
           pack: p.pack,

@@ -364,6 +364,9 @@ const es: GuideText = {
           tip: "Los **roles de los personajes** (en la pestaña **Reglas**) son cosas como lugar de origen o facción. Los jugadores eligen los suyos, o los defines tú, y puedes revelar entradas solo, por ejemplo, a miembros de un culto.",
         },
         { tip: "En **Combate**, **Nuevo combate** prepara un combate con antelación; el botón de reproducir lo carga cuando empieza. Los jugadores no ven nada de él hasta que empiezas el combate." },
+        {
+          tip: "En **Sonido**, elige una escena (una taberna, una tormenta en el mar) y pulsa **Reproducir**. Ajusta la cantidad de cada sonido, de pocos clientes en la taberna a una sala llena, y su volumen; añade sonidos y música, también **de este dispositivo**. Suena solo en tu dispositivo y sigue mientras usas el resto de Weaver: el botón de la nota musical cambia la escena o la para.",
+        },
       ],
     },
     {

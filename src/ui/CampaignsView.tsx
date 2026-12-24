@@ -23,6 +23,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Link2,
+  Music,
   NotebookPen,
   Plus,
   Trash2,
@@ -78,6 +79,7 @@ import { PageTitle } from "./Embroidery";
 import { campaignNews } from "../core/notifications";
 import { notify } from "./notifications";
 import { CampaignConnectionNote } from "./CampaignConnection";
+import { SoundSection } from "./sound/SoundSection";
 import { CalendarNotices, CalendarSection } from "./Calendar";
 
 interface Props {
@@ -347,7 +349,7 @@ function NewCampaignDialog({ open, onClose, rulesets, onCreate }: { open: boolea
   );
 }
 
-type Section = "overview" | "calendar" | "party" | "world" | "handouts" | "loot" | "combat" | "rules" | "sessions" | "connection";
+type Section = "overview" | "calendar" | "party" | "world" | "handouts" | "loot" | "combat" | "sound" | "rules" | "sessions" | "connection";
 
 /** One campaign, on its own page: a short header, a side menu, one section at a time. */
 function CampaignPage({
@@ -413,6 +415,7 @@ function CampaignPage({
       ? ([
           ["loot", t("Loot"), Package],
           ["combat", t("Combat"), Swords],
+          ["sound", t("Sound"), Music],
         ] as [Section, string, LucideIcon][])
       : []),
     ["rules", t("Rules"), BookOpen],
@@ -550,6 +553,7 @@ function CampaignPage({
             {section === "handouts" && (dm ? <HandoutsEditor campaign={c} registry={registry} onSave={save} /> : <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />)}
             {section === "loot" && dm && <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} />}
             {section === "combat" && dm && <CombatTracker campaign={c} registry={registry} onSave={save} />}
+            {section === "sound" && dm && <SoundSection />}
             {section === "rules" && <Rules campaign={c} packs={packs} onSave={save} />}
             {section === "sessions" && dm && <Sessions campaign={c} registry={registry} onSave={save} />}
             {section === "connection" && dm && (
