@@ -291,7 +291,7 @@ function garland(c: Ctx, { w, s }: Box, quiet: Quiet, colour: string, step: numb
   for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, y(x));
   c.stroke();
   let i = 0;
-  for (let x = (step * s) / 2; x < w; x += step * s, i++) if (quiet(x, y(x) + 9 * s, 7 * s)) put(x, y(x), i);
+  for (let x = (step * s) / 2; x < w; x += step * s, i++) if (quiet(x, y(x) + 9 * s, 2 * s)) put(x, y(x), i);
 }
 
 function lantern(c: Ctx, x: number, length: number, k: number, sway: number, p: Colours) {
@@ -492,10 +492,10 @@ export function sky(festival: Festival, box: Box): Thing[] {
 export function gust(festival: Festival, box: Box, random: Random): Thing[] {
   const { w, h } = box;
   const kind: Thing["kind"] = SKY[festival][0][0];
-  const count = Math.round(({ bat: 7, rocket: 3, ember: 26, snow: 60, petal: 26, confetti: 60 } as Partial<Record<Thing["kind"], number>>)[kind]! * Math.min(1, 0.45 + w / 2000));
+  const count = Math.round(({ bat: 7, rocket: 3, ember: 26, snow: 60, petal: 26, confetti: 60 } as Partial<Record<Thing["kind"], number>>)[kind]! * Math.min(1, 0.25 + w / 1800));
   return Array.from({ length: count }, () => {
     const t = thing(kind, box, random);
-    if (kind === "bat") return { ...t, x: -60 - random() * 260, y: h * (0.25 + random() * 0.45), vx: 230 + random() * 90, size: 0.8 + random() * 0.8 };
+    if (kind === "bat") return { ...t, x: -60 - random() * 260, y: h * (0.25 + random() * 0.45), vx: 230 + random() * 90, size: (0.8 + random() * 0.8) * Math.min(1, 0.45 + w / 1800) };
     if (kind === "rocket") return { ...t, x: w * (0.15 + random() * 0.7), y: h * (0.15 + random() * 0.35), size: 1.2, age: -random() * 1.6 };
     if (kind === "confetti") {
       const left = random() < 0.5;

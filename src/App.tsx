@@ -22,7 +22,7 @@ import "./index.css";
 import { t, tn, useLocale } from "@/i18n";
 import { setContentTranslations, txName, useContentVersion } from "@/i18n/content";
 import { Button, cx, Note, SelectBox } from "./ui/kit";
-import { FestiveScene } from "./ui/festive/FestiveScene";
+import { FestiveScene, PageScene } from "./ui/festive/FestiveScene";
 import { RulesProvider } from "./ui/rules";
 import { Sigil } from "./ui/Sigil";
 import { ask, AskHost, choose } from "./ui/confirm";
@@ -901,14 +901,10 @@ export default function App() {
         )}
       >
         {/* Festival days: a scene behind the page, and now and then a gust across it. */}
-        <FestiveScene
-          on="page"
-          className={cx("fixed right-0 bottom-0 left-0 -z-10 h-[calc(100%-3.25rem)] w-auto md:h-full", mini ? "md:left-16 md:w-[calc(100%-4rem)]" : "md:left-[17rem] md:w-[calc(100%-17rem)]")}
-        />
-        <FestiveScene on="front" className="fixed inset-0 z-20" />
+        <PageScene className={cx("inset-y-0 right-0 -z-10", mini ? "left-16" : "left-[17rem]")} />
+        <FestiveScene on="front" className="fixed inset-x-0 top-0 z-20 h-lvh" />
         {/* Small screens: a top bar, with the rail in a slide-out menu. */}
         <header className="no-print sticky top-0 z-30 flex items-center gap-2 bg-rail px-3 py-2 text-rail-ink md:hidden">
-          <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <button type="button" aria-label={t("Open menu")} className="grid size-9 place-items-center rounded-lg hover:bg-rail-raised">

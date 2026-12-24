@@ -4,6 +4,7 @@
  * whole window. Decoration only: no clicks, nothing for screen readers, not printed, still when motion is off.
  */
 import { useEffect, useRef } from "react";
+import { useMedia } from "@/hooks/use-media";
 import { cx } from "../kit";
 import { useFestival, useTheme } from "../theme";
 import { draw, gust, hanging, land, move, reach, seeded, sky, type Box, type Colours, type Thing } from "./scenes";
@@ -34,7 +35,8 @@ function everyFrame(paint: (time: number, dt: number) => void) {
 const LAND = 190;
 /** Seconds from one gust to the next. */
 const CALM = 90;
-/** What people read or press: a scene keeps clear of it. */
+/** What people read or press: a scene keeps clear of it, unless a panel already covers the scene there. */
+const PANELS = ".bg-surface, .bg-card, .bg-popover, .bg-sunken, .weave";
 const WORDS = "h1, h2, h3, h4, p, label, button, input, textarea, a[href], legend, summary, dt, dd";
 
 function colours(canvas: HTMLCanvasElement, cloth: boolean, dark: boolean): Colours {
@@ -73,7 +75,26 @@ function colours(canvas: HTMLCanvasElement, cloth: boolean, dark: boolean): Colo
   };
 }
 
-export function FestiveScene({ on, className }: { on: "page" | "cloth" | "front"; className?: string }) {
+/**
+ * What a canvas holds. A phone's page scrolls as a whole, so its scene comes in three: what hangs belongs to the
+ * page's top and the land to its end, and both scroll with the words; only the sky stays with the screen.
+ */
+type Part = "page" | "cloth" | "front" | "top" | "land" | "sky";
+
+/** The scene behind the page. `className` places it on computers. */
+export function PageScene({ className }: { className?: string }) {
+  if (useMedia("(min-width: 48rem)")) return <FestiveScene on="page" className={cx("fixed", className)} />;
+  // As tall as the screen without the browser's address bar, so the bar coming and going changes nothing.
+  return (
+    <>
+      <FestiveScene on="sky" className="fixed inset-x-0 top-0 -z-10 h-lvh" />
+      <FestiveScene on="top" className="absolute inset-x-0 top-[3.25rem] -z-10 h-52" />
+      <FestiveScene on="land" className="absolute inset-x-0 bottom-0 -z-10 h-44" />
+    </>
+  );
+}
+
+export function FestiveScene({ on, className }: { on: Part; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const festival = useFestival();
   const { theme, appearance } = useTheme();
@@ -93,20 +114,36 @@ export function FestiveScene({ on, className }: { on: "page" | "cloth" | "front"
     let box: Box = { w: 0, h: 0, s: 1 };
     let things: Thing[] = [];
     let ratio = 1;
+    let visible = true;
+    let painted = 0;
+    const holder = on === "cloth" ? canvas.parentElement?.parentElement : document.querySelector("main");
+    const hangs = on === "page" || on === "cloth" || on === "top";
+    const flies = on !== "top" && on !== "land";
+    // The sky stays while the page scrolls under it: where the words went since they were looked up.
+    let lookedAt = 0;
     let next = performance.now() / 1000 + 2.5;
     const random = seeded(Date.now());
 
     // Where the words are, looked up now and then rather than for every picture.
     let words: [number, number, number, number][] = [];
+    const range = document.createRange();
     let looked = -Infinity;
-    let known = "";
+    /** The words the land was last cleared for; nothing yet at first, which isn't the same as no words. */
+    let known: string | null = null;
     const look = (time: number) => {
       looked = time;
       const from = canvas.getBoundingClientRect();
-      const holder = on === "page" ? document.querySelector("main") : canvas.parentElement?.parentElement;
+      lookedAt = window.scrollY;
       words = [];
       for (const e of holder?.querySelectorAll(WORDS) ?? []) {
-        const b = e.getBoundingClientRect();
+        const panel = e.closest(PANELS);
+        if (panel && panel !== holder && holder?.contains(panel)) continue;
+        // A paragraph is as wide as its column; its words may not be.
+        let b = e.getBoundingClientRect();
+        if (e.matches("h1, h2, h3, h4, p, dt, dd")) {
+          range.selectNodeContents(e);
+          b = range.getBoundingClientRect();
+        }
         if (b.width && b.bottom > from.top && b.top < from.bottom && b.right > from.left && b.left < from.right)
           words.push([b.left - from.left, b.top - from.top, b.right - from.left, b.bottom - from.top]);
       }
@@ -121,7 +158,7 @@ export function FestiveScene({ on, className }: { on: "page" | "cloth" | "front"
       l.setTransform(1, 0, 0, 1, 0, 0);
       l.clearRect(0, 0, scenery.width, scenery.height);
       l.globalCompositeOperation = "source-over";
-      l.globalAlpha = 1;
+      l.globalAlpha = on === "cloth" ? 0.45 : strength;
       l.shadowBlur = 0;
       l.drawImage(backdrop, 0, 0);
       l.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -131,11 +168,18 @@ export function FestiveScene({ on, className }: { on: "page" | "cloth" | "front"
       l.shadowBlur = 10 * ratio;
       for (const [left, top, right, bottom] of words) if (bottom > box.h - LAND * box.s) l.fillRect(left, top, right - left, bottom - top);
     };
-    const quiet = (x: number, y: number, r: number) => (words.some(([left, top, right, bottom]) => x > left - r && x < right + r && y > top - r && y < bottom + r) ? 0 : 1);
+    const quiet = (x: number, at: number, r: number) => {
+      const y = on === "sky" ? at + window.scrollY - lookedAt : at;
+      return words.some(([left, top, right, bottom]) => x > left - r && x < right + r && y > top - r && y < bottom + r) ? 0 : 1;
+    };
 
     const paint = (time: number, dt: number) => {
-      const animate = moving && !still.matches;
-      if (!box.w || !box.h) return;
+      // The land never moves.
+      const animate = moving && !still.matches && on !== "land";
+      if (!box.w || !box.h || !visible) return;
+      // Garlands only sway a little: a few pictures a second will do.
+      if (on === "top" && dt && time - painted < 0.14) return;
+      painted = time;
       if (!animate && dt) {
         // A still picture is painted again only when the words on the page have moved.
         if (on === "front" || time - looked < 1) return;
@@ -162,7 +206,7 @@ export function FestiveScene({ on, className }: { on: "page" | "cloth" | "front"
       }
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.globalAlpha = strength;
-      if (on !== "front" && box.h > 60) hanging(festival, c, box, p, time, quiet);
+      if (hangs && box.h > 60) hanging(festival, c, box, p, time, quiet);
       for (const t of things) {
         move(t, box, time, dt, on === "front");
         if (on !== "front") {
@@ -179,17 +223,19 @@ export function FestiveScene({ on, className }: { on: "page" | "cloth" | "front"
 
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = canvas;
-      ratio = Math.min(1.5, window.devicePixelRatio || 1);
+      const wider = w !== box.w;
+      // What flies past needn't be as sharp as what stands still.
+      ratio = Math.min(on === "sky" || on === "front" ? 1.25 : 1.5, window.devicePixelRatio || 1);
       canvas.width = backdrop.width = scenery.width = Math.round(w * ratio);
       canvas.height = backdrop.height = scenery.height = Math.round(h * ratio);
-      box = { w, h, s: Math.max(0.42, Math.min(1, h / 420, 0.55 + w / 900)) };
+      box = { w, h, s: Math.max(0.42, Math.min(1, on === "top" || on === "land" ? 1 : h / 420, 0.55 + w / 900)) };
       if (on === "front") return;
       const b = backdrop.getContext("2d");
       // A small cloth is mostly words: no land there, or only on its far side.
-      hasLand = h >= 120 || (h >= 60 && w >= 600);
+      hasLand = on === "land" || ((on === "page" || on === "cloth") && (h >= 120 || (h >= 60 && w >= 600)));
       if (b && w && hasLand) {
         b.setTransform(ratio, 0, 0, ratio, 0, 0);
-        b.globalAlpha = on === "cloth" ? 0.45 : strength;
+        // Solid here, so nothing shows through what stands in front of it; made softer as a whole in clearWords.
         land(festival, b, box, p);
         if (h < 120) {
           const fade = b.createLinearGradient(w * 0.4, 0, w * 0.75, 0);
@@ -202,17 +248,29 @@ export function FestiveScene({ on, className }: { on: "page" | "cloth" | "front"
           b.globalCompositeOperation = "source-over";
         }
       }
-      things = sky(festival, box);
-      known = "";
+      // Only a new width starts the sky again: a phone's address bar changes the height all the time.
+      if (flies && (wider || !things.length)) things = sky(festival, box);
+      known = null;
       paint(performance.now() / 1000, 0);
     };
     const size = new ResizeObserver(fit);
     size.observe(canvas);
+    const seen = new IntersectionObserver((entries) => {
+      visible = entries[entries.length - 1].isIntersecting;
+    });
+    seen.observe(canvas);
+    // Another page, or one that grew: its words are elsewhere.
+    const moved = new ResizeObserver(() => {
+      looked = -Infinity;
+    });
+    if (on !== "front" && holder?.firstElementChild) moved.observe(holder.firstElementChild);
     const stop = everyFrame(paint);
     const redraw = () => paint(performance.now() / 1000, 0);
     still.addEventListener("change", redraw);
     return () => {
       size.disconnect();
+      seen.disconnect();
+      moved.disconnect();
       stop();
       still.removeEventListener("change", redraw);
     };
