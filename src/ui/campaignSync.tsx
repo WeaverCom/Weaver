@@ -11,7 +11,7 @@ import type { Character } from "../core/character";
 import { folderTransport, NotApprovedError, syncCampaign, type CampaignCursor, type CampaignTransport, type Notice } from "../core/campaignSync";
 import { newCampaignKey } from "../core/seal";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder } from "../platform/syncFolder";
-import { FIRESTORE_RULES, firebaseTransport, parseFirebaseConfig, type FirebaseTransport, type Member } from "../platform/firebase";
+import { FIRESTORE_RULES, firebaseTransport, parseFirebaseConfig, UnreachableError, type FirebaseTransport, type Member } from "../platform/firebase";
 import { getIdentity } from "../platform/identityStore";
 import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ConnectWizard, type WizardKind } from "./guide/ConnectWizard";
@@ -45,6 +45,23 @@ const useLinkState = (id: string) =>
     },
     () => states[id],
   );
+
+/** Rounds in a row that got no answer, by campaign. One alone may be a hiccup; it's tried again soon. */
+const misses = new Map<string, number>();
+let online = navigator.onLine;
+function setMisses(id: string, n: number) {
+  if ((misses.get(id) ?? 0) === n) return;
+  misses.set(id, n);
+  listeners.forEach((l) => l());
+  if (n === 1) setTimeout(() => void syncCampaignsNow(id), 5000);
+}
+const connection = (): "ok" | "offline" | "unreachable" => (!online ? "offline" : [...misses.values()].some((n) => n > 1) ? "unreachable" : "ok");
+/** Can campaign updates travel? The device may be offline, or have a network that doesn't lead anywhere. */
+export const useCampaignConnection = () =>
+  useSyncExternalStore((l) => {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  }, connection);
 
 interface Handlers {
   getCampaigns: () => Promise<Campaign[]>;
@@ -113,6 +130,8 @@ async function transportFor(c: Campaign): Promise<CampaignTransport | undefined>
 }
 
 async function syncOne(c: Campaign, characters: Character[]) {
+  // Nothing to reach; the round runs when the connection is back.
+  if (!online && c.link?.kind === "firebase") return;
   const tr = await transportFor(c);
   if (!tr) return;
   patch(c.id, { busy: true, error: undefined });
@@ -123,6 +142,7 @@ async function syncOne(c: Campaign, characters: Character[]) {
     const gone = Object.keys(cursor?.sent ?? {}).filter((id) => !mine.some((x) => x.id === id));
     const openSections = handlers?.openSections && ((ch: Character) => handlers!.openSections!(c, ch));
     const r = await syncCampaign(tr, c, { signer: me.signing, cursor, mine, gone, openSections });
+    setMisses(c.id, 0);
     store.set(cursorKey(c.id), r.cursor);
     if (r.campaign) await handlers?.applyCampaign(r.campaign);
     const requests = c.role === "dm" && c.link?.kind === "firebase" ? await (tr as FirebaseTransport).pendingMembers() : [];
@@ -132,6 +152,7 @@ async function syncOne(c: Campaign, characters: Character[]) {
     const kept = (states[c.id]?.notices ?? []).filter((n) => n.kind === "lock-kept" && !fresh.has(n.characterId));
     patch(c.id, { status: "ready", lastSync: new Date(), notices: [...r.notices, ...kept], requests });
   } catch (e) {
+    setMisses(c.id, e instanceof UnreachableError ? (misses.get(c.id) ?? 0) + 1 : 0);
     if (e instanceof NotApprovedError && c.link?.kind === "firebase") {
       const ft = tr as FirebaseTransport;
       const joined = await ft.joinStatus().catch(() => "none" as const);
@@ -157,6 +178,8 @@ export async function syncCampaignsNow(only?: string): Promise<void> {
   lastRound = Date.now();
   try {
     const [campaigns, characters] = await Promise.all([handlers.getCampaigns(), handlers.getCharacters()]);
+    // A campaign disconnected or deleted since has nothing left to reach.
+    for (const id of [...misses.keys()]) if (!campaigns.some((c) => c.id === id && c.link)) setMisses(id, 0);
     for (const c of campaigns) if (c.link && (!only || c.id === only)) await syncOne(c, characters);
   } finally {
     running = false;
@@ -176,6 +199,15 @@ export function scheduleCampaignSync() {
 export function registerCampaignSync(h: Handlers) {
   handlers = h;
   void syncCampaignsNow();
+  const network = () => {
+    online = navigator.onLine;
+    misses.clear();
+    listeners.forEach((l) => l());
+    if (online) void syncCampaignsNow();
+  };
+  window.addEventListener("online", network);
+  window.addEventListener("offline", network);
+  if (online !== navigator.onLine) network();
   window.addEventListener("focus", () => {
     if (Date.now() - lastRound > 30_000) void syncCampaignsNow();
   });
@@ -214,6 +246,8 @@ export const lockedSectionNames = (sections: readonly LockedSection[]) => sectio
 /** On the campaign page: connect the party (GM), connect this device (player), approvals and notices. */
 export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: Campaign; onSave: (c: Campaign) => Promise<void> | void; onShare: () => Promise<void> }) {
   const s = useLinkState(c.id);
+  const reach = useCampaignConnection();
+  const connected = reach === "ok";
   const dm = c.role === "dm";
   const [name, setName] = useState("");
   const [wizard, setWizard] = useState<WizardKind | null>(null);
@@ -475,11 +509,11 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
             </Note>
           ) : null;
         })()}
-        {s?.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
+        {s?.error && connected && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
 
         <div className="flex flex-wrap gap-2">
           {s?.status === "ready" && (
-            <Button size="sm" disabled={s.busy} onClick={() => void syncCampaignsNow(c.id)}>
+            <Button size="sm" disabled={s.busy || (reach === "offline" && c.link.kind === "firebase")} onClick={() => void syncCampaignsNow(c.id)}>
               <RefreshCw className={cx(s.busy && "animate-spin")} /> {t("Sync now")}
             </Button>
           )}

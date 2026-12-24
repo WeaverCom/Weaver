@@ -30,6 +30,7 @@ import { FlagHost, openFlags, useFlags } from "./ui/flags";
 import { CampaignsView, HelpView, PacksView, preloadScreens, ScreenLoader, SettingsView, Workshop } from "./ui/screens";
 import { isSyncSetUp, registerSync, scheduleSync, SyncStatus, useSyncState } from "./ui/sync";
 import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
+import { CampaignConnectionHost } from "./ui/CampaignConnection";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
 import { announceToDm } from "./ui/activity";
 import { newEvents } from "./core/activity";
@@ -1093,6 +1094,7 @@ export default function App() {
         onCharacter={openCharacter}
       />
       <AskHost />
+      <CampaignConnectionHost campaigns={campaigns} />
       <FilePasswordHost />
       <FlagHost />
       {/* On phones, under the top bar: over it, a message would cover the menu and search until it fades. */}

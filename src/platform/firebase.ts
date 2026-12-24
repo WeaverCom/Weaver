@@ -94,8 +94,13 @@ export class FirebaseError extends Error {}
 export class WrongKeyError extends FirebaseError {}
 class DeniedError extends FirebaseError {}
 
+/** No answer at all: no internet, or something in between blocks it. */
+export class UnreachableError extends FirebaseError {}
+
 async function call(fetchImpl: typeof fetch, url: string, init: RequestInit, missingOk = false): Promise<Response> {
-  const res = await fetchImpl(url, init);
+  const res = await fetchImpl(url, init).catch(() => {
+    throw new UnreachableError(msg("Couldn't reach Firebase. Check your internet connection."));
+  });
   if (!res.ok && !(missingOk && res.status === 404)) {
     let detail = `${res.status}`;
     try {
