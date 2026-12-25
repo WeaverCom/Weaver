@@ -4,6 +4,7 @@
  * - Every other level: fixed value (half the die + 1), a roll, or the full die (house rule), + Con modifier, minimum 1 per level.
  * - Plus per-level bonuses from species (Dwarven Toughness) and feats (Tough), plus a manual adjustment.
  */
+import { nameFromRef } from "./registry";
 import { abilityModifier, totalLevel, type Character } from "./character";
 import type { ContentRegistry } from "./registry";
 import { collectModifiers, modifierTotal } from "./modifiers";
@@ -41,7 +42,7 @@ export function hitPoints(c: Character, reg: ContentRegistry): HpResult {
   c.classes.forEach((cl, i) => {
     const def = reg.getKind(cl.classRef, "class");
     const die = def?.hitDie ?? 8;
-    const name = def?.name ?? cl.classRef;
+    const name = def?.name ?? nameFromRef(cl.classRef);
     const startingClass = i === 0;
     const rollCount = startingClass ? cl.level - 1 : cl.level;
     rollSlots.push({ classRef: cl.classRef, className: name, die, count: rollCount });

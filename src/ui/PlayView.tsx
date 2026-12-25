@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { nameFromRef } from "../core/registry";
 import { MentionArea } from "./mentions";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Character } from "../core/character";
@@ -1703,7 +1704,7 @@ function RestTab({ c, registry, onChange }: TabProps) {
               const def = registry.get(ref);
               return (
                 <li key={ref} className="flex items-start gap-2 py-1">
-                  <Disclosure className="flex-1" summary={<span className="font-medium">{def?.name ?? ref}</span>} open>
+                  <Disclosure className="flex-1" summary={<span className="font-medium">{def?.name ?? nameFromRef(ref)}</span>} open>
                     <RulesText className="text-sm">{def?.description}</RulesText>
                   </Disclosure>
                   <Button size="sm" variant="quiet" onClick={() => onChange(setPlay(c, { conditions: c.play.conditions.filter((x) => x !== ref) }))}>

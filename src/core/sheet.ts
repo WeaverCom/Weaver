@@ -3,6 +3,7 @@
  * with no knowledge of any specific class, species or book, so content from expansions and
  * user packs shows up automatically. The player's own `custom` additions are folded in last.
  */
+import { nameFromRef } from "./registry";
 import { knownLanguages } from "./languages";
 import { traitLevel } from "./schema";
 import { ABILITIES, ABILITY_NAMES } from "./abilities";
@@ -97,7 +98,7 @@ const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))];
 /** A ref as the sheet shows it: its entry's name (the ref itself when the entry is missing), and the ref when it resolves. */
 const named = (reg: ContentRegistry, ref: string): Named => {
   const e = reg.get(ref);
-  return e ? { name: e.name, ref: e.ref } : { name: ref };
+  return e ? { name: e.name, ref: e.ref } : { name: nameFromRef(ref) };
 };
 
 /** Every feature/trait the character has, grouped by where it comes from. */
@@ -280,9 +281,9 @@ export function deriveSheet(c: Character, reg: ContentRegistry): SheetModel {
       level,
       proficiencyBonus: pb,
       classes: c.classes.map((cl) => ({
-        name: reg.get(cl.classRef)?.name ?? cl.classRef,
+        name: reg.get(cl.classRef)?.name ?? nameFromRef(cl.classRef),
         level: cl.level,
-        ...(cl.subclassRef ? { subclass: reg.get(cl.subclassRef)?.name ?? cl.subclassRef } : {}),
+        ...(cl.subclassRef ? { subclass: reg.get(cl.subclassRef)?.name ?? nameFromRef(cl.subclassRef) } : {}),
       })),
       ...(species ? { species: species.name, size: species.size.join(" or ") } : {}),
       ...(species?.variants.find((v) => v.id === c.speciesVariantId) ? { lineage: species.variants.find((v) => v.id === c.speciesVariantId)!.name } : {}),
@@ -314,12 +315,12 @@ export function deriveSheet(c: Character, reg: ContentRegistry): SheetModel {
       slots: spellSlots(c, reg),
       sources: castingSources(c, reg).map((s) => ({
         ...s,
-        cantripNames: chosenSpells(c, s, "cantrip").map((x) => reg.get(x.ref)?.name ?? x.ref),
-        preparedNames: chosenSpells(c, s, "prepared").map((x) => reg.get(x.ref)?.name ?? x.ref),
+        cantripNames: chosenSpells(c, s, "cantrip").map((x) => reg.get(x.ref)?.name ?? nameFromRef(x.ref)),
+        preparedNames: chosenSpells(c, s, "prepared").map((x) => reg.get(x.ref)?.name ?? nameFromRef(x.ref)),
         cantripSpells: chosenSpells(c, s, "cantrip").map((x) => named(reg, x.ref)),
         preparedSpells: chosenSpells(c, s, "prepared").map((x) => named(reg, x.ref)),
       })),
-      granted: grantedSpells(c, reg).map((g) => ({ name: reg.get(g.ref)?.name ?? g.ref, ref: g.ref, kind: g.kind, source: g.source })),
+      granted: grantedSpells(c, reg).map((g) => ({ name: reg.get(g.ref)?.name ?? nameFromRef(g.ref), ref: g.ref, kind: g.kind, source: g.source })),
       choices: spellChoiceSlots(c, reg).map((sl) => ({
         source: sl.source,
         spellLevel: sl.spellLevel,

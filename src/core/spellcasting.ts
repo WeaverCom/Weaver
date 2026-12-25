@@ -6,6 +6,7 @@
  * - Each casting class (or subclass, e.g. Eldritch Knight) knows cantrips and prepares spells from its
  *   spell list, up to the highest level its OWN levels would give, as if single-classed.
  */
+import { nameFromRef } from "./registry";
 import { abilityModifier, proficiencyBonus, totalLevel, type Character } from "./character";
 import type { ContentRegistry } from "./registry";
 import type { Ability, GrantedSpells, Spellcasting } from "./schema";
@@ -97,7 +98,7 @@ export function castingSources(c: Character, reg: ContentRegistry): CastingSourc
     const cls = reg.getKind(cl.classRef, "class");
     const sub = cl.subclassRef ? reg.getKind(cl.subclassRef, "subclass") : undefined;
     const pairs: [string, string, Spellcasting | undefined][] = [
-      [cl.classRef, cls?.name ?? cl.classRef, cls?.spellcasting],
+      [cl.classRef, cls?.name ?? nameFromRef(cl.classRef), cls?.spellcasting],
       [cl.subclassRef ?? "", sub?.name ?? "", sub?.spellcasting],
     ];
     for (const [ref, name, casting] of pairs) {
@@ -221,7 +222,7 @@ export function removeSpell(c: Character, source: CastingSource, ref: string): C
 export function spellProblems(c: Character, reg: ContentRegistry): string[] {
   const problems: string[] = [];
   const sources = castingSources(c, reg);
-  for (const r of redundantSpells(c, reg)) problems.push(`${reg.get(r.ref)?.name ?? r.ref} is already given by ${r.by}: pick another spell instead.`);
+  for (const r of redundantSpells(c, reg)) problems.push(`${reg.get(r.ref)?.name ?? nameFromRef(r.ref)} is already given by ${r.by}: pick another spell instead.`);
   for (const s of sources) {
     const cantrips = chosenSpells(c, s, "cantrip").length;
     const prepared = chosenSpells(c, s, "prepared");

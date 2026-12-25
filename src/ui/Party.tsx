@@ -81,7 +81,7 @@ export function Inbox({ c, board, registry, onChange, compact }: { c: Character;
         return (
           <li key={o.id} className="flex flex-wrap items-start gap-2 rounded-lg border border-gold/50 bg-gold-wash/30 px-3 py-2">
             <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-gold" />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-44">
               <p className="text-sm">
                 <span className="font-semibold">{memberName(board, o.from)}</span>
                 {": "}

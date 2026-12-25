@@ -2,6 +2,7 @@
  * A session recap written from what the characters' devices already know: level, hit points, what was
  * spent, conditions, and the notable things from the activity log. The GM drops it into the session notes.
  */
+import { nameFromRef } from "./registry";
 import type { ActivityEvent } from "./activity";
 import { totalLevel, type Character } from "./character";
 import { currentHp, resources } from "./play";
@@ -14,7 +15,7 @@ const NOTABLE: ActivityEvent["kind"][] = ["damage", "heal", "short-rest", "long-
 
 export function characterRecap(c: Character, reg: ContentRegistry, describe: (e: ActivityEvent) => string, since?: string): string {
   const level = totalLevel(c);
-  const classes = c.classes.map((cl) => `${reg.get(cl.classRef)?.name ?? cl.classRef} ${cl.level}`).join(" / ");
+  const classes = c.classes.map((cl) => `${reg.get(cl.classRef)?.name ?? nameFromRef(cl.classRef)} ${cl.level}`).join(" / ");
   const lines = [`**${c.name}**${level ? ` (${classes})` : ""}${c.status !== "active" ? ` — ${c.status === "dead" ? t("dead") : t("retired")}` : ""}`];
   if (level) {
     const hp = currentHp(c, reg);

@@ -4,6 +4,7 @@ import { traitLevel } from "./schema";
  * Resources come from data on any source (class counters, feature/trait text, imports), so
  * nothing here knows "Rage" or "Breath Weapon".
  */
+import { nameFromRef } from "./registry";
 import { abilityModifier, proficiencyBonus, totalLevel, type Character } from "./character";
 import { hitPoints } from "./hp";
 import type { ContentRegistry } from "./registry";
@@ -220,7 +221,7 @@ export function togglePactSlot(c: Character, used: boolean, reg: ContentRegistry
 export function hitDice(c: Character, reg: ContentRegistry) {
   return c.classes.map((cl) => ({
     classRef: cl.classRef,
-    name: reg.get(cl.classRef)?.name ?? cl.classRef,
+    name: reg.get(cl.classRef)?.name ?? nameFromRef(cl.classRef),
     die: reg.getKind(cl.classRef, "class")?.hitDie ?? 8,
     max: cl.level,
     used: Math.min(cl.level, c.play.hitDiceUsed[cl.classRef] ?? 0),
