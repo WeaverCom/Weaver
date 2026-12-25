@@ -47,8 +47,13 @@ export function EntryTree({
    */
   const [closed, setClosed] = useState<Set<string>>(() => (entries.length > BIG ? new Set([...parents()].filter((id) => ancestors(entries, id).length >= 1)) : new Set()));
   // The chosen entry scrolls into view in the list (picked on a map, in the web, or with Back).
+  // Not when the list first opens on a phone: there the whole page would scroll, past its own title.
   const list = useRef<HTMLUListElement>(null);
+  const opened = useRef(false);
   useEffect(() => {
+    const first = !opened.current;
+    opened.current = true;
+    if (first && window.matchMedia("(max-width: 767px)").matches) return;
     if (selected) list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   }, [selected]);
   const path = new Set(selected ? ancestors(entries, selected).map((e) => e.id) : []);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PhoneMenu } from "./PhoneMenu";
 import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { removeLevel } from "../core/levelDown";
@@ -984,6 +985,19 @@ interface StepSection {
   node: ReactNode;
 }
 
+/** A step's number, or a tick when it's done, or a lock while it can't be opened. */
+const stepMark = (st: string | undefined, open: boolean, n?: number) => (
+  <span
+    aria-hidden
+    className={cx(
+      "grid size-6 shrink-0 place-items-center rounded-full border-2 bg-surface text-xs font-bold",
+      st === "todo" ? "border-gold bg-gold-wash text-ink" : st === "done" ? "border-gold-fill bg-gold-fill text-rail" : "border-line-strong text-ink-soft",
+    )}
+  >
+    {st === "done" ? <Check className="size-3.5" strokeWidth={3} /> : !open ? <Lock className="size-3" /> : (n ?? <span className="size-1 rounded-full bg-ink-soft" />)}
+  </span>
+);
+
 /**
  * Build, one section at a time. The numbered steps on the left show what's left to decide (gold) and
  * what's done; extras (equipment, adjustments, story) come after the steps.
@@ -1040,15 +1054,7 @@ function BuildSteps({
             on ? "bg-indigo-wash" : open && "hover:bg-sunken/70",
           )}
         >
-          <span
-            aria-hidden
-            className={cx(
-              "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 bg-surface text-xs font-bold",
-              st === "todo" ? "border-gold bg-gold-wash text-ink" : st === "done" ? "border-gold-fill bg-gold-fill text-rail" : "border-line-strong text-ink-soft",
-            )}
-          >
-            {st === "done" ? <Check className="size-3.5" strokeWidth={3} /> : !open ? <Lock className="size-3" /> : (n ?? <span className="size-1 rounded-full bg-ink-soft" />)}
-          </span>
+          <span className="mt-0.5">{stepMark(st, open, n)}</span>
           <span className="min-w-0">
             <span className={cx("block font-medium", on && "text-indigo")}>{s.title}</span>
             {left.length > 0 ? (
@@ -1065,21 +1071,28 @@ function BuildSteps({
     // Desktop: the steps on the left and the step on the right both fit the window; only their insides scroll.
     <div className="grid gap-4 md:min-h-0 md:flex-1 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
       <nav aria-label={t("Build steps")} className="no-print max-lg:flex max-lg:flex-col-reverse max-lg:gap-1.5 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-        {/* Small screens: just a thin bar under the step dropdown. */}
+        {/* Small screens: just a thin bar under the step button. */}
         <div className="mb-3 px-1 max-lg:mb-0 lg:px-3">
           <p className="text-sm font-medium max-lg:sr-only">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</p>
           <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken max-lg:mt-0 max-lg:h-1 [&>div]:bg-gold-fill" />
         </div>
-        {/* Small screens: the current step in a dropdown instead of the full list. */}
-        <SelectBox
+        {/* Small screens: the current step, and a button to the full list. */}
+        <PhoneMenu
           className="lg:hidden"
-          aria-label={t("Build step")}
+          label={t("Build step")}
+          all={t("All steps")}
           value={current}
-          onValueChange={(v) => onStep(v as SectionId)}
-          options={order.map((s) => {
+          onPick={onStep}
+          places={order.map((s) => {
             const st = statusOf(s.id);
             const n = steps.indexOf(s);
-            return { value: s.id, disabled: !reachable(s.id), label: `${n >= 0 ? `${n + 1}. ` : ""}${s.title}${st === "todo" ? ` ${t("(to do)")}` : st === "done" ? ` ${t("(done)")}` : ""}` };
+            return {
+              id: s.id,
+              label: s.title,
+              disabled: !reachable(s.id),
+              mark: stepMark(st, reachable(s.id), n >= 0 ? n + 1 : undefined),
+              note: st === "todo" ? t("(to do)") : st === "done" ? t("(done)") : undefined,
+            };
           })}
         />
         <ol className="hidden flex-col gap-1 lg:flex">
@@ -1090,7 +1103,7 @@ function BuildSteps({
       </nav>
       {sec && (
         <section className="flex min-w-0 flex-col rounded-xl border border-line bg-surface md:min-h-0" aria-labelledby={`step-${sec.id}`}>
-          {/* Phones: the dropdown above already names the step, so the header keeps only its buttons. */}
+          {/* Phones: the button above already names the step, so the header keeps only its buttons. */}
           <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-line px-4 py-3 max-md:py-2 md:px-5", !action && !sec.extra && !sec.rules && "max-md:sr-only")}>
             <div className="min-w-0 flex-1">
               <h3 id={`step-${sec.id}`} className="font-serif text-2xl leading-tight font-bold max-md:sr-only">

@@ -1,5 +1,6 @@
 // The website on a phone: every main screen fits the width (no sideways scrolling) and is usable through the
 // menu. Screenshots of each screen go to the CI artifact.
+import { pickPlace } from "./menus";
 import { expect, test, type Page } from "@playwright/test";
 
 // Reduced motion so screenshots never catch a sheet or dialog halfway through its fade-in.
@@ -118,16 +119,22 @@ test("main screens fit a phone", async ({ page }) => {
   await page.getByRole("dialog").getByRole("textbox").first().fill("Phone test");
   await page.getByRole("button", { name: "Create" }).click();
   await fits(page, "Campaign");
-  await page.getByRole("combobox", { name: "Campaign section" }).click();
-  await page.getByRole("option", { name: "World" }).click();
+  await pickPlace(page, "Campaign section", "World");
   await page.getByRole("button", { name: "Start with suggested types" }).click();
   await page.getByRole("combobox", { name: "New entry" }).click();
   await page.getByRole("option").first().click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Western Heartlands of the realm and beyond");
   await fits(page, "World");
   await reachable(page, "World");
-  await page.getByRole("combobox", { name: "Campaign section" }).click();
-  await page.getByRole("option", { name: "Combat" }).click();
+  await pickPlace(page, "Campaign section", "Combat");
+  // Back to a world with an entry open: the page starts at its top, not at the entry in the list. (A short screen, so the entry is below it.)
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ ...size, height: 480 });
+  await pickPlace(page, "Campaign section", "World");
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.setViewportSize(size);
+  await pickPlace(page, "Campaign section", "Combat");
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
   await page
     .getByRole("button", { name: /to the fight/ })

@@ -1,3 +1,4 @@
+import { pickPlace } from "./menus";
 import { expect, test } from "@playwright/test";
 
 /** Choosing the languages a character knows, from the packs' language entries. */
@@ -15,8 +16,7 @@ for (const viewport of [
     await page.getByRole("option", { name: /^Fighter/ }).click();
     await page.getByRole("button", { name: "Build me a ready character" }).click();
     if (phone) {
-      await page.getByRole("combobox", { name: "Build step", exact: true }).click();
-      await page.getByRole("option", { name: /Languages/ }).click();
+      await pickPlace(page, "Build step", /Languages/);
     } else
       await page
         .getByRole("navigation", { name: "Build steps" })

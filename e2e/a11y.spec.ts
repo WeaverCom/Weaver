@@ -1,5 +1,6 @@
 // Accessibility: every main screen is scanned with axe (WCAG 2.2 A and AA rules, and headings) in light and dark.
 // Serious and critical problems fail the test; the report lists each one with the element it's on.
+import { pickPlace, placesOf } from "./menus";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -72,18 +73,16 @@ for (const scheme of ["light", "dark"] as const)
       const check = async (screen: string) => {
         // Closed lists and dialogs take a moment to leave.
         await expect(page.locator("[data-radix-popper-content-wrapper]")).toHaveCount(0);
+        // A tall window, so that no button is measured while half of it is under the bar at the bottom.
+        await page.setViewportSize({ width: 360, height: 4000 });
         problems.push(...(await scan(page, screen)));
+        await page.setViewportSize({ width: 360, height: 740 });
       };
-      const pick = async (list: string, option: string) => {
-        await page.getByRole("combobox", { name: list, exact: true }).click();
-        await page.getByRole("option", { name: option, exact: true }).click();
-      };
-      const each = async (list: string) => {
-        await page.getByRole("combobox", { name: list, exact: true }).click();
-        const names = await page.getByRole("option").allTextContents();
-        await page.keyboard.press("Escape");
+      const pick = (menu: string, place: string) => pickPlace(page, menu, place);
+      const each = async (menu: string) => {
+        const names = await placesOf(page, menu, async () => void problems.push(...(await scan(page, `${menu}, open`))));
         for (const name of names) {
-          await pick(list, name);
+          await pick(menu, name);
           await check(name);
         }
       };

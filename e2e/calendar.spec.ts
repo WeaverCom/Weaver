@@ -1,4 +1,5 @@
 // Finding a date for the next session: the GM (on a computer) asks, a player (on a phone) answers, by files.
+import { pickPlace } from "./menus";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -77,8 +78,7 @@ test("the GM asks, a player answers, and a date someone can't make is invalid bu
     .click();
   await player.locator('main input[type="file"][multiple]').first().setInputFiles(campaign);
   const go = async (name: string) => {
-    await player.getByRole("combobox", { name: "Campaign section" }).click();
-    await player.getByRole("option", { name }).click();
+    await pickPlace(player, "Campaign section", name);
   };
   await go("Calendar");
   await expect(player.getByText("Add a character to this campaign (Your characters) to answer.")).toBeVisible();

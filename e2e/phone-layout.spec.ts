@@ -1,6 +1,7 @@
 // Every screen on small phones, with bigger text and wider fonts: nothing runs off the screen or widens the page,
 // before, while and after each dropdown and menu is open. A page wider than the phone makes the browser zoom
 // everything out, so one overflowing line spoils the whole screen.
+import { pickPlace, placesOf } from "./menus";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -84,18 +85,16 @@ for (const { width, height, size, font } of PHONES)
       };
       // A finger lifts after a tap; a mouse left on a message would hold it open over the list.
       const lift = () => page.mouse.move(0, height - 1);
-      const choose = async (list: string, option: string) => {
+      const choose = async (menu: string, place: string) => {
         await lift();
-        await page.getByRole("combobox", { name: list, exact: true }).click();
-        await page.getByRole("option", { name: option, exact: true }).click();
+        await pickPlace(page, menu, place);
       };
-      const optionsOf = async (list: string) => {
+      const optionsOf = async (menu: string) => {
         await lift();
-        await page.getByRole("combobox", { name: list, exact: true }).click();
-        const names = await page.getByRole("option").allTextContents();
-        await page.keyboard.press("Escape");
-        await expect(popup).toHaveCount(0);
-        return names;
+        return placesOf(page, menu, async () => {
+          await fits(`${menu} (open)`);
+          await page.screenshot({ path: `e2e-screenshots/menu-${menu.toLowerCase().replace(" ", "-")}-${width}-${size}.png` });
+        });
       };
       const go = async (name: string) => {
         await page.getByRole("button", { name: "Open menu" }).click();
@@ -136,7 +135,7 @@ for (const { width, height, size, font } of PHONES)
       };
 
       await page.goto("./");
-      return { fits, popup, screen, choose, optionsOf, go, wizard, newCharacter, campaign };
+      return { fits, screen, choose, optionsOf, go, wizard, newCharacter, campaign };
     };
 
     test("building and playing a character stays on the screen", async ({ page }) => {
@@ -216,7 +215,7 @@ for (const { width, height, size, font } of PHONES)
     // Portuguese and Spanish words run longer. Parts are found by their place, as their names change.
     for (const language of ["pt", "es"])
       test(`a character and a campaign stay on the screen in another language (${language})`, async ({ page }) => {
-        const { fits, popup, go, wizard, newCharacter, campaign } = await start(page);
+        const { fits, go, wizard, newCharacter, campaign } = await start(page);
         await newCharacter();
         await wizard();
         await go("Campaigns");
@@ -229,15 +228,16 @@ for (const { width, height, size, font } of PHONES)
           await expect(page.getByRole("dialog")).toHaveCount(0);
         };
         const everyPart = async (name: string) => {
-          const list = page.locator("main [role=combobox]:visible").first();
-          await list.click();
-          const count = await page.getByRole("option").count();
-          await page.keyboard.press("Escape");
-          await expect(popup).toHaveCount(0);
+          const menu = page.locator("[data-places]:visible");
+          const places = page.locator("[data-place]");
+          await menu.click();
+          await expect(places.first()).toBeVisible();
+          await fits(`${name}, the menu (${language})`);
+          const count = await places.count();
           for (let i = 0; i < count; i++) {
-            await list.click();
-            await page.getByRole("option").nth(i).click();
-            await expect(popup).toHaveCount(0);
+            if (i) await menu.click();
+            await places.nth(i).click();
+            await expect(places).toHaveCount(0);
             await fits(`${name}, part ${i + 1} (${language})`);
           }
         };
@@ -313,8 +313,7 @@ for (const [width, size] of [
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: /^Wizard/ }).click();
     await page.getByRole("button", { name: "Build me a ready character" }).click();
-    await page.getByRole("combobox", { name: "Build step", exact: true }).click();
-    await page.getByRole("option", { name: /Ability scores/ }).click();
+    await pickPlace(page, "Build step", /Ability scores/);
 
     // The background is a random one: any of the three abilities it raises will do.
     const row = page
@@ -394,8 +393,7 @@ test("a quick build on a phone: every step shows what was picked, in whole words
   await page.getByRole("option", { name: /^Cleric/ }).click();
   await page.getByRole("button", { name: "Build me a ready character" }).click();
   const step = async (name: RegExp) => {
-    await page.getByRole("combobox", { name: "Build step", exact: true }).click();
-    await page.getByRole("option", { name }).click();
+    await pickPlace(page, "Build step", name);
   };
   const main = page.getByRole("main");
   await step(/Species/);
@@ -429,8 +427,7 @@ test("a character whose packs aren't on this phone: names in words, and nothing 
     .getByRole("navigation", { name: "Main" })
     .getByRole("button", { name: /^Settings/ })
     .click();
-  await page.getByRole("combobox").first().click();
-  await page.getByRole("option", { name: "Backup" }).click();
+  await pickPlace(page, "Settings", "Backup");
   await page
     .locator('main input[type="file"]')
     .first()
@@ -483,8 +480,7 @@ test("a fight on a phone: the fighters come first, each in a compact card, and t
     await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name }).click();
   };
   const section = async (name: string) => {
-    await page.getByRole("combobox", { name: "Campaign section", exact: true }).click();
-    await page.getByRole("option", { name, exact: true }).click();
+    await pickPlace(page, "Campaign section", name);
   };
   await go(/^Campaigns/);
   await page.getByRole("button", { name: "New campaign" }).first().click();
