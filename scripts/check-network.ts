@@ -7,7 +7,7 @@
  *   - the user's own Firebase project (sync and campaigns, only when they connect it);
  *   - pack registries the user added (downloads only, checked against SHA-256);
  *   - the update check (reads the latest release from GitHub; nothing is sent);
- *   - the service worker check in main.tsx (the page's own sw.js, same origin).
+ *   - the service worker check in websiteUpdates.ts (the page's own sw.js, same origin).
  *
  * Requests that write to a server (POST, PUT, PATCH, DELETE) are only allowed for the user's own Firebase;
  * the AI SDKs send theirs internally. The desktop side (Rust) must not open sockets or listen on a port.
@@ -29,7 +29,7 @@ const NETWORK_ALLOWED: Record<string, string> = {
   "src/platform/firebase.ts": "user's own Firebase (sync, campaigns)",
   "src/core/registryClient.ts": "registry downloads (GET only)",
   "src/platform/updates.ts": "update check (GET only)",
-  "src/main.tsx": "service worker check (same origin)",
+  "src/platform/websiteUpdates.ts": "service worker check (same origin)",
 };
 
 /** Files allowed to send write requests. */

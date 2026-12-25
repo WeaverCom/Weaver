@@ -32,6 +32,7 @@ import { FlagHost, openFlags, useFlags } from "./ui/flags";
 import { CampaignsView, HelpView, PacksView, preloadScreens, ScreenLoader, SettingsView, Workshop } from "./ui/screens";
 import { isSyncSetUp, namesOf, registerSync, scheduleSync, SyncStatus, useSyncState } from "./ui/sync";
 import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
+import { useInstallHint } from "./ui/InstallApp";
 import { CampaignConnectionHost } from "./ui/CampaignConnection";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
 import { announceToDm } from "./ui/activity";
@@ -127,6 +128,7 @@ export default function App() {
   /** Which Settings section opens next (a notice can point at Backup or Updates). */
   const [settingsStart, setSettingsStart] = useState<{ section: SettingsSection; at: number }>();
   useUpdateWatcher();
+  const installHint = useInstallHint();
   /** Phones show notifications at the top, where they don't cover the form being filled in. */
   const roomy = useMedia("(min-width: 48rem)");
   /**
@@ -996,7 +998,9 @@ export default function App() {
                 "pb-4 md:h-full md:pt-5 md:pb-5",
               )}
             >
-              {webNotice && sync.loaded && !isSyncSetUp(sync) && (
+              {/* One notice at a time: installing comes first, because an iPhone keeps the installed app's data apart. */}
+              {installHint}
+              {!installHint && webNotice && sync.loaded && !isSyncSetUp(sync) && (
                 <Note tone="info" className="no-print" title={isTauri() ? t("Your data stays on this computer") : t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
                   <p className="text-sm">
                     {isTauri()

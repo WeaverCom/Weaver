@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsReminder, newerVersion, REMIND_AFTER_MS } from "./updates";
+import { maybeOutdated, needsReminder, newerVersion, REMIND_AFTER_MS } from "./updates";
 
 describe("newerVersion", () => {
   it("compares numerically, not as text", () => {
@@ -31,5 +31,15 @@ describe("needsReminder", () => {
     } finally {
       Object.defineProperty(globalThis, "location", { value: loc, configurable: true });
     }
+  });
+});
+
+describe("maybeOutdated", () => {
+  const day = 24 * 60 * 60 * 1000;
+  it("only when offline and not checked for a day", () => {
+    expect(maybeOutdated({ offline: true, lastCheck: 0 }, day)).toBe(true);
+    expect(maybeOutdated({ offline: true, lastCheck: 1 }, day)).toBe(false);
+    expect(maybeOutdated({ offline: false, lastCheck: 0 }, day)).toBe(false);
+    expect(maybeOutdated({ offline: true, lastCheck: null }, day)).toBe(false);
   });
 });

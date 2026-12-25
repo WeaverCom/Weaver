@@ -1,3 +1,4 @@
+import { versionLabel } from "../platform/updates";
 import { useState, type ReactNode } from "react";
 import { PhoneMenu } from "./PhoneMenu";
 import { providers } from "../agent/providers";
@@ -169,7 +170,7 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
     <section className="flex flex-col gap-3 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
       <h3 className="font-serif text-xl font-bold">{t("About and legal")}</h3>
       <p className="text-sm">
-        {t("Weaver version {version}", { version: __APP_VERSION__ })} ·{" "}
+        {t("Weaver version {version}", { version: versionLabel() })} ·{" "}
         <a
           className="text-indigo underline"
           href="https://github.com/WeaverCom/Weaver"

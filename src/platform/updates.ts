@@ -3,7 +3,7 @@
  * from the GitHub release, checks its signature against the key in tauri.conf.json and installs it over
  * this one. Your data lives in the app's data folder, not inside the app, so it stays as it is.
  * The portable file can't replace itself: it only says a new version is out and links to it.
- * The website is always the newest version, so it has nothing to check.
+ * The website is not handled here: it loads the newest version when it opens (see websiteUpdates.ts).
  *
  * Preferences and the time of the last check are per device (localStorage).
  */
@@ -23,6 +23,9 @@ export const REMIND_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 const AUTO_EVERY_MS = 12 * 60 * 60 * 1000;
 
 const AUTO_KEY = "weaver.updates.auto";
+/** Offline and not checked for this long: worth a message, not only the quiet line. */
+const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+
 const LAST_KEY = "weaver.updates.lastCheck";
 
 export type UpdateStatus =
@@ -37,6 +40,8 @@ export type UpdateStatus =
 interface State {
   auto: boolean;
   lastCheck: number | null;
+  /** No internet, as far as this device can tell: an update may be out without Weaver knowing. */
+  offline: boolean;
   status: UpdateStatus;
 }
 
@@ -58,12 +63,33 @@ function write(key: string, value: string) {
 let state: State = {
   auto: read(AUTO_KEY) !== "off",
   lastCheck: Number(read(LAST_KEY)) || null,
+  offline: globalThis.navigator?.onLine === false,
   status: { phase: "idle" },
 };
 const listeners = new Set<() => void>();
 function setState(patch: Partial<State>) {
   state = { ...state, ...patch };
   for (const l of listeners) l();
+}
+
+globalThis.addEventListener?.("offline", () => setState({ offline: true }));
+globalThis.addEventListener?.("online", () => setState({ offline: false }));
+
+/** The website looked for a new version (websiteUpdates.ts): whether it could reach the site. */
+export function noteWebsiteCheck(reached: boolean) {
+  if (!reached) return setState({ offline: true });
+  const now = Date.now();
+  write(LAST_KEY, String(now));
+  setState({ offline: false, lastCheck: now });
+}
+
+/** Offline for long enough since the last check that others may well have a newer version. */
+export const maybeOutdated = (s: Pick<State, "offline" | "lastCheck">, now = Date.now()): boolean => s.offline && s.lastCheck !== null && now - s.lastCheck >= STALE_AFTER_MS;
+
+/** "0.3.0", and on the website also the day and commit it was built from: "0.3.0 (2026-12-25 bdaa3cf)". */
+export function versionLabel(): string {
+  const build = document.querySelector<HTMLMetaElement>('meta[name="weaver-build"]')?.content;
+  return build ? `${__APP_VERSION__} (${build})` : __APP_VERSION__;
 }
 
 export function useUpdates(): State {
