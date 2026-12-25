@@ -719,13 +719,13 @@
     {
       "id": "srd-5-2",
       "name": "System Reference Document 5.2",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "private": false
     },
     {
       "id": "srd-5-1",
       "name": "System Reference Document 5.1 (2014 rules)",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "private": false
     }
   ]

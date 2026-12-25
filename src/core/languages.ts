@@ -75,16 +75,30 @@ export interface LanguageSlot {
   named: string[];
 }
 
-function allowed(choice: LanguageChoice, reg: ContentRegistry): { options: IndexedEntity<"language">[]; named: string[] } {
+/** `more`: kinds of language a campaign adds to the choice. */
+function allowed(choice: LanguageChoice, reg: ContentRegistry, more: readonly string[] = []): { options: IndexedEntity<"language">[]; named: string[] } {
   const all = reg.all("language");
+  const extra = new Set(more.map(key));
+  const withMore = (options: IndexedEntity<"language">[]) => [...options, ...all.filter((l) => extra.has(key(l.category)) && !options.includes(l))];
   if (choice.from.length) {
     const names = new Set(choice.from.map(key));
     const options = all.filter((l) => names.has(key(l.name)));
-    return { options, named: choice.from.filter((n) => !options.some((l) => key(l.name) === key(n))) };
+    return { options: withMore(options), named: choice.from.filter((n) => !options.some((l) => key(l.name) === key(n))) };
   }
   const cats = new Set(choice.fromCategories.map(key));
   // "Any language" never means a secret one (a guild's cant): those have to be given.
-  return { options: all.filter((l) => (cats.size ? cats.has(key(l.category)) : key(l.category) !== "secret")), named: [] };
+  return { options: withMore(all.filter((l) => (cats.size ? cats.has(key(l.category)) : key(l.category) !== "secret"))), named: [] };
+}
+
+/**
+ * The kinds of language a ruleset lets characters start with, and the others there are, which a campaign can
+ * add. Undefined when it offers no choice, or one that isn't by kind.
+ */
+export function startingKinds(ruleset: string, reg: ContentRegistry): { own: string[]; others: string[] } | undefined {
+  const choice = rulesetDef(ruleset).languages?.choose;
+  if (!choice?.fromCategories.length || choice.from.length) return undefined;
+  const own = [...new Set(choice.fromCategories.map(key))];
+  return { own, others: [...new Set(reg.all("language").map((l) => key(l.category)))].filter((k) => !own.includes(k)).sort() };
 }
 
 /**
@@ -120,15 +134,15 @@ export function knownLanguages(c: Character, reg: ContentRegistry): KnownLanguag
   return out;
 }
 
-/** The choices of languages the character has, filled or not. */
-export function languageSlots(c: Character, reg: ContentRegistry): LanguageSlot[] {
+/** The choices of languages the character has, filled or not. `more`: kinds its campaign adds to the starting ones. */
+export function languageSlots(c: Character, reg: ContentRegistry, more: readonly string[] = []): LanguageSlot[] {
   // The player's own additions stay on offer: picking one here is how a language written in by hand fills a choice.
   const known = new Set(granted(c, reg).map((l) => key(l.name)));
   const grants = activeGrants(c, reg);
   return grants.flatMap((g) => {
     const choice = g.grant.choose;
     if (!choice) return [];
-    const { options, named } = allowed(choice, reg);
+    const { options, named } = allowed(choice, reg, g.id === "ruleset" ? more : []);
     return [
       {
         source: g.id,
@@ -147,8 +161,8 @@ export const languagesLeft = (s: LanguageSlot) => Math.max(0, Math.min(s.count -
 
 const withPicks = (c: Character, picks: Character["languages"]["picks"]): Character => ({ ...c, languages: { ...c.languages, picks }, updatedAt: new Date().toISOString() });
 
-export function pickLanguage(c: Character, reg: ContentRegistry, source: string, language: string): Character {
-  const slot = languageSlots(c, reg).find((s) => s.source === source);
+export function pickLanguage(c: Character, reg: ContentRegistry, source: string, language: string, more: readonly string[] = []): Character {
+  const slot = languageSlots(c, reg, more).find((s) => s.source === source);
   if (!slot || languagesLeft(slot) === 0) return c;
   if (![...slot.options.map((l) => l.name), ...slot.named].some((n) => key(n) === key(language))) return c;
   // Whatever is left over from a choice that used to give more makes room for the new pick.

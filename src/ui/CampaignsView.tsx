@@ -35,7 +35,8 @@ import {
   Dices,
   Store,
 } from "lucide-react";
-import { languageName } from "./languageName";
+import { startingKinds } from "../core/languages";
+import { categoryName, languageName } from "./languageName";
 import { toast } from "sonner";
 import { campaignFile, CampaignFileError, characterLocked, joinCampaign, mergeParty, newCampaign, parseCampaignFile, touch, type Campaign, type SessionNote } from "../core/campaign";
 import { deriveSheet } from "../core/sheet";
@@ -1208,6 +1209,9 @@ function Rules({ campaign: c, packs, registry, onSave }: { campaign: Campaign; p
   const installed = new Set(packs.map((p) => p.pack.manifest.id));
   const missing = r.allowedPacks.filter((id) => !installed.has(id));
   const [filter, setFilter] = useState("");
+  // Those allowed already stay listed when their pack is off.
+  const kinds = startingKinds(c.ruleset, registry);
+  const otherKinds = [...new Set([...(kinds?.others ?? []), ...r.startingLanguages])];
 
   function togglePack(p: StoredPack) {
     const id = p.pack.manifest.id;
@@ -1239,6 +1243,12 @@ function Rules({ campaign: c, packs, registry, onSave }: { campaign: Campaign; p
           <dd>{(r.hpMethods.length ? r.hpMethods : HpMethod.options).map((m) => t(HP_METHOD_NAMES[m])).join(", ")}</dd>
           <dt className="text-ink-soft">{t("Carrying weight")}</dt>
           <dd>{r.encumbrance ? t(ENCUMBRANCE_NAMES[r.encumbrance]) : t("Each player chooses")}</dd>
+          {kinds && (
+            <>
+              <dt className="text-ink-soft">{t("Starting languages")}</dt>
+              <dd>{[...new Set([...kinds.own, ...r.startingLanguages])].map(categoryName).join(", ")}</dd>
+            </>
+          )}
         </dl>
         {missing.length > 0 && (
           <Note tone="warn" title={t("Packs you don't have yet")}>
@@ -1351,6 +1361,25 @@ function Rules({ campaign: c, packs, registry, onSave }: { campaign: Campaign; p
             );
           })}
         </fieldset>
+        {kinds && otherKinds.length > 0 && (
+          <fieldset className="flex flex-col gap-1">
+            <legend className="text-sm font-medium">{t("Starting languages")}</legend>
+            {kinds.own.map((k) => (
+              <label key={k} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked disabled /> {categoryName(k)}
+              </label>
+            ))}
+            {otherKinds.map((k) => {
+              const on = r.startingLanguages.includes(k);
+              return (
+                <label key={k} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={on} onChange={() => set({ startingLanguages: on ? r.startingLanguages.filter((x) => x !== k) : [...r.startingLanguages, k] })} />
+                  {categoryName(k)}
+                </label>
+              );
+            })}
+          </fieldset>
+        )}
         <Field label={t("Carrying weight")} className="max-w-xs" hint={t("Applies to every character in the campaign.")}>
           <SelectBox
             value={r.encumbrance || "player"}

@@ -63,7 +63,7 @@ import { SpellNumbers, Spells } from "./Spells";
 import { SheetView } from "./SheetView";
 import { Languages } from "./Languages";
 import { backgroundPlaceAt, languageSlots, languagesLeft } from "../core/languages";
-import { languageName } from "./languageName";
+import { categoryName, languageName } from "./languageName";
 import { Customize } from "./Customize";
 import { Inventory } from "./Inventory";
 import { CoinPurse, StartingEquipment } from "./StartingEquipment";
@@ -73,7 +73,7 @@ import { useMedia } from "@/hooks/use-media";
 import { Sigil } from "./Sigil";
 import type { ChoiceSection } from "../core/choices";
 import { castingSources, grantedSpells, spellChoiceSlots } from "../core/spellcasting";
-import { t, tn } from "@/i18n";
+import { list, t, tn } from "@/i18n";
 
 type SectionId = ChoiceSection | "customize" | "appearance" | "story";
 /** Sections after the main steps: useful, but nothing a new character must decide. */
@@ -535,7 +535,7 @@ export function CharacterView({
       id: "languages",
       title: t("Languages"),
       intro: t("What your character speaks, reads and writes."),
-      node: <Languages character={c} registry={registry} onChange={onChange} />,
+      node: <Languages character={c} registry={registry} more={campaign?.rules.startingLanguages} onChange={onChange} />,
     },
     {
       id: "inventory",
@@ -1293,6 +1293,7 @@ function CampaignNote({ campaign: k, level, registry }: { campaign: Campaign; le
               {r.encumbrance && t("Carrying weight: {rule}.", { rule: t(ENCUMBRANCE_NAMES[r.encumbrance]) })}
             </p>
           )}
+          {r.startingLanguages.length > 0 && <p>{t("Starting languages also allowed: {kinds}.", { kinds: list(r.startingLanguages.map(categoryName)) })}</p>}
           {r.houseRules.trim() && (
             <>
               <p className="mt-1 font-bold">{t("House rules")}</p>

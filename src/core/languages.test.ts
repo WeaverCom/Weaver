@@ -4,7 +4,7 @@ import srd52 from "../../packs/srd-5-2/pack.json";
 import { template } from "./authoring";
 import { Character, levelUp, newCharacter, setBackground, setSpecies } from "./character";
 import { allPendingChoices } from "./choices";
-import { fitBackgroundPlace, knownLanguages, languageSlots, languagesFromText, languagesLeft, pickLanguage, unpickLanguage } from "./languages";
+import { fitBackgroundPlace, knownLanguages, languageSlots, languagesFromText, languagesLeft, pickLanguage, startingKinds, unpickLanguage } from "./languages";
 import { languageAt, LoreEntry } from "./lore";
 import { quickStart } from "./quickstart";
 import { ContentRegistry } from "./registry";
@@ -61,6 +61,23 @@ describe("languages, 2024 rules", () => {
     for (const cls of ["rogue", "druid", "ranger"]) expect(open(quickStart(newCharacter("Q"), `srd-5-2:${cls}`, reg), reg)).toEqual([]);
   });
 
+  it("offers the kinds a campaign adds, for the starting choice only", () => {
+    expect(startingKinds("5e-2024", reg)).toEqual({ own: ["standard"], others: ["rare"] });
+    const ranger = levelUp(levelUp(newCharacter("R"), "srd-5-2:ranger", reg), "srd-5-2:ranger", reg);
+    const [plain, deft] = languageSlots(ranger, reg);
+    const [more, same] = languageSlots(ranger, reg, ["rare"]);
+    expect(plain.options.map((l) => l.name)).not.toContain("Infernal");
+    // The ruleset's own come first, and none twice.
+    expect(more.options.slice(0, plain.options.length)).toEqual(plain.options);
+    expect(more.options.map((l) => l.name)).toContain("Infernal");
+    expect(new Set(more.options).size).toBe(more.options.length);
+    expect(same.options).toEqual(deft.options);
+    const c = pickLanguage(ranger, reg, "ruleset", "Infernal", ["rare"]);
+    // Kept when the campaign stops allowing it.
+    expect(languageSlots(c, reg)[0].picked).toEqual(["Infernal"]);
+    expect(names(c, reg)).toContain("Infernal");
+  });
+
   it("asks for nothing when no pack has languages", () => {
     const bare = ContentRegistry.from([Pack.parse({ ...srd52, content: srd52.content.filter((e) => e.kind !== "language") })]);
     expect(open(newCharacter("B"), bare)).toEqual([]);
@@ -72,6 +89,7 @@ describe("languages, 2014 rules", () => {
   it("come from the species, its lineage and the background", () => {
     let c = setSpecies(newCharacter("E", "5e-2014"), "srd-5-1:elf", "high-elf", reg14);
     expect(names(c, reg14)).toEqual(["Common", "Elvish"]);
+    expect(startingKinds("5e-2014", reg14)).toBeUndefined(); // No starting choice to add to.
     expect(languageSlots(c, reg14).map((s) => s.count)).toEqual([1]);
     c = setBackground(c, "srd-5-1:acolyte");
     expect(languageSlots(c, reg14).map((s) => s.count)).toEqual([1, 2]);

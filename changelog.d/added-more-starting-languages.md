@@ -1,0 +1,1 @@
+- Campaign rules: the GM can let characters start with more kinds of language, such as rare ones or those of a setting's book. The Languages step says which kinds you can choose from, and why.

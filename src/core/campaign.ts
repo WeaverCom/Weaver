@@ -57,6 +57,8 @@ export const CampaignRules = z.object({
   hpMethods: z.array(HpMethod).default([]),
   /** Carrying rules every character uses. "" = each player chooses. */
   encumbrance: z.enum(["", "off", "standard", "variant"]).default(""),
+  /** Kinds of language characters may also start with ("rare"), beyond those their ruleset offers. */
+  startingLanguages: z.array(z.string().min(1).max(40)).max(20).default([]),
   /** Everyone in the party sees everyone's rolls (and the GM's, except the secret ones). Off by default. */
   shareRolls: z.boolean().default(false),
 });
@@ -290,7 +292,7 @@ export type Encounter = z.infer<typeof Encounter>;
 export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
-  current: 8,
+  current: 9,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
@@ -310,6 +312,8 @@ export const CAMPAIGN_RECORD = defineFormat({
     { to: 7, what: "The language of a place in the world (lore.entries.language)", up: (c) => c },
     // Nothing to change: all of them start empty.
     { to: 8, what: "What the GM asks of characters (asks); hidden foes and their spent uses (combat.combatants.hidden, .used); what a shop pays (shops.buys)", up: (c) => c },
+    // Nothing to change: only the ruleset's own at first.
+    { to: 9, what: "Kinds of language characters may also start with (rules.startingLanguages)", up: (c) => c },
   ],
 });
 
@@ -450,6 +454,7 @@ const CampaignShape = z.object({
     advancement: "milestone",
     hpMethods: [],
     encumbrance: "",
+    startingLanguages: [],
     shareRolls: false,
   }),
   /** The GM's copies of the party's characters (from their character files). */
