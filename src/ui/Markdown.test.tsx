@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Markdown } from "./Markdown";
+import { Markdown, Written } from "./Markdown";
 
 const html = (s: string) => renderToStaticMarkup(<Markdown text={s} />);
 
@@ -15,6 +15,13 @@ describe("Markdown", () => {
   });
   it("never passes HTML through", () => {
     expect(html("<img src=x onerror=alert(1)>")).toContain("&lt;img");
+  });
+  it("keeps every line of what a person wrote, and shows references by name", () => {
+    const out = renderToStaticMarkup(<Written text={"First line\nSecond **line** in @[Mill]\n- One\n- Two"} />);
+    expect(out).toMatch(/First line<br\/>Second <strong[^>]*>line<\/strong>/);
+    expect(out).toContain(">Mill</span>");
+    expect(out).not.toContain("@[");
+    expect(out.match(/<li/g)).toHaveLength(2);
   });
   it("keeps snake_case words intact", () => {
     expect(html("use propose_choice_now here")).not.toContain("<em>");

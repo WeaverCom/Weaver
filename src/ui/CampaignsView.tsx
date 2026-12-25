@@ -5,6 +5,7 @@
 import { PhoneBar } from "./PhoneMenu";
 import { visibleTies } from "../core/party";
 import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
+import { Written } from "./Markdown";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity,
@@ -1247,7 +1248,7 @@ function Rules({ campaign: c, packs, registry, onSave }: { campaign: Campaign; p
         {r.houseRules.trim() && (
           <div>
             <h4 className="font-medium">{t("House rules")}</h4>
-            <p className="max-w-[68ch] font-serif whitespace-pre-line">{r.houseRules}</p>
+            <Written text={r.houseRules} className="max-w-[68ch] font-serif" />
           </div>
         )}
       </div>

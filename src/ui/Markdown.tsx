@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { cx } from "./kit";
+import { MentionText } from "./mentions";
+import { splitMentions } from "../core/mentions";
 
 /**
- * A small Markdown renderer for assistant replies. It builds React elements and never injects HTML,
+ * A small Markdown renderer for assistant replies and house rules. It builds React elements and never injects HTML,
  * so replies that quote pack content stay inert. Covers what chat models actually write: headings,
  * paragraphs, bullet and numbered lists (nested by indent), quotes, code blocks, tables, rules,
  * and inline bold, italic, strikethrough, code and links. Anything else shows as plain text.
@@ -10,6 +12,12 @@ import { cx } from "./kit";
 export function Markdown({ text, className }: { text: string; className?: string }) {
   return <div className={cx("md flex flex-col gap-2.5", className)}>{blocks(text.replace(/\r\n?/g, "\n").split("\n"), "b")}</div>;
 }
+
+/** Text a person typed (house rules): the same marks, and every line stays a line of its own. */
+export const Written = ({ text, className }: { text: string; className?: string }) => <Markdown text={text.replace(/\r?\n/g, "  \n")} className={className} />;
+
+/** Plain words, with references to the world and the rules ("@[Mill]") as links. */
+const words = (s: string, key: string): ReactNode => (splitMentions(s).some((p) => typeof p !== "string") ? <MentionText key={key} text={s} /> : s);
 
 const indentOf = (s: string) => s.match(/^ */)![0].length;
 const LIST = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
@@ -171,7 +179,7 @@ function inline(s: string, key: string): ReactNode[] {
     const at = m.index!;
     // Underscores inside words (snake_case) are not emphasis.
     if (m[9] === "_" && at > 0 && /\w/.test(s[at - 1])) continue;
-    if (at > last) out.push(s.slice(last, at));
+    if (at > last) out.push(words(s.slice(last, at), `${key}-t${n}`));
     const k = `${key}-${n++}`;
     if (m[1])
       out.push(
@@ -191,7 +199,7 @@ function inline(s: string, key: string): ReactNode[] {
     else out.push(<em key={k}>{inline(m[10], k)}</em>);
     last = at + m[0].length;
   }
-  if (last < s.length) out.push(s.slice(last));
+  if (last < s.length) out.push(words(s.slice(last), `${key}-end`));
   return out;
 }
 

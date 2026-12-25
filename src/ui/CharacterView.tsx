@@ -10,6 +10,7 @@ import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, Imag
 import { NotebookView } from "./NotebookView";
 import { PartyStrip, useOffersSettle } from "./Party";
 import { WorldRefsProvider, worldRefsOf } from "./mentions";
+import { Written } from "./Markdown";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { openFlag } from "./flags";
 import { AppearanceEditor, PortraitStudio } from "./Appearance";
@@ -1237,7 +1238,6 @@ function PlayGate({ todo, sections, onGo }: { todo: { id: string; section: strin
   );
 }
 
-/** While building in a campaign: what the GM set, so the player doesn't have to look it up. */
 /** Entries from other editions this character uses, and (in a campaign) what the GM decided. */
 function MixNote({ mixed, campaign, characterId }: { mixed: MixedEntry[]; campaign?: Campaign; characterId: string }) {
   const declined = campaign ? mixed.filter((m) => mixStatus(campaign.mixes, characterId, m.ref) === "declined") : [];
@@ -1261,32 +1261,53 @@ function MixNote({ mixed, campaign, characterId }: { mixed: MixedEntry[]; campai
   );
 }
 
+const RULES_OPEN = "weaver.campaignRulesOpen";
+
+/** While building in a campaign: what the GM set, so the player doesn't have to look it up. One line until opened, and it stays as it was left. */
 function CampaignNote({ campaign: k, level, registry }: { campaign: Campaign; level: number; registry: ContentRegistry }) {
   const r = k.rules;
+  const [open] = useState(() => localStorage.getItem(RULES_OPEN) === "yes");
   const books = r.allowedPacks.length ? [t("the core rules"), ...r.allowedPacks.map((id) => r.packNames[id] ?? id)].join(", ") : t("every pack you have");
   return (
-    <Note title={t("Playing in {name}", { name: k.name })}>
-      <p>
-        {t("Books: {books}.", { books })} {r.startingLevel > 1 && t("The campaign starts at level {n}.", { n: r.startingLevel })}
-        {r.startingLevel > 1 && level < r.startingLevel && level > 0 && ` ${t("Level up in the Class step to reach it.")}`}
-      </p>
-      {contentRulesText(r.entries, registry).map((x) => (
-        <p key={x.rule} className="mt-1 line-clamp-3">
-          {t("{title}: {names}.", { title: x.title, names: x.names })}
-        </p>
-      ))}
-      {(r.hpMethods.length > 0 || r.encumbrance) && (
-        <p className="mt-1">
-          {r.hpMethods.length > 0 && t("Hit points at later levels: {methods}.", { methods: r.hpMethods.map((m) => t(HP_METHOD_NAMES[m])).join(", ") })}{" "}
-          {r.encumbrance && t("Carrying weight: {rule}.", { rule: t(ENCUMBRANCE_NAMES[r.encumbrance]) })}
+    <div className="shrink-0 rounded-lg border border-indigo/30 bg-indigo-wash px-3 py-1">
+      <Disclosure
+        open={open}
+        onToggle={(on) => localStorage.setItem(RULES_OPEN, on ? "yes" : "no")}
+        summary={
+          <span className="flex flex-wrap items-baseline gap-x-3">
+            <strong>{t("Playing in {name}", { name: k.name })}</strong>
+            <span className="text-sm text-ink-soft">{t("Rules")}</span>
+          </span>
+        }
+      >
+        <div className="flex max-h-[45vh] flex-col gap-1 overflow-y-auto">
+          <p>
+            {t("Books: {books}.", { books })} {r.startingLevel > 1 && t("The campaign starts at level {n}.", { n: r.startingLevel })}
+          </p>
+          {contentRulesText(r.entries, registry).map((x) => (
+            <p key={x.rule}>{t("{title}: {names}.", { title: x.title, names: x.names })}</p>
+          ))}
+          {(r.hpMethods.length > 0 || r.encumbrance) && (
+            <p>
+              {r.hpMethods.length > 0 && t("Hit points at later levels: {methods}.", { methods: r.hpMethods.map((m) => t(HP_METHOD_NAMES[m])).join(", ") })}{" "}
+              {r.encumbrance && t("Carrying weight: {rule}.", { rule: t(ENCUMBRANCE_NAMES[r.encumbrance]) })}
+            </p>
+          )}
+          {r.houseRules.trim() && (
+            <>
+              <p className="mt-1 font-bold">{t("House rules")}</p>
+              <Written text={r.houseRules} className="font-serif" />
+            </>
+          )}
+        </div>
+      </Disclosure>
+      {/* Something to do, so it shows without opening. */}
+      {level > 0 && level < r.startingLevel && (
+        <p className="pb-1.5 pl-[1.375rem] text-sm">
+          {t("The campaign starts at level {n}.", { n: r.startingLevel })} {t("Level up in the Class step to reach it.")}
         </p>
       )}
-      {r.houseRules.trim() && (
-        <Disclosure className="mt-1" summary={<span className="font-medium">{t("House rules")}</span>}>
-          <p className="font-serif whitespace-pre-line">{r.houseRules}</p>
-        </Disclosure>
-      )}
-    </Note>
+    </div>
   );
 }
 

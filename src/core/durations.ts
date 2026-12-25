@@ -4,7 +4,7 @@
  */
 import type { Character, PlayEffect } from "./character";
 import type { IndexedEntity } from "./registry";
-import { setPlay } from "./play";
+import { passRounds, setPlay } from "./play";
 
 const UNITS: Record<string, number> = { round: 1, minute: 10, hour: 600, day: 14_400 };
 
@@ -37,21 +37,8 @@ export function trackSpell(c: Character, spell: IndexedEntity<"spell">): Charact
 
 /** Advances the round: counts timed effects down and ends the ones that ran out (ending the concentration they held). */
 export function nextRound(c: Character): { character: Character; ended: string[] } {
-  const ended: string[] = [];
-  const effects = c.play.effects.flatMap((e) => {
-    if (e.rounds === undefined) return [e];
-    if (e.rounds <= 1) {
-      ended.push(e.name);
-      return [];
-    }
-    return [{ ...e, rounds: e.rounds - 1 }];
-  });
-  const gone = c.play.effects.filter((e) => e.rounds !== undefined && e.rounds <= 1 && e.spell);
-  const lostConcentration = !!c.play.concentration && gone.some((e) => e.spell === c.play.concentration);
-  return {
-    character: setPlay(c, { round: c.play.round + 1, effects, ...(lostConcentration ? { concentration: undefined } : {}) }),
-    ended,
-  };
+  const { character, ended } = passRounds(c, 1);
+  return { character: setPlay(character, { round: c.play.round + 1 }), ended };
 }
 
 export const startRounds = (c: Character): Character => setPlay(c, { round: 1 });

@@ -41,6 +41,8 @@ export function resistances(c: Character, reg: ContentRegistry): string[] {
     const { def, active } = inventoryItem(e, reg);
     if (def && active) found.push(...resistancesIn(def.description));
   }
+  // A potion's text says how long it lasts, and it does until the effect ends.
+  for (const e of c.play.effects) found.push(...resistancesIn(e.description, true));
   for (const ref of c.play.conditions) found.push(...resistancesIn(reg.get(ref)?.description ?? ""));
   return [...new Set(found)].sort();
 }

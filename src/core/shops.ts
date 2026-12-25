@@ -6,7 +6,7 @@
  */
 import type { Campaign, PartyBoard, Shop, ShopItem } from "./campaign";
 import type { Character, Purchase } from "./character";
-import { itemByName, type Coins } from "./equipment";
+import { itemByName, takeOut, type Coins } from "./equipment";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 
 const VALUE: [keyof Coins, number][] = [
@@ -97,21 +97,17 @@ export function offerFor(shop: Pick<Shop, "buys">, entry: Character["inventory"]
   return Math.floor(((def?.costCp ?? 0) * shop.buys) / 100);
 }
 
-/** Sells one of a carried item. Undefined when it can't be sold here. */
-export function sell(ch: Character, shop: Shop, entryId: string, reg: ContentRegistry, now = new Date().toISOString()): Character | undefined {
+/** Sells some of a carried item for a price each: what a shop offers, or what was agreed with someone. Undefined when there aren't that many. */
+export function sellFor(ch: Character, entryId: string, quantity: number, eachCp: number, now = new Date().toISOString()): Character | undefined {
   const entry = ch.inventory.find((e) => e.id === entryId);
-  let owed = entry && entry.quantity > 0 ? offerFor(shop, entry, reg) : 0;
-  if (!entry || !owed) return undefined;
+  if (!entry || quantity < 1 || quantity > entry.quantity) return undefined;
+  let owed = Math.max(0, Math.floor(eachCp)) * quantity;
   const coins = { ...ch.coins };
   for (const [k, v] of VALUE.filter(([coin]) => coin !== "pp" && coin !== "ep")) {
     coins[k] += Math.floor(owed / v);
     owed %= v;
   }
-  const inventory =
-    entry.quantity > 1
-      ? ch.inventory.map((e) => (e.id === entryId ? { ...e, quantity: e.quantity - 1 } : e))
-      : ch.inventory.filter((e) => e.id !== entryId).map((e) => (e.inside === entryId ? { ...e, inside: undefined } : e));
-  return { ...ch, coins, inventory, updatedAt: now };
+  return { ...ch, coins, inventory: takeOut(ch.inventory, entryId, quantity), updatedAt: now };
 }
 
 const saveShops = (c: Campaign, shops: Shop[]): Campaign => ({ ...c, shops, updatedAt: new Date().toISOString() });

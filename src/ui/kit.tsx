@@ -325,9 +325,9 @@ export function RulesText({ children, className }: { children: ReactNode; classN
 }
 
 /** Collapsible detail with a consistent marker. */
-export function Disclosure({ summary, children, className, open }: { summary: ReactNode; children: ReactNode; className?: string; open?: boolean }) {
+export function Disclosure({ summary, children, className, open, onToggle }: { summary: ReactNode; children: ReactNode; className?: string; open?: boolean; onToggle?: (open: boolean) => void }) {
   return (
-    <details open={open} className={cx("group", className)}>
+    <details open={open} className={cx("group", className)} onToggle={onToggle && ((e) => onToggle(e.currentTarget.open))}>
       <summary className="flex list-none items-start gap-1.5 rounded-md py-1 marker:content-none [&::-webkit-details-marker]:hidden">
         <ChevronRight aria-hidden className="size-4 shrink-0 translate-y-[0.2rem] text-ink-soft transition-transform group-open:rotate-90" />
         <span className="min-w-0 flex-1">{summary}</span>

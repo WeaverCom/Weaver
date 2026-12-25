@@ -5,11 +5,12 @@ import { toast } from "sonner";
 import type { Campaign, Shop, ShopItem } from "../core/campaign";
 import type { Character } from "../core/character";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
-import { addShop, buy, leftOnShelf, offerFor, priceText, purseCp, removeShop, sell, shelfItem, soldCounts, updateShop } from "../core/shops";
+import { addShop, buy, leftOnShelf, offerFor, priceText, purseCp, removeShop, shelfItem, soldCounts, updateShop } from "../core/shops";
 import { priceShare } from "../core/standing";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
 import { Badge, Button, cx, Disclosure, Field, inputClass, SelectBox } from "./kit";
+import { PartWithDialog, PriceInput } from "./itemActions";
 import { LookupPanel } from "./Lookup";
 import { MentionArea, MentionText } from "./mentions";
 import { t } from "@/i18n";
@@ -175,6 +176,7 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
 
 /** What the character carries that this shop would buy. */
 function SellTo({ shop, seller, registry, onUpdateCharacter }: { shop: Shop; seller: Character; registry: ContentRegistry; onUpdateCharacter: (c: Character) => void }) {
+  const [picked, setPicked] = useState<string>();
   const nameOf = (e: Character["inventory"][number]) => {
     const def = e.ref ? registry.get(e.ref) : undefined;
     return e.name || (def ? txName(def) : "");
@@ -184,41 +186,19 @@ function SellTo({ shop, seller, registry, onUpdateCharacter }: { shop: Shop; sel
     return cp ? [{ e, cp }] : [];
   });
   if (!wanted.length) return null;
+  const entry = wanted.find((w) => w.e.id === picked)?.e;
   return (
-    <SelectBox
-      className="w-auto max-w-full self-start"
-      aria-label={t("Sell something to {shop}", { shop: shop.name })}
-      placeholder={t("Sell something…")}
-      value=""
-      options={wanted.map(({ e, cp }) => ({ value: e.id, label: `${nameOf(e)}${e.quantity > 1 ? ` (${e.quantity})` : ""}: ${priceText(cp)}` }))}
-      onValueChange={async (id) => {
-        const it = wanted.find((w) => w.e.id === id);
-        if (!it) return;
-        const name = nameOf(it.e);
-        if (!(await ask({ title: t("Sell one {name}?", { name }), body: t("{seller} gets {price}.", { seller: seller.name, price: priceText(it.cp) }), action: t("Sell") }))) return;
-        const next = sell(seller, shop, id, registry);
-        if (next) onUpdateCharacter(next);
-      }}
-    />
-  );
-}
-
-/** Gold, with silver and copper as decimals. What's being typed stays as typed. */
-function PriceInput({ cp, onChange }: { cp: number; onChange: (cp: number) => void }) {
-  const [text, setText] = useState(String(cp / 100));
-  const read = (v: string) => Math.min(10_000_000_000, Math.max(0, Math.round((Number(v) || 0) * 100)));
-  return (
-    <input
-      type="number"
-      min={0}
-      step="any"
-      className={inputClass}
-      value={read(text) === cp ? text : String(cp / 100)}
-      onChange={(e) => {
-        setText(e.target.value);
-        onChange(read(e.target.value));
-      }}
-    />
+    <>
+      <SelectBox
+        className="w-auto max-w-full self-start"
+        aria-label={t("Sell something to {shop}", { shop: shop.name })}
+        placeholder={t("Sell something…")}
+        value=""
+        options={wanted.map(({ e, cp }) => ({ value: e.id, label: `${nameOf(e)}${e.quantity > 1 ? ` (${e.quantity})` : ""}: ${priceText(cp)}` }))}
+        onValueChange={setPicked}
+      />
+      {entry && <PartWithDialog c={seller} e={entry} to={{ sell: shop }} registry={registry} onChange={onUpdateCharacter} onClose={() => setPicked(undefined)} />}
+    </>
   );
 }
 
