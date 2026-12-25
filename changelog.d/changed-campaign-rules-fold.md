@@ -1,0 +1,2 @@
+- While you build a character for a campaign, the campaign's rules are one line. Open it to read them; it stays as you leave it.
+- House rules show bold text, lists and links to the world or the rules, instead of the marks used to write them.

@@ -58,14 +58,8 @@ function Stat({ label, value, hint, strong }: { label: string; value: ReactNode;
   return (
     <div className={cx("flex min-w-0 flex-col rounded-lg border px-3 py-2", strong ? "border-indigo/50 bg-indigo-wash/50" : "border-line bg-surface")}>
       <span className="font-serif text-2xl leading-tight font-bold">{value}</span>
-      <span className="truncate text-xs font-medium text-ink-soft" title={label}>
-        {label}
-      </span>
-      {hint && (
-        <span className="truncate text-xs text-ink-soft" title={hint}>
-          {hint}
-        </span>
-      )}
+      <span className="text-xs font-medium break-words text-ink-soft">{label}</span>
+      {hint && <span className="text-xs break-words text-ink-soft">{hint}</span>}
     </div>
   );
 }
@@ -229,18 +223,17 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                         sheet.spellcasting.sources.length ? t("Spell attack {bonus}", { bonus: [...new Set(sheet.spellcasting.sources.map((s) => fmtMod(s.attackBonus)))].join(" / ") }) : undefined
                       }
                     />
+                  </div>
+                  <div className="-mt-3 grid grid-cols-3 gap-2">
                     <Stat label={t("Initiative")} value={fmtMod(sheet.combat.initiative)} />
                     <Stat label={t("Speed")} value={t("{n} ft", { n: sheet.combat.speed })} />
                     <Stat label={t("Proficiency bonus")} value={fmtMod(sheet.header.proficiencyBonus)} />
-                    <Stat
-                      label={t("Languages")}
-                      value={
-                        <span className="block truncate text-base font-semibold" title={sheet.proficiencies.languages.map((l) => languageName(registry, l)).join(", ")}>
-                          {sheet.proficiencies.languages.map((l) => languageName(registry, l)).join(", ") || "–"}
-                        </span>
-                      }
-                    />
                   </div>
+                  {/* A line of its own: some characters know many, and all of them should be read. */}
+                  <p className="-mt-3 flex flex-wrap items-baseline gap-x-3 rounded-lg border border-line bg-surface px-3 py-2">
+                    <span className="text-xs font-medium text-ink-soft">{t("Languages")}</span>
+                    <span className="min-w-0 font-semibold break-words">{sheet.proficiencies.languages.map((l) => languageName(registry, l)).join(", ") || "–"}</span>
+                  </p>
 
                   <Section title={t("Abilities and saving throws")}>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">

@@ -1,0 +1,4 @@
+- **Potions work.** In Play, Equipment, "Use" on a potion does what its text says: it heals by what you roll (in Weaver, or with your own dice), gives temporary hit points, ends conditions, or stays on you for its time, under Active. A healing potion can go to someone else in the party.
+- Things that are thrown show their save and roll their damage. Acid, alchemist's fire, holy water, poisons, torches, rations and more are now used up too, a healer's kit counts its ten uses, and using an arrow from a bundle of twenty leaves nineteen.
+- **Part with what you carry**, from the menu beside each thing in Equipment: give it to someone in the party, sell it to an open shop or to anyone else for a price you set, or drop it. Some or all of a stack.
+- Undo in Play also takes back what was used, sold or dropped.

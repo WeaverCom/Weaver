@@ -26,7 +26,6 @@ import {
   regainWithSlot,
   removeEffect,
   resources,
-  consumeItem,
   itemSource,
   setToggle,
   toggleFeatures,
@@ -60,6 +59,7 @@ import { rollDie } from "./dice";
 import { BannerUndo, DiceTray, noteRoll, onRoll, rollDice, rollTest, type TrayCheck, type TrayHint } from "./DiceTray";
 import { Rollable } from "./rollable";
 import { RollButton, SpellControls } from "./spellControls";
+import { ItemActions, lengthText } from "./itemActions";
 import { newEvents, switchEvents, withEvents } from "../core/activity";
 import { announceToPlayer } from "./activity";
 import { Dices, Lock, Moon, Shield, Sparkles, Star, Swords, Tent, type LucideIcon } from "lucide-react";
@@ -170,6 +170,9 @@ export function PlayView({ character: c, registry, onChange, campaign, onBuild }
   );
 }
 
+/** What's carried right now, in short: to tell whether it changed. */
+const carriedKey = (c: Character) => JSON.stringify([Object.values(c.coins), c.inventory.map((e) => [e.id, e.quantity, +e.equipped, +e.attuned])]);
+
 /**
  * Saves a Play change and records what happened: the switches compared before/after (conditions,
  * death saves…) join the events the action itself logged; the player gets a pop-up for each.
@@ -178,7 +181,7 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
   const latest = useRef(c);
   latest.current = c;
   /** What Play looked like before each change, newest last, for Undo (kept for this browser tab). */
-  type Step = { play: Character["play"]; log: Character["log"] };
+  type Step = { play: Character["play"]; log: Character["log"]; carried?: { before: Pick<Character, "inventory" | "coins">; after: string } };
   const history = useRef<{ id: string; steps: Step[] }>({ id: c.id, steps: loadUndo<Step>("play", c.id) });
   if (history.current.id !== c.id) history.current = { id: c.id, steps: loadUndo<Step>("play", c.id) };
   const [depth, setDepth] = useState(history.current.steps.length);
@@ -194,9 +197,12 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
             switchEvents(before.play, next.play, (ref) => registry.get(ref)?.name),
           );
       announceToPlayer(newEvents(before.log, out.log), registry);
-      if (JSON.stringify(before.play) !== JSON.stringify(out.play)) {
+      // What was used, dropped or sold comes back too. Not what was handed to someone: it may be theirs already.
+      const moved = before.inventory !== out.inventory && before.party.outbox === out.party.outbox && carriedKey(before) !== carriedKey(out);
+      if (moved || JSON.stringify(before.play) !== JSON.stringify(out.play)) {
         const h = history.current;
-        h.steps = [...h.steps.slice(-24), { play: before.play, log: before.log }];
+        const carried = moved ? { before: { inventory: before.inventory, coins: before.coins }, after: carriedKey(out) } : undefined;
+        h.steps = [...h.steps.slice(-24), { play: before.play, log: before.log, ...(carried ? { carried } : {}) }];
         setDepth(h.steps.length);
         saveUndo("play", h.id, h.steps);
       }
@@ -212,7 +218,9 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
     h.steps = h.steps.slice(0, -1);
     setDepth(h.steps.length);
     saveUndo("play", h.id, h.steps);
-    const restored: Character = { ...latest.current, play: prev.play, log: prev.log, updatedAt: new Date().toISOString() };
+    // Something else has come or gone since: leave what's carried as it is, so nothing is lost or doubled.
+    const carried = prev.carried?.after === carriedKey(latest.current) ? prev.carried.before : {};
+    const restored: Character = { ...latest.current, ...carried, play: prev.play, log: prev.log, updatedAt: new Date().toISOString() };
     latest.current = restored;
     save(restored);
   }, [save]);
@@ -260,7 +268,8 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
     ["equipment", gifts ? t("Equipment ({n} new)", { n: gifts }) : t("Equipment")],
     ["rest", t("Rest & conditions")],
   ];
-  const activeCount = activeEffects(c, registry).reduce((n, g) => n + g.items.length, 0);
+  // A spell being concentrated on counts once, though its time is tracked as an effect too.
+  const activeCount = activeEffects(c, registry).reduce((n, g) => n + g.items.length, 0) + c.play.effects.filter((e) => !e.spell || e.spell !== c.play.concentration).length;
   tabs.splice(
     tabs.length - 1,
     0,
@@ -318,7 +327,7 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
   ];
   const shownTabs = tabs.filter(([id]) => tabsArr.visible.some((p) => p.id === id)).sort((a, b) => tabsArr.all.findIndex((p) => p.id === a[0]) - tabsArr.all.findIndex((p) => p.id === b[0]));
   const current: PlayTab = shownTabs.some(([id]) => id === tab) ? tab : (shownTabs[0]?.[0] ?? "actions");
-  const undoHint = t("Takes back the last change to hit points, slots, uses or conditions");
+  const undoHint = t("Takes back the last change to hit points, slots, uses, conditions or what you carry");
   return (
     <div className="flex flex-col gap-5 lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]">
       <BannerUndo onUndo={undo} canUndo={canUndo} hint={undoHint} />
@@ -363,11 +372,12 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
             />
           </span>
         </div>
-        <div className="relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 lg:pb-28">
+        {/* A key for each section: it opens at its top, not where the last one was scrolled to. */}
+        <div key={current} className="relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 lg:pb-28">
           {current === "actions" && <ActionsTab c={c} registry={registry} onChange={onChange} />}
           {current === "spells" && <SpellsTab c={c} registry={registry} onChange={onChange} spells={spells} />}
           {current === "features" && <FeaturesTab c={c} registry={registry} onChange={onChange} />}
-          {current === "equipment" && <EquipmentTab c={c} registry={registry} onChange={onChange} />}
+          {current === "equipment" && <EquipmentTab c={c} registry={registry} onChange={onChange} campaign={campaign} />}
           {current === "companions" && <CompanionsTab c={c} registry={registry} onChange={onChange} />}
           {current === "active" && <ActiveTab c={c} registry={registry} onChange={onChange} />}
           {current === "rest" && <RestTab c={c} registry={registry} onChange={onChange} onShortRest={() => setResting("mine")} onLongRest={rested} />}
@@ -618,11 +628,7 @@ function Vitals({ c, registry, onChange }: TabProps) {
                 {tile.label}
               </Term>
             </p>
-            {tile.hint && !tiles.isCompact(tile.id) && (
-              <p className="truncate text-xs text-ink-soft max-sm:hidden" title={tile.hint}>
-                {tile.hint}
-              </p>
-            )}
+            {tile.hint && !tiles.isCompact(tile.id) && <p className="text-xs break-words text-ink-soft max-sm:hidden">{tile.hint}</p>}
           </div>
         ))}
         <div className="col-span-full flex flex-wrap items-center gap-x-5 gap-y-2 bg-surface px-4 py-2.5 max-sm:px-3 max-sm:py-2">
@@ -1120,7 +1126,7 @@ function Tick({ icon: Icon, on, label, onClick }: { icon: LucideIcon; on: boolea
   );
 }
 
-function EquipmentTab({ c, registry, onChange }: TabProps) {
+function EquipmentTab({ c, registry, onChange, campaign }: TabProps & Pick<Props, "campaign">) {
   const sheet = deriveSheet(c, registry);
   const arrived = useArrived(c.id);
   // The rows light up a few times; after that they're simply part of the inventory.
@@ -1158,23 +1164,10 @@ function EquipmentTab({ c, registry, onChange }: TabProps) {
       </div>
     );
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-      <div className="lg:col-span-2">
+    <div className="grid gap-4 @3xl:grid-cols-[1.4fr_1fr] @3xl:items-start">
+      <div className="@3xl:col-span-2">
         <CoinPurse character={c} onChange={onChange} />
       </div>
-      <section className="rounded-lg border border-line bg-surface p-4">
-        <h3 className="font-serif text-xl font-bold">{t("Attacks")}</h3>
-        <ul className="mt-1 divide-y divide-line">
-          {sheet.attacks.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-baseline gap-x-3 py-1.5">
-              <strong className="flex-1">{a.name}</strong>
-              <span>{t("{bonus} to hit", { bonus: fmtMod(a.attackBonus) })}</span>
-              <span className="text-ink-soft">{a.damage}</span>
-              {a.notes.length > 0 && <span className="w-full text-xs text-ink-soft">{a.notes.join(", ")}</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
       <section className="rounded-lg border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-serif text-xl font-bold">{t("What you carry")}</h3>
@@ -1189,7 +1182,7 @@ function EquipmentTab({ c, registry, onChange }: TabProps) {
             const charges = res.find((r) => r.id.startsWith(`${itemSource(e.id)}#`));
             const attunes = e.attuned || (!!def && def.attunement !== false);
             // Rope and rations are only carried: nothing to wear or hold.
-            const wears = e.equipped || !def || !!def.weapon || !!def.armor || (def.magic && !def.consumable) || def.modifiers.length > 0;
+            const wears = e.equipped || !def || (!def.consumable && (!!def.weapon || !!def.armor || def.magic || def.modifiers.length > 0));
             return (
               <li key={e.id} className={cx("flex flex-col gap-1 py-1.5", arrived.has(e.id) && "arrived -mx-2 px-2")}>
                 <div className="flex items-start gap-2">
@@ -1228,20 +1221,29 @@ function EquipmentTab({ c, registry, onChange }: TabProps) {
                       onClick={() => update(e.id, { attuned: !e.attuned })}
                     />
                   )}
+                  <ItemActions c={c} e={e} registry={registry} campaign={campaign} onChange={onChange} />
                 </div>
-                {(charges || def?.consumable) && (
-                  <span className="flex flex-wrap items-center gap-2 pl-5">
-                    {charges && <Uses r={charges} c={c} registry={registry} onChange={onChange} />}
-                    {def?.consumable && (
-                      <Button size="sm" onClick={() => onChange(consumeItem(c, e.id, registry))}>
-                        {e.quantity > 1 ? t("Use one ({n} left after)", { n: e.quantity - 1 }) : t("Use it (the last one)")}
-                      </Button>
-                    )}
+                {charges && (
+                  <span className="pl-5">
+                    <Uses r={charges} c={c} registry={registry} onChange={onChange} />
                   </span>
                 )}
               </li>
             );
           })}
+        </ul>
+      </section>
+      <section className="rounded-lg border border-line bg-surface p-4">
+        <h3 className="font-serif text-xl font-bold">{t("Attacks")}</h3>
+        <ul className="mt-1 divide-y divide-line">
+          {sheet.attacks.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-baseline gap-x-3 py-1.5">
+              <strong className="flex-1">{a.name}</strong>
+              <span>{t("{bonus} to hit", { bonus: fmtMod(a.attackBonus) })}</span>
+              <span className="text-ink-soft">{a.damage}</span>
+              {a.notes.length > 0 && <span className="w-full text-xs text-ink-soft">{a.notes.join(", ")}</span>}
+            </li>
+          ))}
         </ul>
       </section>
     </div>
@@ -1412,7 +1414,7 @@ function ActiveTab({ c, registry, onChange }: TabProps) {
   return (
     <div className="flex flex-col gap-4">
       <RoundTracker c={c} onChange={onChange} />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 @3xl:grid-cols-2">
         <section className="rounded-lg border border-line bg-surface">
           <h3 className="border-b border-line px-4 py-2.5 font-serif text-xl font-bold">{t("Switches")}</h3>
           <ul className="divide-y divide-line px-4">
@@ -1435,14 +1437,14 @@ function ActiveTab({ c, registry, onChange }: TabProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">
                     {e.name}
-                    {e.rounds !== undefined && <span className="ml-2 text-sm font-normal text-gold">{t("{n} rounds left", { n: e.rounds })}</span>}
+                    {e.rounds !== undefined && <span className="ml-2 text-sm font-normal text-gold">{t("{time} left", { time: lengthText(e.rounds) })}</span>}
                   </span>
                   <Button size="sm" variant="quiet" onClick={() => onChange(removeEffect(c, e.id))}>
                     {t("End")}
                   </Button>
                 </div>
                 {e.modifiers.length > 0 && <p className="text-sm font-medium text-indigo">{e.modifiers.map((m) => describeModifier(m)).join(", ")}</p>}
-                {e.description && <p className="text-sm whitespace-pre-line text-ink-soft">{e.description}</p>}
+                {e.description && <RulesText className="text-sm text-ink-soft">{e.description}</RulesText>}
               </li>
             ))}
             {c.play.effects.length === 0 && <li className="py-3 text-sm text-ink-soft">{t("A spell, potion or ally's blessing that's on you now: add it here and end it when it's over.")}</li>}

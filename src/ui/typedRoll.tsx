@@ -3,10 +3,10 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { Button, cx, inputClass } from "./kit";
 
-export function TypedRoll({ label, max, onUse, short }: { label: string; max: number; onUse: (n: number) => void; short?: boolean }) {
+export function TypedRoll({ label, min = 1, max, onUse, short }: { label: string; min?: number; max: number; onUse: (n: number) => void; short?: boolean }) {
   const [v, setV] = useState("");
   const n = parseInt(v, 10);
-  const ok = Number.isFinite(n) && n >= 1 && n <= max;
+  const ok = Number.isFinite(n) && n >= min && n <= max;
   const use = () => {
     onUse(n);
     setV("");
@@ -15,10 +15,10 @@ export function TypedRoll({ label, max, onUse, short }: { label: string; max: nu
     <span className="inline-flex items-center gap-1.5 text-sm">
       <input
         type="number"
-        min={1}
+        min={min}
         max={max}
         aria-label={label}
-        placeholder={short ? `d${max}` : `1–${max}`}
+        placeholder={short ? `d${max}` : `${min}–${max}`}
         className={cx(inputClass, "w-20", short && "w-16 py-0.5")}
         value={v}
         onChange={(e) => setV(e.target.value)}

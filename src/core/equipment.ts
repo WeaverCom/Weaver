@@ -62,6 +62,14 @@ export function itemByName(name: string, reg: ContentRegistry): IndexedEntity<"i
   return find(name) ?? (name.includes(" (") ? find(name.slice(0, name.indexOf(" (")).trim()) : undefined);
 }
 
+/** Takes some of a carried item out: fewer in the stack, or the entry goes (what was packed in it is carried loose). */
+export function takeOut(inventory: InventoryEntry[], entryId: string, quantity = 1): InventoryEntry[] {
+  const entry = inventory.find((e) => e.id === entryId);
+  if (!entry || quantity < 1) return inventory;
+  if (quantity < entry.quantity) return inventory.map((e) => (e.id === entryId ? { ...e, quantity: e.quantity - quantity } : e));
+  return inventory.filter((e) => e.id !== entryId).map((e) => (e.inside === entryId ? { ...e, inside: undefined } : e));
+}
+
 /** Which items fit an "of your choice" slot, from the item data (weapon category, item type, focus kind). Mundane items only. */
 export function choiceOptions(choiceOf: string | undefined, reg: ContentRegistry): IndexedEntity<"item">[] {
   if (!choiceOf) return [];

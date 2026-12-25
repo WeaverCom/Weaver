@@ -3,7 +3,7 @@
   "schemaVersion": 2,
   "id": "srd-5-1",
   "name": "System Reference Document 5.1 (2014 rules)",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "The free 5th Edition (2014 rules) content: 12 classes with one subclass each, 9 races with subraces, a background, feats, the SRD spell list, items, conditions, creatures, and the rules glossary (actions, skills, senses).",
   "authors": [
    "Wizards of the Coast (SRD 5.1)",
@@ -17032,7 +17032,8 @@
    "weight": 1,
    "costCp": 2500,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-alchemists-fire-flask",
@@ -17047,7 +17048,8 @@
    "weight": 1,
    "costCp": 5000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-ale-gallon",
@@ -17169,7 +17171,8 @@
    "attunement": false,
    "costCp": 5000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-apparatus-of-the-crab",
@@ -17297,7 +17300,8 @@
    "attunement": false,
    "costCp": 15000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-backpack",
@@ -17455,7 +17459,8 @@
    "attunement": false,
    "costCp": 10000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-basket",
@@ -17484,7 +17489,8 @@
    "attunement": false,
    "weight": 0.0625,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-bedroll",
@@ -17959,7 +17965,8 @@
    "attunement": false,
    "costCp": 50000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-caltrop",
@@ -18017,7 +18024,8 @@
    "attunement": false,
    "costCp": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-candle-of-invocation",
@@ -18138,7 +18146,8 @@
    "attunement": false,
    "costCp": 20000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-cart",
@@ -18833,7 +18842,8 @@
    "attunement": false,
    "costCp": 20000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-dungeoneers-pack",
@@ -18861,7 +18871,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-dust-of-dryness",
@@ -18887,7 +18898,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-dwarven-plate",
@@ -18969,7 +18981,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-elemental-gem-emerald",
@@ -18982,7 +18995,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-elemental-gem-red-corundum",
@@ -18995,7 +19009,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-elemental-gem-yellow-diamond",
@@ -19008,7 +19023,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-elephant",
@@ -19086,7 +19102,8 @@
    "attunement": false,
    "costCp": 30000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-eversmoking-bottle",
@@ -19747,7 +19764,12 @@
    "weight": 3,
    "costCp": 500,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "charges": {
+    "name": "Uses",
+    "max": 10,
+    "recharge": "none"
+   }
   },
   {
    "id": "item-helm-of-brilliance",
@@ -19863,7 +19885,8 @@
    "weight": 1,
    "costCp": 2500,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-hooded-lantern",
@@ -20609,7 +20632,8 @@
    "attunement": false,
    "costCp": 25000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-manacles",
@@ -20997,7 +21021,8 @@
    "weight": 1,
    "costCp": 10,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-oil-of-etherealness",
@@ -21062,7 +21087,8 @@
    "attunement": false,
    "costCp": 40000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-orb-of-dragonkind",
@@ -21124,7 +21150,8 @@
    "attunement": false,
    "costCp": 25000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-paper-one-sheet",
@@ -21961,7 +21988,8 @@
    "attunement": false,
    "costCp": 200000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-feather-token-anchor",
@@ -21974,7 +22002,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-feather-token-bird",
@@ -21987,7 +22016,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-feather-token-fan",
@@ -22000,7 +22030,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-feather-token-swan-boat",
@@ -22013,7 +22044,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-feather-token-tree",
@@ -22026,7 +22058,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-feather-token-whip",
@@ -22039,7 +22072,8 @@
    "magic": true,
    "attunement": false,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-quiver",
@@ -22083,7 +22117,8 @@
    "weight": 2,
    "costCp": 50,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-red-dragon-scale-mail",
@@ -23042,7 +23077,8 @@
    "attunement": false,
    "costCp": 20000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-sheep",
@@ -24133,7 +24169,8 @@
    "weight": 1,
    "costCp": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-torpor",
@@ -24147,7 +24184,8 @@
    "attunement": false,
    "costCp": 60000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-totem",
@@ -24222,7 +24260,8 @@
    "attunement": false,
    "costCp": 15000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-two-person-tent",
@@ -24666,7 +24705,8 @@
    "attunement": false,
    "costCp": 120000,
    "properties": [],
-   "modifiers": []
+   "modifiers": [],
+   "consumable": true
   },
   {
    "id": "item-yew-wand",

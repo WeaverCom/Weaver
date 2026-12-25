@@ -7,12 +7,13 @@ import { traitLevel } from "./schema";
 import { nameFromRef } from "./registry";
 import { abilityModifier, proficiencyBonus, totalLevel, type Character } from "./character";
 import { hitPoints } from "./hp";
-import type { ContentRegistry } from "./registry";
+import type { ContentRegistry, IndexedEntity } from "./registry";
 import type { Resource } from "./schema";
 import { spellSlots } from "./spellcasting";
 import { withEvents, type NewEvent } from "./activity";
 import { setStatus } from "./progress";
 import { inventoryItem } from "./modifiers";
+import { itemByName, takeOut } from "./equipment";
 
 export interface ResourceState {
   id: string;
@@ -89,12 +90,28 @@ export function itemCharges(e: Character["inventory"][number], reg: ContentRegis
   return def?.charges;
 }
 
+/** "Arrows (20)": a bundle of a pack's "Arrow". Using one opens it. */
+function bundleOf(e: Character["inventory"][number], reg: ContentRegistry): { one: IndexedEntity<"item">; count: number } | undefined {
+  const m = /^(.+?)s? \((\d+)\)$/.exec(inventoryItem(e, reg).def?.name ?? "");
+  const one = m && Number(m[2]) > 1 ? itemByName(m[1], reg) : undefined;
+  return one && one.ref !== e.ref ? { one, count: Number(m![2]) } : undefined;
+}
+
 /** Uses one of a consumable (drinks a potion, reads a scroll): the quantity drops, and the last one leaves the inventory. */
 export function consumeItem(c: Character, entryId: string, reg: ContentRegistry): Character {
   const e = c.inventory.find((x) => x.id === entryId);
   if (!e || e.quantity <= 0) return c;
-  const left = e.quantity - 1;
-  const inventory = left > 0 ? c.inventory.map((x) => (x.id === entryId ? { ...x, quantity: left } : x)) : c.inventory.filter((x) => x.id !== entryId);
+  const bundle = bundleOf(e, reg);
+  // Opened: what's left of the bundle is carried one by one, with any already loose.
+  const loose = bundle && c.inventory.find((x) => x.ref === bundle.one.ref && !x.name && x.inside === e.inside);
+  const rest = bundle ? bundle.count - 1 : 0;
+  let inventory = takeOut(c.inventory, entryId);
+  if (bundle && loose) inventory = inventory.map((x) => (x.id === loose.id ? { ...x, quantity: x.quantity + rest } : x));
+  else if (bundle) {
+    const at = c.inventory.indexOf(e) + (e.quantity > 1 ? 1 : 0);
+    inventory = [...inventory.slice(0, at), { ...e, id: crypto.randomUUID(), ref: bundle.one.ref, quantity: rest }, ...inventory.slice(at)];
+  }
+  const left = bundle ? (loose?.quantity ?? 0) + rest : e.quantity - 1;
   return withEvents({ ...c, inventory, updatedAt: new Date().toISOString() }, [{ kind: "resource", ...(e.ref ? { ref: e.ref } : {}), name: inventoryItem(e, reg).name, amount: 1, left }]);
 }
 
@@ -243,6 +260,18 @@ export function spendHitDie(c: Character, classRef: string, roll: number, reg: C
   );
 }
 
+/** Rounds in an hour: what a rest's length is counted in. */
+const HOUR = 600;
+
+/** Time goes by: timed effects count down, and those that run out end (with the concentration they held). */
+export function passRounds(c: Character, rounds: number): { character: Character; ended: string[] } {
+  if (!c.play.effects.some((e) => e.rounds !== undefined)) return { character: c, ended: [] };
+  const gone = c.play.effects.filter((e) => e.rounds !== undefined && e.rounds <= rounds);
+  const effects = c.play.effects.filter((e) => !gone.includes(e)).map((e) => (e.rounds === undefined ? e : { ...e, rounds: e.rounds - rounds }));
+  const lostConcentration = !!c.play.concentration && gone.some((e) => e.spell === c.play.concentration);
+  return { character: touch(c, { effects, ...(lostConcentration ? { concentration: undefined } : {}) }), ended: gone.map((e) => e.name) };
+}
+
 /** Short Rest: short-recharge resources come back, others regain their partial amount; Pact Magic slots return. */
 export function shortRest(c: Character, reg: ContentRegistry): Character {
   const resourcesUsed = { ...c.play.resourcesUsed };
@@ -250,7 +279,7 @@ export function shortRest(c: Character, reg: ContentRegistry): Character {
     if (r.recharge === "short") resourcesUsed[r.id] = 0;
     else if (r.shortRestRegain) resourcesUsed[r.id] = Math.max(0, r.used - r.shortRestRegain);
   }
-  return touch(c, { resourcesUsed, pactSlotsUsed: 0 }, { kind: "short-rest" });
+  return touch(passRounds(c, HOUR).character, { resourcesUsed, pactSlotsUsed: 0 }, { kind: "short-rest" });
 }
 
 /** Rules text that gives Heroic Inspiration after every Long Rest (2024 Human: Resourceful). */
@@ -307,7 +336,7 @@ export function longRest(c: Character, reg: ContentRegistry): Character {
   const resourcesUsed = { ...c.play.resourcesUsed };
   for (const r of resources(c, reg)) if (r.recharge !== "none") resourcesUsed[r.id] = 0;
   return touch(
-    c,
+    passRounds(c, 8 * HOUR).character,
     {
       hpCurrent: undefined,
       hpTemp: 0,

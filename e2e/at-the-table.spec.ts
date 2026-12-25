@@ -12,7 +12,7 @@ const PHONE = { width: 360, height: 740 };
 const PC = { width: 1280, height: 800 };
 
 /** The sample campaign and its wizard, at level 5 with a fireball, on the same device. */
-async function start(page: Page, campaign: Record<string, unknown> = {}) {
+async function start(page: Page, campaign: Record<string, unknown> = {}, carried: unknown[] = []) {
   const backup = JSON.parse(readFileSync(new URL("../src/core/fixtures/formats/latest-backup.json", import.meta.url), "utf8"));
   const [c] = backup.campaigns;
   const [aria] = backup.characters;
@@ -23,6 +23,8 @@ async function start(page: Page, campaign: Record<string, unknown> = {}) {
   aria.feats.push({ ref: "srd-5-2:ability-score-improvement", slot: "srd-5-2:wizard@4", increases: { int: 2 } });
   aria.spells.push({ ref: "srd-5-2:fire-bolt", source: "srd-5-2:wizard", kind: "cantrip" });
   for (const id of ["fireball", "color-spray", "detect-magic", "fly", "shatter"]) aria.spells.push({ ref: `srd-5-2:${id}`, source: "srd-5-2:wizard", kind: "prepared" });
+  aria.inventory.push(...carried);
+  aria.custom.proficiencies.languages = ["Undercommon", "Celestial", "Thieves' Cant"];
   for (const k of ["tables", "shops", "worldCalendar", "rolls", "zero", "tactics", "living", "asks", "combat", "encounters"]) delete c[k];
   backup.campaigns = [{ ...c, role: "dm", party: [aria], ...campaign }];
   backup.characters = [aria];
@@ -275,7 +277,7 @@ test("what the GM asks is answered with a tap in Play", async ({ page }) => {
 
 test("the quick search opens a place in the campaign's world, and the Compendium narrows by level and challenge", async ({ page }) => {
   await start(page);
-  await page.keyboard.press("Control+k");
+  await page.getByRole("button", { name: /^Search rules and more/ }).click();
   await page.getByPlaceholder("Search rules, spells, items, characters…").fill("bellm");
   await shot(page, "search");
   await page.getByRole("option", { name: /^Bellmouth/ }).click();
@@ -311,8 +313,182 @@ test("a player sells to a shop for its share of the price", async ({ page }) => 
   await page.getByRole("combobox", { name: "Sell something to The Copper Heron" }).click();
   await shot(page, "sell");
   await page.getByRole("option", { name: /^Shortbow/ }).click();
-  await expect(page.getByRole("alertdialog")).toContainText("Aria Vell gets 12");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Sell" }).click();
+  await expect(page.getByRole("dialog", { name: "Sell Shortbow to The Copper Heron?" })).toContainText("Aria Vell gets 12");
+  await page.getByRole("dialog").getByRole("button", { name: "Sell", exact: true }).click();
   await page.getByRole("combobox", { name: "Sell something to The Copper Heron" }).click();
   await expect(page.getByRole("option", { name: /^Shortbow/ })).toHaveCount(0);
+});
+
+/** The sample wizard with these in the bag, in a campaign with a companion and an open shop. */
+async function carrying(page: Page) {
+  const item = (id: string, quantity: number) => ({ id, ref: `srd-5-2:item-${id}`, name: "", quantity, equipped: false, attuned: false, notes: "", modifiers: [] });
+  await start(
+    page,
+    {
+      role: "player",
+      shops: [{ id: "s", name: "The Copper Heron", description: "", open: true, items: [], buys: 50 }],
+      board: { members: [{ id: "bram", name: "Bram Oakhand", nickname: "" }], bonds: [], offers: [], answered: [], replies: [], sold: [], rolls: [] },
+    },
+    [item("potion-of-healing", 3), item("potion-of-fire-resistance", 1), item("acid", 2), item("torch", 10)],
+  );
+  await play(page);
+  await page.getByRole("tab", { name: "Equipment" }).click();
+}
+
+test("a potion heals by what's rolled, or goes to a companion, and one that lasts shows on the character", async ({ page }) => {
+  await carrying(page);
+  await page.getByLabel("Amount").fill("15");
+  await page.getByRole("button", { name: "Take damage" }).click();
+  await shot(page, "carried");
+  await page.getByRole("button", { name: "Use Potion of Healing" }).click();
+  const use = page.getByRole("dialog", { name: "Use Potion of Healing" });
+  await shot(page, "use-potion");
+  // Less than the dice can show isn't a roll.
+  await use.getByLabel("Your total for 2d4 + 2").fill("3");
+  await expect(use.getByRole("button", { name: "Use my roll" })).toBeDisabled();
+  await use.getByLabel("Your total for 2d4 + 2").fill("7");
+  await use.getByRole("button", { name: "Use my roll" }).click();
+  await expect(use).toBeHidden();
+  await expect(page.getByText("Potion of Healing: 7 hit points back")).toBeVisible();
+  await expect(page.getByText("2 × Potion of Healing")).toBeVisible();
+  await expect(page.getByText(/^Used Potion of Healing/)).toHaveCount(0);
+  // Undo gives the potion back and takes the hit points.
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText("3 × Potion of Healing")).toBeVisible();
+  await expect(page.getByText("22", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Use Potion of Healing" }).click();
+  await use.getByLabel("Your total for 2d4 + 2").fill("7");
+  await use.getByRole("button", { name: "Use my roll" }).click();
+  await expect(page.getByText("2 × Potion of Healing")).toBeVisible();
+
+  // Rolled by Weaver, for someone else.
+  await page.getByRole("button", { name: "Use Potion of Healing" }).click();
+  await use.getByRole("combobox").click();
+  await page.getByRole("option", { name: "Bram Oakhand" }).click();
+  await use.getByRole("button", { name: "Heal 2d4 + 2" }).click();
+  await expect(use).toBeHidden();
+  await expect(page.getByRole("region", { name: "Dice tray" }).getByText("Potion of Healing: healing")).toBeVisible();
+  await page.getByRole("button", { name: "Close the dice tray" }).first().click();
+  await expect(page.getByText("Potion of Healing", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Use Potion of Fire Resistance" }).click();
+  await expect(page.getByText("Potion of Fire Resistance: on you for 1 h")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use Potion of Fire Resistance" })).toHaveCount(0);
+  await page.getByRole("tab", { name: /^Active/ }).click();
+  await expect(page.getByText("1 h left")).toBeVisible();
+  await shot(page, "potion-on-you");
+});
+
+test("what's carried can be sold, given away or dropped, some or all of it", async ({ page }) => {
+  await carrying(page);
+  const more = (name: string) => page.getByRole("button", { name: `More for ${name}`, exact: true });
+  const dialog = page.getByRole("dialog");
+  // Thrown: it shows the save, and rolls its damage in the tray.
+  await page.getByRole("button", { name: "Use Acid" }).click();
+  await expect(dialog).toContainText(/DEX save, DC \d+/);
+  await shot(page, "use-acid");
+  await dialog.getByRole("button", { name: "Damage 2d6 acid" }).click();
+  await expect(page.getByRole("region", { name: "Dice tray" }).getByText("Acid: damage")).toBeVisible();
+  await page.getByRole("button", { name: "Close the dice tray" }).first().click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText("2 × Acid")).toBeVisible();
+
+  await more("Acid").click();
+  await shot(page, "item-menu");
+  await page.getByRole("menuitem", { name: /^The Copper Heron/ }).click();
+  await dialog.getByRole("button", { name: "All 2" }).click();
+  await expect(dialog).toContainText("Aria Vell gets 25 gp.");
+  await shot(page, "sell-from-play");
+  await dialog.getByRole("button", { name: "Sell", exact: true }).click();
+  await expect(more("Acid")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText("2 × Acid")).toBeVisible();
+
+  await more("Torch").click();
+  await page.getByRole("menuitem", { name: "Bram Oakhand" }).click();
+  await dialog.getByLabel("How many").fill("4");
+  await dialog.getByRole("button", { name: "Give", exact: true }).click();
+  await expect(page.getByText("6 × Torch")).toBeVisible();
+
+  await page.setViewportSize(PHONE);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await more("Torch").scrollIntoViewIfNeeded();
+  await shot(page, "carried-phone");
+  await more("Torch").click();
+  await shot(page, "item-menu-phone");
+  await page.getByRole("menuitem", { name: "Sell…" }).click();
+  await dialog.getByLabel("Price each, in gold").fill("0.5");
+  await expect(dialog).toContainText("Aria Vell gets 5 sp.");
+  await shot(page, "sell-phone");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await more("Torch").click();
+  await page.getByRole("menuitem", { name: "Drop…" }).click();
+  await dialog.getByRole("button", { name: "All 6" }).click();
+  await dialog.getByRole("button", { name: "Drop", exact: true }).click();
+  await expect(more("Torch")).toHaveCount(0);
+  await more("Potion of Healing").click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Use Potion of Healing" }).click();
+  await expect(dialog.getByRole("button", { name: "Heal 2d4 + 2" })).toBeInViewport();
+  await shot(page, "use-potion-phone");
+});
+
+test("a character's numbers say everything in full, nothing ends in dots", async ({ page }) => {
+  await start(page);
+  await page
+    .getByRole("button", { name: /^Aria Vell/ })
+    .first()
+    .click();
+  await page.getByRole("tab", { name: "Play" }).click();
+  // Words that don't fit their box, cut or running over.
+  const cut = (inside: string) => page.locator(inside).evaluateAll((all) => all.filter((e) => e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+  await expect(page.getByText("Unarmored (10 + Dex)")).toBeVisible();
+  expect(await cut("main p")).toEqual([]);
+  await shot(page, "whole-play");
+
+  await nav(page, "Campaigns").click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: /Fixture campaign/ })
+    .first()
+    .click();
+  await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Party", exact: true }).click();
+  await page.getByRole("main").getByRole("button", { name: "Aria Vell", exact: true }).first().click();
+  const card = page.getByRole("dialog");
+  for (const size of [PC, PHONE]) {
+    await page.setViewportSize(size);
+    await expect(card.getByText(/Common.*Thieves' Cant/).first()).toBeVisible();
+    expect(await cut('[role="dialog"] .grid > div, [role="dialog"] .grid > div > span, [role="dialog"] p > span')).toEqual([]);
+    await shot(page, `whole-card-${size.width}`);
+  }
+});
+
+test("the campaign's rules in Build fold into one line and stay as they were left", async ({ page }) => {
+  await start(page, { rules: { allowedPacks: [], packNames: {}, houseRules: "- **Potions:** drinking your own is a Bonus Action.\n- Flanking gives nothing." } });
+  await page
+    .getByRole("button", { name: /^Aria Vell/ })
+    .first()
+    .click();
+  const line = page.locator("summary").filter({ hasText: "Playing in Fixture campaign" });
+  const potions = page.getByText("drinking your own is a Bonus Action.");
+  await expect(line).toBeVisible();
+  await expect(potions).toBeHidden();
+  await shot(page, "rules-folded");
+  await line.click();
+  await expect(potions).toBeVisible();
+  await expect(page.getByText("**Potions")).toHaveCount(0);
+  await shot(page, "rules-open");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("weaver.campaignRulesOpen"))).toBe("yes");
+  await page.reload();
+  await expect(potions).toBeVisible();
+  await line.click();
+  await expect(potions).toBeHidden();
+  // The browser tells about the fold a moment after it happens.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("weaver.campaignRulesOpen"))).toBe("no");
+  await page.reload();
+  await expect(line).toBeVisible();
+  await expect(potions).toBeHidden();
+  await page.setViewportSize(PHONE);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await shot(page, "rules-phone");
 });

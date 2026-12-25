@@ -21,6 +21,7 @@
 import type { Campaign, PartyBoard } from "./campaign";
 import type { Bond, Character, Offer, PartyShare } from "./character";
 import type { ContentRegistry } from "./registry";
+import { takeOut } from "./equipment";
 import { heal } from "./play";
 
 const touch = (c: Character, patch: Partial<Character>): Character => ({ ...c, ...patch, updatedAt: new Date().toISOString() });
@@ -148,10 +149,7 @@ export function send(c: Character, o: NewOffer, now = new Date().toISOString()):
     const quantity = Math.min(entry?.quantity ?? 0, Math.max(1, o.quantity ?? 1));
     if (!entry || quantity < 1) return c;
     base.item = { ...entry, name: entry.name || o.itemName || "", quantity, equipped: false, attuned: false, inside: undefined };
-    inventory =
-      quantity >= entry.quantity
-        ? inventory.filter((e) => e.id !== entry.id).map((e) => (e.inside === entry.id ? { ...e, inside: undefined } : e))
-        : inventory.map((e) => (e.id === entry.id ? { ...e, quantity: e.quantity - quantity } : e));
+    inventory = takeOut(inventory, entry.id, quantity);
   } else if (o.kind === "gold") {
     const gp = Math.floor(o.gp ?? 0);
     if (gp < 1 || gp > coins.gp) return c;

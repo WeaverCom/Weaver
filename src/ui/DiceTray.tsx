@@ -97,11 +97,13 @@ export function noteRoll(r: RollDone) {
   for (const l of rollListeners) l(r);
 }
 
-/** Rolls damage or any dice formula ("2d6+2 slashing"). */
-export function rollDice(label: string, text: string | DiceFormula, critical = false) {
+/** Rolls damage or any dice formula ("2d6+2 slashing"). Returns the total. */
+export function rollDice(label: string, text: string | DiceFormula, critical = false): number | undefined {
   const f = typeof text === "string" ? parseDice(text) : text;
-  if (!f) return;
-  push({ label, result: rollFormula(f, rollDie, critical), formula: formatFormula(f, critical), critical });
+  if (!f) return undefined;
+  const result = rollFormula(f, rollDie, critical);
+  push({ label, result, formula: formatFormula(f, critical), critical });
+  return result.total;
 }
 
 /**
