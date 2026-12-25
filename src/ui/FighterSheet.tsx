@@ -4,7 +4,7 @@
  * can be given a stat block from the compendium here.
  */
 import { MentionArea } from "./mentions";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Heart, Shield } from "lucide-react";
 import { toast } from "sonner";
 import type { Campaign, Combatant } from "../core/campaign";
@@ -16,9 +16,10 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Badge, Button, inputClass, Tabs } from "./kit";
 import { EntityDetail } from "./EntityDetail";
 import { LookupPanel } from "./Lookup";
+import { TacticCard } from "./Tactics";
 import { t } from "@/i18n";
 
-type Tab = "actions" | "about";
+type Tab = "actions" | "tactics" | "about";
 
 export function FighterSheet({
   campaign: c,
@@ -26,20 +27,31 @@ export function FighterSheet({
   registry,
   onSave,
   onClose,
+  start = "actions",
 }: {
   campaign: Campaign;
   fighter: Combatant | undefined;
   registry: ContentRegistry;
   onSave: (c: Campaign) => void;
   onClose: () => void;
+  /** The page it opens on. */
+  start?: Tab;
 }) {
   const [tab, setTab] = useState<Tab>("actions");
+  const id = x?.id;
+  useEffect(() => {
+    if (id) setTab(start);
+  }, [id, start]);
   const [picking, setPicking] = useState(false);
   const creature = x?.creatureRef ? registry.getKind(x.creatureRef, "creature") : undefined;
   const entry = x?.entryId ? c.lore.entries.find((e) => e.id === x.entryId) : undefined;
   const pc = x?.characterId ? c.party.find((p) => p.id === x.characterId) : undefined;
   const about = entry && (entry.fields.some((f) => f.value.trim()) || entry.dmNote.trim());
-  const tabs: [Tab, string][] = [["actions", t("What it can do")], ...(about ? ([["about", t("From your world")]] as [Tab, string][]) : [])];
+  const tabs: [Tab, string][] = [
+    ["actions", t("What it can do")],
+    ...(pc ? [] : ([["tactics", t("Tactics")]] as [Tab, string][])),
+    ...(about ? ([["about", t("From your world")]] as [Tab, string][]) : []),
+  ];
   const shown = tabs.some(([id]) => id === tab) ? tab : "actions";
 
   const useStatBlock = (m: IndexedEntity<"creature">) => {
@@ -133,6 +145,8 @@ export function FighterSheet({
                 actionsFor={(e) => (e.kind === "creature" ? [{ label: t("Use this stat block"), run: () => useStatBlock(e as IndexedEntity<"creature">) }] : [])}
               />
             )}
+
+            {shown === "tactics" && <TacticCard campaign={c} foe={x} registry={registry} onSave={onSave} round={c.combat?.active ? c.combat.round : undefined} />}
 
             {shown === "about" && entry && (
               <dl className="flex flex-col gap-2.5">

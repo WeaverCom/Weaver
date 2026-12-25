@@ -52,6 +52,8 @@ src/
     shops.ts       shops: paying, stock (each purchase is noted on the character; the board carries what's sold)
     rollLog.ts     the party's rolls, from the characters' logs; the GM's secret ones never leave their device
     worldCalendar.ts  the world's own months, moons, events and timeline (schedule.ts is about real dates)
+    livingWorld.ts what moves while days pass in that calendar: schemes, weather, and the list of what changed
+    tactics.ts     how a foe fights in three steps, suggested from its stat block
     keepsake.ts    a character's story in chapters, for printing
     testBench.ts   sample characters made with a pack, and what breaks
     soundscape.ts  the GM's sound scenes: catalogue, credits, amounts (played by ui/sound/engine.ts)

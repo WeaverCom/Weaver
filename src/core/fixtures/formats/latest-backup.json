@@ -697,7 +697,7 @@
   ],
   "campaigns": [
     {
-      "v": 3,
+      "v": 4,
       "id": "fixture0-campaign",
       "name": "Fixture campaign",
       "ruleset": "5e-2024",
@@ -1166,6 +1166,63 @@
         "tone": "Grim",
         "expectations": "",
         "limits": []
+      },
+      "tactics": [
+        {
+          "key": "srd-5-2:creature-wolf",
+          "opening": "Circle them.",
+          "next": "Bite the smallest.",
+          "hurt": "Run.",
+          "hurtAt": 40
+        }
+      ],
+      "living": {
+        "schemes": [
+          {
+            "id": "scheme-1",
+            "name": "The drowned bell",
+            "entryId": "bell-1",
+            "steps": [
+              "Find the bell",
+              "Ring it"
+            ],
+            "done": 1,
+            "every": 7,
+            "chance": 75,
+            "paused": false,
+            "last": {
+              "year": 12,
+              "month": 1,
+              "day": 2
+            }
+          }
+        ],
+        "setbacks": [
+          {
+            "schemeId": "scheme-1",
+            "date": {
+              "year": 12,
+              "month": 1,
+              "day": 2
+            }
+          }
+        ],
+        "weatherTable": "table-1",
+        "weather": [
+          {
+            "date": {
+              "year": 12,
+              "month": 1,
+              "day": 2
+            },
+            "text": "Rain"
+          }
+        ],
+        "since": {
+          "year": 12,
+          "month": 1,
+          "day": 1
+        }
       },
       "display": {
         "show": "auto",

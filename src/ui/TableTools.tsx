@@ -44,6 +44,7 @@ import { entityToHandout, itemToStash } from "../core/bridge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { EntityDetail } from "./EntityDetail";
 import { txName } from "@/i18n/content";
+import { TacticLine } from "./Tactics";
 import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
 import { ask } from "./confirm";
 import { useMedia } from "@/hooks/use-media";
@@ -415,6 +416,11 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
   const [reading, setReading] = useState<IndexedEntity | null>(null);
   const [amount, setAmount] = useState<Record<string, string>>({});
   const [openFighter, setOpenFighter] = useState<string | null>(null);
+  const [fighterTab, setFighterTab] = useState<"actions" | "tactics">("actions");
+  const openOn = (id: string, tab: "actions" | "tactics") => {
+    setFighterTab(tab);
+    setOpenFighter(id);
+  };
   const combat = c.combat;
   const order = combat ? turnOrder(combat) : [];
   const now = currentCombatant(combat);
@@ -581,7 +587,11 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
           return (
             <li
               key={x.id}
-              className={cx("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 max-md:gap-x-1.5", isNow ? "border-indigo bg-indigo-wash/40" : "border-line", x.hp === 0 && "opacity-60")}
+              className={cx(
+                "group/fighter relative flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 max-md:gap-x-1.5",
+                isNow ? "border-indigo bg-indigo-wash/40" : "border-line",
+                x.hp === 0 && "opacity-60",
+              )}
             >
               <span className="flex items-center gap-1">
                 <input
@@ -608,13 +618,18 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
               <span className="flex min-w-[8rem] flex-1 flex-wrap items-center gap-x-2 leading-snug max-md:min-w-0 max-md:basis-[6rem]">
                 <button
                   type="button"
-                  onClick={() => setOpenFighter(x.id)}
+                  onClick={() => openOn(x.id, "actions")}
                   title={t("What {name} can do", { name: x.name })}
                   className="text-left font-serif text-lg font-bold [overflow-wrap:anywhere] hover:text-indigo hover:underline"
                 >
                   {x.name}
                 </button>
-                {isNow && <Badge tone="official">{t("acting now")}</Badge>}
+                {isNow && (
+                  // Phones: the highlighted card and its tactic already say so; only screen readers need the words.
+                  <span className="max-md:group-has-[[data-tactic]]/fighter:sr-only">
+                    <Badge tone="official">{t("acting now")}</Badge>
+                  </span>
+                )}
                 {x.characterId && <span className="text-xs font-normal text-ink-soft">{t("player")}</span>}
                 {x.notes && (
                   <span className="max-w-full truncate text-xs text-ink-soft" title={x.notes}>
@@ -670,7 +685,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
                 className="px-2 max-md:hidden"
                 aria-label={t("What {name} can do", { name: x.name })}
                 title={t("What {name} can do", { name: x.name })}
-                onClick={() => setOpenFighter(x.id)}
+                onClick={() => openOn(x.id, "actions")}
               >
                 <Info />
               </Button>
@@ -683,6 +698,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
               >
                 <X className="size-4" />
               </button>
+              {isNow && !x.characterId && <TacticLine campaign={c} foe={x} registry={registry} round={combat?.round ?? 1} onOpen={() => openOn(x.id, "tactics")} />}
               {x.conditions.length > 0 && (
                 <span className="flex basis-full flex-wrap gap-1.5">
                   {x.conditions.map((name) => {
@@ -732,7 +748,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
           {prepared}
         </>
       )}
-      <FighterSheet campaign={c} fighter={combat?.combatants.find((x) => x.id === openFighter)} registry={registry} onSave={onSave} onClose={() => setOpenFighter(null)} />
+      <FighterSheet start={fighterTab} campaign={c} fighter={combat?.combatants.find((x) => x.id === openFighter)} registry={registry} onSave={onSave} onClose={() => setOpenFighter(null)} />
       <Dialog open={!!reading} onOpenChange={(o) => !o && setReading(null)}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           <DialogTitle className="sr-only">{reading && txName(reading)}</DialogTitle>

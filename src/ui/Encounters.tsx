@@ -11,11 +11,13 @@ import { totalLevel, type Character } from "../core/character";
 import { difficulty, fighting } from "../core/difficulty";
 import { addEncounterMember, encounterFromCombat, loadEncounter, newEncounter, removeEncounter, updateEncounter } from "../core/campaignTools";
 import { npcToCombatant } from "../core/bridge";
+import { tacticKey } from "../core/tactics";
 import { systemCombat, type findSystem } from "../core/system";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Button, cx, Field, inputClass, SelectBox } from "./kit";
+import { Button, cx, Disclosure, Field, inputClass, SelectBox } from "./kit";
+import { TacticCard } from "./Tactics";
 import { LookupPanel } from "./Lookup";
 import { ask } from "./confirm";
 import { getLocale, msg, t, tn } from "@/i18n";
@@ -236,6 +238,19 @@ function EncounterEditor({
           <p className="text-sm text-ink-soft">{t("No foes yet. Add some from the compendium, the world, or by name.")}</p>
         )}
       </div>
+
+      {e.members.length > 0 && (
+        <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Tactic cards")}</span>}>
+          <ul className="flex flex-col gap-4 pt-1">
+            {[...new Map(e.members.map((m) => [tacticKey(m), m])).values()].map((m) => (
+              <li key={m.id} className="flex flex-col gap-1.5">
+                <h4 className="font-serif text-lg font-bold">{m.name}</h4>
+                <TacticCard campaign={c} foe={m} registry={registry} onSave={onSave} />
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label={t("Name your own")} placeholder={t("Or name your own")} className={cx(inputClass, "max-w-xs")} value={name} onChange={(ev) => setName(ev.target.value)} />

@@ -20,6 +20,8 @@ export const WorldEvent = z.object({
   yearly: z.boolean().default(false),
   /** Players see it. */
   shared: z.boolean().default(false),
+  /** A step of this scheme (core/livingWorld.ts). */
+  schemeId: z.string().max(100).optional(),
 });
 export type WorldEvent = z.infer<typeof WorldEvent>;
 
@@ -113,7 +115,7 @@ export const worldDateText = (cal: Pick<WorldCalendar, "months" | "era">, date: 
 };
 
 /** What players get: the calendar and the events shared with them. */
-export const sharedCalendar = (cal: WorldCalendar, veiled = false): WorldCalendar => ({ ...cal, events: veiled ? [] : cal.events.filter((e) => e.shared) });
+export const sharedCalendar = (cal: WorldCalendar, veiled = false): WorldCalendar => ({ ...cal, events: veiled ? [] : cal.events.filter((e) => e.shared).map(({ schemeId: _, ...e }) => e) });
 
 export interface Moment {
   id: string;
