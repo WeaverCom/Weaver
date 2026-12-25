@@ -44,6 +44,12 @@ describe("what a player hears", () => {
     ]);
     expect(giftNews(next, hero("me", { claimedGifts: ["g1"] }))).toEqual([]);
   });
+  it("what the GM asks of their character, once, unless it's answered", () => {
+    const next = base("player", { asks: [{ id: "a", at: at(0), to: ["me", "x"], kind: "roll", what: "save:dex" }] });
+    expect(campaignNews(base("player"), next, [hero("me")], NOW).map((n) => [n.kind, n.characterId])).toEqual([["call", "me"]]);
+    expect(kinds(next, next, [hero("me")])).toEqual([]);
+    expect(kinds(base("player"), next, [hero("me", { asked: [{ id: "a", result: 12 }] })])).toEqual([]);
+  });
 });
 
 describe("what the GM hears", () => {

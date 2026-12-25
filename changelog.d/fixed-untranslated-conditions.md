@@ -1,0 +1,1 @@
+- The names of conditions and of the spell you concentrate on now show in your language in Play.

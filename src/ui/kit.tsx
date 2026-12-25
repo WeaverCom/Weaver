@@ -10,6 +10,7 @@ import { Button as UIButton } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs as UITabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { t } from "@/i18n";
+import { RollText } from "./rollable";
 
 /** Joins class names; later Tailwind classes win over earlier ones of the same kind (w-auto over w-full). */
 export const cx = (...parts: (string | false | null | undefined)[]) => twMerge(parts.filter(Boolean).join(" "));
@@ -251,7 +252,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 
 /** **bold** spans inside a line of pack text. */
 function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part));
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : <RollText key={i} text={part} />));
 }
 
 /**

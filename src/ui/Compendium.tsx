@@ -11,6 +11,7 @@ import { SaveToPack, UseInCampaign } from "./Bridge";
 import { blurb, EntityDetail, summary } from "./EntityDetail";
 import { Button, cx, inputClass, SelectBox, usePaged } from "./kit";
 import { ScrollText } from "lucide-react";
+import { Rollable } from "./rollable";
 import { spellsOfClass } from "../core/spellUsers";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useWide } from "@/hooks/use-media";
@@ -81,6 +82,14 @@ function groupTiers(entries: Entity[], q = ""): Row[] {
   return [...rows.values()].sort((a, b) => rank(a.base, q) - rank(b.base, q) || a.base.localeCompare(b.base));
 }
 
+/** What a list of this kind can be narrowed by: a spell's level, a creature's challenge rating. */
+const gradeOf = (e: Entity): string | undefined => (e.kind === "spell" ? String((e as Entity<"spell">).level) : e.kind === "creature" ? (e as Entity<"creature">).cr : undefined);
+/** "1/4" as a number, to sort by. */
+const gradeValue = (g: string) => {
+  const [a, b] = g.split("/").map(Number);
+  return b ? a / b : a;
+};
+
 /** Browse and read everything in the enabled packs. */
 export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campaigns = [], onSaveCampaign, onSavePack }: Props) {
   const [kind, setKind] = useState<EntityKind | "all">("all");
@@ -88,6 +97,8 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
   const [pack, setPack] = useState("all");
   /** Spells only: show those one class can use. */
   const [cls, setCls] = useState("all");
+  /** Spells of one level, creatures of one challenge rating. */
+  const [grade, setGrade] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
   const wide = useWide();
 
@@ -102,16 +113,22 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
     [registry],
   );
   const classSpells = kind === "spell" && cls !== "all" ? casters.find((c) => c.ref === cls)?.spells : undefined;
+  const grades = useMemo(
+    () => (kind === "spell" || kind === "creature" ? [...new Set(registry.all(kind).flatMap((e) => gradeOf(e as Entity) ?? []))].sort((a, b) => gradeValue(a) - gradeValue(b)) : []),
+    [registry, kind],
+  );
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     return groupTiers(
-      registry.search(q, kind === "all" ? undefined : kind, 20000).filter((e) => e.kind !== "lore" && (pack === "all" || e.packId === pack) && (!classSpells || classSpells.has(e.ref))),
+      registry
+        .search(q, kind === "all" ? undefined : kind, 20000)
+        .filter((e) => e.kind !== "lore" && (pack === "all" || e.packId === pack) && (!classSpells || classSpells.has(e.ref)) && (grade === "all" || gradeOf(e) === grade)),
       q,
     );
-  }, [registry, query, kind, pack, classSpells]);
+  }, [registry, query, kind, pack, classSpells, grade]);
   // A new search or filter starts on the first page; picking something (from a link) turns to its page.
   const { shown: results, pager } = usePaged(matches, PER_PAGE, {
-    key: `${query}|${kind}|${pack}|${cls}`,
+    key: `${query}|${kind}|${pack}|${cls}|${grade}`,
     selected: selected ? matches.findIndex((r) => r.tiers.some((x) => x.ref === selected)) : undefined,
   });
   const entity = selected ? registry.get(selected) : undefined;
@@ -164,6 +181,7 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
           className="no-print mb-3"
           onClick={() => {
             setKind("spell");
+            setGrade("all");
             setCls(entity.ref);
             setQuery("");
             setSelected(null);
@@ -172,7 +190,9 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
           <ScrollText /> {t("See the spells it can use")}
         </Button>
       )}
-      <EntityDetail e={entity} registry={registry} />
+      <Rollable key={entity.ref} label={entity.name}>
+        <EntityDetail e={entity} registry={registry} />
+      </Rollable>
     </>
   );
 
@@ -195,7 +215,10 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
             className="w-auto"
             aria-label={t("Kind")}
             value={kind}
-            onValueChange={(v) => setKind(v as EntityKind | "all")}
+            onValueChange={(v) => {
+              setKind(v as EntityKind | "all");
+              setGrade("all");
+            }}
             options={KINDS.map(([k, label]) => ({ value: k, label: t(label) }))}
           />
           <SelectBox
@@ -217,6 +240,18 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
                   const e = registry.get(c.ref);
                   return { value: c.ref, label: e ? txName(e) : c.name };
                 }),
+              ]}
+            />
+          )}
+          {grades.length > 1 && (
+            <SelectBox
+              className="w-auto"
+              aria-label={kind === "spell" ? t("Level") : t("Challenge rating")}
+              value={grade}
+              onValueChange={setGrade}
+              options={[
+                { value: "all", label: kind === "spell" ? t("Any level") : t("Any challenge") },
+                ...grades.map((g) => ({ value: g, label: kind === "creature" ? t("Challenge {n}", { n: g }) : g === "0" ? t("Cantrip") : t("Level {n}", { n: g }) })),
               ]}
             />
           )}

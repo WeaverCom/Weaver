@@ -10,7 +10,7 @@ import { playerView } from "../../core/lore";
 import { Button, Note } from "../kit";
 import { partyFace } from "../Portrait";
 import { MapView } from "./MapView";
-import { revealContext } from "./WorldView";
+import { revealContext } from "../../core/worldSearch";
 import { t } from "@/i18n";
 
 const seenKey = (campaignId: string) => `weaver.shownMap.${campaignId}`;

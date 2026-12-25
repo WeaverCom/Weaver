@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { Campaign, Shop, ShopItem } from "../core/campaign";
 import type { Character } from "../core/character";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
-import { addShop, buy, leftOnShelf, priceText, purseCp, removeShop, shelfItem, soldCounts, updateShop } from "../core/shops";
+import { addShop, buy, leftOnShelf, offerFor, priceText, purseCp, removeShop, sell, shelfItem, soldCounts, updateShop } from "../core/shops";
 import { priceShare } from "../core/standing";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
@@ -13,6 +13,7 @@ import { Badge, Button, cx, Disclosure, Field, inputClass, SelectBox } from "./k
 import { LookupPanel } from "./Lookup";
 import { MentionArea, MentionText } from "./mentions";
 import { t } from "@/i18n";
+import { txName } from "@/i18n/content";
 
 const NOBODY = "__none__";
 
@@ -74,6 +75,19 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
               {priceShare(c, shop) !== 100 && <span>{t("The party pays {n}% of these prices.", { n: priceShare(c, shop) })}</span>}
             </div>
           )}
+          <label className="flex items-center gap-2 text-sm">
+            <span className="text-ink-soft">{t("Buys from the party at")}</span>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              className={cx(inputClass, "w-18 py-1")}
+              title={t("0: it doesn't buy.")}
+              value={shop.buys}
+              onChange={(e) => set({ buys: Math.min(100, Math.max(0, Math.round(Number(e.target.value) || 0))) })}
+            />
+            %
+          </label>
           <MentionArea
             rows={2}
             aria-label={t("Description")}
@@ -156,6 +170,36 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
         </section>
       )}
     </div>
+  );
+}
+
+/** What the character carries that this shop would buy. */
+function SellTo({ shop, seller, registry, onUpdateCharacter }: { shop: Shop; seller: Character; registry: ContentRegistry; onUpdateCharacter: (c: Character) => void }) {
+  const nameOf = (e: Character["inventory"][number]) => {
+    const def = e.ref ? registry.get(e.ref) : undefined;
+    return e.name || (def ? txName(def) : "");
+  };
+  const wanted = seller.inventory.flatMap((e) => {
+    const cp = e.quantity > 0 ? offerFor(shop, e, registry) : 0;
+    return cp ? [{ e, cp }] : [];
+  });
+  if (!wanted.length) return null;
+  return (
+    <SelectBox
+      className="w-auto max-w-full self-start"
+      aria-label={t("Sell something to {shop}", { shop: shop.name })}
+      placeholder={t("Sell something…")}
+      value=""
+      options={wanted.map(({ e, cp }) => ({ value: e.id, label: `${nameOf(e)}${e.quantity > 1 ? ` (${e.quantity})` : ""}: ${priceText(cp)}` }))}
+      onValueChange={async (id) => {
+        const it = wanted.find((w) => w.e.id === id);
+        if (!it) return;
+        const name = nameOf(it.e);
+        if (!(await ask({ title: t("Sell one {name}?", { name }), body: t("{seller} gets {price}.", { seller: seller.name, price: priceText(it.cp) }), action: t("Sell") }))) return;
+        const next = sell(seller, shop, id, registry);
+        if (next) onUpdateCharacter(next);
+      }}
+    />
   );
 }
 
@@ -255,6 +299,7 @@ export function ShopFront({ campaign: c, mine, registry, onUpdateCharacter }: { 
               );
             })}
           </ul>
+          <SellTo shop={shop} seller={buyer} registry={registry} onUpdateCharacter={onUpdateCharacter} />
         </section>
       ))}
     </div>

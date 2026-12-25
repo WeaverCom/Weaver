@@ -1,0 +1,8 @@
+- **Dice in rules text can be tapped.** "2d6 + 3" or "+5 to hit" in a spell, a feature or a creature rolls where you read it.
+- **Spells roll too:** attack, damage and healing are buttons on each spell, at the level of the slot you pick, and one button casts it.
+- When a condition gives you advantage or disadvantage, the dice tray offers it right after the roll. It's never applied by itself.
+- The dice tray rolls anything you type, such as 2d6 + 1d4 + 3.
+- Play shows the damage your character resists, and a button halves what you typed.
+- A short rest has one window for hit dice and everything that comes back. After a long rest, one tap takes you to change your spells.
+- Add, equip and attune to items without leaving Play.
+- The screen stays on while you play, run a fight or show the display.

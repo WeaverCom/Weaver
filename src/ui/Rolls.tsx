@@ -6,7 +6,10 @@ import type { Character } from "../core/character";
 import { parseDice, rollFormula } from "../core/dice";
 import { addGmRoll, rollFeed } from "../core/rollLog";
 import { Switch } from "@/components/ui/switch";
+import { AskParty, AskResults } from "./Asks";
 import { setLiveSync } from "./campaignSync";
+import type { ContentRegistry } from "../core/registry";
+import { findSystem } from "../core/system";
 import { rollDie } from "./dice";
 import { Button, cx, Field, inputClass } from "./kit";
 import { getLocale, t } from "@/i18n";
@@ -15,7 +18,7 @@ import { getLocale, t } from "@/i18n";
 export const rollerName = (c: Campaign, r: SharedRoll, mine: Character[] = []) =>
   r.by === undefined ? t("GM") : ([...mine, ...c.party].find((m) => m.id === r.by)?.name ?? c.board.members.find((m) => m.id === r.by)?.name ?? t("Someone"));
 
-export function RollsSection({ campaign: c, mine, onSave }: { campaign: Campaign; mine: Character[]; onSave: (c: Campaign) => void }) {
+export function RollsSection({ campaign: c, mine, registry, onSave }: { campaign: Campaign; mine: Character[]; registry: ContentRegistry; onSave: (c: Campaign) => void }) {
   const dm = c.role === "dm";
   const [formula, setFormula] = useState("1d20");
   const [label, setLabel] = useState("");
@@ -39,6 +42,12 @@ export function RollsSection({ campaign: c, mine, onSave }: { campaign: Campaign
     <div className="flex flex-col gap-4">
       {dm && (
         <>
+          {!findSystem(registry, c.ruleset) && (
+            <div className="flex flex-col items-start gap-3 empty:hidden">
+              <AskParty campaign={c} own={new Set(mine.map((m) => m.id))} registry={registry} onSave={onSave} />
+              <AskResults campaign={c} onSave={onSave} />
+            </div>
+          )}
           <form
             className="flex flex-wrap items-end gap-3"
             onSubmit={(e) => {

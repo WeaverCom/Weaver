@@ -48,7 +48,10 @@ import { HandoverPanel, MyPublicKey } from "./Handover";
 import { creatureToCombatant, creatureToNpc } from "../core/bridge";
 import { addCombatant } from "../core/campaignTools";
 import { LOOKUP_KINDS, LookupButton, LookupPanel } from "./Lookup";
-import { CombatTracker, HandoutsEditor, HandoutsReader, LootStash, PartyCheck } from "./TableTools";
+import { CombatTracker } from "./CombatTracker";
+import { AskParty, AskResults } from "./Asks";
+import { Rollable } from "./rollable";
+import { HandoutsEditor, HandoutsReader, LootStash, PartyCheck } from "./TableTools";
 import { HpMethod, totalLevel, type Character } from "../core/character";
 import { HP_METHOD_NAMES } from "./HitPoints";
 import { ENCUMBRANCE_NAMES } from "./Inventory";
@@ -79,7 +82,8 @@ import { ask } from "./confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CharacterCard } from "./CharacterCard";
-import { revealContext, WorldEditor, WorldReader } from "./world/WorldView";
+import { WorldEditor, WorldReader } from "./world/WorldView";
+import { revealContext } from "../core/worldSearch";
 import { ShownMapNotice } from "./world/ShownMap";
 import { CharacterRoles, PartyRoles, RolesEditor } from "./world/Roles";
 import { playerView } from "../core/lore";
@@ -128,6 +132,8 @@ interface Props {
 export interface CampaignTarget {
   id: string;
   section: Section;
+  /** A world entry to open there. */
+  entry?: string;
   at: number;
 }
 
@@ -501,190 +507,200 @@ function CampaignPage({
     // `#` suggests from the campaign's own books, whatever character is open elsewhere.
     <RulesProvider registry={registry}>
       <WorldRefsProvider refs={worldRefsOf(c)}>
-        <div className="flex flex-col gap-5 max-md:gap-3 max-md:pb-20">
-          {/* Phones: on one line with the header's buttons, which would otherwise take the name's room. */}
-          <div className="max-md:flex max-md:min-h-9 max-md:items-center max-md:justify-between max-md:gap-2">
-            <button type="button" onClick={onBack} className="inline-flex min-w-0 items-center gap-1 text-sm text-ink-soft hover:text-indigo">
-              <ChevronLeft className="size-4 shrink-0" /> <span className="truncate">{t("All campaigns")}</span>
-            </button>
-            {!roomy && actions}
-          </div>
-          <header className="flex flex-wrap items-start gap-3 max-md:items-center max-md:gap-2">
-            <div className="min-w-[min(12rem,100%)] flex-1 md:min-w-[14rem]">
-              {dm ? (
-                <input
-                  aria-label={t("Campaign name")}
-                  className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold text-ellipsis hover:border-line focus:border-indigo focus:outline-none max-md:text-2xl"
-                  value={c.name}
-                  onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })}
-                />
-              ) : (
-                <h2 className="truncate font-serif text-4xl font-bold max-md:text-2xl">{c.name}</h2>
-              )}
-              <p className="text-ink-soft max-md:truncate max-md:text-xs">
-                {dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
-                {c.worldCalendar && ` · ${worldDateText(c.worldCalendar, c.worldCalendar.today)}`}
-              </p>
+        <Rollable>
+          <div className="flex flex-col gap-5 max-md:gap-3 max-md:pb-20">
+            {/* Phones: on one line with the header's buttons, which would otherwise take the name's room. */}
+            <div className="max-md:flex max-md:min-h-9 max-md:items-center max-md:justify-between max-md:gap-2">
+              <button type="button" onClick={onBack} className="inline-flex min-w-0 items-center gap-1 text-sm text-ink-soft hover:text-indigo">
+                <ChevronLeft className="size-4 shrink-0" /> <span className="truncate">{t("All campaigns")}</span>
+              </button>
+              {!roomy && actions}
             </div>
-            {roomy && actions}
-          </header>
-
-          <CampaignConnectionNote campaign={c} />
-          {!dm && <ShownMapNotice campaign={c} characters={mine} />}
-          {dm && <GmPhoneHint />}
-          <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
-            <nav aria-label={t("Campaign sections")} className="hidden md:flex md:flex-col md:gap-1">
-              {sections.map(([id, label, Icon]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-current={section === id ? "page" : undefined}
-                  onClick={() => go(id)}
-                  className={cx(
-                    "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium whitespace-nowrap",
-                    section === id ? "bg-indigo-wash text-indigo" : "text-ink-soft hover:bg-sunken hover:text-ink",
-                  )}
-                >
-                  <Icon className="size-4" aria-hidden /> {label}
-                  {id === "connection" && c.link && <span role="img" className="ml-auto size-2 rounded-full bg-indigo" aria-label={t("Connected")} />}
-                </button>
-              ))}
-            </nav>
-
-            <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:gap-3 max-md:p-3.5">
-              {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
-              {section === "overview" && (
-                <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={go} onShare={share} onOpenCharacter={onOpenCharacter} onUpdateCharacter={onUpdateCharacter} />
-              )}
-              {section === "calendar" && (
-                <SubPages
-                  label={t("Which calendar")}
-                  pages={[
-                    { id: "play", name: t("When we play"), page: <CalendarSection campaign={c} campaigns={campaigns} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
-                    {
-                      id: "world",
-                      name: t("In the world"),
-                      page: <WorldCalendarView campaign={c} entries={dm ? c.lore.entries : playerView(c.lore, revealContext(c, mine)).entries} registry={registry} onSave={save} />,
-                    },
-                    ...(dm
-                      ? [
-                          { id: "living", name: t("While they're away"), page: <LivingWorldView campaign={c} registry={registry} onSave={save} /> },
-                          { id: "road", name: t("On the road"), page: <TravelPage campaign={c} registry={registry} onSave={save} onFight={() => go("combat")} /> },
-                          { id: "downtime", name: t("Downtime"), page: <DowntimePage campaign={c} registry={registry} onSave={save} /> },
-                        ]
-                      : []),
-                  ]}
-                />
-              )}
-              {section === "party" &&
-                (dm ? (
-                  <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} />
-                ) : (
-                  <PlayerCharacters campaign={c} characters={characters} onNewCharacter={onNewCharacter} onOpenCharacter={onOpenCharacter} onAssign={onAssign} onUpdateCharacter={onUpdateCharacter} />
-                ))}
-              {section === "world" &&
-                (dm ? (
-                  <WorldEditor campaign={c} party={c.party} onSave={save} registry={registry} packs={packs} onSavePack={onSavePack} />
-                ) : (
-                  <WorldReader
-                    lore={playerView(c.lore, revealContext(c, mine))}
-                    party={mine.map(partyFace)}
-                    members={c.board.members}
-                    ties={visibleTies({ board: c.board, mine }, new Set(mine.map((m) => m.id)))}
-                    combat={c.combat}
-                    showingId={c.showing?.entryId}
-                    empty={
-                      <p className="text-ink-soft">
-                        {mine.length ? t("Your GM hasn't revealed anything about the world yet.") : t("Add a character to this campaign (Your characters) to see what your GM revealed to it.")}
-                      </p>
-                    }
+            <header className="flex flex-wrap items-start gap-3 max-md:items-center max-md:gap-2">
+              <div className="min-w-[min(12rem,100%)] flex-1 md:min-w-[14rem]">
+                {dm ? (
+                  <input
+                    aria-label={t("Campaign name")}
+                    className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold text-ellipsis hover:border-line focus:border-indigo focus:outline-none max-md:text-2xl"
+                    value={c.name}
+                    onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })}
                   />
+                ) : (
+                  <h2 className="truncate font-serif text-4xl font-bold max-md:text-2xl">{c.name}</h2>
+                )}
+                <p className="text-ink-soft max-md:truncate max-md:text-xs">
+                  {dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
+                  {c.worldCalendar && ` · ${worldDateText(c.worldCalendar, c.worldCalendar.today)}`}
+                </p>
+              </div>
+              {roomy && actions}
+            </header>
+
+            <CampaignConnectionNote campaign={c} />
+            {!dm && <ShownMapNotice campaign={c} characters={mine} />}
+            {dm && <GmPhoneHint />}
+            <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
+              <nav aria-label={t("Campaign sections")} className="hidden md:flex md:flex-col md:gap-1">
+                {sections.map(([id, label, Icon]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-current={section === id ? "page" : undefined}
+                    onClick={() => go(id)}
+                    className={cx(
+                      "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium whitespace-nowrap",
+                      section === id ? "bg-indigo-wash text-indigo" : "text-ink-soft hover:bg-sunken hover:text-ink",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden /> {label}
+                    {id === "connection" && c.link && <span role="img" className="ml-auto size-2 rounded-full bg-indigo" aria-label={t("Connected")} />}
+                  </button>
                 ))}
-              {section === "handouts" &&
-                (dm ? (
+              </nav>
+
+              <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:gap-3 max-md:p-3.5">
+                {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
+                {section === "overview" && (
+                  <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={go} onShare={share} onOpenCharacter={onOpenCharacter} onUpdateCharacter={onUpdateCharacter} />
+                )}
+                {section === "calendar" && (
                   <SubPages
-                    label={t("Handouts & quests")}
+                    label={t("Which calendar")}
                     pages={[
-                      { id: "handouts", name: t("Handouts"), page: <HandoutsEditor campaign={c} registry={registry} onSave={save} /> },
-                      { id: "rumours", name: t("Rumours"), page: <RumoursPage campaign={c} onSave={save} /> },
+                      { id: "play", name: t("When we play"), page: <CalendarSection campaign={c} campaigns={campaigns} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
+                      {
+                        id: "world",
+                        name: t("In the world"),
+                        page: <WorldCalendarView campaign={c} entries={dm ? c.lore.entries : playerView(c.lore, revealContext(c, mine)).entries} registry={registry} onSave={save} />,
+                      },
+                      ...(dm
+                        ? [
+                            { id: "living", name: t("While they're away"), page: <LivingWorldView campaign={c} registry={registry} onSave={save} /> },
+                            { id: "road", name: t("On the road"), page: <TravelPage campaign={c} registry={registry} onSave={save} onFight={() => go("combat")} /> },
+                            { id: "downtime", name: t("Downtime"), page: <DowntimePage campaign={c} registry={registry} onSave={save} /> },
+                          ]
+                        : []),
                     ]}
                   />
-                ) : (
-                  <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />
-                ))}
-              {section === "loot" && dm && (
-                <SubPages
-                  label={t("Loot & shops")}
-                  pages={[
-                    { id: "loot", name: t("Loot"), page: <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
-                    { id: "shops", name: t("Shops"), page: <ShopsEditor campaign={c} registry={registry} onSave={save} /> },
-                  ]}
-                />
-              )}
-              {section === "shops" && !dm && <ShopFront campaign={c} mine={mine} registry={registry} onUpdateCharacter={onUpdateCharacter} />}
-              {section === "dice" &&
-                (dm ? (
+                )}
+                {section === "party" &&
+                  (dm ? (
+                    <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} />
+                  ) : (
+                    <PlayerCharacters
+                      campaign={c}
+                      characters={characters}
+                      onNewCharacter={onNewCharacter}
+                      onOpenCharacter={onOpenCharacter}
+                      onAssign={onAssign}
+                      onUpdateCharacter={onUpdateCharacter}
+                    />
+                  ))}
+                {section === "world" &&
+                  (dm ? (
+                    <WorldEditor startEntry={start?.id === c.id ? start.entry : undefined} campaign={c} party={c.party} onSave={save} registry={registry} packs={packs} onSavePack={onSavePack} />
+                  ) : (
+                    <WorldReader
+                      startEntry={start?.id === c.id ? start.entry : undefined}
+                      lore={playerView(c.lore, revealContext(c, mine))}
+                      party={mine.map(partyFace)}
+                      members={c.board.members}
+                      ties={visibleTies({ board: c.board, mine }, new Set(mine.map((m) => m.id)))}
+                      combat={c.combat}
+                      showingId={c.showing?.entryId}
+                      empty={
+                        <p className="text-ink-soft">
+                          {mine.length ? t("Your GM hasn't revealed anything about the world yet.") : t("Add a character to this campaign (Your characters) to see what your GM revealed to it.")}
+                        </p>
+                      }
+                    />
+                  ))}
+                {section === "handouts" &&
+                  (dm ? (
+                    <SubPages
+                      label={t("Handouts & quests")}
+                      pages={[
+                        { id: "handouts", name: t("Handouts"), page: <HandoutsEditor campaign={c} registry={registry} onSave={save} /> },
+                        { id: "rumours", name: t("Rumours"), page: <RumoursPage campaign={c} onSave={save} /> },
+                      ]}
+                    />
+                  ) : (
+                    <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />
+                  ))}
+                {section === "loot" && dm && (
                   <SubPages
-                    label={t("Rolls & tables")}
+                    label={t("Loot & shops")}
                     pages={[
-                      { id: "rolls", name: t("Rolls"), page: <RollsSection campaign={c} mine={mine} onSave={save} /> },
-                      { id: "tables", name: t("Random tables"), page: <RandomTables campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
+                      { id: "loot", name: t("Loot"), page: <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
+                      { id: "shops", name: t("Shops"), page: <ShopsEditor campaign={c} registry={registry} onSave={save} /> },
                     ]}
                   />
-                ) : (
-                  <RollsSection campaign={c} mine={mine} onSave={save} />
-                ))}
-              {section === "combat" && dm && <CombatTracker campaign={c} registry={registry} onSave={save} />}
-              {section === "sound" && dm && <SoundSection />}
-              {section === "rules" && (
-                <SubPages
-                  label={t("Rules")}
-                  pages={[
-                    { id: "rules", name: t("Rules"), page: <Rules campaign={c} packs={packs} registry={registry} onSave={save} /> },
-                    { id: "zero", name: t("Session zero"), page: <SessionZeroPage campaign={c} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
-                  ]}
-                />
-              )}
-              {section === "sessions" && dm && (
-                <SubPages
-                  key={page.n}
-                  start={page.id}
-                  label={t("Sessions")}
-                  pages={[
-                    { id: "prepare", name: t("Prepare"), page: <PreparePage campaign={c} registry={registry} onSave={save} onGo={go} /> },
-                    { id: "notes", name: t("Session notes"), page: <Sessions campaign={c} registry={registry} onSave={save} /> },
-                    { id: "secrets", name: t("Secrets & clues"), page: <SecretsPage campaign={c} onSave={save} /> },
-                  ]}
-                />
-              )}
-              {section === "connection" && dm && (
-                <div className="flex flex-col gap-3">
-                  <SectionTitle title={t("Connection")} hint={t("Connect the party so characters and rule changes travel by themselves.")} />
-                  <CampaignLinkPanel campaign={c} onSave={onSave} onShare={share} />
-                  <HandoverPanel campaign={c} onSave={onSave} />
-                </div>
-              )}
-            </section>
+                )}
+                {section === "shops" && !dm && <ShopFront campaign={c} mine={mine} registry={registry} onUpdateCharacter={onUpdateCharacter} />}
+                {section === "dice" &&
+                  (dm ? (
+                    <SubPages
+                      label={t("Rolls & tables")}
+                      pages={[
+                        { id: "rolls", name: t("Rolls"), page: <RollsSection campaign={c} mine={mine} registry={registry} onSave={save} /> },
+                        { id: "tables", name: t("Random tables"), page: <RandomTables campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
+                      ]}
+                    />
+                  ) : (
+                    <RollsSection campaign={c} mine={mine} registry={registry} onSave={save} />
+                  ))}
+                {section === "combat" && dm && <CombatTracker campaign={c} own={new Set(mine.map((x) => x.id))} registry={registry} onSave={save} />}
+                {section === "sound" && dm && <SoundSection />}
+                {section === "rules" && (
+                  <SubPages
+                    label={t("Rules")}
+                    pages={[
+                      { id: "rules", name: t("Rules"), page: <Rules campaign={c} packs={packs} registry={registry} onSave={save} /> },
+                      { id: "zero", name: t("Session zero"), page: <SessionZeroPage campaign={c} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
+                    ]}
+                  />
+                )}
+                {section === "sessions" && dm && (
+                  <SubPages
+                    key={page.n}
+                    start={page.id}
+                    label={t("Sessions")}
+                    pages={[
+                      { id: "prepare", name: t("Prepare"), page: <PreparePage campaign={c} registry={registry} onSave={save} onGo={go} /> },
+                      { id: "notes", name: t("Session notes"), page: <Sessions campaign={c} registry={registry} onSave={save} /> },
+                      { id: "secrets", name: t("Secrets & clues"), page: <SecretsPage campaign={c} onSave={save} /> },
+                    ]}
+                  />
+                )}
+                {section === "connection" && dm && (
+                  <div className="flex flex-col gap-3">
+                    <SectionTitle title={t("Connection")} hint={t("Connect the party so characters and rule changes travel by themselves.")} />
+                    <CampaignLinkPanel campaign={c} onSave={onSave} onShare={share} />
+                    <HandoverPanel campaign={c} onSave={onSave} />
+                  </div>
+                )}
+              </section>
+            </div>
+            {/* Phones: the main sections in thumb reach, and the rest under "More". */}
+            {!roomy && (
+              <PhoneBar
+                label={t("Campaign sections")}
+                all={t("All sections")}
+                places={sections.map(([id, label, icon]) => ({ id, label, icon, ...(id === "connection" && c.link ? { note: t("Connected") } : {}) }))}
+                main={
+                  dm
+                    ? [{ id: "overview" }, { id: "party" }, { id: "world" }, { id: "combat" }]
+                    : [{ id: "overview" }, { id: "party", short: t("Characters") }, { id: "world" }, { id: "handouts", short: t("Handouts") }]
+                }
+                value={section}
+                onPick={(id) => {
+                  go(id);
+                  window.scrollTo(0, 0);
+                }}
+              />
+            )}
           </div>
-          {/* Phones: the main sections in thumb reach, and the rest under "More". */}
-          {!roomy && (
-            <PhoneBar
-              label={t("Campaign sections")}
-              all={t("All sections")}
-              places={sections.map(([id, label, icon]) => ({ id, label, icon, ...(id === "connection" && c.link ? { note: t("Connected") } : {}) }))}
-              main={
-                dm
-                  ? [{ id: "overview" }, { id: "party" }, { id: "world" }, { id: "combat" }]
-                  : [{ id: "overview" }, { id: "party", short: t("Characters") }, { id: "world" }, { id: "handouts", short: t("Handouts") }]
-              }
-              value={section}
-              onPick={(id) => {
-                go(id);
-                window.scrollTo(0, 0);
-              }}
-            />
-          )}
-        </div>
+        </Rollable>
       </WorldRefsProvider>
     </RulesProvider>
   );
@@ -1085,7 +1101,9 @@ function Party({
             options={own.map((x) => ({ value: x.id, label: x.name }))}
           />
         )}
+        {!system && <AskParty campaign={c} own={new Set(characters.map((x) => x.id))} registry={registry} onSave={onSave} />}
       </div>
+      <AskResults campaign={c} onSave={onSave} />
       <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add an ally or NPC from the compendium")}</span>}>
         <LookupPanel
           registry={registry}

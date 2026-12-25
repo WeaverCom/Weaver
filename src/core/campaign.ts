@@ -215,6 +215,10 @@ export const Combatant = z.object({
   joined: z.number().int().min(0).optional(),
   /** Where its token stands on the battle map, in % of the picture. */
   pos: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).optional(),
+  /** GM only: the players don't know it's there. */
+  hidden: z.boolean().optional(),
+  /** GM only: limited uses spent, by action name (core/foeUses.ts). */
+  used: z.record(z.string().max(200), z.number().int().min(0).max(100)).optional(),
 });
 export type Combatant = z.infer<typeof Combatant>;
 
@@ -235,6 +239,24 @@ export const Combat = z.object({
     .optional(),
 });
 export type Combat = z.infer<typeof Combat>;
+
+/**
+ * Something the GM asks of characters, for their players to answer in Play with one tap (core/asks.ts): make a
+ * roll, take damage… Nothing happens to a character until its player says so.
+ */
+export const Ask = z.object({
+  id: z.string().min(1).max(100),
+  at: z.string().max(40),
+  /** Character ids. */
+  to: z.array(z.string().max(100)).max(100),
+  kind: z.enum(["roll", "damage", "heal", "condition", "xp", "rest"]),
+  /** What to roll ("save:dex", "check:str", "skill:Perception", "initiative"), the condition's name, or "short" / "long". */
+  what: z.string().max(200).default(""),
+  amount: z.number().int().min(0).max(10_000_000).optional(),
+  /** GM only: what the roll has to reach. */
+  dc: z.number().int().min(1).max(100).optional(),
+});
+export type Ask = z.infer<typeof Ask>;
 
 /** One kind of foe in a prepared fight: a stat block, a world entry or just a name, times `count`. */
 export const EncounterMember = z.object({
@@ -268,7 +290,7 @@ export type Encounter = z.infer<typeof Encounter>;
 export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
-  current: 7,
+  current: 8,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
@@ -286,6 +308,8 @@ export const CAMPAIGN_RECORD = defineFormat({
     { to: 6, what: "Single entries the GM forbids or requires (rules.entries)", up: (c) => c },
     // Nothing to change: no place has one at first.
     { to: 7, what: "The language of a place in the world (lore.entries.language)", up: (c) => c },
+    // Nothing to change: all of them start empty.
+    { to: 8, what: "What the GM asks of characters (asks); hidden foes and their spent uses (combat.combatants.hidden, .used); what a shop pays (shops.buys)", up: (c) => c },
   ],
 });
 
@@ -320,6 +344,8 @@ export const Shop = z.object({
   /** Closed shops stay with the GM. */
   open: z.boolean().default(false),
   items: z.array(ShopItem).max(500).default([]),
+  /** What it pays for things the party sells, in % of their price. 0: it doesn't buy. */
+  buys: z.number().int().min(0).max(100).default(0),
 });
 export type Shop = z.infer<typeof Shop>;
 
@@ -441,6 +467,8 @@ const CampaignShape = z.object({
   stash: z.object({ items: z.array(StashItem).default([]), gp: z.number().int().min(0).default(0) }).default({ items: [], gp: 0 }),
   /** Items and gold the GM hands to characters; each player takes theirs. */
   gifts: z.array(Gift).default([]),
+  /** What the GM asks of characters; their players answer in Play (core/asks.ts). */
+  asks: z.array(Ask).max(200).default([]),
   /**
    * What the party knows of each other, written by the GM's device from the party's characters when it
    * shares the campaign (core/party.ts `partyBoard`). Only what their players chose to share: anything kept
@@ -583,6 +611,7 @@ export const sharedCampaign = (c: Campaign): Campaign => ({
   keys: {},
   stash: { items: [], gp: 0 },
   combat: c.combat ? sharedCombat(c.combat) : undefined,
+  asks: c.asks.map(({ dc: _, ...a }) => a),
   pinned: [],
   lore: c.veiled ? emptyLore(c.lore) : shareableLore(c.lore),
   handouts: c.veiled ? [] : c.handouts.filter((h) => !h.hidden),
@@ -638,6 +667,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     mixes: incoming.mixes,
     lockOverrides: incoming.lockOverrides,
     gifts: incoming.gifts,
+    asks: incoming.asks,
     board: incoming.board,
     handouts: incoming.handouts,
     combat: incoming.combat,
@@ -730,15 +760,25 @@ export function keepLocked(before: Character, after: Character, sections: readon
   return out;
 }
 
-/** Players see who acts and when, and the party's own numbers; monsters' hit points and AC stay with the GM. */
+/** The turn order: highest initiative first, ties by name; anyone without one yet goes last. */
+export const turnOrder = (combat: Combat): Combatant[] => [...combat.combatants].sort((a, b) => (b.initiative ?? -Infinity) - (a.initiative ?? -Infinity) || a.name.localeCompare(b.name));
+
+/** Players see who acts and when, and the party's own numbers; monsters' hit points and AC, and hidden foes, stay with the GM. */
 export function sharedCombat(c: Combat): Combat {
   // A fight being set up stays with the GM until it starts.
   if (!c.active) return { ...c, combatants: [], events: undefined, waves: undefined };
+  const order = turnOrder(c);
+  const seen = c.combatants.filter((x) => !x.hidden);
+  // During a hidden foe's turn, players still see whoever acted last.
+  const turn = Math.max(0, order.slice(0, c.turn + 1).filter((x) => !x.hidden).length - 1);
   return {
     ...c,
+    turn,
     events: undefined,
     waves: undefined,
-    combatants: c.combatants.map((x) => (x.characterId ? { ...x, notes: "" } : { ...x, hp: undefined, hpMax: undefined, ac: undefined, creatureRef: undefined, entryId: undefined, notes: "" })),
+    combatants: seen.map((x) =>
+      x.characterId ? { ...x, notes: "" } : { ...x, hp: undefined, hpMax: undefined, ac: undefined, creatureRef: undefined, entryId: undefined, used: undefined, notes: "" },
+    ),
   };
 }
 

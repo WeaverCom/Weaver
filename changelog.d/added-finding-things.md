@@ -1,0 +1,2 @@
+- The quick search (Ctrl+K) also finds campaigns and the entries of their worlds. Players only find what their GM revealed to them.
+- The Compendium narrows spells by level and creatures by challenge rating.

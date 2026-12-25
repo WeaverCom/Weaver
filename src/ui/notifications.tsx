@@ -147,6 +147,8 @@ export function headline(n: News): string {
       return t("Free days for your character: {n}", { n: n.n ?? 0 });
     case "results":
       return t("How your free days went");
+    case "call":
+      return t("Your GM asks something of {who}", { who });
     case "answered":
       return t("{who} said when they can play", { who });
     case "joined":

@@ -85,7 +85,7 @@ export const setCampaignPageOpen = (open: boolean) => {
   if (open) void syncCampaignsNow();
 };
 
-/** While a map is open full screen or shown to the table, look for changes every few seconds. */
+/** While a map is shown, a fight is on or the GM waits for answers, look for changes every few seconds. */
 let live = 0;
 let liveTimer: ReturnType<typeof setInterval> | undefined;
 export function setLiveSync(on: boolean) {

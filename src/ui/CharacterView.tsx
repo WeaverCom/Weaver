@@ -922,7 +922,16 @@ export function CharacterView({
               </Note>
             )}
             <div inert={isFrozen(c)} className={cx("lg:min-h-0 lg:flex-1", isFrozen(c) && "pointer-events-none opacity-60")}>
-              <PlayView character={c} registry={registry} onChange={save} />
+              <PlayView
+                character={c}
+                registry={registry}
+                onChange={save}
+                campaign={campaign}
+                onBuild={(to) => {
+                  setMode("build");
+                  setStep(to);
+                }}
+              />
             </div>
           </>
         ) : mode === "sheet" ? (

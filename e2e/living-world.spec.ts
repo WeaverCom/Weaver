@@ -78,8 +78,9 @@ test("a foe's tactic card follows the fight, and the GM can change it", async ({
   await start(page, "Combat", { combat: { active: true, round: 1, turn: 0, combatants: [wolf, { id: "thug", name: "Thug", initiative: 1 }] } });
   const line = page.getByRole("button", { name: "Tactics of Wolf" });
   await expect(line).toContainText("Round 1: Stalk them unseen");
+  await page.getByRole("checkbox", { name: "Select Wolf" }).check();
   await page.getByLabel("Amount").fill("8");
-  await page.getByRole("button", { name: "Hit", exact: true }).click();
+  await page.getByRole("button", { name: "Damage", exact: true }).click();
   await expect(line).toContainText("Below 50% HP: Run for its lair.");
   await shot(page, "fight");
   await line.click();

@@ -15,6 +15,8 @@ import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Badge, Button, inputClass, Tabs } from "./kit";
 import { EntityDetail } from "./EntityDetail";
+import { FoeUses } from "./foeUses";
+import { Rollable } from "./rollable";
 import { LookupPanel } from "./Lookup";
 import { TacticCard } from "./Tactics";
 import { t } from "@/i18n";
@@ -107,7 +109,11 @@ export function FighterSheet({
             {shown === "actions" &&
               (creature ? (
                 <div className="flex flex-col gap-2">
-                  <EntityDetail e={creature} registry={registry} compact />
+                  <Rollable label={x.name}>
+                    <FoeUses def={creature} fighter={x} onChange={(used) => onSave(updateCombatant(c, x.id, { used }))}>
+                      <EntityDetail e={creature} registry={registry} compact />
+                    </FoeUses>
+                  </Rollable>
                   <div className="flex flex-wrap gap-2">
                     {!entry && (
                       <Button

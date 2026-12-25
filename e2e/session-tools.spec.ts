@@ -261,10 +261,7 @@ test("a fight that changes: an event is announced and reinforcements join at the
   await dialog.getByRole("button", { name: "Add", exact: true }).first().click();
   await dialog.getByLabel("Ogre joins in round").fill("2");
   await page.screenshot({ path: "e2e-screenshots/tools-fight-plan.png" });
-  // Another layout: the page is drawn again, and the fight opened anew.
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.getByRole("button", { name: /^The bridge/ }).click();
-  await dialog.getByText("As the fight goes on").click();
   await dialog.getByLabel("Ogre joins in round").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e-screenshots/tools-fight-plan-phone.png" });
   await dialog.getByRole("button", { name: "Load into the tracker" }).click();

@@ -63,12 +63,10 @@ test("runs a fight: adds monsters from the compendium and a timed condition", as
   await expect(page.getByRole("listitem").filter({ hasText: "Goblin Warrior 1" }).first()).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Goblin Warrior 2" }).first()).toBeVisible();
 
+  await page.getByRole("checkbox", { name: "Select Goblin Warrior 1" }).check();
+  await page.getByRole("group", { name: "Selected fighters" }).getByRole("button", { name: "Condition", exact: true }).click();
   await page.getByLabel("for rounds").fill("1");
-  await page.getByRole("textbox", { name: "Search the compendium" }).fill("Prone");
-  await page
-    .getByRole("button", { name: /^Put on / })
-    .first()
-    .click();
+  await page.getByRole("button", { name: "Prone", exact: true }).click();
   await expect(page.getByText(/Prone, until round/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
