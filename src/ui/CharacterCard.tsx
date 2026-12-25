@@ -4,11 +4,11 @@
  * built to read on any screen and with any font, unlike the print sheet.
  *
  * Everything named here that is a pack entry (class, species, background, spells, items, feats, skills,
- * proficiencies) opens its rules text inside the pop-up. Nothing is specific to a class or a book: the
+ * proficiencies) opens its rules text in a second pop-up, over this one. Nothing is specific to a class or a book: the
  * lists come from the sheet model (core/sheet.ts) and the character's own data.
  */
 import { nameFromRef } from "../core/registry";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Activity, ArrowLeft, Backpack, BookOpen, Feather, ScrollText, Swords, WandSparkles } from "lucide-react";
 import { ActivityFeed } from "./activity";
 import type { Character } from "../core/character";
@@ -27,7 +27,7 @@ import { t } from "@/i18n";
 
 type View = "combat" | "skills" | "spells" | "features" | "gear" | "story" | "activity";
 
-/** Opens a pack entry inside the pop-up. */
+/** Opens a pack entry over the pop-up. */
 const PeekContext = createContext<{ registry: ContentRegistry; open: (ref: string) => void } | null>(null);
 
 /** The entry a name stands for: its ref when known, else an exact name match in the packs (proficiencies, languages). */
@@ -94,6 +94,43 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** How long a just-opened entry ignores being closed: the second tap of a double tap lands beside it, or on a button. */
+const SETTLE_MS = 400;
+
+/** An entry's rules text over the card, which stays in sight behind it. Phones: a sheet that rises from the bottom. */
+function EntryPopup({ entry, registry, back, onClose }: { entry: IndexedEntity | undefined; registry: ContentRegistry; back: string; onClose: () => void }) {
+  const openedAt = useRef(0);
+  useEffect(() => {
+    if (entry) openedAt.current = performance.now();
+  }, [entry]);
+  // What it last showed stays while it leaves.
+  const [last, setLast] = useState(entry);
+  if (entry && entry !== last) setLast(entry);
+  const e = entry ?? last;
+  const close = () => {
+    if (performance.now() - openedAt.current > SETTLE_MS) onClose();
+  };
+  return (
+    <Dialog open={!!entry} onOpenChange={(o) => !o && close()}>
+      <DialogContent
+        aria-describedby={undefined}
+        className={cx(
+          "flex max-h-[80dvh] flex-col gap-0 overflow-hidden border border-indigo/60 p-0 shadow-2xl sm:max-w-2xl",
+          "max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:data-open:slide-in-from-bottom-10",
+        )}
+      >
+        <DialogTitle className="sr-only">{e && txName(e)}</DialogTitle>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 pt-10 sm:p-5 sm:pt-10">{e && <EntityDetail e={e} registry={registry} />}</div>
+        <div className="border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <Button onClick={close} className="max-sm:w-full">
+            <ArrowLeft /> <span className="min-w-0 truncate">{t("Back to {name}", { name: back })}</span>
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function CharacterCard({ character, registry, onClose, note }: { character: Character | null; registry: ContentRegistry; onClose: () => void; note?: string }) {
   const sheet = useMemo<SheetModel | undefined>(() => {
     if (!character) return undefined;
@@ -104,14 +141,13 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
     }
   }, [character, registry]);
   const [view, setView] = useState<View>("combat");
-  /** Entries opened from the card, newest last: Back returns to the previous one, then to the card. */
-  const [peek, setPeek] = useState<string[]>([]);
-  const peeked = peek.length ? registry.get(peek.at(-1)!) : undefined;
+  /** The entry open over the card. */
+  const [peek, setPeek] = useState<string | null>(null);
   const casting = sheet ? sheet.spellcasting.sources.length > 0 || sheet.spellcasting.granted.length > 0 || sheet.spellcasting.choices.length > 0 : false;
   const shownView = view === "spells" && !casting ? "combat" : view;
-  const ctx = useMemo(() => ({ registry, open: (ref: string) => setPeek((p) => [...p, ref]) }), [registry]);
+  const ctx = useMemo(() => ({ registry, open: setPeek }), [registry]);
   const close = () => {
-    setPeek([]);
+    setPeek(null);
     onClose();
   };
 
@@ -172,16 +208,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                 </div>
               </header>
 
-              {peeked ? (
-                <div className="flex min-w-0 flex-col gap-3 p-4 sm:p-5">
-                  <div>
-                    <Button onClick={() => setPeek((p) => p.slice(0, -1))}>
-                      <ArrowLeft /> {peek.length > 1 ? t("Back") : t("Back to {name}", { name: character.name })}
-                    </Button>
-                  </div>
-                  <EntityDetail e={peeked} registry={registry} />
-                </div>
-              ) : !sheet ? (
+              {!sheet ? (
                 <p className="p-5 text-ink-soft">{t("This character uses content that isn't installed here, so its numbers can't be shown.")}</p>
               ) : (
                 <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-5">
@@ -490,6 +517,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
               )}
             </>
           )}
+          <EntryPopup entry={peek ? registry.get(peek) : undefined} registry={registry} back={character?.name ?? ""} onClose={() => setPeek(null)} />
         </PeekContext.Provider>
       </DialogContent>
     </Dialog>
