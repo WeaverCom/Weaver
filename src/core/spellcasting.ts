@@ -241,7 +241,7 @@ export function spellProblems(c: Character, reg: ContentRegistry): string[] {
 export function resolveClassRef(idOrRef: string, packId: string, reg: ContentRegistry): string {
   if (idOrRef.includes(":")) return idOrRef;
   if (reg.getKind(`${packId}:${idOrRef}`, "class")) return `${packId}:${idOrRef}`;
-  return reg.all("class").find((k) => k.id === idOrRef)?.ref ?? `${packId}:${idOrRef}`;
+  return reg.known("class").find((k) => k.id === idOrRef)?.ref ?? `${packId}:${idOrRef}`;
 }
 
 export const qualifySpell = (ref: string, packId: string) => (ref.includes(":") ? ref : `${packId}:${ref}`);
@@ -271,7 +271,7 @@ export const LEGACY_SPELL_IDS: Record<string, string> = {
 export function resolveSpellRef(ref: string, reg: ContentRegistry): string | undefined {
   if (reg.getKind(ref, "spell")) return ref;
   const id = ref.split(":").pop() ?? ref;
-  const spells = reg.all("spell");
+  const spells = reg.known("spell");
   // A spell another enabled pack defines (a Tasha's subclass naming a Player's Handbook spell), then the SRD's name for it.
   return spells.find((x) => x.id === id)?.ref ?? spells.find((x) => x.id === LEGACY_SPELL_IDS[id])?.ref;
 }

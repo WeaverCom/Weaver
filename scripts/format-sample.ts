@@ -56,9 +56,17 @@ characters[0] = {
   limits: [{ id: "limit-1", text: "Spiders", kind: "line" }],
   downtime: [{ id: "free-1", activity: "Craft", note: "A bow" }],
 };
+const base = newCampaign("Fixture campaign", "5e-2024");
 const day = { year: 12, month: 1, day: 2 };
 const campaign = fixed({
-  ...newCampaign("Fixture campaign", "5e-2024"),
+  ...base,
+  rules: {
+    ...base.rules,
+    entries: {
+      "srd-5-2:druid": { rule: "banned", kind: "class", name: "Druid" },
+      "srd-5-2:evoker": { rule: "required", kind: "subclass", name: "Evoker", classRef: "srd-5-2:wizard" },
+    },
+  },
   id: "fixture0-campaign",
   party: characters.slice(0, 1),
   tables: [{ id: "table-1", name: "Weather", category: "weather", dice: "1d2", rows: [1, 2].map((from) => ({ from, weight: 1, text: from === 1 ? "Rain" : "Sun" })) }],

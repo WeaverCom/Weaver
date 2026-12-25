@@ -64,6 +64,7 @@ export const CAMPAIGN_BLOCK_NOTE = {
 } as const;
 
 export function applyProposal(c: Character, reg: ContentRegistry, p: Proposal): Character {
+  if (p.kind !== "remove-item" && !reg.offers(p.ref)) throw new Error(`The campaign's GM doesn't allow ${reg.get(p.ref)?.name ?? p.ref} for this character.`);
   switch (p.kind) {
     case "subclass": {
       const sub = reg.getKind(p.ref, "subclass");

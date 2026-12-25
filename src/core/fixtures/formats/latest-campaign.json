@@ -3,7 +3,7 @@
   "version": 1,
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 5,
+    "v": 6,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",
@@ -11,6 +11,19 @@
     "rules": {
       "allowedPacks": [],
       "packNames": {},
+      "entries": {
+        "srd-5-2:druid": {
+          "rule": "banned",
+          "kind": "class",
+          "name": "Druid"
+        },
+        "srd-5-2:evoker": {
+          "rule": "required",
+          "kind": "subclass",
+          "name": "Evoker",
+          "classRef": "srd-5-2:wizard"
+        }
+      },
       "startingLevel": 1,
       "abilityMethods": [],
       "houseRules": "",

@@ -9,7 +9,7 @@ import { totalLevel, type Character } from "./character";
 import { touch, type Campaign, type Combat, type Combatant, type Encounter, type EncounterMember, type Gift, type StashItem } from "./campaign";
 import { findSystem, systemProblems } from "./system";
 import { itemByName } from "./equipment";
-import { customItemKey, customItems, mixedEntries, mixStatus } from "./mixing";
+import { customItemKey, customItems, mixedEntries, mixStatus, ruledOutChoices } from "./mixing";
 import { levelKey } from "./progress";
 import { nameFromRef, type ContentRegistry } from "./registry";
 import { t } from "../i18n";
@@ -312,6 +312,7 @@ export function characterIssues(ch: Character, reg: ContentRegistry, campaign: C
         text: t("{name} is from another rules edition ({status})", { name: m.name, status: st === "declined" ? t("declined") : t("waiting for you") }),
       });
   }
+  for (const p of ruledOutChoices(ch, reg, campaign)) out.push({ severity: "todo", text: p.label });
   for (const e of customItems(ch)) {
     const st = mixStatus(campaign.mixes, ch.id, customItemKey(e.id));
     if (st !== "approved")

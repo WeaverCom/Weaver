@@ -55,6 +55,8 @@ export class ContentRegistry {
   private entities = new Map<string, IndexedEntity>();
   /** Which packs' entries are offered in lists and searches; every pack still resolves by ref. */
   private listed: (packId: string) => boolean = () => true;
+  /** Which entries lists and searches offer, among the listed packs (a campaign's rules: contentRules.ts). */
+  private offered: (e: IndexedEntity) => boolean = () => true;
 
   /**
    * The same content where lists and searches only offer some packs, while refs from every pack still
@@ -65,7 +67,21 @@ export class ContentRegistry {
     reg.packs = this.packs;
     reg.entities = this.entities;
     reg.listed = listed;
+    reg.offered = this.offered;
     return reg;
+  }
+
+  /** The same content where lists and searches leave some entries out; their refs still resolve. */
+  withOffer(offered: (e: IndexedEntity) => boolean): ContentRegistry {
+    const reg = this.withListing(this.listed);
+    reg.offered = offered;
+    return reg;
+  }
+
+  /** Whether an entry may be chosen (always, unless a campaign's rules leave it out). */
+  offers(ref: string): boolean {
+    const e = this.entities.get(ref);
+    return !e || this.offered(e);
   }
 
   /** The ruleset of the pack an entry comes from. */
@@ -158,7 +174,13 @@ export class ContentRegistry {
     return e && e.kind === kind ? (e as IndexedEntity<K>) : undefined;
   }
 
+  /** Entries to choose from. */
   all<K extends EntityKind>(kind: K): IndexedEntity<K>[] {
+    return this.known(kind).filter((e) => this.offered(e as IndexedEntity));
+  }
+
+  /** Every entry of the listed packs, also those that may not be chosen: for finding what a text or a pack names. */
+  known<K extends EntityKind>(kind: K): IndexedEntity<K>[] {
     return [...this.entities.values()].filter((e): e is IndexedEntity<K> => e.kind === kind && this.listed(e.packId));
   }
 
@@ -183,7 +205,7 @@ export class ContentRegistry {
     const q = query.trim().toLowerCase();
     const out: IndexedEntity[] = [];
     for (const e of this.entities.values()) {
-      if ((kind && e.kind !== kind) || !this.listed(e.packId)) continue;
+      if ((kind && e.kind !== kind) || !this.listed(e.packId) || !this.offered(e)) continue;
       const hay = `${e.name} ${e.tags.join(" ")} ${e.description}`.toLowerCase();
       if (!q || hay.includes(q)) out.push(e);
       if (out.length >= limit) break;

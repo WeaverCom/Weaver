@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PhoneMenu } from "./PhoneMenu";
 import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
-import { removeLevel } from "../core/levelDown";
+import { dropClass, dropSubclass, removeLevel } from "../core/levelDown";
 import { UNDO_SLOT, UndoButton } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
 import { useUndoKeys } from "./undoKeys";
@@ -16,6 +16,8 @@ import { AppearanceEditor, PortraitStudio } from "./Appearance";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { choicesToMake, mixedEntries, mixStatus, type MixedEntry } from "../core/mixing";
 import { Switch } from "@/components/ui/switch";
+import { ruleBreaks } from "../core/contentRules";
+import { contentRulesText } from "./ContentRules";
 import { applyCampaignRules, campaignAbilityMethods, LOCKED_SECTIONS, lockedSections, lockViolations, type Campaign } from "../core/campaign";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -233,6 +235,7 @@ export function CharacterView({
       },
     ]),
   );
+  const ruledOut = new Set(campaign ? ruleBreaks(c, registry, campaign).flatMap((b) => (b.ref && !b.excepted ? [b.ref] : [])) : []);
   const todoSections = new Set<string>(todo.map((t) => t.section));
   /** For the GM's lock: a language still to choose keeps its step open, also when nothing asks for it (older characters). */
   const openSections = languageSlots(c, registry).some((s) => languagesLeft(s) > 0) ? new Set([...todoSections, "languages"]) : todoSections;
@@ -384,6 +387,32 @@ export function CharacterView({
                           {t("d{die} hit die", { die: def.hitDie })}, {registry.packName(def.packId)}
                         </span>
                       )}
+                      {/* What the campaign's rules leave out can be swapped here, whatever the level. */}
+                      {ruledOut.has(cl.classRef) ? (
+                        <Button
+                          size="sm"
+                          onClick={async () => {
+                            if (
+                              await ask({
+                                title: t("Choose another class?"),
+                                body: t("The {class} levels and what was chosen for them are removed. You can undo this.", { class: nameOf(cl.classRef) || nameFromRef(cl.classRef) }),
+                                action: t("Choose another class"),
+                                danger: true,
+                              })
+                            )
+                              run(() => dropClass(c, cl.classRef, registry));
+                          }}
+                        >
+                          {t("Choose another class")}
+                        </Button>
+                      ) : (
+                        cl.subclassRef &&
+                        ruledOut.has(cl.subclassRef) && (
+                          <Button size="sm" onClick={() => run(() => dropSubclass(c, cl.classRef, registry))}>
+                            {t("Choose another subclass")}
+                          </Button>
+                        )
+                      )}
                     </li>
                   );
                 })}
@@ -392,7 +421,8 @@ export function CharacterView({
                 <label className="flex min-w-[min(14rem,100%)] flex-1 flex-col gap-1">
                   <span className="text-sm font-medium">{t("Class for your next level")}</span>
                   <SelectBox
-                    value={levelUpClass}
+                    placeholder={t("Choose a class…")}
+                    value={registry.offers(levelUpClass) ? levelUpClass : ""}
                     onValueChange={setLevelUpClass}
                     groups={groupByBook(classes, registry).map(([packId, list]) => ({
                       label:
@@ -405,7 +435,7 @@ export function CharacterView({
                 </label>
                 <Button
                   variant="primary"
-                  disabled={!levelUpClass || level >= 20 || mcProblems.length > 0 || !levelUpAllowed(campaign, c)}
+                  disabled={!levelUpClass || !registry.offers(levelUpClass) || level >= 20 || mcProblems.length > 0 || !levelUpAllowed(campaign, c)}
                   onClick={() =>
                     run(() => {
                       const next = levelUp(c, levelUpClass, registry);
@@ -911,7 +941,7 @@ export function CharacterView({
           </div>
         ) : (
           <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
-            {campaign && <CampaignNote campaign={campaign} level={level} />}
+            {campaign && <CampaignNote campaign={campaign} level={level} registry={registry} />}
             {/* Turned on from the ⋯ menu; while on, a reminder sits here with a way to turn it off. */}
             {showOtherEditions && otherEditions.length > 0 && onShowOtherEditions && (
               <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-3 py-1.5", showOtherEditions ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
@@ -1221,7 +1251,7 @@ function MixNote({ mixed, campaign, characterId }: { mixed: MixedEntry[]; campai
   );
 }
 
-function CampaignNote({ campaign: k, level }: { campaign: Campaign; level: number }) {
+function CampaignNote({ campaign: k, level, registry }: { campaign: Campaign; level: number; registry: ContentRegistry }) {
   const r = k.rules;
   const books = r.allowedPacks.length ? [t("the core rules"), ...r.allowedPacks.map((id) => r.packNames[id] ?? id)].join(", ") : t("every pack you have");
   return (
@@ -1230,6 +1260,11 @@ function CampaignNote({ campaign: k, level }: { campaign: Campaign; level: numbe
         {t("Books: {books}.", { books })} {r.startingLevel > 1 && t("The campaign starts at level {n}.", { n: r.startingLevel })}
         {r.startingLevel > 1 && level < r.startingLevel && level > 0 && ` ${t("Level up in the Class step to reach it.")}`}
       </p>
+      {contentRulesText(r.entries, registry).map((x) => (
+        <p key={x.rule} className="mt-1 line-clamp-3">
+          {t("{title}: {names}.", { title: x.title, names: x.names })}
+        </p>
+      ))}
       {(r.hpMethods.length > 0 || r.encumbrance) && (
         <p className="mt-1">
           {r.hpMethods.length > 0 && t("Hit points at later levels: {methods}.", { methods: r.hpMethods.map((m) => t(HP_METHOD_NAMES[m])).join(", ") })}{" "}

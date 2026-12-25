@@ -40,6 +40,7 @@ import { campaignNews, reminders, topicOf } from "./core/notifications";
 import { closeNotifications, forgetNotifications, NotificationBell, notify, startNotifications } from "./ui/notifications";
 import type { CampaignTarget } from "./ui/CampaignsView";
 import { newEvents } from "./core/activity";
+import { offeredTo } from "./core/contentRules";
 import { choicesToMake, mixedEntries, mixStatus } from "./core/mixing";
 import { campaignAbilityMethods, campaignAllowsPack, mergeParty, type Campaign } from "./core/campaign";
 import { baseForMethod } from "./core/abilities";
@@ -376,7 +377,8 @@ export default function App() {
    * other edition while the player has switched that on; entries it already took from another edition
    * always resolve.
    */
-  const characterRegistry = (c: Character, showOther = false) => {
+  const characterRegistry = (c: Character, showOther = false) => offeredTo(packRegistry(c, showOther), c, campaignOf(c));
+  const packRegistry = (c: Character, showOther: boolean) => {
     const base = (c.campaignId && campaignRegistries.get(c.campaignId)) || registryFor(c.ruleset);
     if (!fullRegistry) return base;
     const own = ownPacks(base, c.ruleset);

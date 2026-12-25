@@ -26,6 +26,12 @@ export function removeLevel(c: Character, reg: ContentRegistry): Character {
 
   // Sources that no longer exist: the class (at 0 levels) and a lost subclass.
   const gone = new Set([...(newLevel === 0 ? [classRef] : []), ...(lostSubclass ? [lostSubclass] : [])]);
+  return withoutSources(next, gone, reg);
+}
+
+/** Removes what came from sources the character no longer has, and picks whose slot is gone. */
+function withoutSources(c: Character, gone: ReadonlySet<string>, reg: ContentRegistry): Character {
+  let next = c;
   next = { ...next, spells: next.spells.filter((s) => !gone.has(s.source)), optionalFeatures: next.optionalFeatures.filter((o) => !gone.has(o.grantedBy)) };
 
   // Feats: keep only those whose slot still exists (ability scores are recomputed).
@@ -50,4 +56,27 @@ export function removeLevel(c: Character, reg: ContentRegistry): Character {
     }),
   };
   return next;
+}
+
+/** Takes back the choice of a subclass, with what it gave, so another can be chosen. */
+export function dropSubclass(c: Character, classRef: string, reg: ContentRegistry): Character {
+  const old = c.classes.find((x) => x.classRef === classRef)?.subclassRef;
+  if (!old) return c;
+  const classes = c.classes.map((x) => (x.classRef === classRef ? { ...x, subclassRef: undefined } : x));
+  return withoutSources({ ...c, classes, updatedAt: new Date().toISOString() }, new Set([old]), reg);
+}
+
+/** Takes back every level of a class, with what they gave. */
+export function dropClass(c: Character, classRef: string, reg: ContentRegistry): Character {
+  const cl = c.classes.find((x) => x.classRef === classRef);
+  if (!cl) return c;
+  const { [classRef]: _, ...rolls } = c.hp.rolls;
+  const next: Character = {
+    ...c,
+    classes: c.classes.filter((x) => x !== cl),
+    levelLog: levelOrder(c).filter((r) => r !== classRef),
+    hp: { ...c.hp, rolls },
+    updatedAt: new Date().toISOString(),
+  };
+  return withoutSources(next, new Set([classRef, ...(cl.subclassRef ? [cl.subclassRef] : [])]), reg);
 }
