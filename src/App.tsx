@@ -107,6 +107,20 @@ async function ensureExtraPacks(installed: StoredPack[]): Promise<void> {
 }
 
 const RECENT_KEY = "weaver.recentCharacters";
+/** Ids of the characters opened on this device, latest first. */
+function readRecent(): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+/** The character to open by itself: the one used last on this device, else the one edited last. */
+function lastUsed(list: Character[]): string | null {
+  const opened = readRecent().find((id) => list.some((c) => c.id === id));
+  return opened ?? [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.id ?? null;
+}
 
 /** Where the folded side bar is remembered. */
 const MINI_KEY = "weaver.rail.mini";
@@ -207,7 +221,7 @@ export default function App() {
         setPacks(p);
         setCharacters(c);
         setCampaigns(camps);
-        setSelectedId(c[0]?.id ?? null);
+        setSelectedId(lastUsed(c));
         setAssistant(s);
         void registerSync({
           getLocal: async () => {
@@ -406,13 +420,7 @@ export default function App() {
   const selected = characters.find((c) => c.id === selectedId) ?? null;
 
   // Most recently opened first; characters never opened here fall back to their last edit.
-  const [recent, setRecent] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
-    } catch {
-      return [];
-    }
-  });
+  const [recent, setRecent] = useState<string[]>(readRecent);
   const [showAllCharacters, setShowAllCharacters] = useState(false);
   useEffect(() => {
     if (!selectedId) return;
@@ -551,7 +559,7 @@ export default function App() {
       const [cs, camps] = await Promise.all([db.listCharacters(), db.listCampaigns()]);
       setCharacters(cs);
       setCampaigns(camps);
-      setSelectedId((id) => (id && cs.some((c) => c.id === id) ? id : (cs[0]?.id ?? null)));
+      setSelectedId((id) => (id && cs.some((c) => c.id === id) ? id : lastUsed(cs)));
     }
   }
 
