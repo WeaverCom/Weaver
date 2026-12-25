@@ -1,9 +1,9 @@
 {
  "manifest": {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "srd-5-2",
   "name": "System Reference Document 5.2",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "The free 5th Edition (2024 rules) content: 12 classes with one subclass each, 9 species, 4 backgrounds, feats, the SRD spell list, weapons, armor, gear, magic items, conditions, creatures, and the rules glossary (actions, skills, senses).",
   "authors": [
    "Wizards of the Coast (SRD 5.2)",
@@ -107,7 +107,32 @@
      "level": 1,
      "name": "Weapon Mastery",
      "description": "Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices.\n  When you reach certain Barbarian levels, you gain the ability to use the mastery properties of more kinds of weapons, as shown in the Weapon Mastery column of the Barbarian Features table.",
-     "modifiers": []
+     "modifiers": [],
+     "masteries": {
+      "count": [
+       2,
+       2,
+       2,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "kind": "melee"
+     }
     },
     {
      "level": 2,
@@ -1196,7 +1221,31 @@
      "level": 1,
      "name": "Weapon Mastery",
      "description": "Your training with weapons allows you to use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish\na Long Rest, you can practice weapon drills and change one of those weapon choices.\n  When you reach certain Fighter levels, you gain the ability to use the mastery properties of more kinds of weapons, as shown in the Weapon Mastery column of the Fighter Features table.",
-     "modifiers": []
+     "modifiers": [],
+     "masteries": {
+      "count": [
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       6,
+       6,
+       6,
+       6,
+       6
+      ]
+     }
     },
     {
      "level": 2,
@@ -1902,7 +1951,10 @@
      "level": 1,
      "name": "Weapon Mastery",
      "description": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longswords and Javelins.\nWhenever you finish a Long Rest, you can change the kinds of weapons you chose. For example, you could switch to using the mastery properties of Halberds and Flails.",
-     "modifiers": []
+     "modifiers": [],
+     "masteries": {
+      "count": 2
+     }
     },
     {
      "level": 2,
@@ -2243,7 +2295,10 @@
      "level": 1,
      "name": "Weapon Mastery",
      "description": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longbows and Shortswords.\n  Whenever you finish a Long Rest, you can change the kinds of weapons you chose. For example, you could switch to using the mastery properties of Scimitars and Longswords.",
-     "modifiers": []
+     "modifiers": [],
+     "masteries": {
+      "count": 2
+     }
     },
     {
      "level": 2,
@@ -2618,7 +2673,10 @@
      "level": 1,
      "name": "Weapon Mastery",
      "description": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Daggers and Shortbows.\n Whenever you finish a Long Rest, you can change the kinds of weapons you chose. For example, you could switch to using the mastery properties of Scimitars and Shortswords.",
-     "modifiers": []
+     "modifiers": [],
+     "masteries": {
+      "count": 2
+     }
     },
     {
      "level": 2,
@@ -3442,7 +3500,7 @@
      "resource": {
       "name": "Arcane Recovery",
       "max": 1,
-      "recharge": "short"
+      "recharge": "long"
      }
     },
     {
@@ -3838,7 +3896,7 @@
      "modifiers": [],
      "resource": {
       "name": "Natural Recovery",
-      "max": 1,
+      "max": 2,
       "recharge": "long"
      }
     },
@@ -14150,7 +14208,8 @@
     "kind": "ranged",
     "damage": "1",
     "damageType": "piercing",
-    "range": "25/100"
+    "range": "25/100",
+    "ammo": "Needle"
    },
    "modifiers": []
   },
@@ -14285,7 +14344,9 @@
    "armor": {
     "type": "heavy",
     "base": 16,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 13,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -14699,7 +14760,8 @@
    "armor": {
     "type": "medium",
     "base": 15,
-    "bonus": 0
+    "bonus": 0,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -14726,7 +14788,8 @@
     "kind": "ranged",
     "damage": "1d6",
     "damageType": "piercing",
-    "range": "30/120"
+    "range": "30/120",
+    "ammo": "Bolt"
    },
    "modifiers": []
   },
@@ -14782,7 +14845,8 @@
     "kind": "ranged",
     "damage": "1d10",
     "damageType": "piercing",
-    "range": "100/400"
+    "range": "100/400",
+    "ammo": "Bolt"
    },
    "modifiers": []
   },
@@ -14950,7 +15014,8 @@
     "kind": "ranged",
     "damage": "1d8",
     "damageType": "piercing",
-    "range": "80/320"
+    "range": "80/320",
+    "ammo": "Bolt"
    },
    "modifiers": []
   },
@@ -15005,7 +15070,8 @@
     "kind": "ranged",
     "damage": "1d8",
     "damageType": "piercing",
-    "range": "150/600"
+    "range": "150/600",
+    "ammo": "Arrow"
    },
    "modifiers": []
   },
@@ -15176,7 +15242,8 @@
     "kind": "ranged",
     "damage": "1d12",
     "damageType": "piercing",
-    "range": "40/120"
+    "range": "40/120",
+    "ammo": "Firearm Bullet"
    },
    "modifiers": []
   },
@@ -15246,7 +15313,8 @@
    "armor": {
     "type": "light",
     "base": 11,
-    "bonus": 0
+    "bonus": 0,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -15329,7 +15397,8 @@
     "kind": "ranged",
     "damage": "1d10",
     "damageType": "piercing",
-    "range": "30/90"
+    "range": "30/90",
+    "ammo": "Firearm Bullet"
    },
    "modifiers": []
   },
@@ -15351,7 +15420,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -15438,7 +15509,8 @@
    "armor": {
     "type": "heavy",
     "base": 14,
-    "bonus": 0
+    "bonus": 0,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -15475,7 +15547,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 0
+    "bonus": 0,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -15563,7 +15636,8 @@
     "kind": "ranged",
     "damage": "1d6",
     "damageType": "piercing",
-    "range": "80/320"
+    "range": "80/320",
+    "ammo": "Arrow"
    },
    "modifiers": []
   },
@@ -15639,7 +15713,8 @@
     "kind": "ranged",
     "damage": "1d4",
     "damageType": "bludgeoning",
-    "range": "30/120"
+    "range": "30/120",
+    "ammo": "Sling Bullet"
    },
    "modifiers": []
   },
@@ -15736,7 +15811,9 @@
    "armor": {
     "type": "heavy",
     "base": 17,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -16238,7 +16315,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -16596,7 +16675,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -16646,7 +16726,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -16795,7 +16876,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -16843,7 +16925,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -17366,7 +17449,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -18380,7 +18464,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -18415,7 +18500,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -20721,7 +20807,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -21763,7 +21850,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -23157,7 +23245,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -50680,6 +50769,70 @@
    "tags": [],
    "kind": "language",
    "category": "rare"
+  },
+  {
+   "id": "mastery-cleave",
+   "name": "Cleave",
+   "description": "If you hit a creature with a melee attack roll using this weapon, you can make a melee attack roll with the weapon against a second creature within 5 feet of the first that is also within your reach. On a hit, the second creature takes the weapon's damage, but don't add your ability modifier to that damage unless that modifier is negative. You can make this extra attack only once per turn.",
+   "tags": [],
+   "kind": "rule",
+   "category": "mastery"
+  },
+  {
+   "id": "mastery-graze",
+   "name": "Graze",
+   "description": "If your attack roll with this weapon misses a creature, you can deal damage to that creature equal to the ability modifier you used to make the attack roll. This damage is the same type dealt by the weapon, and the damage can be increased only by increasing the ability modifier.",
+   "tags": [],
+   "kind": "rule",
+   "category": "mastery"
+  },
+  {
+   "id": "mastery-nick",
+   "name": "Nick",
+   "description": "When you make the extra attack of the Light property, you can make it as part of the Attack action instead of as a Bonus Action. You can make this extra attack only once per turn.",
+   "tags": [],
+   "kind": "rule",
+   "category": "mastery"
+  },
+  {
+   "id": "mastery-push",
+   "name": "Push",
+   "description": "If you hit a creature with this weapon, you can push the creature up to 10 feet straight away from yourself if it is Large or smaller.",
+   "tags": [],
+   "kind": "rule",
+   "category": "mastery"
+  },
+  {
+   "id": "mastery-sap",
+   "name": "Sap",
+   "description": "If you hit a creature with this weapon, that creature has Disadvantage on its next attack roll before the start of your next turn.",
+   "tags": [],
+   "kind": "rule",
+   "category": "mastery"
+  },
+  {
+   "id": "mastery-slow",
+   "name": "Slow",
+   "description": "If you hit a creature with this weapon and deal damage to it, you can reduce its Speed by 10 feet until the start of your next turn. If the creature is hit more than once by weapons that have this property, the Speed reduction doesn't exceed 10 feet.",
+   "tags": [],
+   "kind": "rule",
+   "category": "mastery"
+  },
+  {
+   "id": "mastery-topple",
+   "name": "Topple",
+   "description": "If you hit a creature with this weapon, you can force the creature to make a Constitution saving throw (DC 8 plus the ability modifier used to make the attack roll and your Proficiency Bonus). On a failed save, the creature has the Prone condition.",
+   "tags": [],
+   "kind": "rule",
+   "category": "mastery"
+  },
+  {
+   "id": "mastery-vex",
+   "name": "Vex",
+   "description": "If you hit a creature with this weapon and deal damage to the creature, you have Advantage on your next attack roll against that creature before the end of your next turn.",
+   "tags": [],
+   "kind": "rule",
+   "category": "mastery"
   },
   {
    "id": "rule-combat-encounter-difficulty",

@@ -18,11 +18,16 @@ import { defineFormat, NEWER, upgrade } from "./versions";
 export const PACK_FORMAT = defineFormat({
   kind: "pack",
   field: "manifest.schemaVersion",
-  current: 2,
+  current: 3,
   steps: [
     {
       to: 2,
       what: "Game systems: effects that multiply, set or limit; rolls that cost and change tracks; dice sizes from formulas; rests that give back a part; stats rolled with dice; conditions on what shows; features with a price and requirements. Languages: their own entries, and what gives them. Random tables, and numbers for how hard a fight is",
+      up: (p) => p,
+    },
+    {
+      to: 3,
+      what: "Weapon masteries a feature or feat gives (masteries); the ammunition a weapon uses (weapon.ammo); the Strength armor needs and whether it spoils Stealth (armor.strength, armor.stealthDisadvantage); what a mastery property does (rules of category mastery)",
       up: (p) => p,
     },
   ],
@@ -172,6 +177,14 @@ export const LanguageGrant = z.object({
 });
 export type LanguageGrant = z.infer<typeof LanguageGrant>;
 
+/** Kinds of weapon to choose, whose mastery property can be used: a number, or one for each class level. */
+export const MasteryGrant = z.object({
+  count: z.union([z.number().int().min(1).max(20), z.array(z.number().int().min(0).max(20)).length(20)]),
+  /** Only melee or only ranged weapons. */
+  kind: z.enum(["melee", "ranged"]).optional(),
+});
+export type MasteryGrant = z.infer<typeof MasteryGrant>;
+
 export const Feature = z.object({
   level: z.number().int().min(1).max(20),
   name: z.string().min(1).max(200),
@@ -181,6 +194,7 @@ export const Feature = z.object({
   resource: Resource.optional(),
   proficiencies: ProficiencyGrant.optional(),
   languages: LanguageGrant.optional(),
+  masteries: MasteryGrant.optional(),
   /** A state the player switches on and off in Play (Rage): its modifiers apply only while it's on. */
   toggle: z.boolean().optional(),
 });
@@ -477,6 +491,7 @@ export const FeatDef = EntityBase.extend({
   modifiers: z.array(Modifier).default([]),
   proficiencies: ProficiencyGrant.optional(),
   languages: LanguageGrant.optional(),
+  masteries: MasteryGrant.optional(),
   grants: Grants.optional(),
   grantedSpells: z.array(GrantedSpells).default([]),
   /** What it adds in a homebrew game system (see SystemEffect). */
@@ -528,6 +543,8 @@ export const ItemDef = EntityBase.extend({
       damageType: z.string().max(40),
       versatile: z.string().max(40).optional(),
       range: z.string().max(40).optional(),
+      /** Name of what it shoots ("Arrow"): Play counts what's carried. */
+      ammo: z.string().max(100).optional(),
     })
     .optional(),
   /** Applied while equipped (and attuned, if the item requires attunement). Attack/damage ones apply to this item only. */
@@ -547,6 +564,9 @@ export const ItemDef = EntityBase.extend({
       base: z.number().int().min(0).max(30),
       /** Extra AC from magic (e.g. +1 armor). */
       bonus: z.number().int().min(0).max(5).default(0),
+      /** Strength it needs: with less, its wearer is 10 feet slower. */
+      strength: z.number().int().min(1).max(30).optional(),
+      stealthDisadvantage: z.boolean().optional(),
     })
     .optional(),
 });
@@ -672,7 +692,7 @@ export type FightGuide = z.infer<typeof FightGuide>;
  */
 export const RuleDef = EntityBase.extend({
   kind: z.literal("rule"),
-  category: z.enum(["action", "skill", "sense", "glossary"]),
+  category: z.enum(["action", "skill", "sense", "glossary", "mastery"]),
   /** Actions: when you can take it, e.g. "Action", "Bonus Action", "Reaction". */
   time: z.string().max(100).optional(),
   /** Skills: the ability the skill uses. */

@@ -5,6 +5,7 @@
  * names it, so a differently-worded printing of the same feature is left alone.
  */
 import { languagesFromText } from "../languages";
+import { masteriesFromText } from "../masteries";
 // biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
@@ -92,6 +93,8 @@ export function applyKnownRules<T extends object>(entities: T[]): T[] {
         if (e.name === "Skill Expert" && e.grants?.skills && !e.grants.expertise) e.grants = { ...e.grants, expertise: 1 };
         const g = grant(e.name, undefined, e.description ?? "");
         if (g && !e.proficiencies) e.proficiencies = g;
+        const mastered = e.masteries ? undefined : masteriesFromText(e.description ?? "");
+        if (mastered) e.masteries = mastered;
       }
     }
     if (e.kind === "class" || e.kind === "subclass") {
@@ -102,6 +105,8 @@ export function applyKnownRules<T extends object>(entities: T[]): T[] {
         const g = grant(e.name, f.name, f.description ?? "");
         const spoken = f.languages ? undefined : languagesFromText(f.description ?? "");
         if (spoken) f.languages = spoken;
+        const mastered = f.masteries ? undefined : masteriesFromText(f.description ?? "");
+        if (mastered) f.masteries = mastered;
         if (g && !f.proficiencies) f.proficiencies = { armor: g.armor, weapons: g.weapons, tools: [] };
         if (e.kind === "class" && String(e.id).split(":").pop() === "barbarian" && f.name === "Rage" && !f.toggle) {
           f.toggle = true;

@@ -5,7 +5,8 @@ import { folderTransport, syncCampaign, type CampaignCursor } from "./campaignSy
 import { newIdentity } from "./identity";
 import { newCampaignKey, seal } from "./seal";
 import { memoryStore } from "./sync";
-import { inbox, send, setBond } from "./party";
+import { answer, inbox, send, setBond, settle } from "./party";
+import { ContentRegistry } from "./registry";
 
 const later = (iso: string, s = 1) => new Date(Date.parse(iso) + s * 1000).toISOString();
 
@@ -69,6 +70,59 @@ describe("campaign sync", () => {
     expect(JSON.stringify(board)).not.toContain("crush");
     // Nothing new: the GM doesn't write again.
     expect((await syncCampaign(T, r.campaign!, { signer: D.signing, cursor: r.cursor })).sent).toBe(0);
+  });
+
+  it("an item given on one device arrives on another, and comes back when it's turned down", async () => {
+    const { dmId: D, playerId: P, tr: T, dm, player } = await setup();
+    const O = await newIdentity();
+    const reg = ContentRegistry.from([]);
+    // Each device has its own copy of the campaign, and remembers what it last saw.
+    let gm: { campaign: Campaign; cursor?: CampaignCursor } = { campaign: dm };
+    const gmSyncs = async () => {
+      const r = await syncCampaign(T, gm.campaign, { signer: D.signing, cursor: gm.cursor });
+      gm = { campaign: r.campaign ?? gm.campaign, cursor: r.cursor };
+    };
+    const device = (signer: typeof P.signing) => {
+      let campaign = player;
+      let cursor: CampaignCursor | undefined;
+      return async (c: Character) => {
+        const r = await syncCampaign(T, campaign, { signer, mine: [c], cursor });
+        campaign = r.campaign ?? campaign;
+        cursor = r.cursor;
+        return campaign.board;
+      };
+    };
+    const blairs = device(P.signing);
+    const torens = device(O.signing);
+    // A change made later than the last one, however fast the test runs.
+    let clock = new Date().toISOString();
+    const now = (c: Character): Character => ({ ...c, updatedAt: (clock = later(clock)) });
+    const arrows = { id: "arrows", name: "Arrow", quantity: 20, equipped: false, attuned: false, notes: "", modifiers: [] };
+    let blair: Character = { ...newCharacter("Blair"), campaignId: dm.id, inventory: [arrows] };
+    let toren: Character = { ...newCharacter("Toren"), campaignId: dm.id };
+    const carried = (c: Character) => c.inventory.reduce((n, e) => n + e.quantity, 0);
+    await gmSyncs();
+
+    for (const accepted of [true, false]) {
+      const [had, got] = [carried(blair), carried(toren)];
+      blair = now(send(blair, { to: toren.id, kind: "item", itemId: "arrows", quantity: 5 }));
+      expect(carried(blair)).toBe(had - 5);
+      await blairs(blair);
+      await torens(toren);
+      await gmSyncs();
+      const [offer] = inbox(toren, await torens(toren));
+      expect(offer).toMatchObject({ from: blair.id, item: { name: "Arrow", quantity: 5 } });
+      toren = now(answer(toren, offer, accepted, reg));
+      await torens(toren);
+      await gmSyncs();
+      blair = now(settle(blair, await blairs(blair)));
+      expect(blair.party.outbox).toEqual([]);
+      expect([carried(blair), carried(toren)]).toEqual(accepted ? [had - 5, got + 5] : [had, got]);
+      // Taken or not, it isn't offered twice.
+      await blairs(blair);
+      await gmSyncs();
+      expect(inbox(toren, await torens(toren))).toEqual([]);
+    }
   });
 
   it("players ignore rules not signed by the GM", async () => {

@@ -63,6 +63,8 @@ import { SpellNumbers, Spells } from "./Spells";
 import { SheetView } from "./SheetView";
 import { Languages } from "./Languages";
 import { backgroundPlaceAt, languageSlots, languagesLeft } from "../core/languages";
+import { masterySlots } from "../core/masteries";
+import { Masteries } from "./Masteries";
 import { categoryName, languageName } from "./languageName";
 import { Customize } from "./Customize";
 import { Inventory } from "./Inventory";
@@ -530,6 +532,13 @@ export function CharacterView({
       title: t("Skills"),
       intro: t("Things your character is trained in. Trained skills add +{n} to the roll.", { n: pb }),
       node: <Skills character={c} registry={registry} onChange={onChange} />,
+    },
+    {
+      id: "masteries",
+      hidden: masterySlots(c, registry).length === 0,
+      title: t("Weapon mastery"),
+      intro: t("Weapons whose special property you can use. You can change them after a long rest."),
+      node: <Masteries character={c} registry={registry} onChange={onChange} />,
     },
     {
       id: "languages",

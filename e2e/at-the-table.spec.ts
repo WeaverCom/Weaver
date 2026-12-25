@@ -2,6 +2,7 @@
 // Play. And the GM's side of a fight: several foes at once, and what's asked of the players.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { pickPlace } from "./menus";
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
@@ -12,7 +13,7 @@ const PHONE = { width: 360, height: 740 };
 const PC = { width: 1280, height: 800 };
 
 /** The sample campaign and its wizard, at level 5 with a fireball, on the same device. */
-async function start(page: Page, campaign: Record<string, unknown> = {}, carried: unknown[] = []) {
+async function start(page: Page, campaign: Record<string, unknown> = {}, carried: unknown[] = [], played: Record<string, unknown> = {}) {
   const backup = JSON.parse(readFileSync(new URL("../src/core/fixtures/formats/latest-backup.json", import.meta.url), "utf8"));
   const [c] = backup.campaigns;
   const [aria] = backup.characters;
@@ -24,6 +25,7 @@ async function start(page: Page, campaign: Record<string, unknown> = {}, carried
   aria.spells.push({ ref: "srd-5-2:fire-bolt", source: "srd-5-2:wizard", kind: "cantrip" });
   for (const id of ["fireball", "color-spray", "detect-magic", "fly", "shatter"]) aria.spells.push({ ref: `srd-5-2:${id}`, source: "srd-5-2:wizard", kind: "prepared" });
   aria.inventory.push(...carried);
+  Object.assign(aria.play, played);
   aria.custom.proficiencies.languages = ["Undercommon", "Celestial", "Thieves' Cant"];
   for (const k of ["tables", "shops", "worldCalendar", "rolls", "zero", "tactics", "living", "asks", "combat", "encounters"]) delete c[k];
   backup.campaigns = [{ ...c, role: "dm", party: [aria], ...campaign }];
@@ -492,3 +494,76 @@ test("the campaign's rules in Build fold into one line and stay as they were lef
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await shot(page, "rules-phone");
 });
+
+for (const size of [PC, PHONE]) {
+  test(`arrows, slots back and heavy armor at ${size.width}x${size.height}`, async ({ page }) => {
+    const carried = [
+      { id: "bow", ref: "srd-5-2:item-longbow", quantity: 1, equipped: true, attuned: false, notes: "" },
+      { id: "arrows", ref: "srd-5-2:item-arrows-20", quantity: 1, equipped: false, attuned: false, notes: "" },
+      { id: "plate", ref: "srd-5-2:item-plate-armor", quantity: 1, equipped: true, attuned: false, notes: "" },
+    ];
+    await start(page, {}, carried, { slotsUsed: [2, 0, 1] });
+    await play(page);
+    await page.setViewportSize(size);
+    // Arrows are counted by each bow, and used one by one: the sample's own twenty and the new bundle.
+    await page.getByRole("button", { name: "Arrow 40 use one" }).first().click();
+    const arrows = page.getByRole("button", { name: "Arrow 39 use one" });
+    await expect(arrows).toHaveCount(2);
+    await expect(page.getByText("Used Arrow (39 left)")).toBeVisible();
+    await arrows.first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `e2e-screenshots/table-arrows-${size.width}.png` });
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+
+    // Arcane Recovery, during a short rest: three levels of slots at level 5.
+    await page.getByRole("tab", { name: "Rest & conditions" }).click();
+    await page.getByRole("button", { name: "Take a short rest" }).click();
+    const slots = page.getByRole("dialog").getByRole("group", { name: "Arcane Recovery: spell slots to recover" });
+    await slots.getByRole("button", { name: "Level 1" }).first().click();
+    await expect(slots.getByRole("button", { name: "Level 3" })).toBeDisabled();
+    await expect(slots.getByText("1 of 3 slot levels")).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `e2e-screenshots/table-recover-${size.width}.png` });
+    await slots.getByRole("button", { name: "Recover", exact: true }).click();
+    // Once until a long rest.
+    await expect(slots).toHaveCount(0);
+    await page.getByRole("button", { name: "Finish the rest" }).click();
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+
+    await page.getByRole("tab", { name: "Sheet" }).click();
+    const stealth = page.getByRole("listitem").filter({ hasText: "Stealth" });
+    await expect(stealth).toContainText("disadvantage");
+    await stealth.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `e2e-screenshots/table-stealth-${size.width}.png` });
+  });
+
+  test(`weapons to master at ${size.width}x${size.height}`, async ({ page }) => {
+    const phone = size.width < 768;
+    await page.setViewportSize(size);
+    await page.goto("./");
+    await page.getByRole("button", { name: "New character" }).last().click();
+    await page.getByRole("button", { name: "Quick build" }).click();
+    await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+    await page.getByRole("option", { name: /^Fighter/ }).click();
+    await page.getByRole("button", { name: "Build me a ready character" }).click();
+    if (phone) await pickPlace(page, "Build step", /Weapon mastery/);
+    else
+      await page
+        .getByRole("navigation", { name: "Build steps" })
+        .getByRole("button", { name: /Weapon mastery/ })
+        .click();
+    await expect(page.getByText("3 of 3 chosen")).toBeVisible();
+    await page
+      .getByRole("button", { name: /^Remove / })
+      .last()
+      .click();
+    await page.getByLabel("Search weapon options").fill("Trident");
+    await page.getByRole("option", { name: /^Trident/ }).click();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `e2e-screenshots/table-mastery-${size.width}.png` });
+    await page.getByRole("button", { name: "Add Trident" }).click();
+    await expect(page.getByRole("button", { name: "Remove Trident" })).toBeVisible();
+    await expect(page.getByText("3 of 3 chosen")).toBeVisible();
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    if (!phone) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+  });
+}

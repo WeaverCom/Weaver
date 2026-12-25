@@ -1,10 +1,11 @@
 /**
- * What a character's conditions and exhaustion do to their own rolls ("Poisoned: disadvantage on attack rolls
+ * What a character's conditions, exhaustion and armor do to their own rolls ("Poisoned: disadvantage on attack rolls
  * and ability checks"), read from the packs' text. Only ever offered: many come with an "if" (while you can see
  * what frightens you) that the player knows and Weaver doesn't.
  */
 import { ABILITY_NAMES } from "./abilities";
 import type { Character } from "./character";
+import { armorBurden } from "./encumbrance";
 import type { ContentRegistry } from "./registry";
 import type { Ability } from "./schema";
 
@@ -12,9 +13,10 @@ import type { Ability } from "./schema";
 export interface RollAbout {
   kind: "attack" | "check" | "save";
   ability?: Ability;
+  skill?: string;
 }
 export interface RollHint {
-  /** The condition's ref. */
+  /** The condition's ref, or the armor's. */
   ref: string;
   mode?: "advantage" | "disadvantage";
   /** Taken from the roll. */
@@ -58,9 +60,12 @@ export function rollHints(c: Character, reg: ContentRegistry, about: RollAbout):
   const refs = [...c.play.conditions];
   const tired = c.play.exhaustion ? reg.all("condition").find((x) => x.name.toLowerCase() === "exhaustion")?.ref : undefined;
   if (tired && !refs.includes(tired)) refs.push(tired);
-  return refs.flatMap((ref) => {
+  const armor = about.skill === "Stealth" ? armorBurden(c, reg) : undefined;
+  const worn: RollHint[] = armor?.stealth ? [{ ref: armor.ref, mode: "disadvantage" }] : [];
+  const felt = refs.flatMap((ref) => {
     const def = reg.get(ref);
     const hint = def && hintIn(def.description, about, ref === tired ? c.play.exhaustion : 0);
     return hint ? [{ ref, ...hint }] : [];
   });
+  return [...worn, ...felt];
 }

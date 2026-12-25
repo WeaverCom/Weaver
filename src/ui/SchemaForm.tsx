@@ -173,6 +173,7 @@ const CLASS_RULES = new Set([
   "proficiencies",
   "grants",
   "grantedSpells",
+  "masteries",
 ]);
 const isEmpty = (v: unknown) => v === undefined || v === false || (Array.isArray(v) && !v.length);
 

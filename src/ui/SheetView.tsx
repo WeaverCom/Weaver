@@ -136,6 +136,12 @@ export const SHEET_SECTIONS: SheetSection[] = [
               <span className={cx("flex-1", s.proficient && "font-bold")}>
                 {t(s.skill)}
                 {s.expertise ? <span className="sr-only"> {t("(expertise)")}</span> : s.proficient ? <span className="sr-only"> {t("(proficient)")}</span> : null}
+                {s.disadvantage && (
+                  <span title={s.disadvantage} className="text-xs font-normal text-ink-soft">
+                    {" "}
+                    {t("disadvantage")}
+                  </span>
+                )}
               </span>
               <span className="text-xs text-ink-soft">{s.ability.toUpperCase()}</span>
             </li>

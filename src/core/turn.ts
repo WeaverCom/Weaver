@@ -4,9 +4,11 @@
  * Action"), and spells (by casting time). Nothing here is specific to one class or pack.
  */
 import type { Character } from "./character";
-import { resources, type ResourceState } from "./play";
+import { masteryRule } from "./masteries";
+import { ammoFor, resources, type Ammo, type ResourceState } from "./play";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import { deriveSheet } from "./sheet";
+import { slotRecoveries, type SlotRecovery } from "./slotRecovery";
 import { castingSources, chosenSpells, grantedSpells, spellChoiceSlots } from "./spellcasting";
 import { t } from "../i18n";
 
@@ -104,6 +106,10 @@ export interface TurnOption {
   spell?: PlaySpell;
   /** Attack bonus and damage, for weapon attacks (lets Play roll them). */
   attack?: { bonus: number; damage: string };
+  /** What the weapon shoots, as carried; empty when there's none left. */
+  ammo?: Ammo[];
+  /** Spell slots this option gives back (Arcane Recovery). */
+  recover?: SlotRecovery;
 }
 
 /** Matches a feature to the counter it spends: same name first, then a counter its own text names ("expend 1 Focus Point"). */
@@ -131,32 +137,38 @@ export function turnOptions(c: Character, reg: ContentRegistry): TurnOption[] {
   const out: TurnOption[] = [];
 
   for (const a of sheet.attacks) {
+    const ammo = ammoFor(c, a.id, reg);
+    const mastery = a.mastery ? masteryRule(a.mastery, reg) : undefined;
     out.push({
       key: `attack:${a.id}`,
       name: a.name,
       timing: "action",
       kind: "attack",
       source: t("Attack action"),
-      description: a.notes.join(". "),
+      description: [a.notes.join(". "), mastery && `**${mastery.name}.** ${mastery.description}`].filter(Boolean).join("\n\n"),
       facts: t("{bonus} to hit, {damage}", { bonus: `${a.attackBonus >= 0 ? "+" : ""}${a.attackBonus}`, damage: a.damage }),
       attack: { bonus: a.attackBonus, damage: a.damage },
+      ...(ammo ? { ammo } : {}),
     });
   }
 
+  const recoveries = slotRecoveries(c, reg);
   for (const g of sheet.features) {
     for (const f of g.items) {
       const timing = timingOfText(f.description);
       const target = slotRegainTarget(f.description);
       const regain = target ? res.find((r) => r.name.toLowerCase() === target.toLowerCase()) : undefined;
+      const recover = recoveries.find((r) => r.id === `${g.id.slice(g.id.indexOf(":") + 1)}:${f.name}`);
       out.push({
         key: `feature:${g.id}:${f.name}`,
         name: f.name,
-        timing: regain && timing === "passive" ? "other" : timing,
+        timing: (regain || recover) && timing === "passive" ? "other" : timing,
         kind: "feature",
         source: f.source,
         description: f.description,
         resource: regain ? undefined : resourceFor(f.name, f.description, res),
         ...(regain ? { regain } : {}),
+        ...(recover ? { recover } : {}),
       });
     }
   }

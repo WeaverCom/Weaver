@@ -4,6 +4,7 @@
  * "Longswords" or "Martial weapons that have the Finesse or Light property" without code changes.
  */
 import { abilityModifier, proficiencyBonus, totalLevel, type Character } from "./character";
+import { masteryCheck } from "./masteries";
 import { collectModifiers, inventoryItem, modifierTotal } from "./modifiers";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import type { Ability } from "./schema";
@@ -18,6 +19,8 @@ export interface Attack {
   notes: string[];
   proficient: boolean;
   ability?: Ability;
+  /** The mastery property the character can use with it. */
+  mastery?: string;
   /** The item's pack entry, to open its rules text. */
   ref?: string;
 }
@@ -53,6 +56,7 @@ export function attacks(c: Character, reg: ContentRegistry, weaponProfs: string[
   const mods = collectModifiers(c, reg);
   const mod = (a: Ability) => abilityModifier(c.abilityScores[a]);
   const out: Attack[] = [];
+  const mastered = masteryCheck(c, reg);
 
   for (const entry of c.inventory) {
     if (!entry.equipped) continue;
@@ -65,14 +69,15 @@ export function attacks(c: Character, reg: ContentRegistry, weaponProfs: string[
     const ctx = { attack: w.kind, itemEntryId: entry.id } as const;
     const atk = mod(ability) + (proficient ? pb : 0) + modifierTotal(mods, "attack", ctx, c).total;
     const dmgBonus = mod(ability) + modifierTotal(mods, "damage", ctx, c).total;
+    const mastery = def.mastery && mastered(def) ? def.mastery : undefined;
     const notes = [
       w.versatile && `Versatile ${w.versatile}${fmtMod(dmgBonus)}`,
       w.range && `Range ${w.range}`,
       def.properties.filter((p) => p !== "Versatile").join(", "),
-      def.mastery && `Mastery: ${def.mastery}`,
+      mastery && `Mastery: ${mastery}`,
       !proficient && "not proficient",
     ].filter(Boolean) as string[];
-    out.push({ id: entry.id, ref: def.ref, name, attackBonus: atk, damage: `${w.damage}${fmtMod(dmgBonus)} ${w.damageType}`.trim(), notes, proficient, ability });
+    out.push({ id: entry.id, ref: def.ref, name, attackBonus: atk, damage: `${w.damage}${fmtMod(dmgBonus)} ${w.damageType}`.trim(), notes, proficient, ability, ...(mastery ? { mastery } : {}) });
   }
 
   // Everyone can make an Unarmed Strike (2024): STR + PB to hit, 1 + STR bludgeoning.

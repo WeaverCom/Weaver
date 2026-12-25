@@ -1,0 +1,2 @@
+- Armor that needs more Strength than you have slows you down, and noisy armor offers disadvantage on Stealth rolls. The sheet says so too. Import your books again to get this for their armor.
+- Packs can say what ammunition a weapon uses, the Strength armor needs, and which weapon masteries a feature gives. Packs saved by this version don't open in older ones, and neither do characters.

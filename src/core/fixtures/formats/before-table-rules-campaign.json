@@ -1,0 +1,229 @@
+{
+  "format": "weaver.campaign",
+  "version": 1,
+  "exportedAt": "2026-12-01T10:00:00.000Z",
+  "campaign": {
+    "v": 9,
+    "id": "fixture0-campaign",
+    "name": "Fixture campaign",
+    "ruleset": "5e-2024",
+    "role": "player",
+    "rules": {
+      "allowedPacks": [],
+      "packNames": {},
+      "entries": {
+        "srd-5-2:druid": {
+          "rule": "banned",
+          "kind": "class",
+          "name": "Druid"
+        },
+        "srd-5-2:evoker": {
+          "rule": "required",
+          "kind": "subclass",
+          "name": "Evoker",
+          "classRef": "srd-5-2:wizard"
+        }
+      },
+      "startingLevel": 1,
+      "abilityMethods": [],
+      "houseRules": "",
+      "lockCharacters": false,
+      "approveLevelUps": false,
+      "advancement": "milestone",
+      "hpMethods": [],
+      "encumbrance": "",
+      "startingLanguages": [
+        "rare"
+      ],
+      "shareRolls": false
+    },
+    "party": [],
+    "sessions": [],
+    "keys": {},
+    "stash": {
+      "items": [],
+      "gp": 0
+    },
+    "gifts": [],
+    "asks": [
+      {
+        "id": "ask-1",
+        "at": "2026-12-01T10:00:00.000Z",
+        "to": [
+          "00000000-0000-4000-8000-000000000001"
+        ],
+        "kind": "roll",
+        "what": "save:dex"
+      }
+    ],
+    "board": {
+      "members": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Aria Vell",
+          "nickname": ""
+        }
+      ],
+      "bonds": [],
+      "offers": [],
+      "answered": [],
+      "replies": [],
+      "sold": [
+        {
+          "id": "buy-1",
+          "item": "shelf-1",
+          "quantity": 1
+        }
+      ],
+      "rolls": []
+    },
+    "handouts": [],
+    "encounters": [],
+    "veiled": false,
+    "pinned": [],
+    "lockOverrides": {},
+    "description": "",
+    "lore": {
+      "types": [
+        {
+          "id": "place",
+          "name": "Places",
+          "icon": "castle",
+          "fields": [],
+          "zoomIn": false
+        }
+      ],
+      "entries": [
+        {
+          "id": "bell-1",
+          "typeId": "place",
+          "name": "Bellmouth",
+          "fields": [],
+          "pins": [],
+          "links": [],
+          "tags": [],
+          "language": "Tidespeech",
+          "reveal": {
+            "mode": "everyone"
+          },
+          "dmNote": ""
+        }
+      ],
+      "flags": []
+    },
+    "roles": [],
+    "roleValues": {},
+    "mixes": {},
+    "tables": [],
+    "shops": [
+      {
+        "id": "shop-1",
+        "name": "The Copper Heron",
+        "description": "",
+        "open": true,
+        "items": [
+          {
+            "id": "shelf-1",
+            "name": "Rope",
+            "notes": "",
+            "priceCp": 100,
+            "stock": 3
+          }
+        ],
+        "buys": 50
+      }
+    ],
+    "rolls": [],
+    "zero": {
+      "tone": "Grim",
+      "expectations": "",
+      "limits": []
+    },
+    "tactics": [],
+    "living": {
+      "schemes": [],
+      "setbacks": [],
+      "weather": []
+    },
+    "prep": {
+      "entryIds": [],
+      "todo": []
+    },
+    "rumours": [],
+    "standings": [],
+    "secrets": [],
+    "display": {
+      "show": "auto",
+      "label": ""
+    },
+    "sessionsHeld": 1,
+    "schedule": {
+      "polls": [],
+      "bookings": []
+    },
+    "createdAt": "2026-12-01T10:00:00.000Z",
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "worldCalendar": {
+      "months": [
+        {
+          "name": "Rainfall",
+          "days": 30
+        }
+      ],
+      "weekdays": [],
+      "moons": [
+        {
+          "name": "Moon",
+          "cycle": 29.5,
+          "offset": 0
+        }
+      ],
+      "era": "AR",
+      "today": {
+        "year": 12,
+        "month": 1,
+        "day": 2
+      },
+      "events": [
+        {
+          "id": "event-1",
+          "date": {
+            "year": 12,
+            "month": 1,
+            "day": 2
+          },
+          "title": "The siege",
+          "notes": "",
+          "yearly": false,
+          "shared": true
+        }
+      ]
+    },
+    "combat": {
+      "active": true,
+      "round": 2,
+      "turn": 0,
+      "combatants": []
+    },
+    "downtime": {
+      "id": "free-1",
+      "days": 5,
+      "start": {
+        "year": 12,
+        "month": 1,
+        "day": 2
+      },
+      "activities": [
+        "Craft"
+      ],
+      "done": true,
+      "results": [
+        {
+          "characterId": "00000000-0000-4000-8000-000000000001",
+          "text": "A fine bow.",
+          "gp": 3
+        }
+      ]
+    }
+  }
+}

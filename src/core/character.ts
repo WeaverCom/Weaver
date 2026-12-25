@@ -63,7 +63,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 11,
+  current: 12,
   steps: [
     {
       to: 2,
@@ -148,6 +148,12 @@ export const CHARACTER_RECORD = defineFormat({
       what: "Its player's answers to what the GM asked (asked)",
       // Nothing to change: none yet.
       up: (c: Old) => c,
+    },
+    {
+      to: 12,
+      what: "Weapons chosen for weapon mastery (masteries)",
+      // As with languages: a character already in play isn't sent back to building until it next levels up.
+      up: (c: Old) => (c.masteries ? c : { ...c, masteries: { picks: [], optional: (c.classes ?? []).length > 0 } }),
     },
   ],
 });
@@ -368,6 +374,17 @@ export const Character = z.preprocess(
           .max(200)
           .default([]),
         /** Made before Weaver asked for languages: open choices don't hold it back until its next level. */
+        optional: z.boolean().default(false),
+      })
+      .default({ picks: [], optional: false }),
+    masteries: z
+      .object({
+        /** Weapons chosen, by name, and which choice each fills (core/masteries.ts). */
+        picks: z
+          .array(z.object({ weapon: z.string().min(1).max(300), source: z.string().max(400) }))
+          .max(200)
+          .default([]),
+        /** Made before Weaver asked for them: open choices don't hold it back until its next level. */
         optional: z.boolean().default(false),
       })
       .default({ picks: [], optional: false }),
@@ -782,7 +799,7 @@ export function levelUp(c: Character, classRef: string, reg?: ContentRegistry): 
   }
   const existing = c.classes.find((cl) => cl.classRef === classRef);
   const classes = existing ? c.classes.map((cl) => (cl === existing ? { ...cl, level: cl.level + 1 } : cl)) : [...c.classes, { classRef, level: 1 }];
-  return { ...c, classes, levelLog: [...levelOrder(c), classRef], languages: { ...c.languages, optional: false }, updatedAt: new Date().toISOString() };
+  return { ...c, classes, levelLog: [...levelOrder(c), classRef], languages: { ...c.languages, optional: false }, masteries: { ...c.masteries, optional: false }, updatedAt: new Date().toISOString() };
 }
 
 export function chooseSubclass(c: Character, classRef: string, subclassRef: string, reg: ContentRegistry): Character {

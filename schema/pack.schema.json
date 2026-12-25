@@ -8,7 +8,7 @@
         "schemaVersion": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 2
+          "maximum": 3
         },
         "id": {
           "type": "string",
@@ -654,6 +654,40 @@
                           ]
                         }
                       }
+                    },
+                    "masteries": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 20
+                            },
+                            {
+                              "minItems": 20,
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                              }
+                            }
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "melee",
+                            "ranged"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ]
                     },
                     "toggle": {
                       "type": "boolean"
@@ -1514,6 +1548,40 @@
                           ]
                         }
                       }
+                    },
+                    "masteries": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 20
+                            },
+                            {
+                              "minItems": 20,
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                              }
+                            }
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "melee",
+                            "ranged"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ]
                     },
                     "toggle": {
                       "type": "boolean"
@@ -3170,6 +3238,40 @@
                   }
                 }
               },
+              "masteries": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20
+                      },
+                      {
+                        "minItems": 20,
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 20
+                        }
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "melee",
+                      "ranged"
+                    ]
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              },
               "grants": {
                 "type": "object",
                 "properties": {
@@ -3575,6 +3677,10 @@
                   "range": {
                     "type": "string",
                     "maxLength": 40
+                  },
+                  "ammo": {
+                    "type": "string",
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -3838,6 +3944,14 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 5
+                  },
+                  "strength": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "stealthDisadvantage": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -4524,7 +4638,8 @@
                   "action",
                   "skill",
                   "sense",
-                  "glossary"
+                  "glossary",
+                  "mastery"
                 ]
               },
               "time": {

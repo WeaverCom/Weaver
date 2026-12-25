@@ -97,6 +97,9 @@ for (const [device, viewport] of [
             const kept = await Promise.all(fonts.map((r) => caches.match(r.name)));
             return fonts.length ? kept.filter((k) => !k).length : -1;
           });
+        // Only once the whole page is there: until then it hasn't asked for all its fonts.
+        await expect(page.getByRole("heading", { name: "Start a character" })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
         await expect.poll(missing).toBe(0);
         // The browser's offline switch doesn't reach the offline worker, so the site goes away too.
         state.down = true;
