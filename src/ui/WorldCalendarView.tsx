@@ -6,8 +6,9 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, Moon, Pencil, Plus, Trash2 } from "lucide-react";
 import type { Campaign } from "../core/campaign";
 import type { LoreEntry } from "../core/lore";
+import { passTime, weatherOn } from "../core/livingWorld";
+import type { ContentRegistry } from "../core/registry";
 import {
-  addWorldDays,
   dayNumber,
   eventsOn,
   fit,
@@ -23,6 +24,8 @@ import {
   weekdayIndex,
 } from "../core/worldCalendar";
 import { ask } from "./confirm";
+import { rollDie } from "./dice";
+import { PassTime } from "./LivingWorld";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Badge, Button, cx, Disclosure, Field, inputClass, Paged, SelectBox } from "./kit";
@@ -69,33 +72,43 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   );
 }
 
-export function WorldCalendarView({ campaign: c, entries, onSave }: { campaign: Campaign /** The world entries this reader may see. */; entries: LoreEntry[]; onSave: (c: Campaign) => void }) {
-  const cal = c.worldCalendar;
-  const dm = c.role === "dm";
-  if (!cal) {
-    if (!dm) return <p className="text-ink-soft">{t("Your GM hasn't set the world's calendar yet.")}</p>;
-    const start = (kind: "even" | "ordinary") => {
-      const month = (n: number) => (kind === "even" ? t("Month {n}", { n: ROMAN[n - 1] }) : capital(new Date(2023, n - 1, 1).toLocaleDateString(getLocale(), { month: "long" })));
-      // 2 January 2023 was a Monday.
-      const day = (n: number) => (kind === "even" ? t("Day {n}", { n: ROMAN[n - 1] }) : capital(new Date(2023, 0, 1 + n).toLocaleDateString(getLocale(), { weekday: "long" })));
-      onSave({ ...c, worldCalendar: newWorldCalendar(kind, month, day, t("Moon")) });
-    };
-    return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="max-w-[60ch] text-ink-soft">{t("Give your world a date: months, moons and holidays of its own, and a timeline of what happened. You can rename everything afterwards.")}</p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => start("even")}>
-            {t("12 months of 30 days")}
-          </Button>
-          <Button onClick={() => start("ordinary")}>{t("The months we all know")}</Button>
-        </div>
+/** The first calendar: two shapes to start from. */
+export function StartCalendar({ campaign: c, onSave }: { campaign: Campaign; onSave: (c: Campaign) => void }) {
+  const start = (kind: "even" | "ordinary") => {
+    const month = (n: number) => (kind === "even" ? t("Month {n}", { n: ROMAN[n - 1] }) : capital(new Date(2023, n - 1, 1).toLocaleDateString(getLocale(), { month: "long" })));
+    // 2 January 2023 was a Monday.
+    const day = (n: number) => (kind === "even" ? t("Day {n}", { n: ROMAN[n - 1] }) : capital(new Date(2023, 0, 1 + n).toLocaleDateString(getLocale(), { weekday: "long" })));
+    onSave({ ...c, worldCalendar: newWorldCalendar(kind, month, day, t("Moon")) });
+  };
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <p className="max-w-[60ch] text-ink-soft">{t("Give your world a date: months, moons and holidays of its own, and a timeline of what happened. You can rename everything afterwards.")}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => start("even")}>
+          {t("12 months of 30 days")}
+        </Button>
+        <Button onClick={() => start("ordinary")}>{t("The months we all know")}</Button>
       </div>
-    );
-  }
-  return <Calendar campaign={c} cal={cal} entries={entries} onSave={onSave} />;
+    </div>
+  );
 }
 
-function Calendar({ campaign: c, cal, entries, onSave }: { campaign: Campaign; cal: WorldCalendar; entries: LoreEntry[]; onSave: (c: Campaign) => void }) {
+interface ViewProps {
+  campaign: Campaign;
+  /** The world entries this reader may see. */
+  entries: LoreEntry[];
+  registry: ContentRegistry;
+  onSave: (c: Campaign) => void;
+}
+
+export function WorldCalendarView(props: ViewProps) {
+  const cal = props.campaign.worldCalendar;
+  if (cal) return <Calendar {...props} cal={cal} />;
+  if (props.campaign.role !== "dm") return <p className="text-ink-soft">{t("Your GM hasn't set the world's calendar yet.")}</p>;
+  return <StartCalendar campaign={props.campaign} onSave={props.onSave} />;
+}
+
+function Calendar({ campaign: c, cal, entries, registry, onSave }: ViewProps & { cal: WorldCalendar }) {
   const dm = c.role === "dm";
   const today = fit(cal, cal.today);
   const [picked, setPicked] = useState<WorldDate>();
@@ -107,11 +120,6 @@ function Calendar({ campaign: c, cal, entries, onSave }: { campaign: Campaign; c
     const at = day.month - 1 + n;
     const year = day.year + Math.floor(at / cal.months.length);
     setPicked(fit(cal, { year, month: (((at % cal.months.length) + cal.months.length) % cal.months.length) + 1, day: day.day }));
-  };
-  const advance = (n: number) => {
-    const next = addWorldDays(cal, today, n);
-    set({ today: next });
-    setPicked(next);
   };
   const columns = cal.weekdays.length || 10;
   // The first letters tell the days apart; when they don't ("Day I", "Day II"), their place in the week does.
@@ -130,21 +138,7 @@ function Calendar({ campaign: c, cal, entries, onSave }: { campaign: Campaign; c
         <p className="mr-auto">
           <span className="text-ink-soft">{t("Today in the world:")}</span> <strong className="font-serif text-xl">{worldDateText(cal, today)}</strong>
         </p>
-        {dm && (
-          <>
-            <Button size="sm" onClick={() => advance(-1)}>
-              {t("Back a day")}
-            </Button>
-            <Button size="sm" variant="primary" onClick={() => advance(1)}>
-              {t("Next day")}
-            </Button>
-            {cal.weekdays.length > 1 && (
-              <Button size="sm" onClick={() => advance(cal.weekdays.length)}>
-                {t("Next week")}
-              </Button>
-            )}
-          </>
-        )}
+        {dm && <PassTime campaign={c} cal={cal} registry={registry} onSave={onSave} onMoved={setPicked} />}
       </div>
       <div className="grid gap-6 @xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-2">
@@ -205,7 +199,9 @@ function Calendar({ campaign: c, cal, entries, onSave }: { campaign: Campaign; c
           <div>
             <h4 className="font-serif text-xl font-bold">{worldDateText(cal, day)}</h4>
             <p className="text-sm text-ink-soft">
-              {[weekday !== undefined && cal.weekdays[weekday], ...cal.moons.map((m) => `${m.name}: ${t(PHASE_NAMES[moonPhase(cal, m, day)])}`)].filter(Boolean).join(" · ")}
+              {[weekday !== undefined && cal.weekdays[weekday], dm && weatherOn(cal, c.living, day), ...cal.moons.map((m) => `${m.name}: ${t(PHASE_NAMES[moonPhase(cal, m, day)])}`)]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           </div>
           {onDay.map((e) => (
@@ -236,7 +232,7 @@ function Calendar({ campaign: c, cal, entries, onSave }: { campaign: Campaign; c
                 <Plus /> {t("Add an event")}
               </Button>
               {!sameDay(cal, day, today) && (
-                <Button size="sm" variant="quiet" onClick={() => set({ today: day })}>
+                <Button size="sm" variant="quiet" onClick={() => onSave(passTime(c, day, registry, rollDie))}>
                   {t("Make this today")}
                 </Button>
               )}

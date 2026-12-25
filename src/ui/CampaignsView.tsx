@@ -64,6 +64,7 @@ import { RandomTables } from "./RandomTables";
 import { RollsSection } from "./Rolls";
 import { SessionZeroPage } from "./SessionZero";
 import { ShopFront, ShopsEditor } from "./Shops";
+import { LivingWorldView } from "./LivingWorld";
 import { WorldCalendarView, WorldDateInput } from "./WorldCalendarView";
 import { worldDateText } from "../core/worldCalendar";
 import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox, Paged, Tabs } from "./kit";
@@ -528,11 +529,16 @@ function CampaignPage({
             {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
             {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
             {section === "calendar" && (
-              <TwoPages
+              <SubPages
                 label={t("Which calendar")}
                 pages={[
                   { id: "play", name: t("When we play"), page: <CalendarSection campaign={c} campaigns={campaigns} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
-                  { id: "world", name: t("In the world"), page: <WorldCalendarView campaign={c} entries={dm ? c.lore.entries : playerView(c.lore, revealContext(c, mine)).entries} onSave={save} /> },
+                  {
+                    id: "world",
+                    name: t("In the world"),
+                    page: <WorldCalendarView campaign={c} entries={dm ? c.lore.entries : playerView(c.lore, revealContext(c, mine)).entries} registry={registry} onSave={save} />,
+                  },
+                  ...(dm ? [{ id: "living", name: t("While they're away"), page: <LivingWorldView campaign={c} registry={registry} onSave={save} /> }] : []),
                 ]}
               />
             )}
@@ -562,7 +568,7 @@ function CampaignPage({
               ))}
             {section === "handouts" && (dm ? <HandoutsEditor campaign={c} registry={registry} onSave={save} /> : <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />)}
             {section === "loot" && dm && (
-              <TwoPages
+              <SubPages
                 label={t("Loot & shops")}
                 pages={[
                   { id: "loot", name: t("Loot"), page: <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
@@ -573,7 +579,7 @@ function CampaignPage({
             {section === "shops" && !dm && <ShopFront campaign={c} mine={mine} registry={registry} onUpdateCharacter={onUpdateCharacter} />}
             {section === "dice" &&
               (dm ? (
-                <TwoPages
+                <SubPages
                   label={t("Rolls & tables")}
                   pages={[
                     { id: "rolls", name: t("Rolls"), page: <RollsSection campaign={c} mine={mine} onSave={save} /> },
@@ -586,7 +592,7 @@ function CampaignPage({
             {section === "combat" && dm && <CombatTracker campaign={c} registry={registry} onSave={save} />}
             {section === "sound" && dm && <SoundSection />}
             {section === "rules" && (
-              <TwoPages
+              <SubPages
                 label={t("Rules")}
                 pages={[
                   { id: "rules", name: t("Rules"), page: <Rules campaign={c} packs={packs} onSave={save} /> },
@@ -609,8 +615,8 @@ function CampaignPage({
   );
 }
 
-/** A section with two pages of its own, one at a time. */
-function TwoPages({ label, pages }: { label: string; pages: { id: string; name: string; page: ReactNode }[] }) {
+/** A section with a few pages of its own, one at a time. */
+function SubPages({ label, pages }: { label: string; pages: { id: string; name: string; page: ReactNode }[] }) {
   const [open, setOpen] = useState(pages[0].id);
   return (
     <>

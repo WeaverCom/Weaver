@@ -1,0 +1,2 @@
+- The world moves on while the players are away: in the campaign's Calendar, give rivals and factions schemes with steps, pick a weather table, and let days pass. Weaver then lists what changed: schemes, events, holidays, moons and the weather. Only the GM sees it; finished steps land in the world's calendar, to share when you like.
+- The saved format of campaigns has a new version for this and the tactic cards: older versions of Weaver won't open campaigns saved by this one.

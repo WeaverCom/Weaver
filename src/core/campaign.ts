@@ -250,12 +250,14 @@ export type Encounter = z.infer<typeof Encounter>;
 export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
-  current: 3,
+  current: 4,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
     // Nothing to change: all of them start empty.
     { to: 3, what: "The GM's own random tables, shops, the world's calendar, shared rolls, session zero, what the table display shows; an in-world date on sessions", up: (c) => c },
+    // Nothing to change: both start empty.
+    { to: 4, what: "Tactic cards for foes, and a world that moves on by itself: schemes, weather, what changed", up: (c) => c },
   ],
 });
 
@@ -309,6 +311,54 @@ export const SessionZero = z.object({
   limits: z.array(Limit).max(200).default([]),
 });
 export type SessionZero = z.infer<typeof SessionZero>;
+
+/** How a foe fights, in three steps (core/tactics.ts). GM only. */
+export const TacticCard = z.object({
+  /** Whose card it is: a world entry, a stat block, or a plain name. */
+  key: z.string().min(1).max(300),
+  opening: z.string().max(500).default(""),
+  next: z.string().max(500).default(""),
+  hurt: z.string().max(500).default(""),
+  /** The last step counts below this many percent of its hit points. */
+  hurtAt: z.number().int().min(1).max(100).default(50),
+});
+export type TacticCard = z.infer<typeof TacticCard>;
+
+/** Someone's plan, which moves on while days pass in the world (core/livingWorld.ts). */
+export const Scheme = z.object({
+  id: z.string().min(1).max(100),
+  name: z.string().min(1).max(200),
+  /** The world entry behind it: a faction, a villain. */
+  entryId: z.string().max(100).optional(),
+  /** What happens, in order, and how much of it already did. */
+  steps: z.array(z.string().min(1).max(200)).max(50).default([]),
+  done: z.number().int().min(0).max(50).default(0),
+  /** It gets a turn every so many days, and this many times in a hundred the step works. */
+  every: z.number().int().min(1).max(10_000).default(7),
+  chance: z.number().int().min(1).max(100).default(75),
+  paused: z.boolean().default(false),
+  /** The day of its last turn. */
+  last: WorldDate,
+});
+export type Scheme = z.infer<typeof Scheme>;
+
+export const LivingWorld = z.object({
+  schemes: z.array(Scheme).max(200).default([]),
+  setbacks: z
+    .array(z.object({ schemeId: z.string().max(100), date: WorldDate }))
+    .max(1_000)
+    .default([]),
+  /** The random table each day's weather comes from: a campaign table's id or a pack's entry. Unset: no weather. */
+  weatherTable: z.string().max(300).optional(),
+  weather: z
+    .array(z.object({ date: WorldDate, text: z.string().max(300) }))
+    .max(1_000)
+    .default([]),
+  /** What changed after this day is still unread. */
+  since: WorldDate.optional(),
+});
+export type LivingWorld = z.infer<typeof LivingWorld>;
+const STILL_WORLD: LivingWorld = { schemes: [], setbacks: [], weather: [] };
 
 const CampaignShape = z.object({
   /** The saved format (CAMPAIGN_RECORD); a newer one is refused, so it's never read as if it were current. */
@@ -382,6 +432,10 @@ const CampaignShape = z.object({
   /** The GM's rolls; the players' come from their characters. */
   rolls: z.array(SharedRoll).max(100).default([]),
   zero: SessionZero.default({ tone: "", expectations: "", limits: [] }),
+  /** GM only: how foes fight, where the GM changed what their stat block suggests. */
+  tactics: z.array(TacticCard).max(2_000).default([]),
+  /** GM only: schemes and weather. */
+  living: LivingWorld.default(STILL_WORLD),
   /** GM only. */
   display: DisplayChoice.default({ show: "auto", label: "" }),
   /** Sessions held so far, shared so "from session N" reveals work on players' devices. */
@@ -483,6 +537,8 @@ export const sharedCampaign = (c: Campaign): Campaign => ({
   handouts: c.veiled ? [] : c.handouts.filter((h) => !h.hidden),
   board: { ...partyBoard(c.party), rolls: c.rules.shareRolls ? partyRolls(c.party) : [] },
   tables: [],
+  tactics: [],
+  living: STILL_WORLD,
   shops: c.shops.filter((s) => s.open),
   worldCalendar: c.worldCalendar && sharedCalendar(c.worldCalendar, c.veiled),
   rolls: c.rules.shareRolls ? c.rolls.filter((r) => !r.secret) : [],
@@ -512,7 +568,7 @@ export function parseCampaignFile(text: string): Campaign {
   if (isNewer(CAMPAIGN_RECORD, env.data.campaign)) throw new CampaignFileError(msg("This campaign file was made by a newer Weaver. Update Weaver to open it."));
   const parsed = Campaign.safeParse(env.data.campaign);
   if (!parsed.success) throw new CampaignFileError(msg("The campaign file is damaged or incomplete."));
-  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, encounters: [], tables: [] };
+  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, encounters: [], tables: [], tactics: [], living: STILL_WORLD };
 }
 
 /** Joining again (an updated rules file) keeps what the player has locally and takes the new rules. */

@@ -72,6 +72,14 @@ const campaign = fixed({
   },
   rolls: [{ id: "roll-1", at: AT, label: "Ambush", total: 11, detail: "", secret: true }],
   zero: { tone: "Grim", expectations: "", limits: [] },
+  tactics: [{ key: "srd-5-2:creature-wolf", opening: "Circle them.", next: "Bite the smallest.", hurt: "Run.", hurtAt: 40 }],
+  living: {
+    schemes: [{ id: "scheme-1", name: "The drowned bell", entryId: "bell-1", steps: ["Find the bell", "Ring it"], done: 1, every: 7, chance: 75, paused: false, last: day }],
+    setbacks: [{ schemeId: "scheme-1", date: day }],
+    weatherTable: "table-1",
+    weather: [{ date: day, text: "Rain" }],
+    since: { year: 12, month: 1, day: 1 },
+  },
 });
 
 /** Random ids (characters, inventory entries…) become numbered ones, the same each time, references kept. */
