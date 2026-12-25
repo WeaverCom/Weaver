@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { plainMentions } from "../core/mentions";
 import type { SheetModel } from "../core/sheet";
 import { t } from "@/i18n";
 import { txPart } from "@/i18n/content";
@@ -173,7 +174,7 @@ export function ClassicSheet({ model: m, featureText = "full", onDone }: { model
             {(m.story.personality || m.story.backstory) && (
               <div className={box}>
                 <p className={label}>{t("Personality")}</p>
-                <p className="whitespace-pre-line">{m.story.personality}</p>
+                <p className="whitespace-pre-line">{plainMentions(m.story.personality)}</p>
               </div>
             )}
           </section>

@@ -16,7 +16,7 @@ import { ContentRegistry } from "./registry";
 import { addGmRoll, rollFeed } from "./rollLog";
 import { type EntityInput, Pack } from "./schema";
 import { buy, leftOnShelf, pay, purseCp, soldCounts } from "./shops";
-import { allTables, rollTable, rowsFromText, tableGaps, tableFromCampaign, textFromRows } from "./tables";
+import { addEntry, allTables, editRows, rollTable, rowsFromText, tableGaps, tableFromCampaign, textFromRows } from "./tables";
 import { addWorldDays, dateOf, dayNumber, eventsOn, moonPhase, newWorldCalendar, timeline, weekdayIndex, worldDateText } from "./worldCalendar";
 
 const packs = { srd51: Pack.parse(srd51), srd52: Pack.parse(srd52), embers: Pack.parse(embers), heroes: Pack.parse(heroes), starters: Pack.parse(starters) };
@@ -243,5 +243,39 @@ describe("the test bench", () => {
     const [run] = benchPack(pack, [packs.srd52]);
     expect(run.levels[0].problems).toEqual([]);
     expect(run.levels[1].problems.join()).toContain("Dance steps");
+  });
+});
+
+describe("a compendium entry in a table", () => {
+  const sword = { kind: "item" as const, ref: "p:item-sword", name: "Sword" };
+  it("is a row that keeps its entry when the text is typed on", () => {
+    const { rows, dice } = addEntry({ rows: [{ weight: 1, text: "Rats" }] }, sword);
+    expect([rows[1], dice]).toEqual([{ weight: 1, text: "#[Sword]", ref: "p:item-sword" }, undefined]);
+    expect(editRows(rows, "Rats\n3x #[Sword]\nBats").rows[1]).toEqual({ weight: 3, text: "#[Sword]", ref: "p:item-sword" });
+  });
+  it("takes the next number, and the die grows; a table is one to roll on", () => {
+    const next = addEntry(rowsFromText("1-3 Nothing\n4 Rats"), { kind: "table", ref: "p:table-loot", name: "Loot" });
+    expect(next.dice).toBe("1d5");
+    expect(next.rows[2]).toEqual({ weight: 1, text: "#[Loot]", table: "p:table-loot", from: 5 });
+    expect(tableGaps(next)).toBeUndefined();
+    expect(addEntry({ dice: "2d6", rows: [] }, sword).dice).toBe("2d6");
+  });
+  const typed = (text: string) => ({ key: "x", name: "x", category: "other", rows: rowsFromText(text).rows });
+  it("knows an entry typed as a reference, and how many", () => {
+    const wolf = reg.all("creature").find((e) => e.name === "Wolf")!;
+    const r = rollTable(typed("{2d4} #[Wolf]"), reg, seq(1, 2, 3));
+    expect(r).toEqual([{ table: "x", text: "#[Wolf]", quantity: 5, gp: 0, ref: wolf.ref }]);
+    expect(resultsToFight(campaign(), r, "Den", reg).campaign.encounters[0].members).toMatchObject([{ creatureRef: wolf.ref, count: 5 }]);
+    // Among other words it's a link, not the result itself.
+    expect(rollTable(typed("Tracks of a #[Wolf]"), reg, seq(1))[0]).toMatchObject({ text: "Tracks of a #[Wolf]", quantity: 1 });
+    expect(rollTable(typed("Tracks of a #[Wolf]"), reg, seq(1))[0].ref).toBeUndefined();
+  });
+  it("rolls on a table typed as a reference, as often as it says", () => {
+    const r = rollTable(typed("2 #[Odd things]"), reg, () => 1);
+    expect(r.map((x) => x.table)).toEqual(["Odd things", "Odd things"]);
+  });
+  it("reaches the loot without the markup", () => {
+    const next = resultsToLoot(campaign(), [{ table: "x", text: "A map to @[Luskan]", quantity: 1, gp: 0 }], reg);
+    expect(next.stash.items[0].name).toBe("A map to Luskan");
   });
 });

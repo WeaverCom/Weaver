@@ -4,6 +4,7 @@
  * can be saved into one of your own packs so it's in the compendium for every campaign and character.
  * Pure functions: each takes data and returns new data.
  */
+import { plainMentions } from "./mentions";
 import { touch, type Campaign, type Combatant, type Handout, type StashItem } from "./campaign";
 import { freeId } from "./authoring";
 import { newEntry, newId, starterTypes, type EntryType, type LoreEntry } from "./lore";
@@ -95,11 +96,12 @@ export function resultsToLoot(campaign: Campaign, results: TableResult[], reg: C
     const gp = r.gp + (gold ? Number(gold.replace(/[,. ]/g, "")) || 0 : 0);
     if (gp) next = setStashGold(next, next.stash.gp + gp);
     if (gold || !r.text.trim() || r.quantity < 1) continue;
-    const def = r.ref ? reg.getKind(r.ref, "item") : itemByName(r.text.trim(), reg);
+    const text = plainMentions(r.text).trim();
+    const def = r.ref ? reg.getKind(r.ref, "item") : itemByName(text, reg);
     next = addStashItem(next, {
-      name: (def?.name ?? r.text).slice(0, 200),
+      name: (def?.name ?? text).slice(0, 200),
       quantity: Math.min(100_000, r.quantity),
-      notes: def && r.ref && r.text !== def.name ? r.text : "",
+      notes: def && r.ref && text !== def.name ? text : "",
       ...(def ? { ref: def.ref } : {}),
     });
   }

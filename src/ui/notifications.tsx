@@ -143,6 +143,10 @@ export function headline(n: News): string {
       return t("{who} received {what}", { who, what: n.n ? t("{n} gold pieces", { n: n.n }) : what });
     case "offer":
       return t("{who} sent you something", { who });
+    case "downtime":
+      return t("Free days for your character: {n}", { n: n.n ?? 0 });
+    case "results":
+      return t("How your free days went");
     case "answered":
       return t("{who} said when they can play", { who });
     case "joined":

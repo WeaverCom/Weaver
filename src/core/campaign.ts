@@ -16,6 +16,8 @@ import { blockMessage, scanValue } from "./packSecurity";
 import { AbilityMethod, scoresWithFeats } from "./abilities";
 import { Character, HpMethod, Limit, Offer, totalLevel } from "./character";
 import { Ruleset, TableRow } from "./schema";
+import { Downtime, FightEvent, Journey, Prep, Rumour, Secret, Standing } from "./gmRecords";
+import { shopForPlayers } from "./standing";
 import { sharedCalendar, WorldCalendar, WorldDate } from "./worldCalendar";
 import { partyRolls } from "./rollLog";
 import { emptyLore, Lore, RoleDef, shareableLore } from "./lore";
@@ -64,6 +66,8 @@ export const SessionNote = z.object({
   notes: z.string().max(100000).default(""),
   /** When it happened in the world (core/worldCalendar.ts). */
   worldDate: WorldDate.optional(),
+  /** "Last time on…", for the table display: a few lines (core/prepare.ts). */
+  recap: z.string().max(5_000).optional(),
 });
 export type SessionNote = z.infer<typeof SessionNote>;
 
@@ -204,6 +208,8 @@ export const Combatant = z.object({
   conditionEnds: z.record(z.string(), z.number().int().min(1)).default({}),
   /** GM only: a spell cast on it, an effect to remember... */
   notes: z.string().max(500).default(""),
+  /** The round it joined, when it wasn't there from the start. */
+  joined: z.number().int().min(0).optional(),
   /** Where its token stands on the battle map, in % of the picture. */
   pos: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).optional(),
 });
@@ -218,6 +224,12 @@ export const Combat = z.object({
   combatants: z.array(Combatant).default([]),
   /** The world map entry the fight happens on, when it has one: tokens show there. */
   mapId: z.string().optional(),
+  /** GM only: what happens at which round, and who joins then (core/fightEvents.ts). */
+  events: z.array(FightEvent).max(100).optional(),
+  waves: z
+    .array(z.object({ round: z.number().int().min(1), foes: z.array(Combatant).max(1_000) }))
+    .max(100)
+    .optional(),
 });
 export type Combat = z.infer<typeof Combat>;
 
@@ -232,6 +244,8 @@ export const EncounterMember = z.object({
   hpMax: z.number().int().min(0).max(100_000).optional(),
   ac: z.number().int().min(0).max(40).optional(),
   notes: z.string().max(500).default(""),
+  /** Reinforcements: the round they join. Unset: there from the start. */
+  joins: z.number().int().min(2).max(1_000).optional(),
 });
 export type EncounterMember = z.infer<typeof EncounterMember>;
 
@@ -241,6 +255,7 @@ export const Encounter = z.object({
   name: z.string().min(1).max(200),
   notes: z.string().max(5000).default(""),
   members: z.array(EncounterMember).default([]),
+  events: z.array(FightEvent).max(100).default([]),
   /** Bring the party in when it's loaded. */
   party: z.boolean().default(true),
 });
@@ -250,7 +265,7 @@ export type Encounter = z.infer<typeof Encounter>;
 export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
-  current: 4,
+  current: 5,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
@@ -258,6 +273,12 @@ export const CAMPAIGN_RECORD = defineFormat({
     { to: 3, what: "The GM's own random tables, shops, the world's calendar, shared rolls, session zero, what the table display shows; an in-world date on sessions", up: (c) => c },
     // Nothing to change: both start empty.
     { to: 4, what: "Tactic cards for foes, and a world that moves on by itself: schemes, weather, what changed", up: (c) => c },
+    // Nothing to change: all of them start empty.
+    {
+      to: 5,
+      what: "Preparing sessions, rumours, standing with factions, secrets and clues, journeys, downtime, events in fights, and a recap on sessions",
+      up: (c) => c,
+    },
   ],
 });
 
@@ -287,6 +308,8 @@ export const Shop = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(200),
   description: z.string().max(5_000).default(""),
+  /** GM only: whose shop it is in the world. What they think of the party moves the prices (core/standing.ts). */
+  entryId: z.string().max(100).optional(),
   /** Closed shops stay with the GM. */
   open: z.boolean().default(false),
   items: z.array(ShopItem).max(500).default([]),
@@ -295,8 +318,8 @@ export type Shop = z.infer<typeof Shop>;
 
 /** What the table display shows, when it isn't left to follow the game. GM only. */
 export const DisplayChoice = z.object({
-  show: z.enum(["auto", "handout", "picture", "countdown", "rolls"]).default("auto"),
-  /** The handout or world entry shown. */
+  show: z.enum(["auto", "handout", "picture", "countdown", "rolls", "recap"]).default("auto"),
+  /** The handout, world entry or session shown. */
   id: z.string().max(100).optional(),
   /** Countdown: when it ends, and what it's for. */
   until: z.string().max(40).optional(),
@@ -337,6 +360,8 @@ export const Scheme = z.object({
   every: z.number().int().min(1).max(10_000).default(7),
   chance: z.number().int().min(1).max(100).default(75),
   paused: z.boolean().default(false),
+  /** What they think of the party makes its steps work more or less often (core/standing.ts). */
+  swayed: z.boolean().default(false),
   /** The day of its last turn. */
   last: WorldDate,
 });
@@ -359,6 +384,18 @@ export const LivingWorld = z.object({
 });
 export type LivingWorld = z.infer<typeof LivingWorld>;
 const STILL_WORLD: LivingWorld = { schemes: [], setbacks: [], weather: [] };
+/** What only the GM keeps, empty: it's taken out of everything players get. */
+const NOTHING_OF_THE_GM = {
+  encounters: [],
+  tables: [],
+  tactics: [],
+  living: STILL_WORLD,
+  prep: { entryIds: [], todo: [] },
+  rumours: [],
+  standings: [],
+  secrets: [],
+  journey: undefined,
+};
 
 const CampaignShape = z.object({
   /** The saved format (CAMPAIGN_RECORD); a newer one is refused, so it's never read as if it were current. */
@@ -436,6 +473,13 @@ const CampaignShape = z.object({
   tactics: z.array(TacticCard).max(2_000).default([]),
   /** GM only: schemes and weather. */
   living: LivingWorld.default(STILL_WORLD),
+  prep: Prep.default({ entryIds: [], todo: [] }),
+  rumours: z.array(Rumour).max(500).default([]),
+  standings: z.array(Standing).max(200).default([]),
+  secrets: z.array(Secret).max(300).default([]),
+  journey: Journey.optional(),
+  /** Free days for the characters (core/downtime.ts). Players get the results once they're over. */
+  downtime: Downtime.optional(),
   /** GM only. */
   display: DisplayChoice.default({ show: "auto", label: "" }),
   /** Sessions held so far, shared so "from session N" reveals work on players' devices. */
@@ -531,15 +575,13 @@ export const sharedCampaign = (c: Campaign): Campaign => ({
   keys: {},
   stash: { items: [], gp: 0 },
   combat: c.combat ? sharedCombat(c.combat) : undefined,
-  encounters: [],
   pinned: [],
   lore: c.veiled ? emptyLore(c.lore) : shareableLore(c.lore),
   handouts: c.veiled ? [] : c.handouts.filter((h) => !h.hidden),
   board: { ...partyBoard(c.party), rolls: c.rules.shareRolls ? partyRolls(c.party) : [] },
-  tables: [],
-  tactics: [],
-  living: STILL_WORLD,
-  shops: c.shops.filter((s) => s.open),
+  ...NOTHING_OF_THE_GM,
+  downtime: c.downtime && { ...c.downtime, results: c.downtime.done ? c.downtime.results : [] },
+  shops: c.shops.filter((s) => s.open).map((s) => shopForPlayers(c, s)),
   worldCalendar: c.worldCalendar && sharedCalendar(c.worldCalendar, c.veiled),
   rolls: c.rules.shareRolls ? c.rolls.filter((r) => !r.secret) : [],
   display: { show: "auto", label: "" },
@@ -568,7 +610,7 @@ export function parseCampaignFile(text: string): Campaign {
   if (isNewer(CAMPAIGN_RECORD, env.data.campaign)) throw new CampaignFileError(msg("This campaign file was made by a newer Weaver. Update Weaver to open it."));
   const parsed = Campaign.safeParse(env.data.campaign);
   if (!parsed.success) throw new CampaignFileError(msg("The campaign file is damaged or incomplete."));
-  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, encounters: [], tables: [], tactics: [], living: STILL_WORLD };
+  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, ...NOTHING_OF_THE_GM };
 }
 
 /** Joining again (an updated rules file) keeps what the player has locally and takes the new rules. */
@@ -595,6 +637,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     sessionsHeld: incoming.sessionsHeld,
     schedule: incoming.schedule,
     shops: incoming.shops,
+    downtime: incoming.downtime,
     worldCalendar: incoming.worldCalendar,
     rolls: incoming.rolls,
     zero: incoming.zero,
@@ -682,9 +725,11 @@ export function keepLocked(before: Character, after: Character, sections: readon
 /** Players see who acts and when, and the party's own numbers; monsters' hit points and AC stay with the GM. */
 export function sharedCombat(c: Combat): Combat {
   // A fight being set up stays with the GM until it starts.
-  if (!c.active) return { ...c, combatants: [] };
+  if (!c.active) return { ...c, combatants: [], events: undefined, waves: undefined };
   return {
     ...c,
+    events: undefined,
+    waves: undefined,
     combatants: c.combatants.map((x) => (x.characterId ? { ...x, notes: "" } : { ...x, hp: undefined, hpMax: undefined, ac: undefined, creatureRef: undefined, entryId: undefined, notes: "" })),
   };
 }

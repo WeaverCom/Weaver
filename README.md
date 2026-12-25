@@ -35,8 +35,8 @@ campaign tools for the game master and an optional assistant that uses your own 
 - **Play**: hit points, spell slots, resources, conditions, rests, the dice tray, rounds and durations.
 - **Run campaigns**: the GM sets the allowed books and house rules, sees the party, tracks combat (initiative,
   timed conditions, notes, how hard a fight is, how each foe fights), loot, shops, random tables, handouts,
-  the world and its own calendar, rivals whose schemes move on between sessions, and session notes, with a
-  second screen for the table. The party can connect through a shared folder or the GM's own Firebase project,
+  the world and its own calendar, rivals whose schemes move on between sessions, journeys, downtime, rumours
+  and secrets, and session notes with a page to prepare the next one, plus a second screen for the table. The party can connect through a shared folder or the GM's own Firebase project,
   encrypted end to end.
 - **Look anything up**: the compendium, and search-and-add right where you need it (in a fight, in the loot…).
 - **Make content** in the Workshop: subclasses, species, spells, items, creatures, or a whole homebrew game

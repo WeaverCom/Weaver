@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Copy, FolderSync, KeyRound, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { isTauri } from "@tauri-apps/api/core";
-import { syncWith, type LocalData, type SyncResult, type SyncStore } from "../core/sync";
+import { syncWith, type LocalData, type NewerRecord, type SyncResult, type SyncStore } from "../core/sync";
 import { Identity, identityCode, parseIdentityCode, type PersonalSync } from "../core/identity";
 import { newCampaignKey } from "../core/seal";
 import { readVault, sealedStore, sealFolder, writeVault } from "../core/sealedSync";
@@ -15,10 +15,11 @@ import { dataKey } from "../storage/keyring";
 import { db } from "../storage/db";
 import { adoptVault, takeNewerVault } from "../storage/protection";
 import { getIdentity, mergeInIdentity, replaceIdentity, saveIdentity } from "../platform/identityStore";
-import { parseFirebaseConfig, personalStore, WrongKeyError, type PersonalStore } from "../platform/firebase";
+import { claimProject, parseFirebaseConfig, personalStore, WrongKeyError, type PersonalStore, type ProjectOwner } from "../platform/firebase";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder, type FolderState } from "../platform/syncFolder";
 import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ask } from "./confirm";
+import { askIfTaken } from "./firebaseOwner";
 import { ConnectWizard } from "./guide/ConnectWizard";
 import { t } from "@/i18n";
 
@@ -35,8 +36,8 @@ interface State {
   wrongKey?: boolean;
   /** The folder (or Firebase) is protected with a password this device doesn't use yet: its vault, to open. */
   locked?: Vault;
-  /** Records there saved by a newer Weaver, by name: left alone until this one is updated. */
-  newer?: string[];
+  /** Records there saved by a newer Weaver: left alone until this one is updated. */
+  newer?: NewerRecord[];
 }
 let state: State = { folder: { status: "none" }, busy: false, loaded: false };
 const listeners = new Set<() => void>();
@@ -62,6 +63,7 @@ let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let cloud: { link: PersonalSync; store: PersonalStore } | undefined;
 
+export const namesOf = (list: NewerRecord[]) => list.map((x) => x.name).join(", ");
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const connected = () => state.folder.status === "ready" || !!cloud;
 
@@ -109,9 +111,10 @@ export async function syncNow(): Promise<void> {
     if (state.folder.status === "ready") stores.push(state.folder.store);
     if (cloud) {
       await cloud.store.refresh();
+      void claimProject(cloud.link); // connected before Weaver kept who set a project up
       stores.push(cloud.store);
     }
-    const newer = new Set<string>();
+    const newer = new Map<string, NewerRecord>();
     for (const raw of stores) {
       const store = await underPassword(raw);
       if (!store) continue;
@@ -119,12 +122,12 @@ export async function syncNow(): Promise<void> {
       await handlers.apply(result);
       await syncIdentity(store);
       if (result.skipped.length) console.warn("Sync skipped unreadable files", result.skipped);
-      for (const n of result.newer) newer.add(n);
+      for (const n of result.newer) newer.set(`${n.kind}:${n.id}`, n);
     }
     await loadCloud(); // another device may have connected or moved the Firebase link
-    const list = [...newer].sort();
-    if (list.join() !== (state.newer ?? []).join() && list.length)
-      toast.warning(t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: list.join(", ") }));
+    const list = [...newer.values()].sort((a, b) => a.name.localeCompare(b.name));
+    if (JSON.stringify(list) !== JSON.stringify(state.newer ?? []) && list.length)
+      toast.warning(t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: namesOf(list) }));
     setState({ lastSync: new Date(), newer: list });
   } catch (e) {
     setState({ error: errorText(e), wrongKey: e instanceof WrongKeyError });
@@ -221,6 +224,14 @@ async function connectCloud(config: string): Promise<boolean> {
   const me = await getIdentity();
   const known = me.personalSync?.projectId === parsed.projectId ? me.personalSync.key : me.firebase[parsed.projectId]?.syncKey;
   const link: PersonalSync = { apiKey: parsed.apiKey, projectId: parsed.projectId, key: known ?? newCampaignKey(), createdAt: new Date().toISOString() };
+  let owner: ProjectOwner | undefined;
+  try {
+    owner = await askIfTaken(link);
+    if (!owner) return false;
+  } catch (e) {
+    toast.error(errorText(e));
+    return false;
+  }
   try {
     await personalStore(link).refresh(); // signs in and reads: checks sign-in, database and rules
   } catch (e) {
@@ -229,6 +240,7 @@ async function connectCloud(config: string): Promise<boolean> {
       return false;
     }
   }
+  await claimProject(link, { over: owner === "taken" });
   await saveIdentity({ ...(await getIdentity()), personalSync: link });
   await loadCloud();
   await syncNow();
@@ -276,7 +288,7 @@ async function disconnectCloud() {
   const signIn = link && rest.firebase[link.projectId];
   await saveIdentity(signIn ? { ...rest, firebase: { ...rest.firebase, [link.projectId]: { ...signIn, syncKey: link.key } } } : rest);
   await loadCloud();
-  setState({ lastSync: undefined, error: undefined });
+  setState({ lastSync: undefined, error: undefined, newer: undefined });
 }
 
 async function choose() {
@@ -303,7 +315,7 @@ async function reconnect() {
 async function forget() {
   if (!(await ask({ title: t("Stop syncing?"), body: t("Your characters stay on this device, and the files stay in the folder. Nothing is deleted."), action: t("Stop syncing") }))) return;
   await forgetFolder();
-  setState({ folder: { status: "none" }, lastSync: undefined, error: undefined });
+  setState({ folder: { status: "none" }, lastSync: undefined, error: undefined, newer: undefined });
 }
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -400,7 +412,7 @@ export function SyncSettings() {
         )
       )}
       {s.locked && <LockedSync />}
-      {!!s.newer?.length && <Note tone="warn">{t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: s.newer.join(", ") })}</Note>}
+      {!!s.newer?.length && <Note tone="warn">{t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: namesOf(s.newer) })}</Note>}
       {s.error && <Note tone="error">{t("Sync failed: {error}", { error: s.error })}</Note>}
       {s.wrongKey && s.cloud && (
         <div>

@@ -54,6 +54,7 @@ characters[0] = {
   ...characters[0],
   purchases: [{ id: "buy-1", shopId: "shop-1", item: "shelf-1", name: "Rope", quantity: 1, paidCp: 100, at: AT }],
   limits: [{ id: "limit-1", text: "Spiders", kind: "line" }],
+  downtime: [{ id: "free-1", activity: "Craft", note: "A bow" }],
 };
 const day = { year: 12, month: 1, day: 2 };
 const campaign = fixed({
@@ -72,9 +73,26 @@ const campaign = fixed({
   },
   rolls: [{ id: "roll-1", at: AT, label: "Ambush", total: 11, detail: "", secret: true }],
   zero: { tone: "Grim", expectations: "", limits: [] },
+  prep: { entryIds: ["bell-1"], todo: [{ id: "todo-1", text: "Draw the crypt", done: true }] },
+  rumours: [{ id: "rumour-1", text: "The bell rang.", truth: "partly", date: day, told: true }],
+  standings: [{ entryId: "bell-1", score: -3, deeds: [{ id: "deed-1", change: -3, why: "Broke the bell", date: day }] }],
+  secrets: [{ id: "secret-1", title: "Who rang it", entryId: "bell-1", solved: false, clues: [{ id: "clue-1", text: "Wet footprints", entryId: "bell-1", state: "found" }] }],
+  journey: { from: "Mill", to: "Coast", toId: "bell-1", days: 3, chance: 20, table: "table-1", log: [{ date: day, weather: "Rain", met: [{ table: "Weather", text: "Rain", quantity: 1, gp: 0 }] }] },
+  downtime: { id: "free-1", days: 5, start: day, activities: ["Craft"], done: true, results: [{ characterId: characters[0].id, text: "A fine bow.", gp: 3 }] },
+  encounters: [
+    {
+      id: "fight-1",
+      name: "The bridge",
+      notes: "",
+      party: true,
+      members: [{ id: "foe-1", name: "Wolf", count: 2, notes: "", joins: 3 }],
+      events: [{ id: "event-1", round: 2, every: 2, text: "The bridge sways" }],
+    },
+  ],
+  sessions: [{ id: "session-1", date: "2026-12-01", title: "Session 1", notes: "They met.", worldDate: day, recap: "They met." }],
   tactics: [{ key: "srd-5-2:creature-wolf", opening: "Circle them.", next: "Bite the smallest.", hurt: "Run.", hurtAt: 40 }],
   living: {
-    schemes: [{ id: "scheme-1", name: "The drowned bell", entryId: "bell-1", steps: ["Find the bell", "Ring it"], done: 1, every: 7, chance: 75, paused: false, last: day }],
+    schemes: [{ id: "scheme-1", name: "The drowned bell", entryId: "bell-1", steps: ["Find the bell", "Ring it"], done: 1, every: 7, chance: 75, paused: false, swayed: true, last: day }],
     setbacks: [{ schemeId: "scheme-1", date: day }],
     weatherTable: "table-1",
     weather: [{ date: day, text: "Rain" }],

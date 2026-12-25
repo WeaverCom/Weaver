@@ -11,6 +11,7 @@ import type { ContentRegistry } from "../core/registry";
 import { answer, bondOf, boardOf, canRecall, inbox, nameWithNickname, recall, send, setBond, settle, type NewOffer } from "../core/party";
 import { Badge, Button, cx, inputClass, SelectBox } from "./kit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MentionArea, MentionText } from "./mentions";
 import { toast } from "sonner";
 import { t } from "@/i18n";
 
@@ -86,7 +87,7 @@ export function Inbox({ c, board, registry, onChange, compact }: { c: Character;
                 {": "}
                 {offerText(o)}
               </p>
-              {o.text && <p className="font-serif whitespace-pre-line">{o.text}</p>}
+              {o.text && <MentionText text={o.text} className="block font-serif" />}
             </div>
             <span className="flex gap-1">
               <Button size="sm" variant="primary" onClick={() => onChange(answer(c, o, true, registry))}>
@@ -179,7 +180,7 @@ function SendMenu({ c, to, registry, onChange, label }: { c: Character; to: stri
             {t("hit points")}
           </label>
         )}
-        <textarea
+        <MentionArea
           className={cx(inputClass, "font-serif")}
           rows={3}
           aria-label={t("Message")}
@@ -252,7 +253,7 @@ function Member({ c, board, id, registry, onChange, showCalled }: { c: Character
         />
         <SelectBox size="sm" aria-label={t("Who sees how you feel")} value={b.share} onValueChange={(v) => set({ share: v as PartyShare })} options={shareOptions()} />
       </div>
-      <textarea
+      <MentionArea
         className={cx(inputClass, "font-serif")}
         rows={2}
         aria-label={t("Notes about {name}", { name: m.name })}

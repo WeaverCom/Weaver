@@ -54,6 +54,12 @@ src/
     worldCalendar.ts  the world's own months, moons, events and timeline (schedule.ts is about real dates)
     livingWorld.ts what moves while days pass in that calendar: schemes, weather, and the list of what changed
     tactics.ts     how a foe fights in three steps, suggested from its stat block
+    gmRecords.ts   the shapes of the GM's tools below; what's GM only is emptied in campaign.ts (NOTHING_OF_THE_GM)
+    prepare.ts     who may turn up next session, and the draft of "Last time on…"
+    rumours.ts, secrets.ts, standing.ts  what people say, clues left to find, what factions think of the party
+    travel.ts      a journey on a map with a scale, a day at a time through livingWorld.ts
+    downtime.ts    free days: plans are kept on the characters, results go out when the days have passed
+    fightEvents.ts what happens in a fight, and who joins it, at a given round
     keepsake.ts    a character's story in chapters, for printing
     testBench.ts   sample characters made with a pack, and what breaks
     soundscape.ts  the GM's sound scenes: catalogue, credits, amounts (played by ui/sound/engine.ts)

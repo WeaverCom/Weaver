@@ -8,6 +8,8 @@ import type { Campaign, Combatant } from "../core/campaign";
 import type { ContentRegistry } from "../core/registry";
 import { anotherIdea, currentStep, dropTactic, type Foe, type Plan, savedTactic, saveTactic, TACTIC_STEPS, tacticFor, type TacticStep } from "../core/tactics";
 import { Button, cx, Field, inputClass } from "./kit";
+import { plainMentions } from "../core/mentions";
+import { MentionArea, MentionText } from "./mentions";
 import { txPart } from "@/i18n/content";
 import { t } from "@/i18n";
 
@@ -29,7 +31,7 @@ export function TacticLine({ campaign: c, foe, registry, round, onOpen }: { camp
       aria-label={t("Tactics of {name}", { name: foe.name })}
       className="basis-full rounded-md bg-gold-wash/60 px-2.5 py-1.5 text-left text-sm hover:bg-gold-wash max-md:min-w-0 max-md:truncate max-md:py-1"
     >
-      <strong>{stepName(step, plan)}:</strong> {plan[step]}
+      <strong>{stepName(step, plan)}:</strong> {plainMentions(plan[step])}
     </button>
   );
 }
@@ -53,7 +55,7 @@ export function TacticCard({ campaign: c, foe, registry, onSave, round }: { camp
       >
         {TACTIC_STEPS.map((step) => (
           <Field key={step} label={step === "hurt" ? t("When it's hurt") : stepName(step, editing)}>
-            <textarea rows={2} maxLength={500} className={inputClass} value={editing[step]} onChange={(e) => setEditing({ ...editing, [step]: e.target.value })} />
+            <MentionArea rows={2} maxLength={500} className={inputClass} value={editing[step]} onChange={(e) => setEditing({ ...editing, [step]: e.target.value })} />
           </Field>
         ))}
         <label className="flex flex-wrap items-center gap-2 text-sm">
@@ -105,7 +107,9 @@ export function TacticCard({ campaign: c, foe, registry, onSave, round }: { camp
               className={cx("min-w-0 flex-1 rounded-lg border px-3 py-2", now === step ? "border-gold bg-gold-wash" : step === "hurt" ? "border-madder/40" : "border-line")}
             >
               <span className={cx("block text-xs font-semibold", step === "hurt" ? "text-madder" : "text-ink-soft")}>{stepName(step, plan)}</span>
-              <span className="text-sm [overflow-wrap:anywhere]">{plan[step] || "–"}</span>
+              <span className="text-sm [overflow-wrap:anywhere]">
+                <MentionText text={plan[step] || "–"} />
+              </span>
             </li>
           </Fragment>
         ))}

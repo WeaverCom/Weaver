@@ -1,4 +1,5 @@
 import { announceCampaign, DisplayScreen, displayedCampaign, useCampaignChanges } from "./ui/DisplayScreen";
+import type { NewerRecord } from "./core/sync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
 import { copyForCampaign, fitCampaign } from "./core/notebook";
@@ -29,7 +30,7 @@ import { Sigil } from "./ui/Sigil";
 import { ask, AskHost, choose } from "./ui/confirm";
 import { FlagHost, openFlags, useFlags } from "./ui/flags";
 import { CampaignsView, HelpView, PacksView, preloadScreens, ScreenLoader, SettingsView, Workshop } from "./ui/screens";
-import { isSyncSetUp, registerSync, scheduleSync, SyncStatus, useSyncState } from "./ui/sync";
+import { isSyncSetUp, namesOf, registerSync, scheduleSync, SyncStatus, useSyncState } from "./ui/sync";
 import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
 import { CampaignConnectionHost } from "./ui/CampaignConnection";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
@@ -155,6 +156,8 @@ export default function App() {
   const [packs, setPacks] = useState<StoredPack[]>([]);
   const [characters, setCharacters] = useState<Character[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  /** Kept on this device but saved by a newer Weaver: named, not opened. */
+  const [newer, setNewer] = useState<NewerRecord[]>([]);
   // A window opened as the table's display: it shows one campaign and reloads it when the GM's window saves.
   const [displayId] = useState(displayedCampaign);
   const reloadDisplayed = useCallback(() => void db.listCampaigns().then(setCampaigns), []);
@@ -194,8 +197,9 @@ export default function App() {
         await ensureBundledPacks();
         const [p, c, s, camps] = await Promise.all([db.listPacks(), db.listCharacters(), db.getAssistantSettings(), db.listCampaigns()]);
         // Saved by a newer Weaver (this one is older): kept as they are, not opened, and the person is told.
-        void db.listNewer().then((names) => {
-          if (names.length) toast.warning(t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: names.join(", ") }), { duration: 15000 });
+        void db.listNewer().then((list) => {
+          setNewer(list);
+          if (list.length) toast.warning(t("Saved by a newer version of Weaver: {list}. Update Weaver to get it; until then it's left as it is.", { list: namesOf(list) }), { duration: 15000 });
         });
         setPacks(p);
         setCharacters(c);
@@ -278,7 +282,7 @@ export default function App() {
       requests.current++;
       setCampaignTarget({
         id: n.campaignId,
-        section: topic === "sessions" ? "calendar" : n.kind === "handout" ? "handouts" : n.kind === "device" ? "connection" : "party",
+        section: topic === "sessions" ? "calendar" : n.kind === "handout" ? "handouts" : n.kind === "downtime" || n.kind === "results" ? "overview" : n.kind === "device" ? "connection" : "party",
         at: requests.current,
       });
       setTab("campaigns");
@@ -1093,6 +1097,7 @@ export default function App() {
                 {tab === "campaigns" && (
                   <CampaignsView
                     campaigns={campaigns}
+                    newer={newer}
                     characters={characters}
                     packs={packs}
                     rulesets={rulesets}

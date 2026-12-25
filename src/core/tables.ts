@@ -4,6 +4,8 @@
  * gold, roll dice inside its text ("{2d6} rats") and send you to another table.
  */
 import type { Campaign, CampaignTable } from "./campaign";
+import { searchKey } from "./lore";
+import { txName } from "../i18n/content";
 import { parseDice, rollFormula, type Roller } from "./dice";
 import { qualify, type ContentRegistry, type IndexedEntity } from "./registry";
 import type { EntityInput, TableRow } from "./schema";
@@ -58,21 +60,41 @@ export function pickRow(table: Pick<RollableTable, "dice" | "rows">, roll: Rolle
   return { row: table.rows.find((r) => (n -= r.weight) <= 0) };
 }
 
-/** Tables send you to other tables this deep at most, and one roll brings this many things at most. */
+/** Tables send you to other tables this deep at most, one roll brings this many things at most, and rolls on this many tables. */
 const DEEPEST = 5;
 const MOST = 100;
+const MOST_ROLLS = 1_000;
 
-export function rollTable(table: RollableTable, reg: ContentRegistry, roll: Roller, depth = 0): TableResult[] {
+/** A result that is nothing but a reference to the compendium, and maybe how many: "#[Wolf]", "3 #[Wolf]". */
+const ENTRY = /^(?:(\d{1,6})\s+)?#\[([^\]\n]{1,120})\]$/;
+/** What a reference names, among what a roll can bring. */
+function entryNamed(name: string, reg: ContentRegistry): IndexedEntity | undefined {
+  const key = searchKey(name.trim());
+  for (const kind of ["creature", "item", "spell", "table"] as const) {
+    const found = reg.all(kind).find((e) => searchKey(e.name) === key || searchKey(txName(e)) === key);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+export function rollTable(table: RollableTable, reg: ContentRegistry, roll: Roller, depth = 0, rolls = { left: MOST_ROLLS }): TableResult[] {
+  rolls.left--;
   const { row, rolled } = pickRow(table, roll);
   if (!row) return rolled === undefined ? [] : [{ table: table.name, text: "", quantity: 1, gp: 0, rolled }];
   const own = (r: string) => (table.packId ? qualify(r, table.packId) : r);
   const out: TableResult[] = [];
-  const entry = row.ref ? reg.get(own(row.ref)) : undefined;
-  const text = withDice(row.text, roll) || entry?.name || row.ref || "";
+  const words = withDice(row.text, roll);
+  const only = ENTRY.exec(words.trim());
+  const entry = row.ref ? reg.get(own(row.ref)) : only ? entryNamed(only[2], reg) : undefined;
+  const text = only ? `#[${only[2]}]` : words || entry?.name || row.ref || "";
+  const count = Number(only?.[1] ?? 1);
   const gp = amount(row.gp, roll, 0);
-  if (text || gp) out.push({ table: table.name, text, quantity: amount(row.quantity, roll, 1), gp, ...(entry ? { ref: entry.ref } : {}), ...(rolled !== undefined ? { rolled } : {}) });
-  const next = row.table ? reg.getKind(own(row.table), "table") : undefined;
-  if (next && depth < DEEPEST) for (let i = amount(row.times, roll, 1); i > 0 && out.length < MOST; i--) out.push(...rollTable(tableFromPack(next), reg, roll, depth + 1));
+  const next = row.table ? reg.getKind(own(row.table), "table") : entry?.kind === "table" ? reg.getKind(entry.ref, "table") : undefined;
+  // A line that only names a table stands for what that table brings.
+  const instead = !!only && !!next && depth < DEEPEST;
+  if ((text && !instead) || gp)
+    out.push({ table: table.name, text: instead ? "" : text, quantity: amount(row.quantity, roll, count), gp, ...(entry ? { ref: entry.ref } : {}), ...(rolled !== undefined ? { rolled } : {}) });
+  if (next && depth < DEEPEST) for (let i = amount(row.times, roll, count); i > 0 && out.length < MOST && rolls.left > 0; i--) out.push(...rollTable(tableFromPack(next), reg, roll, depth + 1, rolls));
   return out.slice(0, MOST);
 }
 
@@ -143,6 +165,17 @@ export function editRows(before: TableRow[], text: string): { rows: TableRow[]; 
       return { ...r, ...Object.fromEntries(Object.entries({ ref, quantity, gp, table, times }).filter(([, v]) => v !== undefined)) };
     }),
   };
+}
+
+/**
+ * A compendium entry as one more row, at the end: an item or a creature is what the roll brings, a table is one to
+ * roll on. It's written as a reference, so it stays one while the line is changed. With dice, it takes the next number, and a single die grows to reach it.
+ */
+export function addEntry(table: Pick<CampaignTable, "dice" | "rows">, e: Pick<IndexedEntity, "kind" | "ref" | "name">): Pick<CampaignTable, "dice" | "rows"> {
+  const row: TableRow = { weight: 1, text: `#[${e.name.replace(/[[\]\n]/g, "")}]`, ...(e.kind === "table" ? { table: e.ref } : { ref: e.ref }) };
+  if (!table.dice) return { rows: [...table.rows, row] };
+  const from = Math.max(0, ...table.rows.map((r) => r.to ?? r.from ?? 0)) + 1;
+  return { rows: [...table.rows, { ...row, from }], dice: /^1?d\d+$/i.test(table.dice.trim()) ? `1d${from}` : table.dice };
 }
 
 /** A pack's table as the GM's own, to change: every row gets words, and points at the pack's entries by full name. */

@@ -44,6 +44,7 @@ import { entityToHandout, itemToStash } from "../core/bridge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { EntityDetail } from "./EntityDetail";
 import { txName } from "@/i18n/content";
+import { EventsEditor, RoundNews } from "./FightEvents";
 import { TacticLine } from "./Tactics";
 import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
 import { ask } from "./confirm";
@@ -520,6 +521,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
           </Button>
         )}
       </div>
+      {combat && <RoundNews combat={combat} />}
     </>
   );
   const tools = (
@@ -575,6 +577,18 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
         </Button>
       </div>
     </div>
+  );
+  const inStore = combat && order.length > 0 && (
+    <Disclosure
+      summary={
+        <span className="text-sm font-medium text-indigo">
+          {t("As the fight goes on")}
+          {combat.events?.length ? ` (${combat.events.length})` : ""}
+        </span>
+      }
+    >
+      <EventsEditor from={combat.round} events={combat.events ?? []} onChange={(events) => onSave({ ...c, combat: { ...combat, events } })} />
+    </Disclosure>
   );
   const fighters =
     order.length === 0 ? (
@@ -735,6 +749,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
           {prepared}
           {actions}
           {tools}
+          {inStore}
           {fighters}
         </>
       ) : (
@@ -745,6 +760,7 @@ export function CombatTracker({ campaign: c, registry, onSave }: { campaign: Cam
           <Disclosure open={toolsOpen} summary={<span className="font-medium text-indigo">{t("Add creatures, conditions and notes")}</span>}>
             {tools}
           </Disclosure>
+          {inStore}
           {prepared}
         </>
       )}

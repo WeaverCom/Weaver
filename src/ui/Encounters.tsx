@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button, cx, Disclosure, Field, inputClass, SelectBox } from "./kit";
 import { TacticCard } from "./Tactics";
+import { EventsEditor } from "./FightEvents";
 import { LookupPanel } from "./Lookup";
 import { ask } from "./confirm";
 import { getLocale, msg, t, tn } from "@/i18n";
@@ -36,7 +37,7 @@ export function partyCombatant(p: Character, system: ReturnType<typeof findSyste
 export const FIGHT_LEVELS = [msg("Low"), msg("Moderate"), msg("High")];
 
 /** How hard a fight is for the party, in the words of whichever rule says so; nothing when none does. */
-function DifficultyLine({ encounter: e, party, registry, short }: { encounter: Encounter; party: Character[]; registry: ContentRegistry; short?: boolean }) {
+export function DifficultyLine({ encounter: e, party, registry, short }: { encounter: Encounter; party: Character[]; registry: ContentRegistry; short?: boolean }) {
   const d = difficulty(e, fighting(party).map(totalLevel), registry);
   if (!d) return null;
   const level = d.reached === undefined ? undefined : d.reached < 0 ? t("Easy") : t(d.budgets[d.reached].name);
@@ -170,6 +171,7 @@ function EncounterEditor({
   /** World entries that can fight: those with a stat block, and those of kinds with a person or monster icon. */
   const fighters = new Set(c.lore.types.filter((ty) => ["user", "users", "skull", "swords"].includes(ty.icon)).map((ty) => ty.id));
   const fromWorld = c.lore.entries.filter((x) => x.ref || fighters.has(x.typeId));
+  const later = e.events.length + e.members.filter((m) => m.joins).length;
   return (
     <div className="flex flex-col gap-4">
       <DialogTitle className="sr-only">{e.name}</DialogTitle>
@@ -251,6 +253,43 @@ function EncounterEditor({
           </ul>
         </Disclosure>
       )}
+
+      <Disclosure
+        summary={
+          <span className="text-sm font-medium text-indigo">
+            {t("As the fight goes on")}
+            {later > 0 && ` (${later})`}
+          </span>
+        }
+      >
+        <div className="flex flex-col gap-3 pt-1">
+          <EventsEditor events={e.events} onChange={(events) => set({ events })} />
+          {e.members.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <h4 className="text-sm font-medium">{t("Reinforcements")}</h4>
+              {e.members.map((m) => (
+                <label key={m.id} className="flex items-center gap-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate">{m.count > 1 ? `${m.count} × ${m.name}` : m.name}</span>
+                  <span className="text-ink-soft">{t("joins in round")}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    placeholder="1"
+                    aria-label={t("{name} joins in round", { name: m.name })}
+                    className={cx(inputClass, "h-8 w-16")}
+                    value={m.joins ?? ""}
+                    onChange={(ev) => {
+                      const n = Math.min(1_000, num(ev.target.value) ?? 0);
+                      setMember(m.id, { joins: n >= 2 ? n : undefined });
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      </Disclosure>
 
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label={t("Name your own")} placeholder={t("Or name your own")} className={cx(inputClass, "max-w-xs")} value={name} onChange={(ev) => setName(ev.target.value)} />

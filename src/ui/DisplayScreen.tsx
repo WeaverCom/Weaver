@@ -8,6 +8,7 @@ import { Maximize2, Minimize2, Presentation, X } from "lucide-react";
 import { type Campaign, type DisplayChoice, sharedCampaign } from "../core/campaign";
 import { currentCombatant, turnOrder } from "../core/campaignTools";
 import { playerView } from "../core/lore";
+import { plainMentions } from "../core/mentions";
 import { currentHp } from "../core/play";
 import type { ContentRegistry } from "../core/registry";
 import { rollFeed } from "../core/rollLog";
@@ -173,6 +174,23 @@ function Picked({ campaign: c, pick, names }: { campaign: Campaign; pick: Displa
         <div className="max-w-[60ch] min-w-[min(44rem,100%)] rounded-xl bg-surface px-12 py-10 text-ink shadow-lg">
           <h1 className="mb-4 font-serif text-5xl font-bold">{h.title}</h1>
           <MentionText text={h.body} className="font-serif text-3xl leading-relaxed" />
+        </div>
+      </article>
+    ) : (
+      <Woven title={c.name} />
+    );
+  }
+  if (pick.show === "recap") {
+    const lines = (c.sessions.find((s) => s.id === pick.id)?.recap ?? "").split("\n").filter((l) => l.trim());
+    return lines.length ? (
+      <article className="weave grid size-full place-items-center overflow-y-auto p-10">
+        <div className="max-w-[34ch] text-center font-serif text-[min(3rem,4.5vw)] leading-snug">
+          <h1 className="mb-8 text-[min(4.5rem,7vw)] leading-tight font-bold text-gold-rail">{t("Last time on {name}", { name: c.name })}</h1>
+          {lines.map((l, i) => (
+            <p key={i} className="mt-4">
+              {plainMentions(l)}
+            </p>
+          ))}
         </div>
       </article>
     ) : (

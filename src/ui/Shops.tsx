@@ -6,6 +6,7 @@ import type { Campaign, Shop, ShopItem } from "../core/campaign";
 import type { Character } from "../core/character";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { addShop, buy, leftOnShelf, priceText, purseCp, removeShop, shelfItem, soldCounts, updateShop } from "../core/shops";
+import { priceShare } from "../core/standing";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
 import { Badge, Button, cx, Disclosure, Field, inputClass, SelectBox } from "./kit";
@@ -13,11 +14,18 @@ import { LookupPanel } from "./Lookup";
 import { MentionArea, MentionText } from "./mentions";
 import { t } from "@/i18n";
 
+const NOBODY = "__none__";
+
 export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campaign; registry: ContentRegistry; onSave: (c: Campaign) => void }) {
   const [openId, setOpenId] = useState(c.shops[0]?.id);
   const [name, setName] = useState("");
   const shop = c.shops.find((s) => s.id === openId) ?? c.shops[0];
   const sold = soldCounts({ sold: [] }, c.party);
+  // Those whose feelings for the party the GM follows (Calendar, While they're away).
+  const owners = c.standings.flatMap((s) => {
+    const entry = c.lore.entries.find((e) => e.id === s.entryId);
+    return entry ? [{ value: entry.id, label: entry.name }] : [];
+  });
   const set = (patch: Partial<Shop>) => shop && onSave(updateShop(c, shop.id, patch));
   const setItem = (id: string, patch: Partial<ShopItem>) => shop && set({ items: shop.items.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
   const create = () => {
@@ -52,6 +60,20 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
               <Switch checked={shop.open} onCheckedChange={(open) => set({ open })} /> {t("Open to players")}
             </label>
           </div>
+          {owners.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-ink-soft">{t("Whose shop it is")}</span>
+              <SelectBox
+                size="sm"
+                className="w-auto max-w-full"
+                aria-label={t("Whose shop it is")}
+                value={owners.some((o) => o.value === shop.entryId) ? shop.entryId! : NOBODY}
+                onValueChange={(v) => set({ entryId: v === NOBODY ? undefined : v })}
+                options={[{ value: NOBODY, label: t("Nobody in particular") }, ...owners]}
+              />
+              {priceShare(c, shop) !== 100 && <span>{t("The party pays {n}% of these prices.", { n: priceShare(c, shop) })}</span>}
+            </div>
+          )}
           <MentionArea
             rows={2}
             aria-label={t("Description")}

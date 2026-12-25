@@ -6,6 +6,7 @@ import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { ownCopy, type RollableTable, rollTable, tableFromPack, type TableResult } from "../core/tables";
 import { rollDie } from "./dice";
 import { Button } from "./kit";
+import { MentionText } from "./mentions";
 import { msg, t } from "@/i18n";
 
 const CATEGORY_NAMES: Record<string, string> = {
@@ -27,7 +28,7 @@ export function TableResults({ results }: { results: TableResult[] }) {
         // biome-ignore lint/suspicious/noArrayIndexKey: a result has no id, and the list is replaced whole
         <li key={i} className="flex items-baseline gap-2 font-serif text-lg">
           {r.rolled !== undefined && <span className="text-sm text-ink-soft tabular-nums">{r.rolled}</span>}
-          <span className="min-w-0 break-words">{resultsText([r]) || <span className="text-ink-soft">{t("No result for this number.")}</span>}</span>
+          <span className="min-w-0 break-words">{resultsText([r]) ? <MentionText text={resultsText([r])} /> : <span className="text-ink-soft">{t("No result for this number.")}</span>}</span>
         </li>
       ))}
     </ul>
@@ -41,7 +42,9 @@ export function Rows({ table, registry }: { table: RollableTable; registry: Cont
         // biome-ignore lint/suspicious/noArrayIndexKey: rows have no id and don't move
         <li key={i} className="flex gap-3 px-3 py-1.5">
           {table.dice && <span className="w-14 shrink-0 text-ink-soft tabular-nums">{r.to && r.to !== r.from ? `${r.from}–${r.to}` : r.from}</span>}
-          <span className="min-w-0 break-words">{r.text}</span>
+          <span className="min-w-0 break-words">
+            <MentionText text={r.text} />
+          </span>
         </li>
       ))}
     </ol>

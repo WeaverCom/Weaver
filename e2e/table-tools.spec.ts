@@ -202,7 +202,9 @@ test("the keepsake book prints the chapters that were picked", async ({ page }) 
   await page.addInitScript(() => {
     window.print = () => document.body.setAttribute("data-printed", document.querySelector(".classic-sheet")?.textContent ?? "");
   });
-  await start(page, "player");
+  const { appearance } = JSON.parse(read("../src/core/fixtures/formats/latest-backup.json")).characters[0];
+  const portrait = `data:image/png;base64,${readFileSync(new URL("../public/icon-512.png", import.meta.url)).toString("base64")}`;
+  await start(page, "player", {}, { appearance: { ...appearance, portrait } });
   await nav(page, "Characters").click();
   await page
     .getByRole("button", { name: /Aria Vell/ })
@@ -214,6 +216,11 @@ test("the keepsake book prints the chapters that were picked", async ({ page }) 
     .click();
   await page.getByRole("button", { name: "Keepsake book" }).click();
   await expect(page.getByRole("dialog").getByText("Grew up by the river.")).toBeVisible();
+  // The portrait has its own place above the name, over no text.
+  const picture = await page.getByRole("dialog").locator("article img").boundingBox();
+  const title = await page.getByRole("dialog").getByRole("heading", { level: 1 }).boundingBox();
+  expect(picture!.width).toBeGreaterThan(150);
+  expect(picture!.y + picture!.height).toBeLessThanOrEqual(title!.y);
   await shot(page, "keepsake");
   await page.getByRole("button", { name: "Print or save as PDF" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-printed", /Grew up by the river\./);
