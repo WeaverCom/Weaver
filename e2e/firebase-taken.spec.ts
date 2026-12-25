@@ -9,20 +9,23 @@ const denied = { status: 403, json: { error: { status: "PERMISSION_DENIED", mess
 /** A project "someone" set up, and whose campaigns are all theirs. Returns what was written to it. */
 async function takenProject(page: Page) {
   const writes: string[] = [];
-  await page.route((url) => url.hostname.endsWith(".googleapis.com"), async (route) => {
-    const url = decodeURIComponent(route.request().url());
-    if (url.includes("accounts:signUp")) return route.fulfill({ json: { localId: "me", idToken: "t", refreshToken: "r", expiresIn: "3600" } });
-    if (url.endsWith("/weaver/owner")) return route.fulfill({ json: { name: "weaver/owner", fields: { owner: { stringValue: "someone" } } } });
-    if (url.includes("/members/")) return route.fulfill({ status: 404, json: { error: { status: "NOT_FOUND" } } });
-    if (url.endsWith(":runQuery")) return route.fulfill({ json: [{ readTime: "x" }] });
-    if (url.endsWith(":commit")) {
-      const body = route.request().postData() ?? "";
-      if (body.includes("/campaigns/")) return route.fulfill(denied);
-      writes.push(body);
-      return route.fulfill({ json: {} });
-    }
-    return route.fulfill(denied);
-  });
+  await page.route(
+    (url) => url.hostname.endsWith(".googleapis.com"),
+    async (route) => {
+      const url = decodeURIComponent(route.request().url());
+      if (url.includes("accounts:signUp")) return route.fulfill({ json: { localId: "me", idToken: "t", refreshToken: "r", expiresIn: "3600" } });
+      if (url.endsWith("/weaver/owner")) return route.fulfill({ json: { name: "weaver/owner", fields: { owner: { stringValue: "someone" } } } });
+      if (url.includes("/members/")) return route.fulfill({ status: 404, json: { error: { status: "NOT_FOUND" } } });
+      if (url.endsWith(":runQuery")) return route.fulfill({ json: [{ readTime: "x" }] });
+      if (url.endsWith(":commit")) {
+        const body = route.request().postData() ?? "";
+        if (body.includes("/campaigns/")) return route.fulfill(denied);
+        writes.push(body);
+        return route.fulfill({ json: {} });
+      }
+      return route.fulfill(denied);
+    },
+  );
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
   return writes;
