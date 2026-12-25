@@ -9,7 +9,7 @@ const denied = { status: 403, json: { error: { status: "PERMISSION_DENIED", mess
 /** A project "someone" set up, and whose campaigns are all theirs. Returns what was written to it. */
 async function takenProject(page: Page) {
   const writes: string[] = [];
-  await page.route(/googleapis\.com/, async (route) => {
+  await page.route((url) => url.hostname.endsWith(".googleapis.com"), async (route) => {
     const url = decodeURIComponent(route.request().url());
     if (url.includes("accounts:signUp")) return route.fulfill({ json: { localId: "me", idToken: "t", refreshToken: "r", expiresIn: "3600" } });
     if (url.endsWith("/weaver/owner")) return route.fulfill({ json: { name: "weaver/owner", fields: { owner: { stringValue: "someone" } } } });
