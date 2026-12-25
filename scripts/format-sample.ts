@@ -55,6 +55,7 @@ characters[0] = {
   purchases: [{ id: "buy-1", shopId: "shop-1", item: "shelf-1", name: "Rope", quantity: 1, paidCp: 100, at: AT }],
   limits: [{ id: "limit-1", text: "Spiders", kind: "line" }],
   downtime: [{ id: "free-1", activity: "Craft", note: "A bow" }],
+  story: { ...characters[0].story, backgroundPlace: { entryId: "bell-1", name: "Bellmouth", language: "Tidespeech" } },
 };
 const base = newCampaign("Fixture campaign", "5e-2024");
 const day = { year: 12, month: 1, day: 2 };
@@ -81,6 +82,11 @@ const campaign = fixed({
   },
   rolls: [{ id: "roll-1", at: AT, label: "Ambush", total: 11, detail: "", secret: true }],
   zero: { tone: "Grim", expectations: "", limits: [] },
+  lore: {
+    types: [{ id: "place", name: "Places", icon: "castle", fields: [], zoomIn: false }],
+    entries: [{ id: "bell-1", typeId: "place", name: "Bellmouth", fields: [], pins: [], links: [], tags: [], language: "Tidespeech", reveal: { mode: "everyone" }, dmNote: "" }],
+    flags: [],
+  },
   prep: { entryIds: ["bell-1"], todo: [{ id: "todo-1", text: "Draw the crypt", done: true }] },
   rumours: [{ id: "rumour-1", text: "The bell rang.", truth: "partly", date: day, told: true }],
   standings: [{ entryId: "bell-1", score: -3, deeds: [{ id: "deed-1", change: -3, why: "Broke the bell", date: day }] }],

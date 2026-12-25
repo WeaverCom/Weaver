@@ -32,6 +32,7 @@ import {
 import { toast } from "sonner";
 import {
   allTags,
+  languageAt,
   ancestors,
   canNest,
   canNestKind,
@@ -77,7 +78,7 @@ import { RelationsEditor, RelationsList } from "./Relations";
 import { EntryDates } from "../WorldCalendarView";
 import { iconOf, TYPE_ICONS } from "./icons";
 import { KindMenu } from "./KindMenu";
-import { ColorPicker, TagsInput } from "./EntryLook";
+import { ColorPicker, LanguageInput, TagsInput } from "./EntryLook";
 import { shrinkImage } from "../image";
 import { t, tn } from "@/i18n";
 
@@ -465,6 +466,12 @@ export function WorldReader({
                       <h4 className="font-serif text-2xl font-bold">{entry.name}</h4>
                       {entry.image && <Picture entry={entry} onOpenMap={() => openMap(entry.id)} />}
                       <dl className="flex flex-col gap-3">
+                        {entry.language && (
+                          <div>
+                            <dt className="font-serif text-sm font-bold text-ink-soft">{t("Language")}</dt>
+                            <dd className="font-serif text-[1.02rem]">{entry.language}</dd>
+                          </div>
+                        )}
                         {entry.fields.map((f) => (
                           <div key={f.id}>
                             <dt className="font-serif text-sm font-bold text-ink-soft">{f.label}</dt>
@@ -1048,6 +1055,13 @@ function EntryEditor({
           value={entry.parentId ?? ""}
           onValueChange={(v) => updateEntry({ parentId: v || undefined })}
           options={[{ value: "", label: t("Nothing (top level)") }, ...parents.map((e) => ({ value: e.id, label: e.name || t("Untitled") }))]}
+        />
+        <LanguageInput
+          key={`${entry.id}:${entry.language ?? ""}`}
+          value={entry.language}
+          around={entry.parentId ? languageAt(lore.entries, entry.parentId) : undefined}
+          known={[...new Set([...(registry?.all("language").map((l) => l.name) ?? []), ...lore.entries.flatMap((e) => e.language ?? [])])].sort((a, b) => a.localeCompare(b))}
+          onChange={(language) => updateEntry({ language })}
         />
         {registry && (
           <>

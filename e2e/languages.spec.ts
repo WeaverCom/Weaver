@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { pickPlace } from "./menus";
 import { expect, test } from "@playwright/test";
 
@@ -55,5 +56,67 @@ for (const viewport of [
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(over).toBeLessThanOrEqual(0);
     if (!phone) expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight)).toBeLessThanOrEqual(1);
+  });
+}
+
+/** A place in the campaign's world has a language: whoever spent their background there speaks it. */
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 360, height: 740 },
+]) {
+  test(`a place's language is always known at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    const phone = viewport.width < 768;
+    const backup = JSON.parse(readFileSync(new URL("../src/core/fixtures/formats/latest-backup.json", import.meta.url), "utf8"));
+    const [c] = backup.campaigns;
+    const aria = { ...backup.characters[0], campaignId: c.id };
+    backup.characters = [aria];
+    backup.campaigns = [{ ...c, party: [aria] }];
+    await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+    await page.goto("./");
+    await page.getByRole("navigation").getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Backup" }).click();
+    await page
+      .locator('main input[type="file"]')
+      .first()
+      .setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+    await Promise.all([page.waitForEvent("load"), page.getByRole("alertdialog").getByRole("button", { name: "Restore" }).click()]);
+    await page.setViewportSize(viewport);
+    const go = async (name: string) => {
+      if (phone)
+        await page
+          .getByRole("button", { name: /^(Open )?menu$/i })
+          .first()
+          .click();
+      await page.getByRole("button", { name }).first().click();
+    };
+
+    // The GM changes the language; the character follows.
+    await go("Campaigns");
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: /Fixture campaign/ })
+      .first()
+      .click();
+    await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "World", exact: true }).click();
+    if (await page.getByRole("button", { name: /^Bellmouth/ }).count())
+      await page
+        .getByRole("button", { name: /^Bellmouth/ })
+        .first()
+        .click();
+    const language = page.getByRole("main").getByLabel("Language", { exact: true });
+    await expect(language).toHaveValue("Tidespeech");
+    await language.fill("Bell Cant");
+    await language.press("Enter");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `test-results/place-language-${viewport.width}.png` });
+
+    await go("Characters");
+    if (phone) await pickPlace(page, "Build step", /Languages/);
+    else
+      await page
+        .getByRole("navigation", { name: "Build steps" })
+        .getByRole("button", { name: /Languages/ })
+        .click();
+    await expect(page.getByRole("list", { name: "Languages you know" })).toContainText("Bell Cant · Bellmouth");
   });
 }

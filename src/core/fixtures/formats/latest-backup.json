@@ -4,7 +4,7 @@
   "createdAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 9,
+      "v": 10,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
       "ruleset": "5e-2024",
@@ -370,7 +370,12 @@
         "goals": "",
         "sections": [],
         "campaignNotes": "",
-        "alignment": ""
+        "alignment": "",
+        "backgroundPlace": {
+          "entryId": "bell-1",
+          "name": "Bellmouth",
+          "language": "Tidespeech"
+        }
       },
       "createdAt": "2026-12-01T10:00:00.000Z",
       "updatedAt": "2026-12-01T10:00:00.000Z",
@@ -379,7 +384,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 9,
+      "v": 10,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
       "ruleset": "5e-2014",
@@ -705,7 +710,7 @@
   ],
   "campaigns": [
     {
-      "v": 6,
+      "v": 7,
       "id": "fixture0-campaign",
       "name": "Fixture campaign",
       "ruleset": "5e-2024",
@@ -738,7 +743,7 @@
       },
       "party": [
         {
-          "v": 9,
+          "v": 10,
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "Aria Vell",
           "ruleset": "5e-2024",
@@ -1104,7 +1109,12 @@
             "goals": "",
             "sections": [],
             "campaignNotes": "",
-            "alignment": ""
+            "alignment": "",
+            "backgroundPlace": {
+              "entryId": "bell-1",
+              "name": "Bellmouth",
+              "language": "Tidespeech"
+            }
           },
           "createdAt": "2026-12-01T10:00:00.000Z",
           "updatedAt": "2026-12-01T10:00:00.000Z",
@@ -1173,8 +1183,31 @@
       "lockOverrides": {},
       "description": "",
       "lore": {
-        "types": [],
-        "entries": [],
+        "types": [
+          {
+            "id": "place",
+            "name": "Places",
+            "icon": "castle",
+            "fields": [],
+            "zoomIn": false
+          }
+        ],
+        "entries": [
+          {
+            "id": "bell-1",
+            "typeId": "place",
+            "name": "Bellmouth",
+            "fields": [],
+            "pins": [],
+            "links": [],
+            "tags": [],
+            "language": "Tidespeech",
+            "reveal": {
+              "mode": "everyone"
+            },
+            "dmNote": ""
+          }
+        ],
         "flags": []
       },
       "roles": [],

@@ -5,6 +5,7 @@
  * specific language, species or class.
  */
 import { totalLevel, type Character } from "./character";
+import { languageAt, type LoreEntry } from "./lore";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import { rulesetDef } from "./rulesets";
 import { traitLevel, type LanguageChoice, type LanguageGrant } from "./schema";
@@ -25,6 +26,9 @@ function activeGrants(c: Character, reg: ContentRegistry): GrantInstance[] {
     if (grant) out.push({ id, label, grant });
   };
   add("ruleset", t("Starting languages"), rulesetDef(c.ruleset).languages);
+  // Whoever grew up in a place speaks its language, on top of what they choose.
+  const home = c.story.backgroundPlace;
+  if (home?.language) add("place", home.name, { fixed: [home.language] });
   const level = totalLevel(c);
   const species = c.speciesRef ? reg.getKind(c.speciesRef, "species") : undefined;
   if (species) {
@@ -83,12 +87,17 @@ function allowed(choice: LanguageChoice, reg: ContentRegistry): { options: Index
   return { options: all.filter((l) => (cats.size ? cats.has(key(l.category)) : key(l.category) !== "secret")), named: [] };
 }
 
-/** What a choice holds now. Picks past its number (it gives fewer than it did) don't count. */
-const picksOf = (c: Character, id: string, choice: LanguageChoice) =>
-  c.languages.picks
-    .filter((p) => p.source === id)
+/**
+ * What a choice holds now. Picks past its number (it gives fewer than it did) don't count, nor does one that
+ * something else gives now: that leaves the choice open for another language.
+ */
+const picksOf = (c: Character, id: string, choice: LanguageChoice, grants: GrantInstance[]) => {
+  const given = new Set(grants.flatMap((g) => g.grant.fixed.map(key)));
+  return c.languages.picks
+    .filter((p) => p.source === id && !given.has(key(p.language)))
     .map((p) => p.language)
     .slice(0, choice.count);
+};
 
 /** Languages the character has without the player's own additions. */
 function granted(c: Character, reg: ContentRegistry): KnownLanguage[] {
@@ -100,7 +109,7 @@ function granted(c: Character, reg: ContentRegistry): KnownLanguage[] {
   };
   const grants = activeGrants(c, reg);
   for (const g of grants) for (const name of g.grant.fixed) add(name, g.label);
-  for (const g of grants) if (g.grant.choose) for (const name of picksOf(c, g.id, g.grant.choose)) add(name, g.label);
+  for (const g of grants) if (g.grant.choose) for (const name of picksOf(c, g.id, g.grant.choose, grants)) add(name, g.label);
   return [...out.values()];
 }
 
@@ -115,7 +124,8 @@ export function knownLanguages(c: Character, reg: ContentRegistry): KnownLanguag
 export function languageSlots(c: Character, reg: ContentRegistry): LanguageSlot[] {
   // The player's own additions stay on offer: picking one here is how a language written in by hand fills a choice.
   const known = new Set(granted(c, reg).map((l) => key(l.name)));
-  return activeGrants(c, reg).flatMap((g) => {
+  const grants = activeGrants(c, reg);
+  return grants.flatMap((g) => {
     const choice = g.grant.choose;
     if (!choice) return [];
     const { options, named } = allowed(choice, reg);
@@ -124,7 +134,7 @@ export function languageSlots(c: Character, reg: ContentRegistry): LanguageSlot[
         source: g.id,
         label: g.label,
         count: choice.count,
-        picked: picksOf(c, g.id, choice),
+        picked: picksOf(c, g.id, choice, grants),
         options: options.filter((l) => !known.has(key(l.name))),
         named: named.filter((n) => !known.has(key(n))),
       },
@@ -151,6 +161,25 @@ export const unpickLanguage = (c: Character, source: string, language: string): 
     c,
     c.languages.picks.filter((p) => !(p.source === source && key(p.language) === key(language))),
   );
+
+/**
+ * Keeps the place where the character spent its background as its campaign's world has it now: its name and its
+ * language. Unchanged when it already fits, or when this device can't see the place.
+ */
+export function fitBackgroundPlace(c: Character, entries: LoreEntry[]): Character {
+  const home = c.story.backgroundPlace;
+  const place = home?.entryId ? entries.find((e) => e.id === home.entryId) : undefined;
+  if (!home || !place) return c;
+  const now = backgroundPlaceAt(entries, place);
+  if (now.name === home.name && now.language === home.language) return c;
+  return { ...c, story: { ...c.story, backgroundPlace: now }, updatedAt: new Date().toISOString() };
+}
+
+/** A place of the world as a character keeps it. */
+export function backgroundPlaceAt(entries: LoreEntry[], place: LoreEntry): NonNullable<Character["story"]["backgroundPlace"]> {
+  const language = languageAt(entries, place.id);
+  return { entryId: place.id, name: place.name, ...(language ? { language } : {}) };
+}
 
 const NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
 
