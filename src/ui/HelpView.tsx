@@ -1,7 +1,8 @@
 /** Help page: plain-language answers for players and GMs, in the interface language (guide/en|pt|es.ts). */
 import { useState } from "react";
 import { Blocks, useGuide } from "./guide/Blocks";
-import { cx, SelectBox } from "./kit";
+import { cx } from "./kit";
+import { PhoneMenu } from "./PhoneMenu";
 import { t } from "@/i18n";
 import { PageTitle } from "./Embroidery";
 
@@ -17,8 +18,10 @@ export function HelpView() {
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-5 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
         <div className="grid gap-5 lg:grid-cols-[15rem_1fr]">
-          {/* Phones: the topics in a dropdown instead of a list above the answer. */}
-          {current && <SelectBox className="md:hidden" aria-label={t("Help topics")} value={current.id} onValueChange={setOpen} options={sections.map((s) => ({ value: s.id, label: s.title }))} />}
+          {/* Phones: the topics behind a button instead of a list above the answer. */}
+          {current && (
+            <PhoneMenu className="md:hidden" label={t("Help topics")} all={t("All topics")} value={current.id} onPick={setOpen} places={sections.map((s) => ({ id: s.id, label: s.title }))} />
+          )}
           <nav aria-label={t("Help topics")} className="flex flex-wrap gap-1 max-md:hidden lg:flex-col">
             {sections.map((s) => (
               <button

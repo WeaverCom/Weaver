@@ -1,5 +1,6 @@
 // Sound for the table: a scene plays for real (measured at the speakers' end), its mix changes, it goes on
 // while the GM moves around, and an own file can be added.
+import { pickPlace } from "./menus";
 import { expect, test, type Page } from "@playwright/test";
 
 /** A WAV file: a tone of so many seconds. */
@@ -74,8 +75,7 @@ for (const [device, viewport] of [
         await make.click();
       }
       if (phone) {
-        await page.getByRole("combobox", { name: "Campaign section" }).click();
-        await page.getByRole("option", { name: "Sound" }).click();
+        await pickPlace(page, "Campaign section", "Sound");
       } else await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Sound" }).click();
 
       // The tavern: guests, a fire and music. Fewer or more guests, at a tap.

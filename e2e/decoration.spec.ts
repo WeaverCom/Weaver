@@ -87,7 +87,7 @@ test("on a phone the festive scene holds together while the page scrolls and the
   };
   // A long page: panels cover the scene, so nothing is wiped behind them, and what hangs scrolls away with the title.
   await go(/^Settings/);
-  await expect(page.getByRole("combobox", { name: "Settings", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Settings:/ })).toBeVisible();
   await page.waitForTimeout(1500);
   const land = await canvas("land").evaluate((c: HTMLCanvasElement) => c.toDataURL());
   const top = (await canvas("top").boundingBox())!.y;

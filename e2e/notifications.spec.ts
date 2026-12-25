@@ -1,4 +1,5 @@
 // Notifications: news in an updated campaign, the bell, where opening one leads, and turning a kind off.
+import { pickPlace } from "./menus";
 import { expect, test, type Page } from "@playwright/test";
 
 const AT = "2027-01-04T10:00:00.000Z";
@@ -76,8 +77,7 @@ for (const [device, viewport] of [
       // Turned off: a cancelled session isn't told.
       await nav(page, "Settings");
       if (phone(page)) {
-        await page.getByRole("combobox", { name: "Settings" }).click();
-        await page.getByRole("option", { name: "Notifications" }).click();
+        await pickPlace(page, "Settings", "Notifications");
       } else await page.getByRole("main").getByRole("button", { name: "Notifications" }).click();
       await page.screenshot({ path: `e2e-screenshots/notification-settings-${device}.png` });
       await page.getByRole("switch", { name: "Sessions" }).click();

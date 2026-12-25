@@ -1,0 +1,1 @@
+- On phones, campaigns have a bar at the bottom with the main sections, and "More" for all of them as big buttons. Settings, Help and the Build steps say where you are and have a button for the full list, instead of a dropdown that looked like a form field.

@@ -1,5 +1,6 @@
 // The tools for the table: rolls and random tables, shops, the world's calendar, session zero, what the display
 // shows, how hard a fight is, the keepsake book, the pack finder and the test bench.
+import { pickPlace } from "./menus";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -78,8 +79,7 @@ test("the GM rolls in secret, and a table's result goes to the loot", async ({ p
     ["Rolls & tables", ["Rolls", "Random tables"]],
     ["Rules", ["Rules", "Session zero"]],
   ] as const) {
-    await page.getByRole("combobox", { name: "Campaign section" }).click();
-    await page.getByRole("option", { name, exact: true }).click();
+    await pickPlace(page, "Campaign section", name);
     for (const tab of tabs) {
       await page.getByRole("tab", { name: tab, exact: true }).click();
       expect(await sideways(page), tab).toBeLessThanOrEqual(0);
@@ -108,8 +108,7 @@ test("a shop: the GM fills it and opens it, a player buys", async ({ page, brows
   await start(phone, "player", { shops: [{ id: "s1", name: "The Copper Heron", description: "Smells of rain.", open: true, items: [item, { id: "i2", name: "A castle", priceCp: 9_000_000 }] }] });
   await openCampaign(phone);
   await phone.setViewportSize({ width: 360, height: 740 });
-  await phone.getByRole("combobox", { name: "Campaign section" }).click();
-  await phone.getByRole("option", { name: "Shops" }).click();
+  await pickPlace(phone, "Campaign section", "Shops");
   await expect(phone.getByText("In the purse: 19 gp")).toBeVisible();
   await expect(phone.getByRole("button", { name: "Buy A castle" })).toBeDisabled();
   await phone.getByLabel("How many Potion of Healing").fill("2");

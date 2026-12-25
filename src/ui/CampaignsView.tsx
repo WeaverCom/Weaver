@@ -2,6 +2,7 @@
  * Campaigns page: make or join a campaign, set its rules, see the party at a glance and keep session
  * notes. See core/campaign.ts for the model and what the shared campaign file contains.
  */
+import { PhoneBar } from "./PhoneMenu";
 import { visibleTies } from "../core/party";
 import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -499,7 +500,7 @@ function CampaignPage({
     // `#` suggests from the campaign's own books, whatever character is open elsewhere.
     <RulesProvider registry={registry}>
       <WorldRefsProvider refs={worldRefsOf(c)}>
-        <div className="flex flex-col gap-5 max-md:gap-3">
+        <div className="flex flex-col gap-5 max-md:gap-3 max-md:pb-20">
           {/* Phones: on one line with the header's buttons, which would otherwise take the name's room. */}
           <div className="max-md:flex max-md:min-h-9 max-md:items-center max-md:justify-between max-md:gap-2">
             <button type="button" onClick={onBack} className="inline-flex min-w-0 items-center gap-1 text-sm text-ink-soft hover:text-indigo">
@@ -531,15 +532,6 @@ function CampaignPage({
           {!dm && <ShownMapNotice campaign={c} characters={mine} />}
           {dm && <GmPhoneHint />}
           <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
-            {/* Phones: one dropdown instead of a strip of tabs that scrolls sideways. */}
-            {!roomy && (
-              <SelectBox
-                aria-label={t("Campaign section")}
-                value={section}
-                onValueChange={(v) => go(v as Section)}
-                options={sections.map(([id, label]) => ({ value: id, label: id === "connection" && c.link ? `${label}, ${t("Connected")}` : label }))}
-              />
-            )}
             <nav aria-label={t("Campaign sections")} className="hidden md:flex md:flex-col md:gap-1">
               {sections.map(([id, label, Icon]) => (
                 <button
@@ -673,6 +665,24 @@ function CampaignPage({
               )}
             </section>
           </div>
+          {/* Phones: the main sections in thumb reach, and the rest under "More". */}
+          {!roomy && (
+            <PhoneBar
+              label={t("Campaign sections")}
+              all={t("All sections")}
+              places={sections.map(([id, label, icon]) => ({ id, label, icon, ...(id === "connection" && c.link ? { note: t("Connected") } : {}) }))}
+              main={
+                dm
+                  ? [{ id: "overview" }, { id: "party" }, { id: "world" }, { id: "combat" }]
+                  : [{ id: "overview" }, { id: "party", short: t("Characters") }, { id: "world" }, { id: "handouts", short: t("Handouts") }]
+              }
+              value={section}
+              onPick={(id) => {
+                go(id);
+                window.scrollTo(0, 0);
+              }}
+            />
+          )}
         </div>
       </WorldRefsProvider>
     </RulesProvider>
@@ -694,10 +704,9 @@ function SubPages({ label, pages, start }: { label: string; start?: string; page
 
 function SectionTitle({ title, hint }: { title: string; hint?: string }) {
   return (
-    // Phones: the section dropdown above already names it.
-    <div className="mb-1 max-md:sr-only">
-      <h3 className="font-serif text-2xl font-bold">{title}</h3>
-      {hint && <p className="max-w-[68ch] text-ink-soft">{hint}</p>}
+    <div className="mb-1 max-md:mb-0">
+      <h3 className="font-serif text-2xl font-bold max-md:text-xl">{title}</h3>
+      {hint && <p className="max-w-[68ch] text-ink-soft max-md:sr-only">{hint}</p>}
     </div>
   );
 }
