@@ -430,7 +430,8 @@ export const Character = z.preprocess(
         hpTemp: z.number().int().min(0).max(10_000).default(0),
         deathSaves: z.object({ success: z.number().int().min(0).max(3).default(0), fail: z.number().int().min(0).max(3).default(0) }).default({ success: 0, fail: 0 }),
         /** Spell slots used, by spell level 1-9 (index 0 = level 1). */
-        slotsUsed: z.array(z.number().int().min(0).max(20)).default([]),
+        // A gap (a higher slot spent before any lower one, in older versions) reads as none used.
+        slotsUsed: z.array(z.number().int().min(0).max(20).catch(0)).default([]),
         pactSlotsUsed: z.number().int().min(0).max(10).default(0),
         /** Uses spent per resource id ("<source ref>#<name>"). */
         resourcesUsed: z.record(z.string(), z.number().int().min(0).max(100)).default({}),

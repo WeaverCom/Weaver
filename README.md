@@ -50,7 +50,7 @@ systems are **data in packs**, so expansions can be very different from each oth
 Edition rules.
 
 - **Expansions of a ruleset** add classes, subclasses, species, backgrounds, feats, spells, items, conditions,
-  creatures, rules and lore. Each ruleset declares what its expansions may contain and how to write one, and the
+  languages, creatures, random tables, rules and lore. Each ruleset declares what its expansions may contain and how to write one, and the
   Workshop guides authors and checks their packs against it.
 - **Whole new rulesets.** A pack can define its own game system from building blocks: its own stats and how
   they're generated (free, array or point pool), derived numbers from formulas, tracks like health, stress or

@@ -12,6 +12,7 @@ import type { StartingEquipment } from "../schema";
 import { knownByLevel, SKILL_NAMES, type Ability, type EntityInput as Entity, type OptionalFeatureProgression, type SkillChoice, type Spellcasting } from "../schema";
 import { renderEntries, renderTags, slugify } from "./communityData";
 
+import { languagesFromText } from "../languages";
 import { LEGACY_SPELL_IDS } from "../spellcasting";
 // biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
@@ -687,6 +688,7 @@ export function convertRaces(races: Raw[], core: CoreIndex, subraces: Raw[] = []
         }),
     ];
     const traits = raceTraits(r.entries, core.spellRenames);
+    if (edition === "2014" && !core.srdMode) giveLanguages(traits, r);
     const bonuses = edition === "2014" ? abilityBonusesOf(r.ability) : undefined;
     const name = displayName(r0, core);
     out.push({
@@ -710,6 +712,19 @@ export function convertRaces(races: Raw[], core: CoreIndex, subraces: Raw[] = []
     });
   }
   return out;
+}
+
+/**
+ * Languages a 2014 species gives outside its rules text: named in its data only, or, for the ones made to swap
+ * lineages, the book's general rule (Common and one other). In 2024 they come from the ruleset instead.
+ */
+function giveLanguages(traits: Raw[], r: Raw): void {
+  if (traits.some((x) => languagesFromText(x.description))) return;
+  const languages = languagesOf(r.languageProficiencies) ?? (r.lineage ? { fixed: ["Common"], choose: { count: 1, from: [], fromCategories: [] } } : undefined);
+  if (!languages) return;
+  const own = traits.find((x) => /^languages?$/i.test(x.name));
+  if (own) own.languages = languages;
+  else traits.push({ name: "Languages", description: "", languages });
 }
 
 /** the community data format `_versions`, with `_abstract` templates expanded per `_implementations` ({{color}} -> "Black"). */
@@ -744,14 +759,25 @@ function variantTraits(mod: Raw | undefined) {
   return { traits, replaces };
 }
 
-/** Languages a background or feat gives. The first alternative is used; ones the data only calls "other" are left out. */
-function languagesOf(list: Raw[] | undefined) {
+/** The languages a book's own text lists: "Languages: Choose one of Elvish, Giant, or Kraul". */
+function languagesListed(entries: unknown): string[] {
+  const m = /"name":"Languages?:?","entry":"Choose (?:one|two|three) of ([^"]+)"/.exec(JSON.stringify(entries ?? []));
+  return m ? m[1].split(/,\s*(?:or\s+)?|\s+or\s+/).map((x) => renderTags(x.trim())) : [];
+}
+
+/**
+ * Languages a background or feat gives. The first alternative is used. The data calls a book's own languages
+ * "other": in a choice they're read from the text (`entries`), elsewhere they're left out.
+ */
+function languagesOf(list: Raw[] | undefined, entries?: unknown) {
   const first = list?.[0];
   if (!first) return undefined;
   const fixed = Object.keys(first)
     .filter((k) => first[k] === true && k !== "other")
     .map(titleCase);
-  const from = ((first.choose?.from ?? []) as string[]).filter((x) => x !== "other").map(titleCase);
+  const given = (first.choose?.from ?? []) as string[];
+  const listed = given.includes("other") ? languagesListed(entries) : [];
+  const from = listed.length ? listed : given.filter((x) => x !== "other").map(titleCase);
   const any = Number(first.anyStandard ?? 0) + Number(first.any ?? 0);
   const count = any + (from.length ? Number(first.choose.count ?? 1) : 0);
   if (!fixed.length && !count) return undefined;
@@ -805,7 +831,7 @@ export function convertBackgrounds(backgrounds: Raw[], core: CoreIndex): Entity[
       abilityOptions: abilityFrom.filter((a) => ABILITIES.includes(a as Ability)) as Ability[],
       skillProficiencies: skillsFrom(b.skillProficiencies).fixed,
       toolProficiencies: keys(b.toolProficiencies?.[0]).map(titleCase),
-      ...(languagesOf(b.languageProficiencies) ? { languages: languagesOf(b.languageProficiencies) } : {}),
+      ...(languagesOf(b.languageProficiencies, b.entries) ? { languages: languagesOf(b.languageProficiencies, b.entries) } : {}),
       features: backgroundFeatures(b, core),
       ...(feat ? { featRef: feat.ref } : {}),
       ...(feat?.note ? { featNote: feat.note } : {}),

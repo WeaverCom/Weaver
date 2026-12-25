@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import srd from "../../packs/srd-5-2/pack.json";
 import { DEFAULT_GEN } from "./abilities";
-import { levelUp, newCharacter, setAbilityGen } from "./character";
+import { Character, levelUp, newCharacter, setAbilityGen } from "./character";
 import { currentHp, damage, heal, hitDice, longRest, resources, setTempHp, shortRest, spendHitDie, toggleSlot, useResource } from "./play";
 import { ContentRegistry } from "./registry";
 import { Pack } from "./schema";
@@ -60,6 +60,13 @@ describe("hit points in play", () => {
     let c = make("wizard", 1); // 2 first-level slots
     for (let i = 0; i < 5; i++) c = toggleSlot(c, 1, true, reg);
     expect(c.play.slotsUsed[0]).toBe(2);
+  });
+  it("spending a higher slot first leaves a character that still opens", () => {
+    const c = toggleSlot(make("wizard", 5), 3, true, reg);
+    expect(c.play.slotsUsed).toEqual([0, 0, 1]);
+    expect(Character.safeParse(JSON.parse(JSON.stringify(c))).success).toBe(true);
+    // Saved by an earlier version, with the gap.
+    expect(Character.parse({ ...JSON.parse(JSON.stringify(c)), play: { slotsUsed: [null, null, 1] } }).play.slotsUsed).toEqual([0, 0, 1]);
   });
 });
 

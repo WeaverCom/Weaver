@@ -166,7 +166,10 @@ export function languagesFromText(text: string): LanguageGrant | undefined {
     const p = part.trim();
     const many = /^(a|an|one|two|three|four)\b.*\blanguages?\b/i.exec(p);
     const either = /^your choice of (.+)$/i.exec(p);
+    // "Draconic or one other language of your choice": whoever knows it already picks another, so it's a free choice.
+    const orAny = /\bor (a|an|one|two|another)\b.*\blanguages?\b/i.exec(p);
     if (many) choose(NUMBERS[many[1].toLowerCase()]);
+    else if (orAny) choose(NUMBERS[orAny[1].toLowerCase()] ?? 1);
     else if (either)
       choose(
         1,

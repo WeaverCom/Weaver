@@ -29,13 +29,14 @@ A maintainer-only script generates `packs/srd-5-2/pack.json`. **`npm run srd-aud
 
 Users who own expansion content can load **their own** JSON data files (a common community format) in the Packs tab. The same converter (`src/core/formats/communityData.ts`) runs on the device and creates a **private** pack. Entries already in the SRD are skipped. Weaver never ships, downloads or uploads this data, and private packs must never be publishable through the marketplace.
 
-Supported: optional features (`optionalfeatures.json`: invocations, metamagic, maneuvers, runes, arcane shots, infusions), classes and subclasses (`data/class/*.json`), species (`races.json`), backgrounds, feats, spells (+ `spells/sources.json` for class lists), items, base items and conditions.
+Supported: optional features (`optionalfeatures.json`: invocations, metamagic, maneuvers, runes, arcane shots, infusions), classes and subclasses (`data/class/*.json`), species (`races.json`), backgrounds, feats, spells (+ `spells/sources.json` for class lists), items, base items, conditions and languages (`languages.json`).
 
 Conversion rules (`src/core/formats/communityCharacter.ts`):
 - Entries marked `reprintedAs` are skipped (a newer version exists); among same-named entries, 2024 versions win. Older expansion content without a newer version is kept as legacy content.
 - Anything already in the core (same kind and name) is skipped, so core entities are never duplicated.
 - Subclasses attach to the core class when it exists (e.g. College of Glamour becomes a `srd-5-2:bard` option) and only subclasses built for the 2024 class version are used. `_copy` inheritance and feature references (`refSubclassFeature`) are resolved.
 - Each entry is validated on its own: entries that don't fit (sidekicks, a few non-standard classes) are left out and listed in the import summary instead of failing the import.
+- A language that a species, background, class feature or feat in the import gives, and that neither the core nor the files describe, gets an entry of its own (exotic in 2014, rare in 2024), so it's in the compendium and on offer.
 - Ids are unique across the pack; on a name clash (feat and background "Athlete"), the background gets a `background-` prefix so background feat links keep working.
 
 ## Layout
@@ -186,8 +187,8 @@ The the community data format converters take an edition (`2024` prefers 2024 en
 
 Done:
 
-1. **Core content:** SRD 5.2 (2024) and SRD 5.1 (2014) packs, built from public datasets keeping only SRD-flagged entries: classes, subclasses, species/lineages, backgrounds, feats, class options, spells, items, conditions, creatures.
-2. **Imports of the user's own community-format files** (private packs, either ruleset): character options, class options, lineages/subraces, spells, items, creatures.
+1. **Core content:** SRD 5.2 (2024) and SRD 5.1 (2014) packs, built from public datasets keeping only SRD-flagged entries: classes, subclasses, species/lineages, backgrounds, feats, class options, spells, items, conditions, languages, creatures.
+2. **Imports of the user's own community-format files** (private packs, either ruleset): character options, class options, lineages/subraces, spells, items, languages, creatures.
 3. **Builder:** abilities (point buy / array / manual, background or species increases), classes and multiclassing, subclasses, class options, feats at ASI/Epic Boon levels, spells (prepared/known, slots, pact magic, always-prepared, spell choices), skills (choices, grants, Expertise limits), HP, inventory with attunement, attacks, AC from equipment and formulas, modifiers from any source, user customization, level-up wizard over every pending choice.
 4. **Sheet and play:** derived sheet with per-character section layout and print/PDF; play mode with HP, temp HP, death saves, slots, per-rest resources, hit dice, conditions, short/long rests.
 5. **Compendium** for every kind of content, with stat blocks.

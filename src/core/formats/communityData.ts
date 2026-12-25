@@ -534,6 +534,36 @@ export function convertConditions(conditions: Raw[], opts: ConvertOptions, renam
   return { entities, skipped, warnings: [] };
 }
 
+/** Languages (languages.json). `type` is the book's own group: standard, exotic, rare or secret. */
+export function convertLanguages(languages: Raw[], opts: ConvertOptions, rename: Map<string, string>): ConvertResult {
+  const entities: Entity[] = [];
+  let skipped = 0;
+  for (const l of languages) {
+    if (!keep(l, opts)) {
+      skipped++;
+      continue;
+    }
+    const name = nameOf(l, opts);
+    const speakers = [l.typicalSpeakers ?? []]
+      .flat()
+      .map((x: unknown) => renderTags(x, rename))
+      .join(", ");
+    const dialects = [l.dialects ?? []].flat().map(String).join(", ");
+    const text = renderEntries(l.entries ?? [], rename);
+    entities.push({
+      kind: "language",
+      id: `language-${slugify(name)}`,
+      name,
+      description: [text, dialects && `Dialects: ${dialects}.`].filter(Boolean).join("\n\n"),
+      tags: [String(l.source)],
+      category: typeof l.type === "string" && l.type ? l.type.toLowerCase().slice(0, 40) : "exotic",
+      ...(typeof l.script === "string" && l.script ? { script: l.script } : {}),
+      ...(speakers ? { speakers: speakers.slice(0, 300) } : {}),
+    });
+  }
+  return { entities, skipped, warnings: [] };
+}
+
 const TIME_UNITS: Record<string, string> = { action: "Action", bonus: "Bonus Action", reaction: "Reaction", free: "Free", minute: "minute", hour: "hour" };
 
 /** the community data format `time` (`[{ number, unit }]` or text) as readable text: "Action", "Bonus Action", "1 minute". */
