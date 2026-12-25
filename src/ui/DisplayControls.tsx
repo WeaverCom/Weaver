@@ -23,12 +23,14 @@ export function DisplayControls({ campaign: c, onSave }: { campaign: Campaign; o
   // Ones meant for everyone: a letter for one player doesn't belong on the table's screen.
   const handouts = c.handouts.filter((h) => !h.hidden && !h.to.length);
   const pictures = c.lore.entries.filter((e) => e.image);
+  const recap = [...c.sessions].sort((a, b) => b.date.localeCompare(a.date)).find((s) => s.recap?.trim());
   const kinds: [DisplayChoice["show"], string, boolean][] = [
     ["auto", t("Follow the game"), true],
     ["handout", t("Handout"), handouts.length > 0],
     ["picture", t("Picture"), pictures.length > 0],
     ["countdown", t("Countdown"), true],
     ["rolls", t("Latest rolls"), true],
+    ["recap", t("Last time on…"), !!recap],
   ];
   const start = () => set({ show: "countdown", label: d.label, until: new Date(Date.now() + Math.min(24 * 60, Math.max(0.1, Number(minutes) || 10)) * 60_000).toISOString() });
   return (
@@ -49,7 +51,11 @@ export function DisplayControls({ campaign: c, onSave }: { campaign: Campaign; o
               on={d.show === show}
               disabled={!any}
               title={any ? undefined : t("There's none to show yet.")}
-              onClick={() => (show === "countdown" ? start() : set({ show, label: "", ...(show === "handout" ? { id: handouts[0]?.id } : show === "picture" ? { id: pictures[0]?.id } : {}) }))}
+              onClick={() =>
+                show === "countdown"
+                  ? start()
+                  : set({ show, label: "", ...(show === "handout" ? { id: handouts[0]?.id } : show === "picture" ? { id: pictures[0]?.id } : show === "recap" ? { id: recap?.id } : {}) })
+              }
             >
               {label}
             </Chip>

@@ -63,7 +63,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 8,
+  current: 9,
   steps: [
     {
       to: 2,
@@ -128,6 +128,12 @@ export const CHARACTER_RECORD = defineFormat({
     {
       to: 8,
       what: "What it bought in the campaign's shops (purchases), and the limits its player told the GM (limits)",
+      // Nothing to change: none yet.
+      up: (c: Old) => c,
+    },
+    {
+      to: 9,
+      what: "What it does in the free days the GM gives (downtime)",
       // Nothing to change: none yet.
       up: (c: Old) => c,
     },
@@ -293,6 +299,11 @@ export const Character = z.preprocess(
     purchases: z.array(Purchase).max(2_000).default([]),
     /** Session zero: limits its player told the GM about in private. Only the GM's device gets them. */
     limits: z.array(Limit).max(50).default([]),
+    /** What it does in the campaign's free days, by downtime id (core/downtime.ts), newest last. */
+    downtime: z
+      .array(z.object({ id: z.string().max(100), activity: z.string().max(100), note: z.string().max(500).default("") }))
+      .max(20)
+      .default([]),
     /** Data for characters of a homebrew game system (core/system.ts); unused by 5e rulesets. */
     sys: z
       .object({

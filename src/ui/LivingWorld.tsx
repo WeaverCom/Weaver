@@ -10,11 +10,15 @@ import { type Change, changesSince, newScheme, nextTurnOf, passTime, rollWeather
 import type { ContentRegistry } from "../core/registry";
 import { allTables } from "../core/tables";
 import { addWorldDays, dayNumber, fit, type WorldCalendar, type WorldDate, worldDateText } from "../core/worldCalendar";
+import { chanceOf } from "../core/standing";
+import { Switch } from "@/components/ui/switch";
+import { StandingSection } from "./Standing";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { ask } from "./confirm";
 import { rollDie } from "./dice";
 import { Badge, Button, cx, Field, inputClass, SelectBox } from "./kit";
 import { StartCalendar } from "./WorldCalendarView";
+import { MentionArea, MentionText } from "./mentions";
 import { FindBox } from "./world/FindBox";
 import { t, tn } from "@/i18n";
 
@@ -80,7 +84,7 @@ const says = (x: Change): string => {
   return x.text;
 };
 
-function WhatChanged({ campaign: c, cal, onSave }: { campaign: Campaign; cal: WorldCalendar; onSave: Save }) {
+export function WhatChanged({ campaign: c, cal, onSave }: { campaign: Campaign; cal: WorldCalendar; onSave: Save }) {
   const since = c.living.since;
   const days = since ? dayNumber(cal, cal.today) - dayNumber(cal, since) : 0;
   if (!since || days <= 0) return <p className="text-ink-soft">{t("Let some days pass, and what changed in the world shows here.")}</p>;
@@ -216,12 +220,13 @@ export function LivingWorldView({ campaign: c, registry, onSave }: { campaign: C
               who={c.lore.entries.find((e) => e.id === s.entryId)?.name}
               onEdit={() => setEditing(s)}
               onPause={() => patch(s, { paused: !s.paused, last: cal.today })}
-              onStep={() => onSave(stepNow(c, s.id))}
+              onStep={() => onSave(stepNow(c, s.id, rollDie))}
               onBack={() => onSave(stepBack(c, s.id))}
             />
           ))}
         </ul>
       </section>
+      <StandingSection campaign={c} onSave={onSave} />
       <Weather campaign={c} cal={cal} registry={registry} onSave={onSave} />
       {editing && (
         <SchemeDialog
@@ -288,7 +293,7 @@ function SchemeCard({
           )
         ) : (
           <>
-            <span className="text-ink-soft">{t("Next:")}</span> {s.steps[s.done]}
+            <span className="text-ink-soft">{t("Next:")}</span> <MentionText text={s.steps[s.done]} />
             <span className="block text-xs text-ink-soft">{s.paused ? t("Paused") : next && t("Around {date}", { date: worldDateText(cal, next) })}</span>
           </>
         )}
@@ -366,7 +371,7 @@ function SchemeDialog({
             <FindBox items={c.lore.entries} placeholder={t("Who is behind it, from your world…")} onPick={(x) => setS({ ...s, entryId: x.id })} />
           ))}
         <Field label={t("Steps, one a line")} hint={t("Write each as news: when it happens, it goes in the calendar.")}>
-          <textarea rows={5} className={inputClass} value={steps} onChange={(e) => setSteps(e.target.value)} />
+          <MentionArea rows={5} className={inputClass} value={steps} onChange={(e) => setSteps(e.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-4">
           <Field label={t("Days for a step")}>
@@ -384,6 +389,15 @@ function SchemeDialog({
             />
           </Field>
         </div>
+        {who && (
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={s.swayed} onCheckedChange={(swayed) => setS({ ...s, swayed })} />
+            <span>
+              {t("What they think of the party changes it")}
+              {s.swayed && ` (${t("now {n}%", { n: chanceOf(c, s) })})`}
+            </span>
+          </label>
+        )}
         <DialogFooter>
           {!isNew && (
             <Button variant="quiet" className="mr-auto" onClick={onDelete}>

@@ -29,7 +29,12 @@ function Book({ c, campaign, registry, chapters, portrait }: { c: Character; cam
   return (
     <article className="flex flex-col gap-8 font-serif leading-relaxed">
       <header className="flex flex-col items-center gap-3 text-center">
-        {portrait && c.appearance.portrait && <PortraitPicture look={c.appearance} className="size-52 rounded-xl border border-line object-cover" />}
+        {portrait && c.appearance.portrait && (
+          // The picture fills the box around it.
+          <div className="relative size-52 shrink-0 overflow-hidden rounded-xl border border-line">
+            <PortraitPicture look={c.appearance} />
+          </div>
+        )}
         <h1 className="text-4xl font-bold break-words">{c.name}</h1>
         {c.nickname.trim() && <p className="text-xl italic">“{c.nickname.trim()}”</p>}
         {line && <p>{line}</p>}

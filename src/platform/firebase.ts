@@ -13,6 +13,7 @@
  *         campaigns/{campaignId}/members/{uid}   { name, status: pending|approved|declined, requestedAt }
  *         campaigns/{campaignId}/characters/{id} { data, owner, syncedAt }
  *         campaigns/{campaignId}/parts/{uid~record~write~n} { data, owner, syncedAt }
+ *         weaver/owner                           { owner }  who set the project up (projectOwner below)
  * `data` is a sealed record (core/seal.ts): encrypted with the campaign key and signed.
  *
  * Firestore keeps at most 1 MiB in a document, and a campaign with maps, or a character with a portrait, is
@@ -72,6 +73,13 @@ service cloud.firestore {
                       && request.resource.data.owner == resource.data.owner;
         allow delete: if isDm(campaignId) || (request.auth != null && resource.data.owner == request.auth.uid);
       }
+    }
+
+    // Who set this project up, so Weaver can ask before someone else does. It gives no access to anything.
+    match /weaver/owner {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null && request.resource.data.owner == request.auth.uid
+                            && request.resource.data.keys().hasOnly(["owner"]);
     }
 
     // One person's own devices (Settings > Sync between devices): only that person.
@@ -157,6 +165,51 @@ async function signIn(link: FirebaseLink, fetchImpl: typeof fetch, who: Identity
   return t;
 }
 
+/** Whose project it is: this person's, nobody's yet, someone else's, or unknown (its rules are from before this was kept). */
+export type ProjectOwner = "mine" | "free" | "taken" | "unknown";
+type Options = { fetchImpl?: typeof fetch; identity?: IdentityAccess };
+
+async function ownerCall(link: Pick<FirebaseLink, "apiKey" | "projectId">, opts: Options) {
+  const fetchImpl = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const { uid, idToken } = await signIn({ kind: "firebase", apiKey: link.apiKey, projectId: link.projectId }, fetchImpl, opts.identity ?? defaultIdentity);
+  const root = `projects/${link.projectId}/databases/(default)/documents`;
+  const headers = { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" };
+  return { uid, root, send: (path: string, init: RequestInit = {}) => call(fetchImpl, `https://firestore.googleapis.com/v1/${root}${path}`, { ...init, headers }, true) };
+}
+
+/** Who set this project up. Signs in, so it also finds out whether anonymous sign-in is on. */
+export async function projectOwner(link: Pick<FirebaseLink, "apiKey" | "projectId">, opts: Options = {}): Promise<ProjectOwner> {
+  const { uid, send } = await ownerCall(link, opts);
+  try {
+    const res = await send("/weaver/owner");
+    // No such document, or no database at all: connecting says which.
+    if (res.status === 404) return "free";
+    return ((await res.json()) as Doc).fields?.owner?.stringValue === uid ? "mine" : "taken";
+  } catch (e) {
+    if (e instanceof DeniedError) return "unknown";
+    throw e;
+  }
+}
+
+/** Projects already noted since Weaver opened: once is enough. */
+const claimed = new Set<string>();
+
+/**
+ * Notes this person as the one who set the project up; with `over`, in place of whoever was. It's only used to
+ * ask before connecting, so a refusal (older rules, or someone was first) changes nothing.
+ */
+export async function claimProject(link: Pick<FirebaseLink, "apiKey" | "projectId">, opts: Options & { over?: boolean } = {}): Promise<void> {
+  if (claimed.has(link.projectId) && !opts.over) return;
+  try {
+    const { uid, root, send } = await ownerCall(link, opts);
+    if (!opts.identity) claimed.add(link.projectId);
+    const write = { update: { name: `${root}/weaver/owner`, fields: { owner: { stringValue: uid } } }, ...(opts.over ? {} : { currentDocument: { exists: false } }) };
+    await send(":commit", { method: "POST", body: JSON.stringify({ writes: [write] }) });
+  } catch {
+    /* see above */
+  }
+}
+
 type Value = { stringValue?: string; timestampValue?: string };
 type Doc = { name: string; fields?: Record<string, Value>; updateTime?: string };
 
@@ -172,6 +225,12 @@ export interface Member {
 
 export interface FirebaseTransport extends CampaignTransport {
   uid(): Promise<string>;
+  /**
+   * Before the GM connects: takes the campaign's place in the project if it's empty ("free"). "mine": this
+   * person connected the campaign here before, so writing replaces that copy. "taken": someone else did, and
+   * the rules never let this person write it.
+   */
+  reserve(): Promise<"free" | "mine" | "taken">;
   joinStatus(): Promise<"none" | Member["status"]>;
   requestJoin(name: string): Promise<void>;
   pendingMembers(): Promise<Member[]>;
@@ -332,6 +391,28 @@ export function firebaseTransport(link: FirebaseLink, campaignId: string, opts: 
   const t: FirebaseTransport = {
     async uid() {
       return (await signIn(link, fetchImpl, who)).uid;
+    },
+    async reserve() {
+      const { uid } = await signIn(link, fetchImpl, who);
+      try {
+        const d = await getDoc(campaignPath);
+        if (d) {
+          if (d.fields?.owner?.stringValue !== uid) return "taken";
+          return d.fields.data || d.fields.bigData ? "mine" : "free";
+        }
+      } catch (e) {
+        // The rules refuse alike a campaign that isn't there and someone else's: creating it tells.
+        if (!(e instanceof DeniedError)) throw e;
+      }
+      try {
+        await commit([{ update: { name: `${root}/${campaignPath}`, fields: { owner: { stringValue: uid } } }, currentDocument: { exists: false } }]);
+        return "free";
+      } catch (e) {
+        if (!(e instanceof DeniedError) && !(e instanceof FirebaseError && /exists|PRECONDITION/i.test(e.message))) throw e;
+        // Refused even one's own member record: Weaver's rules aren't published. That's the error to show.
+        await getDoc(`${campaignPath}/members/${uid}`);
+        return "taken";
+      }
     },
     async readCampaign() {
       try {

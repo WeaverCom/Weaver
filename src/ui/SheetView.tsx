@@ -325,7 +325,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
     id: "notes",
     title: msg("Notes"),
     isEmpty: (m) => !m.notes,
-    render: (m) => <p className="whitespace-pre-line">{m.notes}</p>,
+    render: (m) => <MentionText text={m.notes} className="block" />,
   },
 ];
 

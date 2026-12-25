@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MentionArea } from "./mentions";
 import { ABILITIES, ABILITY_NAMES } from "../core/abilities";
 import type { Character } from "../core/character";
 import type { Ability } from "../core/schema";
@@ -104,7 +105,7 @@ export function Customize({ character: c, registry, onChange }: Props) {
       </Group>
 
       <Group title={t("Notes")} hint={t("Anything else. Shown at the end of the sheet.")}>
-        <textarea aria-label={t("Notes")} className={inputClass} rows={4} value={c.custom.notes} onChange={(e) => setCustom({ notes: e.target.value })} />
+        <MentionArea aria-label={t("Notes")} className={inputClass} rows={4} value={c.custom.notes} onChange={(e) => setCustom({ notes: e.target.value })} />
       </Group>
     </div>
   );

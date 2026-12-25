@@ -420,6 +420,10 @@ const pt: GuideText = {
                 "Este dispositivo foi configurado à parte. Copie o código de transferência de um dispositivo que já sincroniza e cole-o aqui (Definições).",
               ],
               ['"O Firebase recusou o acesso…"', "Faltam as regras de proteção. Abra outra vez o guia e repita o passo das **regras**."],
+              [
+                '"Este Firebase já está ligado"',
+                "Alguém configurou este projeto antes. Se foi você, noutro dispositivo, cancele e cole aqui o código de transferência dele (Definições). Se foi outra pessoa, fale primeiro com ela.",
+              ],
               ['"…pertence a outro dispositivo"', "Está noutro computador, não o que ligou a campanha. Copie o código de transferência desse computador (Definições)."],
               ['"…gastou a quota gratuita de hoje"', "Raro. Espere até amanhã; continua sozinho."],
               ['"Este navegador não pode usar pastas"', "Use o Chrome ou o Edge, a aplicação de computador, ou ligue com o Firebase."],

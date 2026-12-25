@@ -17,6 +17,7 @@
  * Records saved before format numbers existed have none and count as version 1; steps up to the first
  * numbered version must check what they change, since such a record may already be in a later shape.
  */
+import { msg } from "../i18n";
 
 type Raw = Record<string, unknown>;
 
@@ -77,4 +78,4 @@ export function upgrade(f: Format, raw: unknown): unknown {
 }
 
 /** The message for a record from a newer Weaver. */
-export const NEWER = "Saved by a newer version of Weaver. Update Weaver to open it.";
+export const NEWER = msg("Saved by a newer version of Weaver. Update Weaver to open it.");

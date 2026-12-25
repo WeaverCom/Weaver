@@ -1,0 +1,9 @@
+- **Prepare**, in the campaign's Sessions: one page before the game with what changed in the world, open quests, prepared fights, who may turn up and your own list.
+- **Last time on…**: a short recap drafted from your session notes, yours to change, and shown on the table's display.
+- **Secrets & clues**, in Sessions: write what leads to each secret, and Weaver warns you when only one clue is left to find.
+- **Rumours**, in Handouts & quests: each step of a scheme starts three, one of them false. Players hear only the ones you tell.
+- **On the road**, in the Calendar: pick two places on a map with a scale, and Weaver works out the days, then brings each day's weather and meetings while the world's calendar moves on.
+- **What they think of the party**: a score for factions and people that can speed up or slow down their schemes and change the prices in their shops.
+- **Downtime**: give the characters free days. Players choose what to do on their own device, and read how it went once those days pass.
+- **Fights that change**: events and reinforcements that arrive at a given round, announced in the tracker.
+- The saved formats of campaigns and characters have new versions for this: older versions of Weaver won't open those saved by this one.

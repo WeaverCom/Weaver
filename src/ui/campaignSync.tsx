@@ -11,12 +11,13 @@ import type { Character } from "../core/character";
 import { folderTransport, NotApprovedError, syncCampaign, type CampaignCursor, type CampaignTransport, type Notice } from "../core/campaignSync";
 import { newCampaignKey } from "../core/seal";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder } from "../platform/syncFolder";
-import { FIRESTORE_RULES, firebaseTransport, parseFirebaseConfig, UnreachableError, type FirebaseTransport, type Member } from "../platform/firebase";
+import { claimProject, FIRESTORE_RULES, firebaseTransport, parseFirebaseConfig, UnreachableError, type FirebaseTransport, type Member } from "../platform/firebase";
 import { getIdentity } from "../platform/identityStore";
 import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ConnectWizard, type WizardKind } from "./guide/ConnectWizard";
 import { useSyncState } from "./sync";
 import { ask } from "./confirm";
+import { askIfTaken } from "./firebaseOwner";
 import { notify } from "./notifications";
 import { t } from "@/i18n";
 
@@ -146,6 +147,7 @@ async function syncOne(c: Campaign, characters: Character[]) {
     setMisses(c.id, 0);
     store.set(cursorKey(c.id), r.cursor);
     if (r.campaign) await handlers?.applyCampaign(r.campaign);
+    if (c.role === "dm" && c.link?.kind === "firebase") void claimProject(c.link); // connected before Weaver kept who set a project up
     const requests = c.role === "dm" && c.link?.kind === "firebase" ? await (tr as FirebaseTransport).pendingMembers() : [];
     void notify(
       requests.map((m) => ({
@@ -301,7 +303,26 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
   async function linkProject(parsed: { kind: "firebase"; apiKey: string; projectId: string }): Promise<boolean> {
     try {
       const link = { ...parsed, ...(await security()) };
-      await firebaseTransport(link, c.id).uid(); // signs in: checks anonymous sign-in is on
+      const owner = await askIfTaken(link); // signs in: checks anonymous sign-in is on
+      if (!owner) return false;
+      const place = await firebaseTransport(link, c.id).reserve();
+      if (place === "taken") {
+        toast.error(t("Someone else already connected this campaign in this Firebase. Only they can change it: use their device, or paste its transfer code here (Settings) if it's yours."));
+        return false;
+      }
+      if (
+        place === "mine" &&
+        !(await ask({
+          title: t("Replace the campaign in Firebase?"),
+          body: t(
+            "You connected this campaign to this Firebase before. This device's copy replaces the one there, and players stop getting updates until they open the new campaign file you send them.",
+          ),
+          action: t("Replace"),
+          danger: true,
+        }))
+      )
+        return false;
+      await claimProject(link, { over: owner === "taken" });
       await onSave(touch({ ...c, link }));
       await syncCampaignsNow(c.id);
       toast.success(t("Firebase connected."));

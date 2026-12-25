@@ -1,0 +1,582 @@
+{
+  "format": "weaver.campaign-transfer",
+  "version": 1,
+  "mode": "co-dm",
+  "exportedAt": "2026-12-01T10:00:00.000Z",
+  "campaign": {
+    "v": 4,
+    "id": "fixture0-campaign",
+    "name": "Fixture campaign",
+    "ruleset": "5e-2024",
+    "role": "dm",
+    "rules": {
+      "allowedPacks": [],
+      "packNames": {},
+      "startingLevel": 1,
+      "abilityMethods": [],
+      "houseRules": "",
+      "lockCharacters": false,
+      "approveLevelUps": false,
+      "advancement": "milestone",
+      "hpMethods": [],
+      "encumbrance": "",
+      "shareRolls": false
+    },
+    "party": [
+      {
+        "v": 8,
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Aria Vell",
+        "ruleset": "5e-2024",
+        "campaignRoles": {},
+        "abilityScores": {
+          "str": 8,
+          "dex": 14,
+          "con": 16,
+          "int": 15,
+          "wis": 12,
+          "cha": 10
+        },
+        "abilityGen": {
+          "method": "standard-array",
+          "base": {
+            "int": 15,
+            "con": 14,
+            "dex": 13,
+            "wis": 12,
+            "cha": 10,
+            "str": 8
+          },
+          "backgroundBonus": {
+            "con": 2,
+            "dex": 1
+          },
+          "speciesBonus": {}
+        },
+        "encumbrance": "off",
+        "status": "active",
+        "xp": 0,
+        "claimedGifts": [],
+        "nickname": "",
+        "party": {
+          "bonds": [],
+          "outbox": [],
+          "answered": []
+        },
+        "replies": [],
+        "purchases": [
+          {
+            "id": "buy-1",
+            "shopId": "shop-1",
+            "item": "shelf-1",
+            "name": "Rope",
+            "quantity": 1,
+            "paidCp": 100,
+            "at": "2026-12-01T10:00:00.000Z"
+          }
+        ],
+        "limits": [
+          {
+            "id": "limit-1",
+            "text": "Spiders",
+            "kind": "line"
+          }
+        ],
+        "sys": {
+          "stats": {},
+          "values": {},
+          "ranks": {},
+          "picks": [],
+          "tracks": {},
+          "level": 1
+        },
+        "companions": [],
+        "levelLog": [
+          "srd-5-2:wizard"
+        ],
+        "classes": [
+          {
+            "classRef": "srd-5-2:wizard",
+            "level": 1
+          }
+        ],
+        "hp": {
+          "method": "average",
+          "rolls": {},
+          "adjust": 0
+        },
+        "skills": {
+          "picks": [
+            {
+              "skill": "Arcana",
+              "source": "class"
+            },
+            {
+              "skill": "History",
+              "source": "class"
+            }
+          ],
+          "expertise": []
+        },
+        "languages": {
+          "picks": [
+            {
+              "language": "Dwarvish",
+              "source": "ruleset"
+            },
+            {
+              "language": "Draconic",
+              "source": "ruleset"
+            }
+          ],
+          "optional": false
+        },
+        "feats": [],
+        "spells": [
+          {
+            "ref": "srd-5-2:acid-splash",
+            "source": "srd-5-2:wizard",
+            "kind": "cantrip"
+          },
+          {
+            "ref": "srd-5-2:chill-touch",
+            "source": "srd-5-2:wizard",
+            "kind": "cantrip"
+          },
+          {
+            "ref": "srd-5-2:dancing-lights",
+            "source": "srd-5-2:wizard",
+            "kind": "cantrip"
+          },
+          {
+            "ref": "srd-5-2:alarm",
+            "source": "srd-5-2:wizard",
+            "kind": "prepared"
+          },
+          {
+            "ref": "srd-5-2:burning-hands",
+            "source": "srd-5-2:wizard",
+            "kind": "prepared"
+          },
+          {
+            "ref": "srd-5-2:charm-person",
+            "source": "srd-5-2:wizard",
+            "kind": "prepared"
+          },
+          {
+            "ref": "srd-5-2:chromatic-orb",
+            "source": "srd-5-2:wizard",
+            "kind": "prepared"
+          }
+        ],
+        "optionalFeatures": [],
+        "equipment": {},
+        "inventory": [
+          {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "ref": "srd-5-2:item-dagger",
+            "name": "",
+            "quantity": 2,
+            "equipped": true,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000003",
+            "ref": "srd-5-2:item-quarterstaff",
+            "name": "",
+            "quantity": 1,
+            "equipped": true,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000004",
+            "ref": "srd-5-2:item-robe",
+            "name": "",
+            "quantity": 1,
+            "equipped": false,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000005",
+            "name": "Spellbook",
+            "quantity": 1,
+            "equipped": false,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000006",
+            "ref": "srd-5-2:item-scholars-pack",
+            "name": "",
+            "quantity": 1,
+            "equipped": false,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000007",
+            "ref": "srd-5-2:item-spear",
+            "name": "",
+            "quantity": 1,
+            "equipped": true,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000008",
+            "ref": "srd-5-2:item-shortbow",
+            "name": "",
+            "quantity": 1,
+            "equipped": true,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000009",
+            "ref": "srd-5-2:item-arrows-20",
+            "name": "",
+            "quantity": 1,
+            "equipped": false,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000010",
+            "ref": "srd-5-2:item-dice-set",
+            "name": "",
+            "quantity": 1,
+            "equipped": false,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000011",
+            "ref": "srd-5-2:item-healers-kit",
+            "name": "",
+            "quantity": 1,
+            "equipped": false,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000012",
+            "ref": "srd-5-2:item-quiver",
+            "name": "",
+            "quantity": 1,
+            "equipped": false,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000013",
+            "ref": "srd-5-2:item-travelers-clothes",
+            "name": "",
+            "quantity": 1,
+            "equipped": false,
+            "attuned": false,
+            "notes": "",
+            "modifiers": []
+          }
+        ],
+        "custom": {
+          "features": [],
+          "proficiencies": {
+            "armor": [],
+            "weapons": [],
+            "tools": [],
+            "languages": [],
+            "saves": []
+          },
+          "modifiers": [],
+          "attacks": [],
+          "resources": [],
+          "notes": ""
+        },
+        "coins": {
+          "pp": 0,
+          "gp": 19,
+          "ep": 0,
+          "sp": 0,
+          "cp": 0
+        },
+        "startingEquipment": {
+          "srd-5-2:wizard": {
+            "picks": [
+              "A"
+            ],
+            "itemIds": [
+              "00000000-0000-4000-8000-000000000002",
+              "00000000-0000-4000-8000-000000000003",
+              "00000000-0000-4000-8000-000000000004",
+              "00000000-0000-4000-8000-000000000005",
+              "00000000-0000-4000-8000-000000000006"
+            ],
+            "coins": 500
+          },
+          "srd-5-2:soldier": {
+            "picks": [
+              "A"
+            ],
+            "itemIds": [
+              "00000000-0000-4000-8000-000000000007",
+              "00000000-0000-4000-8000-000000000008",
+              "00000000-0000-4000-8000-000000000009",
+              "00000000-0000-4000-8000-000000000010",
+              "00000000-0000-4000-8000-000000000011",
+              "00000000-0000-4000-8000-000000000012",
+              "00000000-0000-4000-8000-000000000013"
+            ],
+            "coins": 1400
+          }
+        },
+        "play": {
+          "hpTemp": 0,
+          "deathSaves": {
+            "success": 0,
+            "fail": 0
+          },
+          "slotsUsed": [],
+          "pactSlotsUsed": 0,
+          "resourcesUsed": {},
+          "hitDiceUsed": {},
+          "conditions": [],
+          "exhaustion": 0,
+          "heroicInspiration": false,
+          "toggles": {},
+          "effects": [],
+          "stable": false,
+          "round": 0,
+          "trackDurations": false
+        },
+        "appearance": {
+          "fields": [],
+          "description": "",
+          "frame": "",
+          "frameColor": ""
+        },
+        "log": [],
+        "accent": "",
+        "pins": [],
+        "layout": {},
+        "sheet": {
+          "order": [],
+          "hidden": [],
+          "featureText": "full"
+        },
+        "story": {
+          "backstory": "Grew up by the river.",
+          "personality": "Curious.",
+          "goals": "",
+          "sections": [],
+          "campaignNotes": "",
+          "alignment": ""
+        },
+        "createdAt": "2026-12-01T10:00:00.000Z",
+        "updatedAt": "2026-12-01T10:00:00.000Z",
+        "speciesRef": "srd-5-2:dragonborn",
+        "speciesVariantId": "draconic-ancestor-black",
+        "backgroundRef": "srd-5-2:soldier"
+      }
+    ],
+    "sessions": [],
+    "keys": {},
+    "stash": {
+      "items": [],
+      "gp": 0
+    },
+    "gifts": [],
+    "board": {
+      "members": [],
+      "bonds": [],
+      "offers": [],
+      "answered": [],
+      "replies": [],
+      "sold": [],
+      "rolls": []
+    },
+    "handouts": [],
+    "encounters": [],
+    "veiled": false,
+    "pinned": [],
+    "lockOverrides": {},
+    "description": "",
+    "lore": {
+      "types": [],
+      "entries": [],
+      "flags": []
+    },
+    "roles": [],
+    "roleValues": {},
+    "mixes": {},
+    "tables": [
+      {
+        "id": "table-1",
+        "name": "Weather",
+        "category": "weather",
+        "dice": "1d2",
+        "rows": [
+          {
+            "from": 1,
+            "weight": 1,
+            "text": "Rain"
+          },
+          {
+            "from": 2,
+            "weight": 1,
+            "text": "Sun"
+          }
+        ]
+      }
+    ],
+    "shops": [
+      {
+        "id": "shop-1",
+        "name": "The Copper Heron",
+        "description": "",
+        "open": true,
+        "items": [
+          {
+            "id": "shelf-1",
+            "name": "Rope",
+            "notes": "",
+            "priceCp": 100,
+            "stock": 3
+          }
+        ]
+      }
+    ],
+    "rolls": [
+      {
+        "id": "roll-1",
+        "at": "2026-12-01T10:00:00.000Z",
+        "label": "Ambush",
+        "total": 11,
+        "detail": "",
+        "secret": true
+      }
+    ],
+    "zero": {
+      "tone": "Grim",
+      "expectations": "",
+      "limits": []
+    },
+    "tactics": [
+      {
+        "key": "srd-5-2:creature-wolf",
+        "opening": "Circle them.",
+        "next": "Bite the smallest.",
+        "hurt": "Run.",
+        "hurtAt": 40
+      }
+    ],
+    "living": {
+      "schemes": [
+        {
+          "id": "scheme-1",
+          "name": "The drowned bell",
+          "entryId": "bell-1",
+          "steps": [
+            "Find the bell",
+            "Ring it"
+          ],
+          "done": 1,
+          "every": 7,
+          "chance": 75,
+          "paused": false,
+          "last": {
+            "year": 12,
+            "month": 1,
+            "day": 2
+          }
+        }
+      ],
+      "setbacks": [
+        {
+          "schemeId": "scheme-1",
+          "date": {
+            "year": 12,
+            "month": 1,
+            "day": 2
+          }
+        }
+      ],
+      "weatherTable": "table-1",
+      "weather": [
+        {
+          "date": {
+            "year": 12,
+            "month": 1,
+            "day": 2
+          },
+          "text": "Rain"
+        }
+      ],
+      "since": {
+        "year": 12,
+        "month": 1,
+        "day": 1
+      }
+    },
+    "display": {
+      "show": "auto",
+      "label": ""
+    },
+    "sessionsHeld": 0,
+    "schedule": {
+      "polls": [],
+      "bookings": []
+    },
+    "createdAt": "2026-12-01T10:00:00.000Z",
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "worldCalendar": {
+      "months": [
+        {
+          "name": "Rainfall",
+          "days": 30
+        }
+      ],
+      "weekdays": [],
+      "moons": [
+        {
+          "name": "Moon",
+          "cycle": 29.5,
+          "offset": 0
+        }
+      ],
+      "era": "AR",
+      "today": {
+        "year": 12,
+        "month": 1,
+        "day": 2
+      },
+      "events": [
+        {
+          "id": "event-1",
+          "date": {
+            "year": 12,
+            "month": 1,
+            "day": 2
+          },
+          "title": "The siege",
+          "notes": "",
+          "yearly": false,
+          "shared": true
+        }
+      ]
+    }
+  }
+}

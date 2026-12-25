@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 8,
+      "v": 9,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
       "ruleset": "5e-2024",
@@ -60,6 +60,13 @@
           "id": "limit-1",
           "text": "Spiders",
           "kind": "line"
+        }
+      ],
+      "downtime": [
+        {
+          "id": "free-1",
+          "activity": "Craft",
+          "note": "A bow"
         }
       ],
       "sys": {
@@ -372,7 +379,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 8,
+      "v": 9,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
       "ruleset": "5e-2014",
@@ -414,6 +421,7 @@
       "replies": [],
       "purchases": [],
       "limits": [],
+      "downtime": [],
       "sys": {
         "stats": {},
         "values": {},

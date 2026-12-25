@@ -3,7 +3,7 @@
   "version": 1,
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 4,
+    "v": 5,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",
@@ -94,11 +94,18 @@
       "setbacks": [],
       "weather": []
     },
+    "prep": {
+      "entryIds": [],
+      "todo": []
+    },
+    "rumours": [],
+    "standings": [],
+    "secrets": [],
     "display": {
       "show": "auto",
       "label": ""
     },
-    "sessionsHeld": 0,
+    "sessionsHeld": 1,
     "schedule": {
       "polls": [],
       "bookings": []
@@ -138,6 +145,26 @@
           "notes": "",
           "yearly": false,
           "shared": true
+        }
+      ]
+    },
+    "downtime": {
+      "id": "free-1",
+      "days": 5,
+      "start": {
+        "year": 12,
+        "month": 1,
+        "day": 2
+      },
+      "activities": [
+        "Craft"
+      ],
+      "done": true,
+      "results": [
+        {
+          "characterId": "00000000-0000-4000-8000-000000000001",
+          "text": "A fine bow.",
+          "gp": 3
         }
       ]
     }

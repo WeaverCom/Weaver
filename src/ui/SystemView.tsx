@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MentionArea } from "./mentions";
 import { Dices, Download, Ellipsis, Sparkles, Trash2, Zap } from "lucide-react";
 import type { Campaign } from "../core/campaign";
 import type { Character } from "../core/character";
@@ -490,7 +491,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
             <label key={key} className="flex flex-col gap-1">
               <span className="text-sm font-medium">{t(label)}</span>
               {!compact && <span className="text-sm text-ink-soft">{t(hint)}</span>}
-              <textarea
+              <MentionArea
                 className={cx(inputClass, "font-serif")}
                 rows={compact ? 2 : 4}
                 value={c.story[key]}

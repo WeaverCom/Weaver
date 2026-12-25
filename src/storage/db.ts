@@ -4,6 +4,7 @@
  * campaigns, chats, flags, notifications, sound scenes, their own and private packs, the assistant settings) are stored sealed with the
  * data key (storage/keyring.ts). Bundled packs and translations are public and stay as they are.
  */
+import type { NewerRecord } from "../core/sync";
 import type { Box } from "../core/notifications";
 import type { SoundBox } from "../core/soundscape";
 import { createStore, del, delMany, entries, get, keys, set, setMany } from "idb-keyval";
@@ -209,15 +210,15 @@ export const db = {
     return "app-storage";
   },
 
-  /** Names of characters, campaigns and packs on this device from a newer Weaver (after going back to an older one): kept untouched. */
-  async listNewer(): Promise<string[]> {
-    const out: string[] = [];
-    for (const [name, store, format] of [
-      ["characters", characters, CHARACTER_RECORD],
-      ["campaigns", campaigns, CAMPAIGN_RECORD],
+  /** Characters, campaigns and packs on this device from a newer Weaver (after going back to an older one): kept untouched. */
+  async listNewer(): Promise<NewerRecord[]> {
+    const out: NewerRecord[] = [];
+    for (const [name, store, format, kind] of [
+      ["characters", characters, CHARACTER_RECORD, "character"],
+      ["campaigns", campaigns, CAMPAIGN_RECORD, "campaign"],
     ] as const)
-      for (const [, raw] of await openAll<unknown>(name, store)) if (isNewer(format, raw)) out.push(String((raw as { name?: unknown }).name ?? ""));
-    for (const [, p] of await openAll<StoredPack>("packs", packs)) if (isNewer(PACK_FORMAT, p?.pack)) out.push(String(p.pack?.manifest?.name ?? ""));
+      for (const [id, raw] of await openAll<unknown>(name, store)) if (isNewer(format, raw)) out.push({ kind, id, name: String((raw as { name?: unknown }).name ?? "") });
+    for (const [id, p] of await openAll<StoredPack>("packs", packs)) if (isNewer(PACK_FORMAT, p?.pack)) out.push({ kind: "pack", id, name: String(p.pack?.manifest?.name ?? "") });
     return out;
   },
 

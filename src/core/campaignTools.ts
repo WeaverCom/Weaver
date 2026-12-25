@@ -3,6 +3,7 @@
  * check of each character. Everything here is plain data on the Campaign (or the character), so it
  * travels like the rest of the campaign does.
  */
+import { joinWaves } from "./fightEvents";
 import { allPendingChoices } from "./choices";
 import { totalLevel, type Character } from "./character";
 import { touch, type Campaign, type Combat, type Combatant, type Encounter, type EncounterMember, type Gift, type StashItem } from "./campaign";
@@ -86,8 +87,12 @@ export const turnOrder = (combat: Combat): Combatant[] => [...combat.combatants]
 
 const withCombat = (c: Campaign, combat: Combat): Campaign => touch({ ...c, combat });
 
-export const startCombat = (c: Campaign, combatants: Combatant[] = c.combat?.combatants ?? []): Campaign => withCombat(c, { active: true, round: 1, turn: 0, combatants });
-export const endCombat = (c: Campaign): Campaign => (c.combat ? withCombat(c, { ...c.combat, active: false, round: 0, turn: 0 }) : c);
+/** What the fight still has in store, kept when it starts. */
+const pending = (combat: Combat | undefined): Pick<Combat, "events" | "waves"> => ({ ...(combat?.events ? { events: combat.events } : {}), ...(combat?.waves ? { waves: combat.waves } : {}) });
+
+export const startCombat = (c: Campaign, combatants: Combatant[] = c.combat?.combatants ?? []): Campaign =>
+  withCombat(c, joinWaves({ ...pending(c.combat), active: true, round: 1, turn: 0, combatants }));
+export const endCombat = (c: Campaign): Campaign => (c.combat ? withCombat(c, { ...c.combat, active: false, round: 0, turn: 0, events: undefined, waves: undefined }) : c);
 
 export function addCombatant(c: Campaign, x: Omit<Combatant, "id" | "conditions" | "conditionEnds" | "notes"> & Partial<Pick<Combatant, "conditions" | "conditionEnds" | "notes">>): Campaign {
   const combat: Combat = c.combat ?? { active: false, round: 0, turn: 0, combatants: [] };
@@ -116,7 +121,7 @@ export function nextTurn(c: Campaign): Campaign {
   if (next < combat.combatants.length) return withCombat(c, { ...combat, turn: next });
   const round = combat.round + 1;
   // Conditions with a set length wear off as their last round ends.
-  return withCombat(c, { ...combat, turn: 0, round, combatants: combat.combatants.map((x) => dropExpired(x, round)) });
+  return withCombat(c, joinWaves({ ...combat, turn: 0, round, combatants: combat.combatants.map((x) => dropExpired(x, round)) }));
 }
 
 function dropExpired(x: Combatant, round: number): Combatant {
@@ -162,7 +167,7 @@ export function hurtCombatant(c: Campaign, id: string, amount: number): Campaign
 type NewCombatant = Omit<Combatant, "id" | "conditions" | "conditionEnds" | "notes"> & Partial<Pick<Combatant, "notes">>;
 
 export function newEncounter(c: Campaign, name: string): { campaign: Campaign; id: string } {
-  const e: Encounter = { id: crypto.randomUUID(), name, notes: "", members: [], party: true };
+  const e: Encounter = { id: crypto.randomUUID(), name, notes: "", members: [], events: [], party: true };
   return { campaign: touch({ ...c, encounters: [...c.encounters, e] }), id: e.id };
 }
 
@@ -176,7 +181,7 @@ export const removeEncounter = (c: Campaign, id: string): Campaign => touch({ ..
 export function addEncounterMember(c: Campaign, id: string, m: Omit<EncounterMember, "id" | "count" | "notes"> & Partial<Pick<EncounterMember, "count" | "notes">>): Campaign {
   const enc = c.encounters.find((e) => e.id === id);
   if (!enc) return c;
-  const same = enc.members.find((x) => x.name === m.name && x.creatureRef === m.creatureRef && x.entryId === m.entryId);
+  const same = enc.members.find((x) => x.name === m.name && x.creatureRef === m.creatureRef && x.entryId === m.entryId && x.joins === m.joins);
   const count = m.count ?? 1;
   const members = same
     ? enc.members.map((x) => (x === same ? { ...x, count: Math.min(50, x.count + count) } : x))
@@ -185,7 +190,7 @@ export function addEncounterMember(c: Campaign, id: string, m: Omit<EncounterMem
 }
 
 /** The combatants a prepared fight brings: each foe `count` times, numbered when there's more than one. */
-export function encounterCombatants(enc: Encounter): NewCombatant[] {
+export function encounterCombatants(enc: Pick<Encounter, "members">): NewCombatant[] {
   return enc.members.flatMap((m) =>
     Array.from({ length: m.count }, (_, i) => ({
       name: m.count > 1 ? `${m.name} ${i + 1}` : m.name,
@@ -206,9 +211,16 @@ export function encounterCombatants(enc: Encounter): NewCombatant[] {
 export function loadEncounter(c: Campaign, id: string, party: NewCombatant[]): Campaign {
   const enc = c.encounters.find((e) => e.id === id);
   if (!enc) return c;
-  const foes = encounterCombatants(enc);
-  if (c.combat?.active) return foes.reduce((next, x) => addCombatant(next, x), c);
-  const empty: Campaign = { ...c, combat: { active: false, round: 0, turn: 0, combatants: [] } };
+  const foes = encounterCombatants({ members: enc.members.filter((m) => !m.joins) });
+  // During a fight, its rounds are counted from this one.
+  const shift = c.combat?.active ? Math.max(0, c.combat.round - 1) : 0;
+  const waves = enc.members
+    .filter((m) => m.joins)
+    .map((m) => ({ round: m.joins! + shift, foes: encounterCombatants({ members: [m] }).map((x): Combatant => ({ conditions: [], conditionEnds: {}, notes: "", ...x, id: crypto.randomUUID() })) }));
+  const events = enc.events.map((e) => ({ ...e, id: crypto.randomUUID(), round: e.round + shift }));
+  if (c.combat?.active)
+    return foes.reduce<Campaign>((next, x) => addCombatant(next, x), { ...c, combat: { ...c.combat, events: [...(c.combat.events ?? []), ...events], waves: [...(c.combat.waves ?? []), ...waves] } });
+  const empty: Campaign = { ...c, combat: { active: false, round: 0, turn: 0, combatants: [], events, waves } };
   return [...(enc.party ? party : []), ...foes].reduce((next, x) => addCombatant(next, x), empty);
 }
 
@@ -216,7 +228,8 @@ export function loadEncounter(c: Campaign, id: string, party: NewCombatant[]): C
 export function encounterFromCombat(c: Campaign, name: string): { campaign: Campaign; id: string } {
   const made = newEncounter(c, name);
   let next = made.campaign;
-  for (const x of c.combat?.combatants ?? []) {
+  const foes = [...(c.combat?.combatants ?? []).map((x) => ({ x, joins: undefined })), ...(c.combat?.waves ?? []).flatMap((w) => w.foes.map((x) => ({ x, joins: Math.max(2, w.round) })))];
+  for (const { x, joins } of foes) {
     if (x.characterId) continue;
     const base = x.creatureRef ? x.name.replace(/\s+\d+$/, "") : x.name;
     next = addEncounterMember(next, made.id, {
@@ -224,8 +237,10 @@ export function encounterFromCombat(c: Campaign, name: string): { campaign: Camp
       ...(x.creatureRef ? { creatureRef: x.creatureRef } : {}),
       ...(x.hpMax !== undefined ? { hpMax: x.hpMax } : {}),
       ...(x.ac !== undefined ? { ac: x.ac } : {}),
+      ...(joins ? { joins } : {}),
     });
   }
+  if (c.combat?.events?.length) next = updateEncounter(next, made.id, { events: c.combat.events });
   return { campaign: next, id: made.id };
 }
 

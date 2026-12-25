@@ -6,6 +6,10 @@
  */
 import type { Campaign, LivingWorld, Scheme } from "./campaign";
 import type { Roller } from "./dice";
+import { finishDowntime } from "./downtime";
+import { addRumours, draftRumours, knownNames } from "./rumours";
+import { chanceOf } from "./standing";
+import { plainMentions } from "./mentions";
 import type { ContentRegistry } from "./registry";
 import { allTables, rollTable } from "./tables";
 import { addWorldDays, dateOf, dayNumber, eventsOn, fit, moonPhase, type WorldCalendar, type WorldDate, type WorldEvent } from "./worldCalendar";
@@ -15,7 +19,7 @@ const WEATHER_DAYS = 400;
 const MOST_TURNS = 1_000;
 const MOST_SETBACKS = 300;
 
-export const newScheme = (name: string, today: WorldDate): Scheme => ({ id: crypto.randomUUID(), name, steps: [], done: 0, every: 7, chance: 75, paused: false, last: today });
+export const newScheme = (name: string, today: WorldDate): Scheme => ({ id: crypto.randomUUID(), name, steps: [], done: 0, every: 7, chance: 75, paused: false, swayed: false, last: today });
 export const schemeOver = (s: Scheme) => s.done >= s.steps.length;
 
 /** When a scheme gets its next turn; nothing when it's over, paused or empty. */
@@ -24,7 +28,8 @@ export const nextTurnOf = (cal: WorldCalendar, s: Scheme): WorldDate | undefined
 const stepEvent = (s: Scheme, date: WorldDate): WorldEvent => ({
   id: crypto.randomUUID(),
   date,
-  title: s.steps[s.done],
+  // A title is short text everywhere it shows, so references become names.
+  title: plainMentions(s.steps[s.done]),
   notes: "",
   yearly: false,
   shared: false,
@@ -32,17 +37,19 @@ const stepEvent = (s: Scheme, date: WorldDate): WorldEvent => ({
   ...(s.entryId ? { entryId: s.entryId } : {}),
 });
 
-/** A scheme's next step happens today, because the GM says so. */
-export function stepNow(c: Campaign, id: string): Campaign {
+/** A scheme's next step happens today, because the GM says so. People talk about it, given a `roll` to pick the words. */
+export function stepNow(c: Campaign, id: string, roll?: Roller): Campaign {
   const cal = c.worldCalendar;
   const s = c.living.schemes.find((x) => x.id === id);
   if (!cal || !s || schemeOver(s)) return c;
   const today = fit(cal, cal.today);
-  return {
+  const event = stepEvent(s, today);
+  const moved: Campaign = {
     ...c,
-    worldCalendar: { ...cal, events: [...cal.events, stepEvent(s, today)] },
+    worldCalendar: { ...cal, events: [...cal.events, event] },
     living: { ...c.living, schemes: c.living.schemes.map((x) => (x === s ? { ...s, done: s.done + 1, last: today } : x)) },
   };
+  return roll ? addRumours(moved, draftRumours(event.title, knownNames(c), roll, today)) : moved;
 }
 
 /** The party got in the way: the scheme loses its last step and starts over on it. */
@@ -56,7 +63,7 @@ const weatherOf = (c: Campaign, reg: ContentRegistry, roll: Roller): string | un
   const table = allTables(c, reg).find((x) => x.key === c.living.weatherTable);
   const text = table
     ? rollTable(table, reg, roll)
-        .map((r) => r.text)
+        .map((r) => plainMentions(r.text))
         .filter(Boolean)
         .join(", ")
     : "";
@@ -116,7 +123,7 @@ export function passTime(c: Campaign, to: WorldDate, reg: ContentRegistry, roll:
         break;
       }
       const date = dateOf(cal, due);
-      if (roll(100) <= s.chance) {
+      if (roll(100) <= chanceOf(c, s)) {
         events.push(stepEvent(s, date));
         s = { ...s, done: s.done + 1, last: date };
       } else {
@@ -126,7 +133,8 @@ export function passTime(c: Campaign, to: WorldDate, reg: ContentRegistry, roll:
     }
     return s;
   });
-  return {
+  const names = knownNames(c);
+  const moved: Campaign = {
     ...c,
     worldCalendar: { ...cal, today, events: [...cal.events, ...events] },
     living: {
@@ -138,6 +146,12 @@ export function passTime(c: Campaign, to: WorldDate, reg: ContentRegistry, roll:
       since: c.living.since && dayNumber(cal, c.living.since) < from ? c.living.since : cal.today,
     },
   };
+  // The newest talk first, and only of what's recent: after years, nobody remembers how it began.
+  const talk = events
+    .slice(-10)
+    .reverse()
+    .flatMap((e) => draftRumours(e.title, names, roll, e.date));
+  return finishDowntime(addRumours(moved, talk));
 }
 
 export interface Change {

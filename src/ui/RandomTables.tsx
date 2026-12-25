@@ -7,16 +7,23 @@ import { Copy, Dices, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { handoutToLoreEntry, resultsText, resultsToFight, resultsToLoot } from "../core/bridge";
 import type { Campaign, CampaignTable, Handout } from "../core/campaign";
+import { plainMentions } from "../core/mentions";
 import type { ContentRegistry } from "../core/registry";
-import type { Pack } from "../core/schema";
-import { allTables, editRows, ownCopy, rollTable, type RollableTable, TABLE_CATEGORIES, tableGaps, type TableResult, tableToEntity, textFromRows } from "../core/tables";
+import type { EntityKind, Pack } from "../core/schema";
+import { addEntry, allTables, editRows, ownCopy, rollTable, type RollableTable, TABLE_CATEGORIES, tableGaps, type TableResult, tableToEntity, textFromRows } from "../core/tables";
 import type { StoredPack } from "../storage/db";
 import { SaveToPack } from "./Bridge";
 import { ask } from "./confirm";
 import { rollDie } from "./dice";
-import { Button, cx, Field, inputClass, SelectBox } from "./kit";
+import { Button, cx, Disclosure, Field, inputClass, SelectBox } from "./kit";
+import { LookupPanel } from "./Lookup";
+import { MentionArea } from "./mentions";
 import { Rows, tableCategory, TableResults } from "./TableRows";
 import { t } from "@/i18n";
+
+/** What a roll can bring from the compendium. */
+const ROLLABLE: EntityKind[] = ["item", "creature", "spell", "table"];
+const MOST_ROWS = 1_000;
 
 const numbers = (list: number[]) => (list.length > 8 ? `${list.slice(0, 8).join(", ")}…` : list.join(", "));
 
@@ -133,7 +140,9 @@ export function RandomTables({
                 <Button
                   size="sm"
                   onClick={() => {
-                    onSave(handoutToLoreEntry(c, { ...handout(results, table), title: (table.category === "name" ? resultsText(results) : table.name).slice(0, 200) || table.name }).campaign);
+                    onSave(
+                      handoutToLoreEntry(c, { ...handout(results, table), title: (table.category === "name" ? plainMentions(resultsText(results)) : table.name).slice(0, 200) || table.name }).campaign,
+                    );
                     toast.success(t("Added to the world."));
                   }}
                 >
@@ -154,7 +163,7 @@ export function RandomTables({
             </div>
           )}
 
-          {own ? <OwnTable key={own.id} table={own} onChange={setTable} /> : <Rows table={table} registry={registry} />}
+          {own ? <OwnTable key={own.id} table={own} registry={registry} onChange={setTable} /> : <Rows table={table} registry={registry} />}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => add({ ...ownCopy(table, registry), name: own ? t("{name} (copy)", { name: table.name }) : table.name })}>
               <Copy /> {own ? t("Duplicate") : t("Copy to change it")}
@@ -180,15 +189,18 @@ export function RandomTables({
   );
 }
 
-function OwnTable({ table, onChange }: { table: CampaignTable; onChange: (patch: Partial<CampaignTable>) => void }) {
+function OwnTable({ table, registry, onChange }: { table: CampaignTable; registry: ContentRegistry; onChange: (patch: Partial<CampaignTable>) => void }) {
   // What's typed stays as typed; the rows follow it.
   const [text, setText] = useState(() => textFromRows(table));
   const gaps = tableGaps(table);
   const categories = [...new Set([...TABLE_CATEGORIES, table.category])];
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("Results, one a line")} hint={t("Start with numbers to use dice (1-3 Rain), or 3x to make one likelier. Dice in braces are rolled: {2d6} rats.")}>
-        <textarea
+      <Field
+        label={t("Results, one a line")}
+        hint={t("Start with numbers to use dice (1-3 Rain), or 3x to make one likelier. Dice in braces are rolled: {2d6} rats. Type # for something from the compendium, or @ for the world.")}
+      >
+        <MentionArea
           rows={10}
           className={cx(inputClass, "font-serif")}
           value={text}
@@ -208,6 +220,26 @@ function OwnTable({ table, onChange }: { table: CampaignTable; onChange: (patch:
             .filter(Boolean)
             .join(" ")}
         </p>
+      )}
+      {table.rows.length < MOST_ROWS && (
+        <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add from the compendium")}</span>}>
+          <LookupPanel
+            registry={registry}
+            kinds={ROLLABLE}
+            actionsFor={(e) => [
+              {
+                label: t("Add to the table"),
+                run: () => {
+                  const next = addEntry(table, e);
+                  const line = textFromRows({ dice: next.dice, rows: next.rows.slice(-1) });
+                  setText(text.trim() ? `${text.trimEnd()}\n${line}` : line);
+                  onChange(next);
+                  toast.success(t("{name} is in the table.", { name: e.name }));
+                },
+              },
+            ]}
+          />
+        </Disclosure>
       )}
       <Field label={t("Category")} className="max-w-52">
         <SelectBox value={table.category} onValueChange={(category) => onChange({ category })} options={categories.map((x) => ({ value: x, label: tableCategory(x) }))} />

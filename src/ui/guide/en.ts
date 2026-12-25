@@ -413,6 +413,10 @@ const en: GuideText = {
               ['"No Firestore database…"', "In Firebase: **Build > Firestore Database > Create database**."],
               ["\"…can't be read with this device's key\"", "This device was set up on its own. Copy the transfer code from a device that already syncs and paste it here (Settings)."],
               ['"Firebase refused access…"', "The protection rules are missing. Open the setup guide again and redo the **rules** step."],
+              [
+                '"This Firebase is already connected"',
+                "Someone set this project up before you. If it was you on another device, cancel and paste that device's transfer code here (Settings). If it was someone else, ask them first.",
+              ],
               ['"…belongs to another device"', "You're on a different computer from the one that connected the campaign. Copy your transfer code from that computer (Settings)."],
               ['"…used up today\'s free quota"', "Rare. Wait until tomorrow; it carries on by itself."],
               ['"This browser can\'t use folders"', "Use Chrome or Edge, the desktop app, or connect with Firebase instead."],

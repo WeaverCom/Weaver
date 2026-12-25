@@ -163,7 +163,7 @@ describe("records from a newer Weaver", () => {
     const folder = memoryStore({ [path]: JSON.stringify(future) });
     const older = Character.parse({ ...backup.characters[0], updatedAt: "2099-01-01T00:00:00.000Z" });
     const r = await syncWith(folder, { characters: [older], campaigns: [], tombstones: {} });
-    expect(r.newer).toEqual([future.name]);
+    expect(r.newer).toEqual([{ kind: "character", id: future.id, name: future.name }]);
     expect(r.sent).toBe(0);
     expect(JSON.parse(folder.files[path]).somethingNew).toEqual({ kept: true });
   });

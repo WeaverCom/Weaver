@@ -35,6 +35,13 @@ export interface LocalData {
   tombstones: Record<string, string>;
 }
 
+/** A record saved by a newer Weaver, which this one can name but not open. */
+export interface NewerRecord {
+  kind: "character" | "campaign" | "pack";
+  id: string;
+  name: string;
+}
+
 export interface SyncResult {
   /** Records to save on this device (newer elsewhere). */
   save: { characters: Character[]; campaigns: Campaign[] };
@@ -46,10 +53,10 @@ export interface SyncResult {
   /** Files in the folder that couldn't be read (damaged, or from a newer Weaver). Left untouched. */
   skipped: string[];
   /**
-   * Records saved by a newer Weaver (by name). Left untouched, and never overwritten from this device, even
+   * Records saved by a newer Weaver. Left untouched, and never overwritten from this device, even
    * by an older copy of the same record here: that would replace them with a cut-down copy.
    */
-  newer: string[];
+  newer: NewerRecord[];
 }
 
 async function readJson(store: SyncStore, path: string): Promise<unknown> {
@@ -83,8 +90,9 @@ export async function syncWith(store: SyncStore, local: LocalData): Promise<Sync
         if (r.success) remote.set(r.data.id, r.data);
         else if (isNewer(format, raw)) {
           const x = raw as { id?: unknown; name?: unknown };
-          held.add(typeof x.id === "string" ? x.id : name.replace(/\.json$/, ""));
-          result.newer.push(typeof x.name === "string" ? x.name : name);
+          const id = typeof x.id === "string" ? x.id : name.replace(/\.json$/, "");
+          held.add(id);
+          result.newer.push({ kind: dir === "campaigns" ? "campaign" : "character", id, name: typeof x.name === "string" ? x.name : name });
         } else result.skipped.push(`${dir}/${name}`);
       } catch {
         result.skipped.push(`${dir}/${name}`);

@@ -55,7 +55,8 @@ for (const { width, height, size, font } of PHONES)
       const screen = async (name: string) => {
         await page.waitForTimeout(100);
         await fits(name);
-        const openers = page.locator("main [role=combobox]:visible, main button[aria-haspopup=menu]:visible");
+        // Not the search boxes (an input): their list opens under them as one types.
+        const openers = page.locator("main button[role=combobox]:visible, main button[aria-haspopup=menu]:visible");
         for (let i = 0; i < Math.min(await openers.count(), 6); i++) {
           const opener = openers.nth(i);
           if (await opener.isDisabled()) continue;
@@ -194,6 +195,12 @@ for (const { width, height, size, font } of PHONES)
       for (const section of await optionsOf("Campaign section")) {
         await choose("Campaign section", section);
         await screen(`Campaign, ${section}`);
+        // The section's other pages.
+        const pages = page.getByRole("main").getByRole("tab");
+        for (let i = 1; i < (await pages.count()); i++) {
+          await pages.nth(i).click();
+          await fits(`Campaign, ${section}, ${await pages.nth(i).textContent()}`);
+        }
       }
       await choose("Campaign section", "Party");
       await page.screenshot({ path: `e2e-screenshots/phone-party-${width}-${size}.png`, fullPage: true });

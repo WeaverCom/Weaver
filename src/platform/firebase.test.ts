@@ -4,7 +4,7 @@ import { newCharacter } from "../core/character";
 import { newIdentity, type Identity } from "../core/identity";
 import { NotApprovedError, OwnedElsewhereError, syncCampaign } from "../core/campaignSync";
 import { newCampaignKey } from "../core/seal";
-import { firebaseTransport, parseFirebaseConfig, PART_CHARS, personalStore, WrongKeyError, type IdentityAccess } from "./firebase";
+import { claimProject, firebaseTransport, parseFirebaseConfig, PART_CHARS, personalStore, projectOwner, WrongKeyError, type IdentityAccess } from "./firebase";
 import { syncWith } from "../core/sync";
 
 type Fields = Record<string, { stringValue?: string; timestampValue?: string }>;
@@ -26,12 +26,14 @@ function fakeFirebase(opts: { anonymousOff?: boolean; oldRules?: boolean } = {})
   const canRead = (path: string, uid: string) => {
     const parts = path.split("/");
     if (parts[0] === "people") return parts[1] === uid;
+    if (parts[0] === "weaver") return !opts.oldRules;
     if (parts[2] === "members") return isDm(path, uid) || parts[3] === uid;
     return isDm(path, uid) || isMember(path, uid);
   };
   function canWrite(path: string, uid: string, next: Fields | undefined): boolean {
     const parts = path.split("/");
     if (parts[0] === "people") return parts[1] === uid;
+    if (parts[0] === "weaver") return !opts.oldRules && next?.owner?.stringValue === uid && Object.keys(next).length === 1;
     const existing = docs.get(path);
     if (parts.length === 2) return existing ? isDm(path, uid) && (!next || next.owner?.stringValue === existing.owner?.stringValue) : next?.owner?.stringValue === uid;
     if (parts[2] === "members") return existing ? isDm(path, uid) : parts[3] === uid && next?.status?.stringValue === "pending";
@@ -273,6 +275,49 @@ describe("Firebase campaign channel", () => {
     const fb = fakeFirebase({ anonymousOff: true });
     const t = firebaseTransport({ ...base, projectId: "proj-d" }, "c1", { fetchImpl: fb.fetchImpl, identity: await device() });
     await expect(t.readCampaign()).rejects.toThrow(/Anonymous sign-in is off/);
+  });
+});
+
+describe("a Firebase someone already set up", () => {
+  const link = { kind: "firebase" as const, apiKey: "AIzaSyExampleKey123", projectId: "taken" };
+
+  it("knows whose project it is, and who takes it over", async () => {
+    const fb = fakeFirebase();
+    const first = { fetchImpl: fb.fetchImpl, identity: await device() };
+    const second = { fetchImpl: fb.fetchImpl, identity: await device() };
+    expect(await projectOwner(link, first)).toBe("free");
+    await claimProject(link, first);
+    expect(await projectOwner(link, first)).toBe("mine");
+    expect(await projectOwner(link, second)).toBe("taken");
+    await claimProject(link, second); // quietly: whoever was first stays
+    expect(await projectOwner(link, first)).toBe("mine");
+    await claimProject(link, { ...second, over: true });
+    expect(await projectOwner(link, second)).toBe("mine");
+    expect(await projectOwner(link, first)).toBe("taken");
+  });
+
+  it("can't tell with the rules from before, and carries on", async () => {
+    const fb = fakeFirebase({ oldRules: true });
+    const opts = { fetchImpl: fb.fetchImpl, identity: await device() };
+    await claimProject(link, opts);
+    expect(await projectOwner(link, opts)).toBe("unknown");
+  });
+
+  it("gives a campaign's place to one person only", async () => {
+    const fb = fakeFirebase();
+    const gm = firebaseTransport(link, "camp", { fetchImpl: fb.fetchImpl, identity: await device() });
+    const other = firebaseTransport(link, "camp", { fetchImpl: fb.fetchImpl, identity: await device() });
+    expect(await gm.reserve()).toBe("free");
+    expect(await gm.reserve()).toBe("free"); // reserved, nothing written yet: trying again is no overwrite
+    expect(await other.reserve()).toBe("taken");
+    await gm.writeCampaign("sealed");
+    expect(await gm.reserve()).toBe("mine");
+    expect(await other.reserve()).toBe("taken");
+    // Even an approved player, who can read it, isn't its GM.
+    await other.requestJoin("Ana");
+    await gm.setMember(await other.uid(), "approved");
+    expect(await other.reserve()).toBe("taken");
+    expect(await gm.readCampaign()).toBe("sealed");
   });
 });
 

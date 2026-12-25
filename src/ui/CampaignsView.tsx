@@ -64,7 +64,12 @@ import { RandomTables } from "./RandomTables";
 import { RollsSection } from "./Rolls";
 import { SessionZeroPage } from "./SessionZero";
 import { ShopFront, ShopsEditor } from "./Shops";
+import { DowntimeCard, DowntimePage } from "./Downtime";
 import { LivingWorldView } from "./LivingWorld";
+import { PreparePage } from "./Prepare";
+import { RumoursPage } from "./Rumours";
+import { SecretsPage } from "./Secrets";
+import { TravelPage } from "./Travel";
 import { WorldCalendarView, WorldDateInput } from "./WorldCalendarView";
 import { worldDateText } from "../core/worldCalendar";
 import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, SelectBox, Paged, Tabs } from "./kit";
@@ -81,6 +86,10 @@ import { ActivityFeed, describe as describeEvent } from "./activity";
 import { CustomItemReview, LevelReview, MixReview, pendingCustomItems, pendingLevelRequests, pendingMixes } from "./MixReview";
 import { CampaignLinkPanel, lockedSectionNames, releaseCharacter, setCampaignPageOpen, syncCampaignsNow } from "./campaignSync";
 import { txName } from "@/i18n/content";
+import { RulesProvider } from "./rules";
+import type { NewerRecord } from "../core/sync";
+import { NEWER } from "../core/versions";
+import { useSyncState } from "./sync";
 import { UndoRedo } from "./UndoRedo";
 import { useUndoHistory } from "./undoHistory";
 import { msg, t, tn } from "@/i18n";
@@ -101,6 +110,8 @@ interface Props {
   onSave: (c: Campaign) => Promise<void>;
   /** Save one of the player's own packs (entries saved from a campaign land there). */
   onSavePack: (pack: Pack) => Promise<void>;
+  /** What this device holds from a newer Weaver; its campaigns are listed, to say why they don't open. */
+  newer?: NewerRecord[];
   onDelete: (id: string) => Promise<void>;
   onNewCharacter: (c: Campaign) => void;
   onOpenCharacter: (id: string) => void;
@@ -142,6 +153,12 @@ export function CampaignsView(props: Props) {
     setEntry(start);
     setOpenId(start.id);
   }, [start?.at]);
+  const synced = useSyncState().newer;
+  /** Campaigns this Weaver is too old to open, on this device or in what it syncs with. */
+  const tooNew = new Map([...(props.newer ?? []), ...(synced ?? [])].filter((x) => x.kind === "campaign").map((x) => [x.id, x]));
+  /** Those with no older copy here: a card of their own. */
+  const closed = [...tooNew.values()].filter((x) => !campaigns.some((c) => c.id === x.id));
+  const none = campaigns.length + closed.length === 0;
   const [creating, setCreating] = useState(false);
   const open = campaigns.find((c) => c.id === openId);
   useEffect(() => {
@@ -234,7 +251,7 @@ export function CampaignsView(props: Props) {
         <div>
           <PageTitle emblem="tower">{t("Campaigns")}</PageTitle>
         </div>
-        {campaigns.length > 0 && (
+        {!none && (
           <div className="flex flex-wrap gap-2">
             {joinButton()}
             {transferButton}
@@ -246,7 +263,7 @@ export function CampaignsView(props: Props) {
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
-        {campaigns.length === 0 ? (
+        {none ? (
           <div className="grid gap-4 md:grid-cols-2">
             <section className="flex flex-col items-start gap-2 stitched rounded-xl border border-line bg-surface p-6 shadow-xs">
               <Crown className="size-6 text-gold" aria-hidden />
@@ -289,18 +306,26 @@ export function CampaignsView(props: Props) {
                           {c.description}
                         </span>
                       )}
+                      {tooNew.has(c.id) && <span className="text-sm text-madder">{t("This is an older copy: a newer version of Weaver saved it since. Update Weaver to get it.")}</span>}
                       <span className="mt-auto pt-2 text-sm text-ink-soft">{tn(count, "{n} character", "{n} characters")}</span>
                     </button>
                   </li>
                 );
               })}
+            {closed.map((x) => (
+              <li key={x.id} className="flex flex-col gap-2 rounded-xl border border-dashed border-line bg-surface p-5">
+                <Lock className="size-4 text-ink-soft" aria-hidden />
+                <span className="font-serif text-2xl leading-tight font-bold text-ink-soft">{x.name || t("Untitled")}</span>
+                <span className="mt-auto pt-2 text-sm text-ink-soft">{t(NEWER)}</span>
+              </li>
+            ))}
           </ul>
         )}
         <details className="max-w-xl">
           <summary className="cursor-pointer text-sm font-medium text-indigo">{t("Becoming a GM or co-GM? Share your public key")}</summary>
           <div className="mt-2 flex flex-col gap-2">
             <MyPublicKey />
-            {campaigns.length === 0 && <div>{transferButton}</div>}
+            {none && <div>{transferButton}</div>}
           </div>
         </details>
         <NewCampaignDialog
@@ -379,6 +404,12 @@ function CampaignPage({
 }: Props & { campaign: Campaign; onBack: () => void }) {
   const dm = c.role === "dm";
   const [section, setSection] = useState<Section>(start?.id === c.id ? start.section : "overview");
+  /** The page to open inside the section, when a link names one. */
+  const [page, setPage] = useState<{ id?: string; n: number }>({ n: 0 });
+  const go = (to: Section, at?: string) => {
+    setSection(to);
+    setPage((p) => ({ id: at, n: p.n + 1 }));
+  };
   const roomy = useMedia("(min-width: 48rem)");
   const mine = characters.filter((x) => x.campaignId === c.id);
   // Every change made on this page can be undone (Ctrl+Z, or the Undo button) and redone (Ctrl+Shift+Z).
@@ -465,159 +496,192 @@ function CampaignPage({
 
   return (
     // `@` in any text box of the campaign suggests its world and party.
-    <WorldRefsProvider refs={worldRefsOf(c)}>
-      <div className="flex flex-col gap-5 max-md:gap-3">
-        {/* Phones: on one line with the header's buttons, which would otherwise take the name's room. */}
-        <div className="max-md:flex max-md:min-h-9 max-md:items-center max-md:justify-between max-md:gap-2">
-          <button type="button" onClick={onBack} className="inline-flex min-w-0 items-center gap-1 text-sm text-ink-soft hover:text-indigo">
-            <ChevronLeft className="size-4 shrink-0" /> <span className="truncate">{t("All campaigns")}</span>
-          </button>
-          {!roomy && actions}
-        </div>
-        <header className="flex flex-wrap items-start gap-3 max-md:items-center max-md:gap-2">
-          <div className="min-w-[min(12rem,100%)] flex-1 md:min-w-[14rem]">
-            {dm ? (
-              <input
-                aria-label={t("Campaign name")}
-                className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold text-ellipsis hover:border-line focus:border-indigo focus:outline-none max-md:text-2xl"
-                value={c.name}
-                onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })}
-              />
-            ) : (
-              <h2 className="truncate font-serif text-4xl font-bold max-md:text-2xl">{c.name}</h2>
-            )}
-            <p className="text-ink-soft max-md:truncate max-md:text-xs">
-              {dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
-              {c.worldCalendar && ` · ${worldDateText(c.worldCalendar, c.worldCalendar.today)}`}
-            </p>
+    // `#` suggests from the campaign's own books, whatever character is open elsewhere.
+    <RulesProvider registry={registry}>
+      <WorldRefsProvider refs={worldRefsOf(c)}>
+        <div className="flex flex-col gap-5 max-md:gap-3">
+          {/* Phones: on one line with the header's buttons, which would otherwise take the name's room. */}
+          <div className="max-md:flex max-md:min-h-9 max-md:items-center max-md:justify-between max-md:gap-2">
+            <button type="button" onClick={onBack} className="inline-flex min-w-0 items-center gap-1 text-sm text-ink-soft hover:text-indigo">
+              <ChevronLeft className="size-4 shrink-0" /> <span className="truncate">{t("All campaigns")}</span>
+            </button>
+            {!roomy && actions}
           </div>
-          {roomy && actions}
-        </header>
-
-        <CampaignConnectionNote campaign={c} />
-        {!dm && <ShownMapNotice campaign={c} characters={mine} />}
-        {dm && <GmPhoneHint />}
-        <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
-          {/* Phones: one dropdown instead of a strip of tabs that scrolls sideways. */}
-          {!roomy && (
-            <SelectBox
-              aria-label={t("Campaign section")}
-              value={section}
-              onValueChange={(v) => setSection(v as Section)}
-              options={sections.map(([id, label]) => ({ value: id, label: id === "connection" && c.link ? `${label}, ${t("Connected")}` : label }))}
-            />
-          )}
-          <nav aria-label={t("Campaign sections")} className="hidden md:flex md:flex-col md:gap-1">
-            {sections.map(([id, label, Icon]) => (
-              <button
-                key={id}
-                type="button"
-                aria-current={section === id ? "page" : undefined}
-                onClick={() => setSection(id)}
-                className={cx(
-                  "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium whitespace-nowrap",
-                  section === id ? "bg-indigo-wash text-indigo" : "text-ink-soft hover:bg-sunken hover:text-ink",
-                )}
-              >
-                <Icon className="size-4" aria-hidden /> {label}
-                {id === "connection" && c.link && <span role="img" className="ml-auto size-2 rounded-full bg-indigo" aria-label={t("Connected")} />}
-              </button>
-            ))}
-          </nav>
-
-          <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:gap-3 max-md:p-3.5">
-            {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
-            {section === "overview" && <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={setSection} onShare={share} onOpenCharacter={onOpenCharacter} />}
-            {section === "calendar" && (
-              <SubPages
-                label={t("Which calendar")}
-                pages={[
-                  { id: "play", name: t("When we play"), page: <CalendarSection campaign={c} campaigns={campaigns} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
-                  {
-                    id: "world",
-                    name: t("In the world"),
-                    page: <WorldCalendarView campaign={c} entries={dm ? c.lore.entries : playerView(c.lore, revealContext(c, mine)).entries} registry={registry} onSave={save} />,
-                  },
-                  ...(dm ? [{ id: "living", name: t("While they're away"), page: <LivingWorldView campaign={c} registry={registry} onSave={save} /> }] : []),
-                ]}
-              />
-            )}
-            {section === "party" &&
-              (dm ? (
-                <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} />
-              ) : (
-                <PlayerCharacters campaign={c} characters={characters} onNewCharacter={onNewCharacter} onOpenCharacter={onOpenCharacter} onAssign={onAssign} onUpdateCharacter={onUpdateCharacter} />
-              ))}
-            {section === "world" &&
-              (dm ? (
-                <WorldEditor campaign={c} party={c.party} onSave={save} registry={registry} packs={packs} onSavePack={onSavePack} />
-              ) : (
-                <WorldReader
-                  lore={playerView(c.lore, revealContext(c, mine))}
-                  party={mine.map(partyFace)}
-                  members={c.board.members}
-                  ties={visibleTies({ board: c.board, mine }, new Set(mine.map((m) => m.id)))}
-                  combat={c.combat}
-                  showingId={c.showing?.entryId}
-                  empty={
-                    <p className="text-ink-soft">
-                      {mine.length ? t("Your GM hasn't revealed anything about the world yet.") : t("Add a character to this campaign (Your characters) to see what your GM revealed to it.")}
-                    </p>
-                  }
+          <header className="flex flex-wrap items-start gap-3 max-md:items-center max-md:gap-2">
+            <div className="min-w-[min(12rem,100%)] flex-1 md:min-w-[14rem]">
+              {dm ? (
+                <input
+                  aria-label={t("Campaign name")}
+                  className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold text-ellipsis hover:border-line focus:border-indigo focus:outline-none max-md:text-2xl"
+                  value={c.name}
+                  onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })}
                 />
-              ))}
-            {section === "handouts" && (dm ? <HandoutsEditor campaign={c} registry={registry} onSave={save} /> : <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />)}
-            {section === "loot" && dm && (
-              <SubPages
-                label={t("Loot & shops")}
-                pages={[
-                  { id: "loot", name: t("Loot"), page: <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
-                  { id: "shops", name: t("Shops"), page: <ShopsEditor campaign={c} registry={registry} onSave={save} /> },
-                ]}
+              ) : (
+                <h2 className="truncate font-serif text-4xl font-bold max-md:text-2xl">{c.name}</h2>
+              )}
+              <p className="text-ink-soft max-md:truncate max-md:text-xs">
+                {dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
+                {c.worldCalendar && ` · ${worldDateText(c.worldCalendar, c.worldCalendar.today)}`}
+              </p>
+            </div>
+            {roomy && actions}
+          </header>
+
+          <CampaignConnectionNote campaign={c} />
+          {!dm && <ShownMapNotice campaign={c} characters={mine} />}
+          {dm && <GmPhoneHint />}
+          <div className="grid gap-5 md:grid-cols-[12rem_1fr]">
+            {/* Phones: one dropdown instead of a strip of tabs that scrolls sideways. */}
+            {!roomy && (
+              <SelectBox
+                aria-label={t("Campaign section")}
+                value={section}
+                onValueChange={(v) => go(v as Section)}
+                options={sections.map(([id, label]) => ({ value: id, label: id === "connection" && c.link ? `${label}, ${t("Connected")}` : label }))}
               />
             )}
-            {section === "shops" && !dm && <ShopFront campaign={c} mine={mine} registry={registry} onUpdateCharacter={onUpdateCharacter} />}
-            {section === "dice" &&
-              (dm ? (
+            <nav aria-label={t("Campaign sections")} className="hidden md:flex md:flex-col md:gap-1">
+              {sections.map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={section === id ? "page" : undefined}
+                  onClick={() => go(id)}
+                  className={cx(
+                    "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium whitespace-nowrap",
+                    section === id ? "bg-indigo-wash text-indigo" : "text-ink-soft hover:bg-sunken hover:text-ink",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden /> {label}
+                  {id === "connection" && c.link && <span role="img" className="ml-auto size-2 rounded-full bg-indigo" aria-label={t("Connected")} />}
+                </button>
+              ))}
+            </nav>
+
+            <section className="flex min-w-0 flex-col gap-4 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:gap-3 max-md:p-3.5">
+              {section !== "overview" && section !== "connection" && <SectionTitle title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
+              {section === "overview" && (
+                <Overview campaign={c} mine={mine} registry={registry} onSave={save} onGo={go} onShare={share} onOpenCharacter={onOpenCharacter} onUpdateCharacter={onUpdateCharacter} />
+              )}
+              {section === "calendar" && (
                 <SubPages
-                  label={t("Rolls & tables")}
+                  label={t("Which calendar")}
                   pages={[
-                    { id: "rolls", name: t("Rolls"), page: <RollsSection campaign={c} mine={mine} onSave={save} /> },
-                    { id: "tables", name: t("Random tables"), page: <RandomTables campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
+                    { id: "play", name: t("When we play"), page: <CalendarSection campaign={c} campaigns={campaigns} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
+                    {
+                      id: "world",
+                      name: t("In the world"),
+                      page: <WorldCalendarView campaign={c} entries={dm ? c.lore.entries : playerView(c.lore, revealContext(c, mine)).entries} registry={registry} onSave={save} />,
+                    },
+                    ...(dm
+                      ? [
+                          { id: "living", name: t("While they're away"), page: <LivingWorldView campaign={c} registry={registry} onSave={save} /> },
+                          { id: "road", name: t("On the road"), page: <TravelPage campaign={c} registry={registry} onSave={save} onFight={() => go("combat")} /> },
+                          { id: "downtime", name: t("Downtime"), page: <DowntimePage campaign={c} registry={registry} onSave={save} /> },
+                        ]
+                      : []),
                   ]}
                 />
-              ) : (
-                <RollsSection campaign={c} mine={mine} onSave={save} />
-              ))}
-            {section === "combat" && dm && <CombatTracker campaign={c} registry={registry} onSave={save} />}
-            {section === "sound" && dm && <SoundSection />}
-            {section === "rules" && (
-              <SubPages
-                label={t("Rules")}
-                pages={[
-                  { id: "rules", name: t("Rules"), page: <Rules campaign={c} packs={packs} onSave={save} /> },
-                  { id: "zero", name: t("Session zero"), page: <SessionZeroPage campaign={c} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
-                ]}
-              />
-            )}
-            {section === "sessions" && dm && <Sessions campaign={c} registry={registry} onSave={save} />}
-            {section === "connection" && dm && (
-              <div className="flex flex-col gap-3">
-                <SectionTitle title={t("Connection")} hint={t("Connect the party so characters and rule changes travel by themselves.")} />
-                <CampaignLinkPanel campaign={c} onSave={onSave} onShare={share} />
-                <HandoverPanel campaign={c} onSave={onSave} />
-              </div>
-            )}
-          </section>
+              )}
+              {section === "party" &&
+                (dm ? (
+                  <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} />
+                ) : (
+                  <PlayerCharacters campaign={c} characters={characters} onNewCharacter={onNewCharacter} onOpenCharacter={onOpenCharacter} onAssign={onAssign} onUpdateCharacter={onUpdateCharacter} />
+                ))}
+              {section === "world" &&
+                (dm ? (
+                  <WorldEditor campaign={c} party={c.party} onSave={save} registry={registry} packs={packs} onSavePack={onSavePack} />
+                ) : (
+                  <WorldReader
+                    lore={playerView(c.lore, revealContext(c, mine))}
+                    party={mine.map(partyFace)}
+                    members={c.board.members}
+                    ties={visibleTies({ board: c.board, mine }, new Set(mine.map((m) => m.id)))}
+                    combat={c.combat}
+                    showingId={c.showing?.entryId}
+                    empty={
+                      <p className="text-ink-soft">
+                        {mine.length ? t("Your GM hasn't revealed anything about the world yet.") : t("Add a character to this campaign (Your characters) to see what your GM revealed to it.")}
+                      </p>
+                    }
+                  />
+                ))}
+              {section === "handouts" &&
+                (dm ? (
+                  <SubPages
+                    label={t("Handouts & quests")}
+                    pages={[
+                      { id: "handouts", name: t("Handouts"), page: <HandoutsEditor campaign={c} registry={registry} onSave={save} /> },
+                      { id: "rumours", name: t("Rumours"), page: <RumoursPage campaign={c} onSave={save} /> },
+                    ]}
+                  />
+                ) : (
+                  <HandoutsReader campaign={c} characterIds={mine.map((x) => x.id)} />
+                ))}
+              {section === "loot" && dm && (
+                <SubPages
+                  label={t("Loot & shops")}
+                  pages={[
+                    { id: "loot", name: t("Loot"), page: <LootStash campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
+                    { id: "shops", name: t("Shops"), page: <ShopsEditor campaign={c} registry={registry} onSave={save} /> },
+                  ]}
+                />
+              )}
+              {section === "shops" && !dm && <ShopFront campaign={c} mine={mine} registry={registry} onUpdateCharacter={onUpdateCharacter} />}
+              {section === "dice" &&
+                (dm ? (
+                  <SubPages
+                    label={t("Rolls & tables")}
+                    pages={[
+                      { id: "rolls", name: t("Rolls"), page: <RollsSection campaign={c} mine={mine} onSave={save} /> },
+                      { id: "tables", name: t("Random tables"), page: <RandomTables campaign={c} registry={registry} packs={packs} onSave={save} onSavePack={onSavePack} /> },
+                    ]}
+                  />
+                ) : (
+                  <RollsSection campaign={c} mine={mine} onSave={save} />
+                ))}
+              {section === "combat" && dm && <CombatTracker campaign={c} registry={registry} onSave={save} />}
+              {section === "sound" && dm && <SoundSection />}
+              {section === "rules" && (
+                <SubPages
+                  label={t("Rules")}
+                  pages={[
+                    { id: "rules", name: t("Rules"), page: <Rules campaign={c} packs={packs} onSave={save} /> },
+                    { id: "zero", name: t("Session zero"), page: <SessionZeroPage campaign={c} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
+                  ]}
+                />
+              )}
+              {section === "sessions" && dm && (
+                <SubPages
+                  key={page.n}
+                  start={page.id}
+                  label={t("Sessions")}
+                  pages={[
+                    { id: "prepare", name: t("Prepare"), page: <PreparePage campaign={c} registry={registry} onSave={save} onGo={go} /> },
+                    { id: "notes", name: t("Session notes"), page: <Sessions campaign={c} registry={registry} onSave={save} /> },
+                    { id: "secrets", name: t("Secrets & clues"), page: <SecretsPage campaign={c} onSave={save} /> },
+                  ]}
+                />
+              )}
+              {section === "connection" && dm && (
+                <div className="flex flex-col gap-3">
+                  <SectionTitle title={t("Connection")} hint={t("Connect the party so characters and rule changes travel by themselves.")} />
+                  <CampaignLinkPanel campaign={c} onSave={onSave} onShare={share} />
+                  <HandoverPanel campaign={c} onSave={onSave} />
+                </div>
+              )}
+            </section>
+          </div>
         </div>
-      </div>
-    </WorldRefsProvider>
+      </WorldRefsProvider>
+    </RulesProvider>
   );
 }
 
 /** A section with a few pages of its own, one at a time. */
-function SubPages({ label, pages }: { label: string; pages: { id: string; name: string; page: ReactNode }[] }) {
-  const [open, setOpen] = useState(pages[0].id);
+function SubPages({ label, pages, start }: { label: string; start?: string; pages: { id: string; name: string; page: ReactNode }[] }) {
+  const [open, setOpen] = useState(start ?? pages[0].id);
   return (
     <>
       <div>
@@ -647,6 +711,7 @@ function Overview({
   onGo,
   onShare,
   onOpenCharacter,
+  onUpdateCharacter,
 }: {
   campaign: Campaign;
   mine: Character[];
@@ -655,6 +720,7 @@ function Overview({
   onGo: (s: Section) => void;
   onShare: () => Promise<void>;
   onOpenCharacter: (id: string) => void;
+  onUpdateCharacter: (c: Character) => void;
 }) {
   const dm = c.role === "dm";
   const [peek, setPeek] = useState<string | null>(null);
@@ -679,6 +745,7 @@ function Overview({
       )}
 
       <CalendarNotices campaign={c} mine={mine} onGo={() => onGo("calendar")} />
+      {!dm && <DowntimeCard campaign={c} mine={mine} onUpdateCharacter={onUpdateCharacter} />}
 
       {dm ? (
         <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3", c.link ? "border-line bg-sunken/40" : "border-gold/60 bg-gold-wash/40")}>

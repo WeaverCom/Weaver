@@ -7,6 +7,7 @@ import { z } from "zod";
 import { handoutsFor, type Campaign } from "./campaign";
 import type { Character } from "./character";
 import { customItems, customItemKey, mixStatus } from "./mixing";
+import { planFor } from "./downtime";
 import { levelRequests } from "./progress";
 import { hasAnswered, nextBooking } from "./schedule";
 
@@ -19,6 +20,8 @@ export const NEWS_KINDS = [
   "handout",
   "gift",
   "offer",
+  "downtime",
+  "results",
   // For everyone
   "soon",
   // For the GM
@@ -52,7 +55,7 @@ export type News = z.infer<typeof News>;
 /** What can be turned off together. */
 export const TOPICS = {
   sessions: ["ask", "booked", "moved", "cancelled", "soon", "answered"],
-  story: ["handout", "gift", "offer"],
+  story: ["handout", "gift", "offer", "downtime", "results"],
   requests: ["joined", "level", "item", "mix", "device"],
 } as const satisfies Record<string, readonly NewsKind[]>;
 export type Topic = keyof typeof TOPICS;
@@ -83,6 +86,10 @@ function playerNews(old: Campaign, next: Campaign, mine: readonly Character[], n
   const ids = mine.map((m) => m.id);
   const read = new Set(handoutsFor(old, ids).map((h) => h.id));
   for (const h of handoutsFor(next, ids)) if (!read.has(h.id)) out.push(about(next, "handout", h.id, { what: h.title }));
+
+  const free = next.downtime;
+  if (free && !free.done && old.downtime?.id !== free.id && mine.some((m) => !planFor(free, m))) out.push(about(next, "downtime", free.id, { n: free.days }));
+  if (free?.done && !(old.downtime?.id === free.id && old.downtime.done) && mine.some((m) => free.results.some((r) => r.characterId === m.id))) out.push(about(next, "results", free.id));
 
   for (const m of mine) {
     out.push(...giftNews(next, m));

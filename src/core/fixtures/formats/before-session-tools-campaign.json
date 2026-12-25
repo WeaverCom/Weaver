@@ -1,0 +1,145 @@
+{
+  "format": "weaver.campaign",
+  "version": 1,
+  "exportedAt": "2026-12-01T10:00:00.000Z",
+  "campaign": {
+    "v": 4,
+    "id": "fixture0-campaign",
+    "name": "Fixture campaign",
+    "ruleset": "5e-2024",
+    "role": "player",
+    "rules": {
+      "allowedPacks": [],
+      "packNames": {},
+      "startingLevel": 1,
+      "abilityMethods": [],
+      "houseRules": "",
+      "lockCharacters": false,
+      "approveLevelUps": false,
+      "advancement": "milestone",
+      "hpMethods": [],
+      "encumbrance": "",
+      "shareRolls": false
+    },
+    "party": [],
+    "sessions": [],
+    "keys": {},
+    "stash": {
+      "items": [],
+      "gp": 0
+    },
+    "gifts": [],
+    "board": {
+      "members": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Aria Vell",
+          "nickname": ""
+        }
+      ],
+      "bonds": [],
+      "offers": [],
+      "answered": [],
+      "replies": [],
+      "sold": [
+        {
+          "id": "buy-1",
+          "item": "shelf-1",
+          "quantity": 1
+        }
+      ],
+      "rolls": []
+    },
+    "handouts": [],
+    "encounters": [],
+    "veiled": false,
+    "pinned": [],
+    "lockOverrides": {},
+    "description": "",
+    "lore": {
+      "types": [],
+      "entries": [],
+      "flags": []
+    },
+    "roles": [],
+    "roleValues": {},
+    "mixes": {},
+    "tables": [],
+    "shops": [
+      {
+        "id": "shop-1",
+        "name": "The Copper Heron",
+        "description": "",
+        "open": true,
+        "items": [
+          {
+            "id": "shelf-1",
+            "name": "Rope",
+            "notes": "",
+            "priceCp": 100,
+            "stock": 3
+          }
+        ]
+      }
+    ],
+    "rolls": [],
+    "zero": {
+      "tone": "Grim",
+      "expectations": "",
+      "limits": []
+    },
+    "tactics": [],
+    "living": {
+      "schemes": [],
+      "setbacks": [],
+      "weather": []
+    },
+    "display": {
+      "show": "auto",
+      "label": ""
+    },
+    "sessionsHeld": 0,
+    "schedule": {
+      "polls": [],
+      "bookings": []
+    },
+    "createdAt": "2026-12-01T10:00:00.000Z",
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "worldCalendar": {
+      "months": [
+        {
+          "name": "Rainfall",
+          "days": 30
+        }
+      ],
+      "weekdays": [],
+      "moons": [
+        {
+          "name": "Moon",
+          "cycle": 29.5,
+          "offset": 0
+        }
+      ],
+      "era": "AR",
+      "today": {
+        "year": 12,
+        "month": 1,
+        "day": 2
+      },
+      "events": [
+        {
+          "id": "event-1",
+          "date": {
+            "year": 12,
+            "month": 1,
+            "day": 2
+          },
+          "title": "The siege",
+          "notes": "",
+          "yearly": false,
+          "shared": true
+        }
+      ]
+    }
+  }
+}

@@ -5,6 +5,7 @@
  */
 import type { EntryType, Lore, LoreEntry } from "../../core/lore";
 import type { Tie } from "../../core/party";
+import { MentionText } from "../mentions";
 import { t } from "@/i18n";
 
 export const PARTY_NODE = "party:";
@@ -54,7 +55,11 @@ export function PartySide({ id, members, ties }: { id: string; members: { id: st
             <li key={`${x.from}>${x.to}`}>
               <span className="font-medium">{nameOf(x.from)}</span> → <span className="font-medium">{nameOf(x.to)}</span>: {tieLabel(x)}
               {x.secret && <span className="text-ink-soft"> ({t("only them and the GM")})</span>}
-              {x.note && <span className="block font-serif text-ink-soft">{x.note}</span>}
+              {x.note && (
+                <span className="block font-serif text-ink-soft">
+                  <MentionText text={x.note} />
+                </span>
+              )}
             </li>
           ))}
         </ul>
