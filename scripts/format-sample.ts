@@ -64,6 +64,7 @@ const campaign = fixed({
   ...base,
   rules: {
     ...base.rules,
+    startingLanguages: ["rare"],
     entries: {
       "srd-5-2:druid": { rule: "banned", kind: "class", name: "Druid" },
       "srd-5-2:evoker": { rule: "required", kind: "subclass", name: "Evoker", classRef: "srd-5-2:wizard" },

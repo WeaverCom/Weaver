@@ -120,3 +120,78 @@ for (const viewport of [
     await expect(page.getByRole("list", { name: "Languages you know" })).toContainText("Bell Cant · Bellmouth");
   });
 }
+
+/** The GM lets characters start with more kinds of language than the ruleset does. */
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 360, height: 740 },
+]) {
+  test(`a campaign adds starting languages at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    const phone = viewport.width < 768;
+    const backup = JSON.parse(readFileSync(new URL("../src/core/fixtures/formats/latest-backup.json", import.meta.url), "utf8"));
+    const [c] = backup.campaigns;
+    const aria = { ...backup.characters[0], campaignId: c.id, languages: { picks: [], optional: false } };
+    backup.characters = [aria];
+    backup.campaigns = [{ ...c, party: [aria], rules: { ...c.rules, startingLanguages: [] } }];
+    await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+    await page.goto("./");
+    await page.getByRole("navigation").getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Backup" }).click();
+    await page
+      .locator('main input[type="file"]')
+      .first()
+      .setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+    await Promise.all([page.waitForEvent("load"), page.getByRole("alertdialog").getByRole("button", { name: "Restore" }).click()]);
+    await page.setViewportSize(viewport);
+    const go = async (name: string) => {
+      if (phone)
+        await page
+          .getByRole("button", { name: /^(Open )?menu$/i })
+          .first()
+          .click();
+      await page.getByRole("button", { name }).first().click();
+    };
+    const languages = async () => {
+      if (phone) await pickPlace(page, "Build step", /Languages/);
+      else
+        await page
+          .getByRole("navigation", { name: "Build steps" })
+          .getByRole("button", { name: /Languages/ })
+          .click();
+    };
+    const search = page.getByLabel("Search language options");
+    const infernal = page.getByRole("option", { name: /^Infernal/ });
+
+    await go("Characters");
+    await languages();
+    await expect(page.getByText("5th Edition (2024 rules): Standard languages. Others come from features and places, or if your GM allows them.")).toBeVisible();
+    await search.fill("Infernal");
+    await expect(infernal).toHaveCount(0);
+
+    await go("Campaigns");
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: /Fixture campaign/ })
+      .first()
+      .click();
+    if (phone) await pickPlace(page, "Campaign section", "Rules");
+    else await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Rules", exact: true }).click();
+    const kinds = page.getByRole("group", { name: "Starting languages" });
+    await expect(kinds.getByRole("checkbox", { name: "Standard" })).toBeDisabled();
+    await kinds.getByRole("checkbox", { name: "Rare" }).check();
+    await kinds.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `e2e-screenshots/starting-languages-rule-${viewport.width}.png` });
+
+    await go("Characters");
+    await languages();
+    await expect(page.getByText("Your campaign also allows: Rare.")).toBeVisible();
+    await search.fill("Infernal");
+    await infernal.click();
+    await page.screenshot({ path: `e2e-screenshots/starting-languages-${viewport.width}.png` });
+    await page.getByRole("button", { name: "Add Infernal" }).click();
+    await expect(page.getByText("1 of 2 chosen")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (!phone) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+  });
+}

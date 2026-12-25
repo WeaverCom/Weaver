@@ -11,7 +11,7 @@ export function languageName(registry: ContentRegistry, name: string): string {
 }
 
 /** Names of the usual groups of languages; a pack's own groups show as written. */
-const CATEGORIES: Record<string, string> = { standard: msg("Standard"), rare: msg("Rare"), exotic: msg("Exotic"), secret: msg("Secret") };
+const CATEGORIES: Record<string, string> = { standard: msg("Standard"), rare: msg("Rare"), exotic: msg("Exotic"), secret: msg("Secret"), regional: msg("Regional") };
 export const categoryName = (category: string) => (CATEGORIES[category] ? t(CATEGORIES[category]) : category);
 
 /** "Common, Elvish and 1 of your choice", for what a species, background or feat gives. */
