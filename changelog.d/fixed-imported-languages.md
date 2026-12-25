@@ -1,0 +1,2 @@
+- Books imported from data files now bring their languages: the ones a languages file describes, and the ones their species, backgrounds, class features and feats give. They show in the Compendium, in the pack's contents and when choosing languages. Import your books again to get them.
+- Backgrounds that let you choose from a list with a book's own language in it now offer that language too.

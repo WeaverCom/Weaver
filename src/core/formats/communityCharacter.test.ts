@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ContentRegistry } from "../registry";
 import { Pack } from "../schema";
 import srd from "../../../packs/srd-5-2/pack.json";
+import srd51 from "../../../packs/srd-5-1/pack.json";
 import { convertDataFiles } from "./importCommunity";
 
 const core = Pack.parse(srd);
@@ -155,5 +156,72 @@ describe("species lineage versions", () => {
       ["Skyfolk (Red Plumage)", ["Glide"], []],
       ["Skyfolk (Blue Plumage)", ["Glide"], []],
     ]);
+  });
+});
+
+describe("languages in imported books", () => {
+  const files = [
+    {
+      language: [
+        {
+          name: "Tidespeech",
+          source: "HB",
+          type: "exotic",
+          script: "Wavemarks",
+          typicalSpeakers: ["{@creature merfolk|HB}", "sailors"],
+          dialects: ["Ebb", "Flow"],
+          entries: ["Sung more than spoken."],
+        },
+        { name: "Elvish", source: "HB", type: "standard" },
+      ],
+    },
+    {
+      race: [
+        {
+          name: "Mothfolk",
+          source: "HB",
+          size: ["M"],
+          speed: 30,
+          languageProficiencies: [{ common: true, other: true }],
+          entries: [{ type: "entries", name: "Languages", entries: ["You can speak, read, and write Common and Moth Song."] }],
+        },
+      ],
+      background: [
+        {
+          name: "Deckhand",
+          source: "HB",
+          languageProficiencies: [{ choose: { from: ["elvish", "other"] } }],
+          entries: [{ type: "list", items: [{ type: "item", name: "Languages:", entry: "Choose one of Elvish, Tidespeech, or Knotwork" }] }],
+        },
+      ],
+    },
+  ];
+  const r = convertDataFiles(files, core);
+  const language = (name: string) => r.pack.content.find((e) => e.kind === "language" && e.name === name);
+
+  it("brings the ones the files describe, without repeating the core's", () => {
+    expect(language("Tidespeech")).toMatchObject({ category: "exotic", script: "Wavemarks", speakers: "merfolk, sailors", description: "Sung more than spoken.\n\nDialects: Ebb, Flow." });
+    expect(language("Elvish")).toBeUndefined();
+    expect(r.counts.language).toBe(3);
+  });
+
+  it("makes an entry for a language something gives and nothing describes", () => {
+    expect(language("Moth Song")).toMatchObject({ category: "rare", speakers: "Mothfolk", tags: ["HB"] });
+    expect(language("Knotwork")).toBeDefined();
+    expect(language("Common")).toBeUndefined();
+  });
+
+  it("gives 2014 species the languages their text doesn't spell out", () => {
+    const race = (name: string, more: object) => ({ name, source: "HB", size: ["M"], speed: 30, entries: [{ type: "entries", name: "Bite", entries: ["1d6 piercing."] }], ...more });
+    const old = convertDataFiles([{ race: [race("Echo", { languageProficiencies: [{ common: true, auran: true }] }), race("Drifter", { lineage: "HB" }), race("Mute", {})] }], Pack.parse(srd51));
+    const given = (name: string) => old.pack.content.flatMap((e) => (e.kind === "species" && e.name === name ? e.traits.flatMap((x) => (x.languages ? [x.languages] : [])) : []));
+    expect(given("Echo")).toEqual([{ fixed: ["Common", "Auran"] }]);
+    expect(given("Drifter")).toMatchObject([{ fixed: ["Common"], choose: { count: 1 } }]);
+    expect(given("Mute")).toEqual([]);
+  });
+
+  it("offers a book's own languages in a background's choice", () => {
+    const bg = r.pack.content.find((e) => e.kind === "background");
+    expect(bg).toMatchObject({ languages: { choose: { count: 1, from: ["Elvish", "Tidespeech", "Knotwork"] } } });
   });
 });

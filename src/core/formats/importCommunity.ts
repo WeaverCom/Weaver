@@ -6,10 +6,11 @@
  * Skips anything the core pack already has, and older versions that the community data format
  * marks as reprinted, so the import only adds what's new (2024 versions win).
  */
-import { Entity, Pack, SCHEMA_VERSION, type EntityInput } from "../schema";
+import type { z } from "zod";
+import { Entity, type LanguageGrant, Pack, SCHEMA_VERSION, type EntityInput } from "../schema";
 import { rulesetDef } from "../rulesets";
 import { applyKnownRules } from "./knownRules";
-import { convertConditions, convertCreatures, convertItems, convertSpells, dedupe, renderEntries, srdRenames, type ConvertOptions } from "./communityData";
+import { convertConditions, convertCreatures, convertItems, convertLanguages, convertSpells, dedupe, renderEntries, slugify, srdRenames, type ConvertOptions } from "./communityData";
 import { convertBackgrounds, convertClasses, convertFeats, convertOptionalFeatures, convertRaces, type CharacterFiles, type CoreIndex } from "./communityCharacter";
 
 // biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
@@ -22,7 +23,7 @@ function hash(s: string): string {
   return h.toString(36);
 }
 
-const DATA_KEYS = ["spell", "item", "baseitem", "itemEntry", "condition", "class", "subclass", "race", "background", "feat", "optionalfeature", "monster"];
+const DATA_KEYS = ["spell", "item", "baseitem", "itemEntry", "condition", "class", "subclass", "race", "background", "feat", "optionalfeature", "monster", "language"];
 /** the community data format "fluff" arrays: the books' descriptive text (lore) for each kind of entry. */
 const FLUFF_KEYS: [string, string][] = [
   ["raceFluff", "species"],
@@ -55,6 +56,28 @@ function fluffIndex(get: (k: string) => Raw[]): Map<string, { source: string; te
     }
   }
   return out;
+}
+
+/**
+ * Entries for the languages that things in this import give but nothing describes (a species' own tongue), so
+ * they're in the compendium and on offer like any other. `known`: the names that already have an entry.
+ */
+function namedLanguages(entities: EntityInput[], known: Set<string>, category: string): EntityInput[] {
+  const out = new Map<string, EntityInput>();
+  const add = (grant: z.input<typeof LanguageGrant> | undefined, tags: string[] | undefined, speaker?: string) => {
+    for (const name of [...(grant?.fixed ?? []), ...(grant?.choose?.from ?? [])]) {
+      const k = name.toLowerCase();
+      if (known.has(k) || out.has(k)) continue;
+      out.set(k, { kind: "language", id: `language-${slugify(name)}`, name, tags: tags ?? [], category, ...(speaker ? { speakers: speaker } : {}) });
+    }
+  };
+  // Species first: whoever is born to a language is who speaks it.
+  for (const e of entities) if (e.kind === "species") for (const x of [...(e.traits ?? []), ...(e.variants ?? []).flatMap((v) => v.traits ?? [])]) add(x.languages, e.tags, e.name);
+  for (const e of entities) {
+    if (e.kind === "background" || e.kind === "feat") add(e.languages, e.tags);
+    if (e.kind === "class" || e.kind === "subclass") for (const f of e.features ?? []) add(f.languages, e.tags);
+  }
+  return [...out.values()];
 }
 
 /** True if the parsed JSON looks like the community data format data rather than a Weaver pack. */
@@ -119,6 +142,7 @@ export function convertDataFiles(files: unknown[], core: Pack): DataImport {
   const spells = get("spell");
   const items = [...get("baseitem"), ...get("item")];
   const conditions = get("condition");
+  const languages = get("language");
   const opts: ConvertOptions = {
     srdOnly: false,
     flag,
@@ -138,9 +162,12 @@ export function convertDataFiles(files: unknown[], core: Pack): DataImport {
     ...convertSpells(spells.filter(fresh("spell")), opts, none).entities,
     ...convertItems(items.filter(fresh("item")), opts, none).entities,
     ...convertConditions(conditions.filter(fresh("condition")), opts, none).entities,
+    ...convertLanguages(languages.filter(fresh("language")), opts, none).entities,
     ...convertCreatures(get("monster").filter(fresh("creature")), opts, none).entities,
   ];
   applyKnownRules(all);
+  const described = new Set([...core.content, ...all].filter((e) => e.kind === "language").map((e) => e.name.toLowerCase()));
+  all.push(...namedLanguages(all, described, edition === "2014" ? "exotic" : "rare"));
   // Validate each entry on its own, so one odd entry doesn't block the import.
   const invalid: string[] = [];
   const valid: Entity[] = all.flatMap((e) => {
@@ -230,6 +257,7 @@ export function convertDataFiles(files: unknown[], core: Pack): DataImport {
     spells.length +
     items.length +
     conditions.length +
+    languages.length +
     get("optionalfeature").length +
     get("monster").length;
   const sources = [...new Set(entities.flatMap((e) => e.tags).filter((t) => /^[A-Za-z0-9-]{2,12}$/.test(t)))].sort();

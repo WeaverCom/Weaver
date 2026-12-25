@@ -117,6 +117,7 @@ describe("languages in other packs", () => {
       choose: { count: 1, from: ["Elvish", "Sylvan"], fromCategories: [] },
     });
     expect(languagesFromText("You can speak, read, and write Common and one other language that you and your GM agree is appropriate.")).toMatchObject({ fixed: ["Common"], choose: { count: 1 } });
+    expect(languagesFromText("You can speak, read, and write Draconic or one other language of your choice.")).toEqual({ fixed: [], choose: { count: 1, from: [], fromCategories: [] } });
     expect(languagesFromText("You have darkvision.")).toBeUndefined();
   });
 

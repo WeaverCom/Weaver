@@ -203,7 +203,8 @@ export const setTempHp = (c: Character, amount: number) => touch(c, { hpTemp: Ma
 
 export function toggleSlot(c: Character, spellLevel: number, used: boolean, reg: ContentRegistry, opts: Quiet = {}): Character {
   const max = spellSlots(c, reg).slots[spellLevel - 1] ?? 0;
-  const slotsUsed = [...c.play.slotsUsed];
+  // Every lower level gets a number too: a gap becomes null in a saved file, which wouldn't open again.
+  const slotsUsed = Array.from({ length: Math.max(spellLevel, c.play.slotsUsed.length) }, (_, i) => c.play.slotsUsed[i] ?? 0);
   const before = Math.min(max, slotsUsed[spellLevel - 1] ?? 0);
   slotsUsed[spellLevel - 1] = Math.max(0, Math.min(max, before + (used ? 1 : -1)));
   if (slotsUsed[spellLevel - 1] === before) return c;
