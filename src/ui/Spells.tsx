@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { nameFromRef } from "../core/registry";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import { Count, cx, fmtMod, SelectBox, spellLevelName, Tabs } from "./kit";
@@ -55,7 +56,11 @@ export function SpellNumbers({ character: c, registry }: Omit<Props, "onChange">
   return (
     <span className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       {sources.map((s) => (
-        <span key={s.ref} className="flex flex-wrap items-baseline gap-x-3" title={t("{list}, up to level {n}", { list: registry.get(s.spellListRef)?.name ?? s.spellListRef, n: s.maxSpellLevel })}>
+        <span
+          key={s.ref}
+          className="flex flex-wrap items-baseline gap-x-3"
+          title={t("{list}, up to level {n}", { list: registry.get(s.spellListRef)?.name ?? nameFromRef(s.spellListRef), n: s.maxSpellLevel })}
+        >
           <strong className="font-serif text-base">{s.name}</strong>
           <span title={t("The ability your spells use")}>{s.ability.toUpperCase()}</span>
           <span title={t("What targets roll against to resist your spells")}>
@@ -190,7 +195,7 @@ function ChoiceView({ slot, heading = true, character: c, registry, onChange }: 
       {slot.chosen.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {slot.chosen.map((ref) => (
-            <Taken key={ref} name={registry.get(ref)?.name ?? ref} onRemove={() => onChange(unchooseSpell(c, slot, ref))} />
+            <Taken key={ref} name={registry.get(ref)?.name ?? nameFromRef(ref)} onRemove={() => onChange(unchooseSpell(c, slot, ref))} />
           ))}
         </div>
       )}
@@ -253,7 +258,7 @@ function SpellPicker({ kind, heading = true, source: s, character: c, registry, 
             return (
               <Taken
                 key={sp.ref}
-                name={by ? `${def?.name ?? sp.ref} (${t("already from {source}: replace it", { source: by })})` : (def?.name ?? sp.ref)}
+                name={by ? `${def?.name ?? nameFromRef(sp.ref)} (${t("already from {source}: replace it", { source: by })})` : (def?.name ?? nameFromRef(sp.ref))}
                 title={def ? `${spellLevelName(def.level)} ${t(def.school)}` : sp.ref}
                 onRemove={() => onChange(removeSpell(c, s, sp.ref))}
               />

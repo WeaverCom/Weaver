@@ -656,7 +656,7 @@ export function WorldEditor({
         {moves.map(({ character: p, place }) => (
           <Note key={`${p.id}:${place.id}`} tone="info">
             <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="min-w-0 flex-1">{t("{name} says they're in {place}.", { name: p.name, place: place.name })}</span>
+              <span className="min-w-0 flex-1 basis-52">{t("{name} says they're in {place}.", { name: p.name, place: place.name })}</span>
               <Button
                 size="sm"
                 variant="primary"

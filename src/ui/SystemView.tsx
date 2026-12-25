@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { nameFromRef } from "../core/registry";
 import { MentionArea } from "./mentions";
 import { Dices, Download, Ellipsis, Sparkles, Trash2, Zap } from "lucide-react";
 import type { Campaign } from "../core/campaign";
@@ -462,7 +463,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
                     const times = g.picked.filter((x) => x === ref).length;
                     return (
                       <li key={ref} className="py-2">
-                        <span className="font-serif text-lg font-bold">{def?.name ?? ref}</span>
+                        <span className="font-serif text-lg font-bold">{def?.name ?? nameFromRef(ref)}</span>
                         {times > 1 && <span className="ml-1 text-ink-soft">×{times}</span>}
                         {def?.description && !compact && <p className="text-sm whitespace-pre-line text-ink-soft">{def.description}</p>}
                         <UseButton {...ctx} refId={ref} />
@@ -704,7 +705,7 @@ function ConditionsWidget({ c, registry, onChange, title }: { c: Character; regi
         <ul className="mt-3 flex flex-col gap-1 text-sm">
           {c.play.conditions.map((ref) => (
             <li key={ref}>
-              <strong>{registry.get(ref)?.name ?? ref}.</strong> <span className="text-ink-soft">{registry.get(ref)?.description}</span>
+              <strong>{registry.get(ref)?.name ?? nameFromRef(ref)}.</strong> <span className="text-ink-soft">{registry.get(ref)?.description}</span>
             </li>
           ))}
         </ul>
@@ -918,7 +919,7 @@ function GroupStep({ c, sys, registry, onChange, ids }: { c: Character; sys: Sys
               const locked = g.locked.includes(o.ref);
               return (
                 <li key={o.ref} className={cx("flex flex-wrap items-start gap-3 rounded-md border p-3", on ? "border-indigo bg-indigo-wash/40" : "border-line")}>
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 basis-44">
                     <span className="block font-serif text-lg font-bold">
                       {o.name}
                       {times > 1 && <span className="ml-1 text-ink-soft">×{times}</span>}

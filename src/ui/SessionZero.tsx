@@ -19,7 +19,7 @@ function LimitList({ limits, onRemove, action }: { limits: Limit[]; onRemove?: (
       {limits.map((l) => (
         <li key={l.id} className="flex flex-wrap items-center gap-2">
           <Badge tone={l.kind === "line" ? "private" : "neutral"}>{kindName(l.kind)}</Badge>
-          <span className="min-w-0 flex-1 break-words">{l.text}</span>
+          <span className="min-w-0 flex-1 basis-40 break-words">{l.text}</span>
           {action && (
             <Button size="sm" onClick={() => action.run(l)}>
               {action.label}

@@ -377,7 +377,7 @@ export function CharacterView({
                     <li key={cl.classRef} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
                       <span className="font-serif text-xl font-bold">{def ? txName(def) : nameFromRef(cl.classRef)}</span>
                       <span className="text-ink-soft">{t("level {n}", { n: cl.level })}</span>
-                      {cl.subclassRef && <Badge tone="official">{registry.get(cl.subclassRef)?.name ?? cl.subclassRef}</Badge>}
+                      {cl.subclassRef && <Badge tone="official">{registry.get(cl.subclassRef)?.name ?? nameFromRef(cl.subclassRef)}</Badge>}
                       {def && (
                         <span className="ml-auto text-sm text-ink-soft">
                           {t("d{die} hit die", { die: def.hitDie })}, {registry.packName(def.packId)}
@@ -574,7 +574,7 @@ export function CharacterView({
           <div className="flex flex-wrap items-center gap-2">
             {c.classes.map((cl) => (
               <Button key={cl.classRef} variant="primary" disabled={!levelUpAllowed(campaign, c)} onClick={() => run(() => levelUp(c, cl.classRef, registry))}>
-                {t("Level up {class} to {n}", { class: registry.get(cl.classRef)?.name ?? cl.classRef, n: cl.level + 1 })}
+                {t("Level up {class} to {n}", { class: registry.get(cl.classRef)?.name ?? nameFromRef(cl.classRef), n: cl.level + 1 })}
               </Button>
             ))}
           </div>
@@ -604,7 +604,7 @@ export function CharacterView({
     if (next) setStep(next.section);
   }, [jumpAt, level, todo, visible]);
   const subtitle = [
-    c.classes.map((cl) => `${nameOf(cl.classRef) || nameFromRef(cl.classRef)} ${cl.level}${cl.subclassRef ? ` (${nameOf(cl.subclassRef)})` : ""}`).join(" / "),
+    c.classes.map((cl) => `${nameOf(cl.classRef) || nameFromRef(cl.classRef)} ${cl.level}${cl.subclassRef ? ` (${nameOf(cl.subclassRef) || nameFromRef(cl.subclassRef)})` : ""}`).join(" / "),
     shownSpecies && `${shownSpecies.name}${c.speciesVariantId ? ` (${shownSpecies.variants.find((v) => v.id === c.speciesVariantId)?.name ?? ""})` : ""}`,
     background && txName(background),
   ].filter(Boolean);
@@ -899,7 +899,7 @@ export function CharacterView({
             {finished && (
               <Note tone="ok" className="mb-4">
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span className="min-w-0 flex-1">{t("Your character is ready. You can still change anything in Build.")}</span>
+                  <span className="min-w-0 flex-1 basis-52">{t("Your character is ready. You can still change anything in Build.")}</span>
                   <Button size="sm" variant="primary" onClick={() => (setFinished(false), setMode("play"))}>
                     {t("Go to Play")} <ChevronRight />
                   </Button>
@@ -1161,7 +1161,7 @@ function PlayGate({ todo, sections, onGo }: { todo: { id: string; section: strin
       <ul className="mt-5 flex flex-col gap-3">
         {steps.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line p-3">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-32">
               <p className="font-medium">{s.title}</p>
               <ul className="text-sm text-ink-soft">
                 {todo

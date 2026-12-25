@@ -280,6 +280,23 @@ test("a fight that changes: an event is announced and reinforcements join at the
   await shots(page, "fight");
 });
 
+test("a player's place that differs from the map's reads in whole lines on a phone", async ({ page }) => {
+  const lore = {
+    types: [{ id: "kind", name: "Places", icon: "map" }],
+    flags: [],
+    entries: [entry("isle", "The Island of the Old Lighthouse"), entry("map", "The coast", { pins: [{ id: "p", x: 50, y: 50, entryId: "isle" }] })],
+  };
+  const sample = JSON.parse(readFileSync(new URL("../src/core/fixtures/formats/latest-backup.json", import.meta.url), "utf8")).characters[0];
+  await start(page, { lore, party: [{ ...sample, story: { ...sample.story, now: { entryId: "isle", place: "The Island of the Old Lighthouse", doing: "", note: "" } } }] });
+  await section(page, "World");
+  const text = page.getByText(/says they're in The Island/);
+  await expect(text).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 740 });
+  // The buttons go below the words, instead of squeezing them into a column of letters.
+  await expect.poll(async () => (await text.boundingBox())!.width).toBeGreaterThan(200);
+  await page.screenshot({ path: "e2e-screenshots/tools-move-pin-phone.png" });
+});
+
 test("a random table takes items and creatures from the compendium, and a roll knows them", async ({ page }) => {
   await start(page, { tables: [{ id: "x", name: "Den", category: "other", rows: [] }] });
   await section(page, "Rolls & tables");

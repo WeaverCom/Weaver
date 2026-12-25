@@ -7,6 +7,7 @@
  * proficiencies) opens its rules text inside the pop-up. Nothing is specific to a class or a book: the
  * lists come from the sheet model (core/sheet.ts) and the character's own data.
  */
+import { nameFromRef } from "../core/registry";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { Activity, ArrowLeft, Backpack, BookOpen, Feather, ScrollText, Swords, WandSparkles } from "lucide-react";
 import { ActivityFeed } from "./activity";
@@ -138,11 +139,11 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                         ? character.classes.map((cl, i) => (
                             <span key={cl.classRef}>
                               {i > 0 && " / "}
-                              <Entry item={{ name: header.classes[i]?.name ?? cl.classRef, ref: cl.classRef }} /> {cl.level}
+                              <Entry item={{ name: header.classes[i]?.name ?? nameFromRef(cl.classRef), ref: cl.classRef }} /> {cl.level}
                               {cl.subclassRef && (
                                 <>
                                   {" ("}
-                                  <Entry item={{ name: header.classes[i]?.subclass ?? cl.subclassRef, ref: cl.subclassRef }} />
+                                  <Entry item={{ name: header.classes[i]?.subclass ?? nameFromRef(cl.subclassRef), ref: cl.subclassRef }} />
                                   {")"}
                                 </>
                               )}

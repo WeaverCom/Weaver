@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { nameFromRef } from "../core/registry";
 import { chooseOptionalFeature, optionalFeatureSlots, removeOptionalFeature, type Character, type OptionalFeatureSlot } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import { Button, Count, cx, inputClass, OptionList, OptionRow, RulesText } from "./kit";
@@ -56,7 +57,7 @@ function Slot({ slot, character: c, registry, onChange }: Props & { slot: Option
                 name={o ? txName(o) : ref}
                 meta={t("chosen")}
                 action={
-                  <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: o?.name ?? ref })} onClick={() => onChange(removeOptionalFeature(c, slot, ref))}>
+                  <Button size="sm" variant="quiet" aria-label={t("Remove {name}", { name: o?.name ?? nameFromRef(ref) })} onClick={() => onChange(removeOptionalFeature(c, slot, ref))}>
                     {t("Remove")}
                   </Button>
                 }

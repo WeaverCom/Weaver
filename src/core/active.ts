@@ -3,6 +3,7 @@
  * exhaustion, Heroic Inspiration, temporary hit points, worn and wielded gear, attuned items, bonuses in
  * effect (each with where it comes from), and what has been spent. Nothing is specific to one class or pack.
  */
+import { nameFromRef } from "./registry";
 import type { Character } from "./character";
 import { collectModifiers, describeModifier } from "./modifiers";
 import { resources } from "./play";
@@ -35,7 +36,7 @@ export function activeEffects(c: Character, reg: ContentRegistry): ActiveGroup[]
   add(
     "conditions",
     t("Conditions"),
-    c.play.conditions.map((ref) => ({ name: reg.get(ref)?.name ?? ref, ...(reg.get(ref) ? { ref } : {}) })),
+    c.play.conditions.map((ref) => ({ name: reg.get(ref)?.name ?? nameFromRef(ref), ...(reg.get(ref) ? { ref } : {}) })),
   );
 
   const state: ActiveItem[] = [];

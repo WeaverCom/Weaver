@@ -32,7 +32,7 @@ export function MixReview({ campaign: c, registry, onSave }: { campaign: Campaig
         {rows.map(({ m, x, st }) => (
           <li key={`${m.id}-${x.ref}`} className={cx("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2", st === "pending" ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
             <span className="font-semibold">{m.name}</span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 basis-32">
               {x.name} <span className="text-sm text-ink-soft">({t(rulesetDef(x.ruleset).name)})</span>
             </span>
             {st !== "pending" && <span className={cx("text-sm font-medium", st === "approved" ? "text-indigo" : "text-madder")}>{st === "approved" ? t("Approved") : t("Declined")}</span>}
@@ -76,7 +76,7 @@ export function CustomItemReview({ campaign: c, onSave }: { campaign: Campaign; 
         {rows.map(({ m, e, st }) => (
           <li key={`${m.id}-${e.id}`} className={cx("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2", st === "pending" ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
             <span className="font-semibold">{m.name}</span>
-            <span className="min-w-0 flex-1">{e.name}</span>
+            <span className="min-w-0 flex-1 basis-32">{e.name}</span>
             {st !== "pending" && <span className={cx("text-sm font-medium", st === "approved" ? "text-indigo" : "text-madder")}>{st === "approved" ? t("Approved") : t("Declined")}</span>}
             {st !== "approved" && (
               <Button size="sm" variant={st === "pending" ? "primary" : "secondary"} onClick={() => decide(m.id, e.id, "approved")}>
@@ -110,7 +110,7 @@ export function LevelReview({ campaign: c, onSave }: { campaign: Campaign; onSav
         {rows.map(({ character: m, level }) => (
           <li key={m.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-gold/60 bg-gold-wash/40 px-3 py-2">
             <span className="font-semibold">{m.name}</span>
-            <span className="min-w-0 flex-1">{t("Level {n}", { n: level })}</span>
+            <span className="min-w-0 flex-1 basis-20">{t("Level {n}", { n: level })}</span>
             <Button size="sm" variant="primary" onClick={() => decide(m.id, level, "approved")}>
               <Check /> {t("Approve")}
             </Button>

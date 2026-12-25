@@ -1,0 +1,1 @@
+- On phones, the notice about moving a character's pin, and other rows with buttons, no longer squeeze their text into a narrow column.

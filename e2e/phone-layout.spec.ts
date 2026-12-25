@@ -1,6 +1,7 @@
 // Every screen on small phones, with bigger text and wider fonts: nothing runs off the screen or widens the page,
 // before, while and after each dropdown and menu is open. A page wider than the phone makes the browser zoom
 // everything out, so one overflowing line spoils the whole screen.
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const PHONES = [
@@ -410,6 +411,42 @@ test("a quick build on a phone: every step shows what was picked, in whole words
   for (const coin of ["Platinum (PP)", "Electrum (EP)"]) {
     const lines = await main.getByText(coin, { exact: true }).evaluate((e) => Math.round(e.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(e).lineHeight)));
     expect(lines, `${coin} fits on one line`).toBe(1);
+  }
+});
+
+test("a character whose packs aren't on this phone: names in words, and nothing off the screen", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  const backup = JSON.parse(readFileSync(new URL("../src/core/fixtures/formats/latest-backup.json", import.meta.url), "utf8"));
+  const [c] = backup.campaigns;
+  backup.campaigns = [{ ...c, name: "The Forgotten Kingdoms (private test)", role: "dm", party: [] }];
+  backup.characters = [{ ...backup.characters[0], campaignId: c.id, classes: [{ classRef: "srd-5-2:bard", level: 5, subclassRef: "my-own-pack:college-of-the-long-forgotten-song" }] }];
+  backup.packs = [];
+  await page.goto("./");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("button", { name: /^Settings/ })
+    .click();
+  await page.getByRole("combobox").first().click();
+  await page.getByRole("option", { name: "Backup" }).click();
+  await page
+    .locator('main input[type="file"]')
+    .first()
+    .setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+  await Promise.all([page.waitForEvent("load"), page.getByRole("alertdialog").getByRole("button", { name: "Restore" }).click()]);
+  const main = page.getByRole("main");
+  await expect(main.getByText(/Bard 5 \(College Of The Long Forgotten Song\)/).first()).toBeVisible();
+  for (const tab of ["Build", "Sheet", "Notebook", "Play"]) {
+    await page
+      .getByRole("tab", { name: new RegExp(tab) })
+      .first()
+      .click();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: `e2e-screenshots/phone-missing-pack-${tab.toLowerCase()}.png` });
+    expect.soft(await offScreen(page, 360), tab).toEqual([]);
+    await expect.soft(main).not.toContainText("my-own-pack:");
   }
 });
 

@@ -119,7 +119,7 @@ export function LootStash({
           <ul className="divide-y divide-line border-y border-line">
             {shown.map((x) => (
               <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 basis-40">
                   <span className="font-medium">{x.name}</span> <span className="text-ink-soft">× {x.quantity}</span>
                 </span>
                 {c.party.length > 0 && (
