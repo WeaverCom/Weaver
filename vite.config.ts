@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
@@ -26,12 +27,23 @@ const CSP = [
   "base-uri 'self'",
   "form-action 'none'",
 ].join("; ");
+/**
+ * Which commit the website was built from ("2026-12-25 bdaa3cf"): it changes more often than the version number.
+ * It goes in the page and not in the code, so a commit that changes nothing in the app isn't a new version to offer.
+ */
+const build = () => {
+  try {
+    return execFileSync("git", ["log", "-1", "--format=%cs %h", "--abbrev=7"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return ""; // not a git checkout
+  }
+};
 const pagesHeaders = (): Plugin => ({
   name: "weaver-pages-csp",
   transformIndexHtml: (html) =>
     html.replace(
       '<meta charset="UTF-8" />',
-      `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />\n    <meta name="referrer" content="no-referrer" />\n    <link rel="manifest" href="manifest.webmanifest" />\n    <link rel="apple-touch-icon" href="icon-512.png" />`,
+      `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />\n    <meta name="referrer" content="no-referrer" />\n    <link rel="manifest" href="manifest.webmanifest" />\n    <meta name="weaver-build" content="${build()}" />\n    <link rel="apple-touch-icon" href="icon-512.png" />`,
     ),
 });
 
@@ -69,16 +81,35 @@ const offline = (): Plugin => ({
       source: `// Weaver offline cache, build ${version}. Pages are served network-first (new deploys show up at once),
 // hashed assets cache-first; fonts and sounds are cached the first time they're used. Only this site's own files are
 // cached; requests to other sites (the user's AI provider, Firebase) never pass through here.
+// Earlier builds' caches stay while a page from before the deploy may still be open: the site no longer has the
+// files that page hasn't loaded yet. They go once a page of this build is the only one open.
 const CACHE = "weaver-${version}";
 const FILES = ${JSON.stringify(["./", "theme-init.js", "favicon.png", "logo.svg", "icon-512.png", "manifest.webmanifest", ...files.filter((f) => f !== "index.html" && !/\.(woff2?|ttf)$/.test(f) && !/\/audio-/.test(f))])};
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => (f.startsWith("assets/") ? f : new Request(f, { cache: "no-cache" }))))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
+  e.waitUntil(self.clients.claim());
+});
+// A page sends the paths of the scripts and styles it runs on, and is told whether they are this build's.
+// Its fonts are kept too: on a first visit they load before this worker can see them.
+self.addEventListener("message", (e) => {
+  if (e.data?.type !== "weaver-build" || !e.ports[0]) return;
+  const mine = new Set(FILES.map((f) => new URL(f, self.registration.scope).pathname));
+  const current = e.data.files.every((f) => mine.has(f));
+  e.ports[0].postMessage(current);
+  if (!current) return;
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("weaver-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await Promise.all(e.data.fonts.map(async (f) => (await cache.match(f)) || cache.add(f).catch(() => undefined)));
+      if ((await self.clients.matchAll({ type: "window", includeUncontrolled: true })).length > 1) return;
+      for (const k of await caches.keys()) if (k.startsWith("weaver-") && k !== CACHE) await caches.delete(k);
+    })(),
   );
 });
+// This build's files first, then those an earlier build left for its open pages.
+const cached = async (request) => (await (await caches.open(CACHE)).match(request)) || caches.match(request);
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
@@ -86,16 +117,18 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(e.request)
         .then((r) => {
-          const copy = r.clone();
-          caches.open(CACHE).then((c) => c.put("./", copy));
+          if (r.ok) {
+            const copy = r.clone();
+            caches.open(CACHE).then((c) => c.put("./", copy));
+          }
           return r;
         })
-        .catch(() => caches.match("./")),
+        .catch(() => cached("./")),
     );
     return;
   }
   e.respondWith(
-    caches.match(e.request).then(
+    cached(e.request).then(
       (hit) =>
         hit ||
         fetch(e.request).then((r) => {

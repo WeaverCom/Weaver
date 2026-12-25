@@ -37,6 +37,8 @@ The website runs entirely in your browser and is hosted on GitHub Pages. GitHub 
 as your IP address when it serves the pages; see
 [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 The website sets no cookies of its own and loads no third-party trackers.
+While it's open, it looks for a new version of itself at the same address from time to time; nothing about you
+is sent.
 
 ## Donations
 

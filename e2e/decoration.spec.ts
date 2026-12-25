@@ -65,7 +65,11 @@ test("on a phone the festive scene holds together while the page scrolls and the
   const context = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date("2026-12-23T12:00:00"));
-  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  // Without the notices, so the first page is short.
+  await page.addInitScript(() => {
+    localStorage.setItem("weaver.webNoticeSeen", "1");
+    localStorage.setItem("weaver.installHint", "dismissed");
+  });
   await page.goto("./");
   const canvas = (part: string) => page.locator(`[data-scene=${part}] canvas`);
   /** How much of a part of the scene is painted. */

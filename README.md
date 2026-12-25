@@ -103,7 +103,7 @@ Packs are untrusted data: every import goes through a schema check and a securit
 
 | | |
 |---|---|
-| **Website** | [weavercom.github.io](https://weavercom.github.io/). Nothing to install; data stays in that browser. |
+| **Website** | [weavercom.github.io](https://weavercom.github.io/). Nothing to install; data stays in that browser. On a phone or tablet, install it from the browser (Weaver shows how) to use it offline. |
 | **Desktop app** | Windows, macOS and Linux from [Releases](https://github.com/WeaverCom/Weaver/releases). Keeps API keys in the system keychain. |
 | **Portable file** | `Weaver-<version>-portable.html` from Releases: the whole app in one file that opens offline by double-click. |
 

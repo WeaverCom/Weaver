@@ -16,6 +16,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173/",
     viewport: { width: 1280, height: 800 },
+    // The offline worker would answer requests before the tests see them; website-update.spec.ts turns it on.
+    serviceWorkers: "block",
     // Recording every test makes them about a third slower: only a retry on CI is recorded. For a trace of a local
     // failure, add --trace on.
     trace: "on-first-retry",
