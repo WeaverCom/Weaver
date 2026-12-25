@@ -52,3 +52,27 @@ test("a screen that can't be fetched says so, and the rest of Weaver keeps worki
   await main.getByRole("button", { name: /^Help/ }).click();
   await expect(page.getByText("This screen couldn't be loaded")).toHaveCount(0);
 });
+
+test("Weaver opens with the character used last, whichever was made first", async ({ page }) => {
+  await page.goto("./");
+  const rail = page.getByRole("complementary");
+  const name = page.getByRole("textbox", { name: "Character name" });
+  for (const hero of ["Ada", "Bryn"]) {
+    await rail.getByRole("button", { name: "New character" }).click();
+    await expect(name).toHaveValue("New hero");
+    await name.fill(hero);
+    await expect(rail.getByRole("button", { name: new RegExp(hero) })).toBeVisible();
+  }
+  // Both ways round, so that neither the order they're kept in nor the last edit decides it.
+  for (const [hero, other] of [
+    ["Ada", "Bryn"],
+    ["Bryn", "Ada"],
+  ]) {
+    await rail.getByRole("button", { name: /^Show 1 more/ }).click();
+    await rail.getByRole("button", { name: new RegExp(hero) }).click();
+    await expect(name).toHaveValue(hero);
+    await page.reload();
+    await expect(name).toHaveValue(hero);
+    await expect(rail.getByRole("button", { name: new RegExp(other) })).toHaveCount(0);
+  }
+});

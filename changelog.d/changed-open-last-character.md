@@ -1,0 +1,1 @@
+- Weaver opens with the character you used last on this device, instead of always the same one.
