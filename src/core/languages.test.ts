@@ -4,7 +4,8 @@ import srd52 from "../../packs/srd-5-2/pack.json";
 import { template } from "./authoring";
 import { Character, levelUp, newCharacter, setBackground, setSpecies } from "./character";
 import { allPendingChoices } from "./choices";
-import { knownLanguages, languageSlots, languagesFromText, languagesLeft, pickLanguage, unpickLanguage } from "./languages";
+import { fitBackgroundPlace, knownLanguages, languageSlots, languagesFromText, languagesLeft, pickLanguage, unpickLanguage } from "./languages";
+import { languageAt, LoreEntry } from "./lore";
 import { quickStart } from "./quickstart";
 import { ContentRegistry } from "./registry";
 import { Pack } from "./schema";
@@ -130,5 +131,37 @@ describe("languages in other packs", () => {
     const c = setSpecies(newCharacter("M"), "folk:moth", undefined, both);
     expect(languageSlots(c, both)[1]).toMatchObject({ named: ["Moth Song"], options: [{ name: "Elvish" }] });
     expect(names(pickLanguage(c, both, "trait:Speech", "Moth Song"), both)).toEqual(["Common", "Moth Song"]);
+  });
+});
+
+describe("the language of the place where the background was spent", () => {
+  const place = (id: string, more: Partial<LoreEntry> = {}) => LoreEntry.parse({ id, typeId: "place", name: id, ...more });
+  const world = [place("Coast", { language: "Tidespeech" }), place("Bellmouth", { parentId: "Coast" }), place("Hollow", { parentId: "Coast", language: "Elvish" }), place("Moor")];
+  const from = (entryId: string, c = newCharacter("P")) => fitBackgroundPlace({ ...c, story: { ...c.story, backgroundPlace: { entryId, name: "" } } }, world);
+
+  it("is its own, else the closest one around it", () => {
+    expect(["Coast", "Bellmouth", "Hollow", "Moor", "gone"].map((id) => languageAt(world, id))).toEqual(["Tidespeech", "Tidespeech", "Elvish", undefined, undefined]);
+  });
+
+  it("is always known, besides the languages chosen, whether or not a pack describes it", () => {
+    const c = from("Bellmouth");
+    expect(knownLanguages(c, reg)).toContainEqual({ name: "Tidespeech", sources: ["Bellmouth"] });
+    expect(languageSlots(c, reg)[0]).toMatchObject({ count: 2, picked: [] });
+    expect(names(from("Moor"), reg)).toEqual(["Common"]);
+  });
+
+  it("gives back the choice that had picked it", () => {
+    const c = from("Hollow", pickLanguage(pickLanguage(newCharacter("P"), reg, "ruleset", "Elvish"), reg, "ruleset", "Orc"));
+    expect(names(c, reg)).toEqual(["Common", "Elvish", "Orc"]);
+    expect(languageSlots(c, reg)[0].picked).toEqual(["Orc"]);
+    expect(open(c, reg)).toMatchObject([{ remaining: 1 }]);
+    expect(names(pickLanguage(c, reg, "ruleset", "Giant"), reg)).toEqual(["Common", "Elvish", "Orc", "Giant"]);
+  });
+
+  it("follows the world, and stays when the place can't be seen", () => {
+    const c = from("Bellmouth");
+    expect(fitBackgroundPlace(c, world)).toBe(c);
+    expect(fitBackgroundPlace(c, [])).toBe(c);
+    expect(names(fitBackgroundPlace(c, [place("Bellmouth")]), reg)).toEqual(["Common"]);
   });
 });

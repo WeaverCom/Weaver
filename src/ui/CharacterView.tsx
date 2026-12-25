@@ -61,7 +61,8 @@ import { Feats } from "./Feats";
 import { SpellNumbers, Spells } from "./Spells";
 import { SheetView } from "./SheetView";
 import { Languages } from "./Languages";
-import { languageSlots, languagesLeft } from "../core/languages";
+import { backgroundPlaceAt, languageSlots, languagesLeft } from "../core/languages";
+import { languageName } from "./languageName";
 import { Customize } from "./Customize";
 import { Inventory } from "./Inventory";
 import { CoinPurse, StartingEquipment } from "./StartingEquipment";
@@ -584,7 +585,7 @@ export function CharacterView({
               options={[{ value: NO_ALIGNMENT, label: t("Not chosen") }, ...ALIGNMENTS.map((a) => ({ value: a, label: t(a) }))]}
             />
           </label>
-          {campaign && <CampaignStory c={c} campaign={campaign} onChange={(story) => update({ story })} />}
+          {campaign && <CampaignStory c={c} campaign={campaign} registry={registry} onChange={(story) => update({ story })} />}
           <p className="text-sm text-ink-soft">{t("Backstory, personality and goals are written on the Story page of the Notebook.")}</p>
         </div>
       ),
@@ -1285,7 +1286,7 @@ function CampaignNote({ campaign: k, level, registry }: { campaign: Campaign; le
  * in the Notebook). Places come from the campaign's world (what this device can see of it); the name is
  * kept too, so the sheet says it even without the world.
  */
-function CampaignStory({ c, campaign, onChange }: { c: Character; campaign: Campaign; onChange: (story: Character["story"]) => void }) {
+function CampaignStory({ c, campaign, registry, onChange }: { c: Character; campaign: Campaign; registry: ContentRegistry; onChange: (story: Character["story"]) => void }) {
   const entries = campaign.lore.entries;
   const places = [...entries].sort((a, b) => a.name.localeCompare(b.name));
   const label = (id: string) => {
@@ -1305,11 +1306,14 @@ function CampaignStory({ c, campaign, onChange }: { c: Character; campaign: Camp
           onValueChange={(v) => {
             const { backgroundPlace: _old, ...rest } = c.story;
             const e = entries.find((x) => x.id === v);
-            onChange(e ? { ...rest, backgroundPlace: { entryId: e.id, name: e.name } } : rest);
+            onChange(e ? { ...rest, backgroundPlace: backgroundPlaceAt(entries, e) } : rest);
           }}
           options={placeOptions}
         />
       </label>
+      {c.story.backgroundPlace?.language && (
+        <p className="text-sm">{t("They speak {language}, the language of that place.", { language: languageName(registry, c.story.backgroundPlace.language) })}</p>
+      )}
       <p className="text-sm text-ink-soft">{t("Where they are now, and what they're doing, is in the Notebook.")}</p>
     </section>
   );

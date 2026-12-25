@@ -1,0 +1,3 @@
+- Places in a campaign's world can have a language, from the packs or your own. Characters who spent their background there, or in a place inside it, always speak it, on top of the languages they choose.
+- A language chosen that something else gives as well no longer uses up the choice: it opens again for another one.
+- This changes the saved format of characters and campaigns: older versions of Weaver won't open what this one saves.

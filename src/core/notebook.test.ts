@@ -40,13 +40,13 @@ import { newEntry, starterTypes } from "./lore";
 describe("notebook sections", () => {
   it("nests pages in sections, never a section inside itself, and lifts pages out of a removed section", () => {
     let c = newCharacter("A");
-    const sec = addPage(c, "section", "Waterdeep");
+    const sec = addPage(c, "section", "Bellhaven");
     c = sec.character;
     const inner = addPage(c, "section", "Docks", sec.id);
     c = inner.character;
     const page = addPage(c, "text", "Contacts", inner.id);
     c = page.character;
-    expect(sectionPath(notebookPages(c), page.id).map((p) => p.title)).toEqual(["Waterdeep", "Docks"]);
+    expect(sectionPath(notebookPages(c), page.id).map((p) => p.title)).toEqual(["Bellhaven", "Docks"]);
     expect(moveInto(c, sec.id, inner.id)).toBe(c);
     c = removePage(c, inner.id);
     expect(notebookPages(c).find((p) => p.id === page.id)?.parentId).toBe(sec.id);
@@ -59,7 +59,7 @@ describe("notebook pages that fill themselves", () => {
     { name: "Places", icon: "castle", fields: [] },
   ]);
   const harbour = { ...newEntry(person, "Harbourmaster"), id: "h" };
-  const luskan = { ...newEntry(place, "Luskan"), id: "l" };
+  const saltmere = { ...newEntry(place, "Saltmere"), id: "l" };
   const campaign = {
     handouts: [
       { id: "q", kind: "quest" as const, title: "Find the wand", body: "", to: [], status: "open" as const, hidden: false, updatedAt: "" },
@@ -70,16 +70,16 @@ describe("notebook pages that fill themselves", () => {
       { id: "me", name: "Aria" },
       { id: "b", name: "Bram" },
     ],
-    lore: { types: [person, place], entries: [harbour, luskan] },
+    lore: { types: [person, place], entries: [harbour, saltmere] },
   };
   it("keeps up with the campaign and with what the notes mention", () => {
     let c = { ...newCharacter("Aria"), id: "me" };
     expect(autoList(c, campaign, "quests").map((q) => q.name)).toEqual(["Find the wand"]);
     expect(autoList(c, campaign, "people").map((q) => q.name)).toEqual(["Captain Vex", "Bram"]);
     const quests = notebookPages(c)[1];
-    c = setPage(c, { ...quests, text: "Owes @[Harbourmaster] money, met him in @[Luskan]." });
+    c = setPage(c, { ...quests, text: "Owes @[Harbourmaster] money, met him in @[Saltmere]." });
     expect(autoList(c, campaign, "people").map((q) => q.name)).toEqual(["Captain Vex", "Bram", "Harbourmaster"]);
-    expect(autoList(c, campaign, "places").map((q) => q.name)).toEqual(["Luskan"]);
+    expect(autoList(c, campaign, "places").map((q) => q.name)).toEqual(["Saltmere"]);
     expect(autoList(c, undefined, "people")).toEqual([]);
   });
 });

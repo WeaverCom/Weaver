@@ -2,7 +2,9 @@ import { announceCampaign, DisplayScreen, displayedCampaign, useCampaignChanges 
 import type { NewerRecord } from "./core/sync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
+import { fitBackgroundPlace } from "./core/languages";
 import { copyForCampaign, fitCampaign } from "./core/notebook";
+import { isFrozen } from "./core/progress";
 import { abilityGenOf, newCharacter, setAbilityGen, type Character } from "./core/character";
 import { ContentRegistry, nameFromRef, type PackProblem } from "./core/registry";
 import { LeftOutPacks } from "./ui/LeftOutPacks";
@@ -465,6 +467,17 @@ export default function App() {
     scheduleSync();
     scheduleCampaignSync();
   }
+
+  // The place where a character spent its background follows the campaign's world, whoever changed it and however it
+  // arrived: a language the GM gives the place becomes one the character speaks.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: saveCharacter is new each time; what it saves already fits
+  useEffect(() => {
+    for (const c of characters) {
+      const campaign = isFrozen(c) ? undefined : campaigns.find((x) => x.id === c.campaignId);
+      const fitted = campaign ? fitBackgroundPlace(c, campaign.lore.entries) : c;
+      if (fitted !== c) void saveCharacter(fitted);
+    }
+  }, [characters, campaigns]);
 
   async function saveCampaign(c: Campaign) {
     // State first, then disk (see saveCharacter).

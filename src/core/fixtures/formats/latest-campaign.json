@@ -3,7 +3,7 @@
   "version": 1,
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 6,
+    "v": 7,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",
@@ -70,8 +70,31 @@
     "lockOverrides": {},
     "description": "",
     "lore": {
-      "types": [],
-      "entries": [],
+      "types": [
+        {
+          "id": "place",
+          "name": "Places",
+          "icon": "castle",
+          "fields": [],
+          "zoomIn": false
+        }
+      ],
+      "entries": [
+        {
+          "id": "bell-1",
+          "typeId": "place",
+          "name": "Bellmouth",
+          "fields": [],
+          "pins": [],
+          "links": [],
+          "tags": [],
+          "language": "Tidespeech",
+          "reveal": {
+            "mode": "everyone"
+          },
+          "dmNote": ""
+        }
+      ],
       "flags": []
     },
     "roles": [],

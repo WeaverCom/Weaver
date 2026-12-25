@@ -759,7 +759,7 @@ function variantTraits(mod: Raw | undefined) {
   return { traits, replaces };
 }
 
-/** The languages a book's own text lists: "Languages: Choose one of Elvish, Giant, or Kraul". */
+/** The languages a book's own text lists: "Languages: Choose one of Elvish, Giant, or Moth Song". */
 function languagesListed(entries: unknown): string[] {
   const m = /"name":"Languages?:?","entry":"Choose (?:one|two|three) of ([^"]+)"/.exec(JSON.stringify(entries ?? []));
   return m ? m[1].split(/,\s*(?:or\s+)?|\s+or\s+/).map((x) => renderTags(x.trim())) : [];

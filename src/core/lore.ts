@@ -85,6 +85,8 @@ export const LoreEntry = z.object({
   /** Drawings, scale, grid, fog and levels, for an entry whose picture is a map. */
   map: MapData.optional(),
   reveal: Reveal.default({ mode: "hidden" }),
+  /** The language of a place, by name: whoever spent their background here, or anywhere inside it, speaks it. */
+  language: z.string().max(100).optional(),
   /** The compendium entry this came from (a creature's stat block), when it did. */
   ref: z.string().max(300).optional(),
   /** The GM's private note on this entry. Never shared. */
@@ -174,7 +176,7 @@ export type Lore = z.infer<typeof Lore>;
 
 export const newId = () => crypto.randomUUID().slice(0, 13);
 
-/** Text as searches compare it: case and accents aside ("faerun" finds "Faerûn"). */
+/** Text as searches compare it: case and accents aside ("aerun" finds "Aerûn"). */
 export const searchKey = (s: string) =>
   s
     .normalize("NFD")
@@ -290,6 +292,12 @@ export function ancestors(entries: LoreEntry[], id: string): LoreEntry[] {
     p = e.parentId;
   }
   return out;
+}
+
+/** The language spoken at an entry: its own, else that of the closest place around it that has one. */
+export function languageAt(entries: LoreEntry[], id: string): string | undefined {
+  const here = entries.find((e) => e.id === id);
+  return here && [here, ...ancestors(entries, id).reverse()].map((e) => e.language?.trim()).find(Boolean);
 }
 
 /** The entries directly inside this one (or at the top, for undefined). An entry whose parent is gone counts as top level. */

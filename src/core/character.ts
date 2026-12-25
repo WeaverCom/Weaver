@@ -63,7 +63,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 9,
+  current: 10,
   steps: [
     {
       to: 2,
@@ -135,6 +135,12 @@ export const CHARACTER_RECORD = defineFormat({
       to: 9,
       what: "What it does in the free days the GM gives (downtime)",
       // Nothing to change: none yet.
+      up: (c: Old) => c,
+    },
+    {
+      to: 10,
+      what: "The language of the place where it spent its background (story.backgroundPlace.language)",
+      // Nothing to change: it's filled in from the campaign's world.
       up: (c: Old) => c,
     },
   ],
@@ -533,9 +539,10 @@ export const Character = z.preprocess(
         alignment: z.string().max(40).default(""),
         /**
          * In a campaign: where they spent their background, a place of the campaign's world (its entry, and
-         * its name, so the sheet can say it without the world at hand).
+         * its name and language, so the sheet can say them without the world at hand). The character speaks
+         * the place's language (core/languages.ts).
          */
-        backgroundPlace: z.object({ entryId: z.string().max(100).optional(), name: z.string().max(200) }).optional(),
+        backgroundPlace: z.object({ entryId: z.string().max(100).optional(), name: z.string().max(200), language: z.string().min(1).max(100).optional() }).optional(),
         /** In a campaign: where they are now, what they're doing, and a short note. */
         now: z
           .object({

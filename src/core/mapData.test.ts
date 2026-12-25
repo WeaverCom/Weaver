@@ -57,11 +57,11 @@ describe("measuring maps", () => {
 });
 
 describe("what players get of a map", () => {
-  const city = { ...newEntry(kind, "Waterdeep"), reveal: { mode: "everyone" as const } };
+  const city = { ...newEntry(kind, "Bellhaven"), reveal: { mode: "everyone" as const } };
   const lair = { ...newEntry(kind, "Lair"), reveal: { mode: "hidden" as const } };
   const cellar = { ...newEntry(kind, "Cellar"), reveal: { mode: "everyone" as const } };
   const map: LoreEntry = {
-    ...newEntry(kind, "Sword Coast"),
+    ...newEntry(kind, "Amber Coast"),
     reveal: { mode: "everyone" },
     map: {
       ...emptyMap(),
@@ -164,10 +164,10 @@ describe("maps at the table", () => {
 
 describe("regions that wait to be picked", () => {
   const pins = [
-    { id: "p1", entryId: "waterdeep" },
-    { id: "p2", entryId: "neverwinter" },
+    { id: "p1", entryId: "bellhaven" },
+    { id: "p2", entryId: "emberfall" },
   ];
-  const area = { id: "r1", onPick: true, entryId: "waterdeep" };
+  const area = { id: "r1", onPick: true, entryId: "bellhaven" };
   it("show only while their place's pin or the region itself is picked", () => {
     expect(regionShown(area, undefined, pins)).toBe(false);
     expect(regionShown(area, { kind: "pin", id: "p1" }, pins)).toBe(true);
@@ -223,12 +223,12 @@ describe("pins inside zones", () => {
     { points: square(10, 10, 20, 20), entryId: "towns" },
   ];
   it("nests each pin in the smallest zone around it, zones in bigger zones", () => {
-    const pins = [pin("n", 25, 30, "north"), pin("t", 15, 15, "towns"), pin("cairn", 12, 12), pin("luskan", 40, 40), pin("far", 80, 80)];
+    const pins = [pin("n", 25, 30, "north"), pin("t", 15, 15, "towns"), pin("cairn", 12, 12), pin("saltmere", 40, 40), pin("far", 80, 80)];
     const tree = pinTree(pins, regions);
     expect(tree.map((n) => n.pin.id)).toEqual(["n", "far"]);
     const north = tree[0];
     expect(north.count).toBe(3);
-    expect(north.children.map((n) => n.pin.id)).toEqual(["t", "luskan"]);
+    expect(north.children.map((n) => n.pin.id)).toEqual(["t", "saltmere"]);
     expect(north.children[0].children.map((n) => n.pin.id)).toEqual(["cairn"]);
   });
   it("follows where a pin is: moved out of a zone, it's no longer inside", () => {

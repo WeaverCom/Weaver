@@ -268,7 +268,7 @@ export type Encounter = z.infer<typeof Encounter>;
 export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
-  current: 6,
+  current: 7,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
@@ -284,6 +284,8 @@ export const CAMPAIGN_RECORD = defineFormat({
     },
     // Nothing to change: no entry has a rule at first.
     { to: 6, what: "Single entries the GM forbids or requires (rules.entries)", up: (c) => c },
+    // Nothing to change: no place has one at first.
+    { to: 7, what: "The language of a place in the world (lore.entries.language)", up: (c) => c },
   ],
 });
 

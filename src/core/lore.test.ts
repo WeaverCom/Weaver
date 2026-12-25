@@ -26,7 +26,7 @@ import { layoutGraph } from "./graphLayout";
 import { campaignFile, newCampaign, parseCampaignFile } from "./campaign";
 
 const [npc] = starterTypes([{ name: "Person", icon: "user", fields: ["Role", "Secret"] }]);
-const ctx = (over: Partial<RevealContext> = {}): RevealContext => ({ characters: [{ id: "mira", level: 3, roles: { home: "Waterdeep" } }], flags: {}, session: 2, entries: [], ...over });
+const ctx = (over: Partial<RevealContext> = {}): RevealContext => ({ characters: [{ id: "mira", level: 3, roles: { home: "Bellhaven" } }], flags: {}, session: 2, entries: [], ...over });
 
 describe("revealing the world", () => {
   it("hidden, everyone and chosen characters", () => {
@@ -41,14 +41,14 @@ describe("revealing the world", () => {
       mode: "when" as const,
       all: [
         { kind: "flag" as const, flagId: "met-baron" },
-        { kind: "role" as const, roleId: "home", value: "waterdeep" },
+        { kind: "role" as const, roleId: "home", value: "bellhaven" },
       ],
     };
     expect(revealed(rule, ctx())).toBe(false);
     expect(revealed(rule, ctx({ flags: { "met-baron": true } }))).toBe(true);
     const two = ctx({
       characters: [
-        { id: "a", level: 1, roles: { home: "Waterdeep" } },
+        { id: "a", level: 1, roles: { home: "Bellhaven" } },
         { id: "b", level: 5, roles: {} },
       ],
     });
@@ -57,7 +57,7 @@ describe("revealing the world", () => {
         {
           mode: "when",
           all: [
-            { kind: "role", roleId: "home", value: "Waterdeep" },
+            { kind: "role", roleId: "home", value: "Bellhaven" },
             { kind: "level", min: 5 },
           ],
         },
@@ -109,14 +109,14 @@ describe("revealing the world", () => {
 describe("places inside places, and relations", () => {
   const shown = { mode: "everyone" as const };
   const make = (name: string, parentId?: string, reveal: LoreEntry["reveal"] = shown): LoreEntry => ({ ...newEntry(npc, name), reveal, ...(parentId ? { parentId } : {}) });
-  const region = make("Sword Coast");
-  const city = make("Waterdeep", region.id, { mode: "hidden" });
+  const region = make("Amber Coast");
+  const city = make("Bellhaven", region.id, { mode: "hidden" });
   const tavern = make("Yawning Portal", city.id);
   const all = [region, city, tavern];
 
   it("walks up and down the nesting, and refuses loops", () => {
-    expect(ancestors(all, tavern.id).map((e) => e.name)).toEqual(["Sword Coast", "Waterdeep"]);
-    expect(childrenOf(all, undefined).map((e) => e.name)).toEqual(["Sword Coast"]);
+    expect(ancestors(all, tavern.id).map((e) => e.name)).toEqual(["Amber Coast", "Bellhaven"]);
+    expect(childrenOf(all, undefined).map((e) => e.name)).toEqual(["Amber Coast"]);
     expect(childrenOf(all, city.id).map((e) => e.name)).toEqual(["Yawning Portal"]);
     expect(canNest(all, region.id, tavern.id)).toBe(false);
     expect(canNest(all, region.id, region.id)).toBe(false);
@@ -253,9 +253,9 @@ describe("kinds shown only when zoomed in", () => {
 });
 
 describe("searching entries", () => {
-  const list = [{ name: "Faerûn" }, { name: "Waterdeep" }, { name: "Sea of Swords" }, { name: "Sword Mountains" }, { name: "Swords of the North" }];
+  const list = [{ name: "Aerûn" }, { name: "Bellhaven" }, { name: "Sea of Swords" }, { name: "Sword Mountains" }, { name: "Swords of the North" }];
   it("ignores case and accents, and puts names starting with the words first", () => {
-    expect(searchEntries(list, "faerun").map((e) => e.name)).toEqual(["Faerûn"]);
+    expect(searchEntries(list, "aerun").map((e) => e.name)).toEqual(["Aerûn"]);
     expect(searchEntries(list, "sword").map((e) => e.name)).toEqual(["Sword Mountains", "Swords of the North", "Sea of Swords"]);
     expect(searchEntries(list, "sea swords").map((e) => e.name)).toEqual(["Sea of Swords"]);
     expect(searchEntries(list, "  ")).toEqual([]);

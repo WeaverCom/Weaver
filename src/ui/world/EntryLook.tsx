@@ -73,6 +73,36 @@ export function ColorPicker({
   );
 }
 
+/** The language of a place: any of the packs', or one of the GM's own. `around`: what it has from the place around it. */
+export function LanguageInput({ value, around, known, onChange }: { value?: string; around?: string; known: string[]; onChange: (language: string | undefined) => void }) {
+  const [draft, setDraft] = useState(value ?? "");
+  const commit = () => {
+    const next = draft.trim();
+    setDraft(next);
+    if (next !== (value ?? "")) onChange(next || undefined);
+  };
+  return (
+    <label className="inline-flex items-center gap-2" title={t("Characters who spent their background here, or in a place inside it, speak it.")}>
+      <span className="text-sm text-ink-soft">{t("Language")}</span>
+      <input
+        list="weaver-place-languages"
+        className={cx(inputClass, "h-8 w-36 px-2 text-sm")}
+        placeholder={around ?? t("None of its own")}
+        maxLength={100}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && commit()}
+        onBlur={commit}
+      />
+      <datalist id="weaver-place-languages">
+        {known.map((k) => (
+          <option key={k} value={k} />
+        ))}
+      </datalist>
+    </label>
+  );
+}
+
 export function TagsInput({ tags, known, onChange }: { tags: string[]; known: string[]; onChange: (tags: string[]) => void }) {
   const [draft, setDraft] = useState("");
   const add = () => {
