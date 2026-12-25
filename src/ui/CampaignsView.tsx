@@ -5,7 +5,7 @@
 import { PhoneBar } from "./PhoneMenu";
 import { visibleTies } from "../core/party";
 import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity,
   BookOpen,
@@ -87,6 +87,7 @@ import { ActivityFeed, describe as describeEvent } from "./activity";
 import { CustomItemReview, LevelReview, MixReview, pendingCustomItems, pendingLevelRequests, pendingMixes } from "./MixReview";
 import { CampaignLinkPanel, lockedSectionNames, releaseCharacter, setCampaignPageOpen, syncCampaignsNow } from "./campaignSync";
 import { txName } from "@/i18n/content";
+import { ContentRulesEditor, contentRulesText, RuleBreakReview } from "./ContentRules";
 import { RulesProvider } from "./rules";
 import type { NewerRecord } from "../core/sync";
 import { NEWER } from "../core/versions";
@@ -639,7 +640,7 @@ function CampaignPage({
                 <SubPages
                   label={t("Rules")}
                   pages={[
-                    { id: "rules", name: t("Rules"), page: <Rules campaign={c} packs={packs} onSave={save} /> },
+                    { id: "rules", name: t("Rules"), page: <Rules campaign={c} packs={packs} registry={registry} onSave={save} /> },
                     { id: "zero", name: t("Session zero"), page: <SessionZeroPage campaign={c} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
                   ]}
                 />
@@ -1167,6 +1168,7 @@ function Party({
           </table>
         </div>
       )}
+      <RuleBreakReview campaign={c} registry={registry} onSave={onSave} />
       <MixReview campaign={c} registry={registry} onSave={onSave} />
       <CustomItemReview campaign={c} onSave={onSave} />
       <LevelReview campaign={c} onSave={onSave} />
@@ -1177,7 +1179,7 @@ function Party({
   );
 }
 
-function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: StoredPack[]; onSave: (c: Campaign) => void }) {
+function Rules({ campaign: c, packs, registry, onSave }: { campaign: Campaign; packs: StoredPack[]; registry: ContentRegistry; onSave: (c: Campaign) => void }) {
   const dm = c.role === "dm";
   const core = rulesetDef(c.ruleset).corePackId;
   const fitting = packs.filter((p) => packFitsRuleset(p.pack.manifest, c.ruleset) && p.pack.manifest.id !== core).sort((a, b) => a.pack.manifest.name.localeCompare(b.pack.manifest.name));
@@ -1204,6 +1206,12 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
         <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-4 gap-y-2">
           <dt className="text-ink-soft">{t("Books")}</dt>
           <dd>{allPacks ? t("Every pack you have") : [core && t("The core rules"), ...r.allowedPacks.map((id) => r.packNames[id] ?? id)].filter(Boolean).join(", ")}</dd>
+          {contentRulesText(r.entries, registry).map((x) => (
+            <Fragment key={x.rule}>
+              <dt className="text-ink-soft">{x.title}</dt>
+              <dd>{x.names}</dd>
+            </Fragment>
+          ))}
           <dt className="text-ink-soft">{t("Starting level")}</dt>
           <dd>{r.startingLevel}</dd>
           <dt className="text-ink-soft">{t("Ability scores")}</dt>
@@ -1270,6 +1278,7 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
           </>
         )}
       </div>
+      <ContentRulesEditor rules={r.entries} registry={registry} onChange={(entries) => set({ entries })} />
       <div className="flex flex-wrap gap-6">
         <Field label={t("Starting level")}>
           <input
@@ -1331,7 +1340,7 @@ function Rules({ campaign: c, packs, onSave }: { campaign: Campaign; packs: Stor
           />
         </Field>
       </div>
-      <Field label={t("House rules")} hint={t("Anything players should know: banned options, variant rules, how you handle rests…")}>
+      <Field label={t("House rules")} hint={t("Anything else players should know: variant rules, how you handle rests…")}>
         <MentionArea rows={5} className={cx(inputClass, "font-serif")} value={r.houseRules} onChange={(e) => set({ houseRules: e.target.value })} />
       </Field>
       <label className="flex max-w-[68ch] items-start gap-3">

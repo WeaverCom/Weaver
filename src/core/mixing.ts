@@ -9,7 +9,9 @@ import type { Character } from "./character";
 import type { ContentRegistry } from "./registry";
 import { packFitsRuleset } from "./rulesets";
 import { allPendingChoices, type ChoiceSection, type PendingItem } from "./choices";
-import { t } from "../i18n";
+import { ruleBreaks, type RuleBreak } from "./contentRules";
+import type { Campaign } from "./campaign";
+import { list, t } from "../i18n";
 
 const REF = /^([a-z0-9][a-z0-9-]*):[a-z0-9][a-z0-9-]*$/;
 /** Parts of a character that aren't choices: what happened in play, looks, story. */
@@ -89,7 +91,22 @@ export function declinedCustomItems(c: Character, mixes: Record<string, Record<s
     .map((e) => ({ id: `declined-item:${e.id}`, section: "inventory" as const, label: t("Your GM declined {name}: choose something else", { name: e.name || t("your own item") }) }));
 }
 
-/** Every choice still open: the character's own, plus anything from another edition the campaign's GM declined. */
-export function choicesToMake(c: Character, reg: ContentRegistry, campaign: { mixes: Record<string, Record<string, MixDecision>> } | undefined): PendingItem[] {
-  return [...allPendingChoices(c, reg), ...(campaign ? [...declinedChoices(c, reg, campaign.mixes), ...declinedCustomItems(c, campaign.mixes)] : [])];
+/** What a character has to change for the campaign's rules, in words. */
+export const ruleBreakText = (b: RuleBreak): string =>
+  b.why === "entry"
+    ? t("{name} isn't allowed in this campaign: choose something else", { name: b.names[0] })
+    : b.why === "class"
+      ? t("This campaign asks for levels in {name}", { name: list(b.names, "disjunction") })
+      : t("This campaign doesn't allow this way of making ability scores: choose another");
+
+/** Choices that go against the campaign's rules are open again, unless the GM made an exception. */
+export function ruledOutChoices(c: Character, reg: ContentRegistry, campaign: Pick<Campaign, "rules" | "mixes">): PendingItem[] {
+  return ruleBreaks(c, reg, campaign)
+    .filter((b) => !b.excepted && mixStatus(campaign.mixes, c.id, b.key) !== "declined")
+    .map((b) => ({ id: `ruled-out:${b.key}`, section: b.section, label: ruleBreakText(b) }));
+}
+
+/** Every choice still open: the character's own, plus anything the campaign's GM declined or doesn't allow. */
+export function choicesToMake(c: Character, reg: ContentRegistry, campaign: Pick<Campaign, "rules" | "mixes"> | undefined): PendingItem[] {
+  return [...allPendingChoices(c, reg), ...(campaign ? [...declinedChoices(c, reg, campaign.mixes), ...declinedCustomItems(c, campaign.mixes), ...ruledOutChoices(c, reg, campaign)] : [])];
 }

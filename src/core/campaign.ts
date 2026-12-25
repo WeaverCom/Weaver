@@ -15,6 +15,7 @@ import { z } from "zod";
 import { blockMessage, scanValue } from "./packSecurity";
 import { AbilityMethod, scoresWithFeats } from "./abilities";
 import { Character, HpMethod, Limit, Offer, totalLevel } from "./character";
+import { ContentRule } from "./contentRules";
 import { Ruleset, TableRow } from "./schema";
 import { Downtime, FightEvent, Journey, Prep, Rumour, Secret, Standing } from "./gmRecords";
 import { shopForPlayers } from "./standing";
@@ -36,6 +37,8 @@ export const CampaignRules = z.object({
   allowedPacks: z.array(z.string()).default([]),
   /** Names of those packs, so a player who lacks one knows what to look for. */
   packNames: z.record(z.string(), z.string()).default({}),
+  /** Single entries players may not choose, or must (core/contentRules.ts), by ref. */
+  entries: z.record(z.string().max(300), ContentRule).default({}),
   startingLevel: z.number().int().min(1).max(20).default(1),
   /** Ability score methods players may use. Empty = all. */
   abilityMethods: z.array(AbilityMethod).default([]),
@@ -265,7 +268,7 @@ export type Encounter = z.infer<typeof Encounter>;
 export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
-  current: 5,
+  current: 6,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
@@ -279,6 +282,8 @@ export const CAMPAIGN_RECORD = defineFormat({
       what: "Preparing sessions, rumours, standing with factions, secrets and clues, journeys, downtime, events in fights, and a recap on sessions",
       up: (c) => c,
     },
+    // Nothing to change: no entry has a rule at first.
+    { to: 6, what: "Single entries the GM forbids or requires (rules.entries)", up: (c) => c },
   ],
 });
 
@@ -408,6 +413,7 @@ const CampaignShape = z.object({
   rules: CampaignRules.default({
     allowedPacks: [],
     packNames: {},
+    entries: {},
     startingLevel: 1,
     abilityMethods: [],
     houseRules: "",

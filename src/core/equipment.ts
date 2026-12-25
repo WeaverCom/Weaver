@@ -54,7 +54,7 @@ export function equipmentSources(c: Character, reg: ContentRegistry): EquipmentS
 
 /** An item entry by name: exact, else the base name before a parenthesis ("Book (Prayers)" -> "Book"). Core packs win ties. */
 export function itemByName(name: string, reg: ContentRegistry): IndexedEntity<"item"> | undefined {
-  const items = reg.all("item");
+  const items = reg.known("item");
   const find = (n: string) => {
     const matches = items.filter((i) => i.name.toLowerCase() === n.toLowerCase());
     return matches.find((i) => i.packId.startsWith("srd-")) ?? matches[0];
