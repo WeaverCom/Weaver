@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 10,
+      "v": 11,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
       "ruleset": "5e-2024",
@@ -44,6 +44,12 @@
         "answered": []
       },
       "replies": [],
+      "asked": [
+        {
+          "id": "ask-1",
+          "result": 14
+        }
+      ],
       "purchases": [
         {
           "id": "buy-1",
@@ -384,7 +390,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 10,
+      "v": 11,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
       "ruleset": "5e-2014",
@@ -424,6 +430,7 @@
         "answered": []
       },
       "replies": [],
+      "asked": [],
       "purchases": [],
       "limits": [],
       "downtime": [],

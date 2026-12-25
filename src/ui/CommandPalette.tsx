@@ -1,12 +1,14 @@
 /**
- * Search everything from anywhere (Ctrl+K / Cmd+K): jump to a page or a character, or look up any
+ * Search everything from anywhere (Ctrl+K / Cmd+K): jump to a page, a character or a place in a campaign's world, or look up any
  * rule, spell, item or option in the enabled packs and read it without leaving the current screen.
  */
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Hammer, LifeBuoy, Map as MapIcon, Package, Settings, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Globe, Hammer, LifeBuoy, Map as MapIcon, Package, Settings, Users, type LucideIcon } from "lucide-react";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Character } from "../core/character";
+import type { Campaign } from "../core/campaign";
+import { findInWorlds } from "../core/worldSearch";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import type { EntityKind } from "../core/schema";
 import { EntityDetail, KIND_NAMES } from "./EntityDetail";
@@ -62,18 +64,23 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   registry: ContentRegistry;
   characters: Character[];
+  campaigns: Campaign[];
   characterLabel: (c: Character) => string;
   onPage: (p: Page) => void;
   onCharacter: (id: string) => void;
+  /** Opens a campaign, at one of its world's entries when one is given. */
+  onCampaign: (id: string, entryId?: string) => void;
 }
 
-export function CommandPalette({ open, onOpenChange, registry, characters, characterLabel, onPage, onCharacter }: Props) {
+export function CommandPalette({ open, onOpenChange, registry, characters, campaigns, characterLabel, onPage, onCharacter, onCampaign }: Props) {
   const [query, setQuery] = useState("");
   const [reading, setReading] = useState<IndexedEntity | null>(null);
   const entries = useMemo(() => findEntries(registry, query), [registry, query]);
   const q = query.trim().toLowerCase();
   const pages = PAGES.filter(([, label, hint]) => !q || `${label} ${hint} ${t(label)} ${t(hint)}`.toLowerCase().includes(q));
   const people = characters.filter((c) => !q || c.name.toLowerCase().includes(q)).slice(0, 8);
+  const games = q.length < 2 ? [] : campaigns.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 5);
+  const world = useMemo(() => (open ? findInWorlds(campaigns, characters, query) : []), [open, campaigns, characters, query]);
 
   useEffect(() => {
     if (!open) setQuery("");
@@ -109,6 +116,23 @@ export function CommandPalette({ open, onOpenChange, registry, characters, chara
                     <Sigil character={c} registry={registry} size="sm" />
                     <span className="font-medium">{c.name}</span>
                     <CommandShortcut className="truncate tracking-normal">{characterLabel(c)}</CommandShortcut>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {games.length + world.length > 0 && (
+              <CommandGroup heading={t("Campaigns")}>
+                {games.map((c) => (
+                  <CommandItem key={c.id} value={`campaign:${c.id}`} onSelect={() => go(() => onCampaign(c.id))}>
+                    <MapIcon className="text-ink-soft" />
+                    <span className="font-medium">{c.name}</span>
+                  </CommandItem>
+                ))}
+                {world.map((x) => (
+                  <CommandItem key={`${x.campaignId}:${x.entryId}`} value={`world:${x.campaignId}:${x.entryId}`} onSelect={() => go(() => onCampaign(x.campaignId, x.entryId))}>
+                    <Globe className="text-ink-soft" />
+                    <span className="min-w-0 truncate">{x.name}</span>
+                    <CommandShortcut className="shrink-0 tracking-normal">{x.campaign}</CommandShortcut>
                   </CommandItem>
                 ))}
               </CommandGroup>

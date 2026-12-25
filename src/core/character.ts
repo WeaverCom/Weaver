@@ -63,7 +63,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 10,
+  current: 11,
   steps: [
     {
       to: 2,
@@ -141,6 +141,12 @@ export const CHARACTER_RECORD = defineFormat({
       to: 10,
       what: "The language of the place where it spent its background (story.backgroundPlace.language)",
       // Nothing to change: it's filled in from the campaign's world.
+      up: (c: Old) => c,
+    },
+    {
+      to: 11,
+      what: "Its player's answers to what the GM asked (asked)",
+      // Nothing to change: none yet.
       up: (c: Old) => c,
     },
   ],
@@ -301,6 +307,11 @@ export const Character = z.preprocess(
       .default({ bonds: [], outbox: [], answered: [] }),
     /** The player's answers when the GM asks when everyone can play (core/schedule.ts). */
     replies: z.array(PollReply).max(50).default([]),
+    /** What its player answered to the GM's asks (Campaign.asks), newest last: the roll's total, or 1 taken / 0 turned down. */
+    asked: z
+      .array(z.object({ id: z.string().max(100), result: z.number().int() }))
+      .max(200)
+      .default([]),
     /** Bought in the campaign's shops, so their shelves empty for everyone. */
     purchases: z.array(Purchase).max(2_000).default([]),
     /** Session zero: limits its player told the GM about in private. Only the GM's device gets them. */

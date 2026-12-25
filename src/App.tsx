@@ -1163,9 +1163,15 @@ export default function App() {
         onOpenChange={setSearchOpen}
         registry={registryFor(tab === "compendium" ? compendiumRuleset : (selected?.ruleset ?? DEFAULT_RULESET))}
         characters={characters}
+        campaigns={campaigns}
         characterLabel={characterLabel}
         onPage={goTo}
         onCharacter={openCharacter}
+        onCampaign={(id, entry) => {
+          requests.current++;
+          setCampaignTarget({ id, section: entry ? "world" : "overview", entry, at: requests.current });
+          setTab("campaigns");
+        }}
       />
       <AskHost />
       <CampaignConnectionHost campaigns={campaigns} />

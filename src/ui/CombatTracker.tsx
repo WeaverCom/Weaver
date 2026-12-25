@@ -1,0 +1,704 @@
+/**
+ * GM only: the fight. One line per fighter in turn order; tick those something happens to, and the bar at the
+ * bottom does it to all of them: damage, healing, a condition, a save. Party members stay their players' own:
+ * what happens to them is asked of their player (core/asks.ts) and their hit points come from their character.
+ * Players see names and order, never monsters' numbers.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Dices, EllipsisVertical, Eye, EyeOff, Hourglass, Pin, Plus, X } from "lucide-react";
+import { toast } from "sonner";
+import { ABILITIES, ABILITY_NAMES } from "../core/abilities";
+import { answerOf, ask as askPlayers, canAsk, fightWorth, type NewAsk } from "../core/asks";
+import type { Campaign, Combatant } from "../core/campaign";
+import {
+  addCombatant,
+  addCondition,
+  clearFoes,
+  currentCombatant,
+  endCombat,
+  hurtCombatant,
+  nextTurn,
+  removeCombatant,
+  rollInitiative,
+  setConditions,
+  startCombat,
+  togglePinned,
+  turnOrder,
+  updateCombatant,
+} from "../core/campaignTools";
+import { abilityModifier, type Character } from "../core/character";
+import { fightGuide } from "../core/difficulty";
+import { foeUses, LEGENDARY } from "../core/foeUses";
+import { currentHp } from "../core/play";
+import type { ContentRegistry, IndexedEntity } from "../core/registry";
+import type { Ability } from "../core/schema";
+import { deriveSheet } from "../core/sheet";
+import { findSystem, initiativeFor, systemCombat } from "../core/system";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { t, tn } from "@/i18n";
+import { txName } from "@/i18n/content";
+import { AskParty, AskResults } from "./Asks";
+import { setLiveSync } from "./campaignSync";
+import { rollDie } from "./dice";
+import { partyCombatant, PreparedFights } from "./Encounters";
+import { EntityDetail } from "./EntityDetail";
+import { EventsEditor, RoundNews } from "./FightEvents";
+import { FighterSheet } from "./FighterSheet";
+import { UseDots } from "./foeUses";
+import { Badge, Button, cx, Disclosure, inputClass, SelectBox } from "./kit";
+import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
+import { TacticLine } from "./Tactics";
+
+/** How a fighter did on the last save: what damage halves for. */
+interface SaveMark {
+  total: number;
+  passed: boolean;
+}
+type Saves = { ability: Ability; dc: number; marks: Record<string, SaveMark>; askId?: string };
+
+export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign: Campaign; own: ReadonlySet<string>; registry: ContentRegistry; onSave: (c: Campaign) => void }) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [amount, setAmount] = useState("");
+  const [saves, setSaves] = useState<Saves | null>(null);
+  const [reading, setReading] = useState<IndexedEntity | null>(null);
+  const [ending, setEnding] = useState(false);
+  const [sheet, setSheet] = useState<{ id: string; tab: "actions" | "tactics" } | null>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
+
+  const combat = c.combat;
+  const order = combat ? turnOrder(combat) : [];
+  const now = currentCombatant(combat);
+  const system = findSystem(registry, c.ruleset);
+  const member = (x: Combatant): Character | undefined => (x.characterId ? c.party.find((p) => p.id === x.characterId) : undefined);
+  const missing = c.party.filter((p) => p.status === "active" && !combat?.combatants.some((x) => x.characterId === p.id));
+
+  /** The party's numbers, from their characters. A homebrew system's sit on the fighter itself. */
+  const numbers = useMemo(() => new Map(system ? [] : c.party.map((p) => [p.id, { ...currentHp(p, registry), ac: deriveSheet(p, registry).combat.ac }] as const)), [c.party, registry, system]);
+  const stats = (x: Combatant) => {
+    const live = x.characterId ? numbers.get(x.characterId) : undefined;
+    // Once its player can be reached, their character has the last word over what the GM counted before.
+    if (live && asked(x)) return { hp: live.current, hpMax: live.max, ac: x.ac ?? live.ac };
+    return { hp: x.hp ?? live?.current, hpMax: x.hpMax ?? live?.max, ac: x.ac ?? live?.ac };
+  };
+  /** Its player answers for it; the others are the GM's to change. */
+  const asked = (x: Combatant): Character | undefined => {
+    const p = system ? undefined : member(x);
+    return p && canAsk(c, p, own) ? p : undefined;
+  };
+
+  const creature = (x: Combatant) => (x.creatureRef ? registry.getKind(x.creatureRef, "creature") : undefined);
+  /** A party member of a homebrew system rolls the system's own initiative; anyone else a d20 plus a bonus. */
+  const initiativeRoll = (x: Combatant) => {
+    const p = member(x);
+    if (system && p) return initiativeFor(p, system, registry, rollDie);
+    const dex = creature(x)?.abilities?.dex;
+    return rollDie(20) + (p ? (system ? systemCombat(p, system, registry).initiative : deriveSheet(p, registry).combat.initiative) : dex ? abilityModifier(dex) : 0);
+  };
+
+  const chosen = order.filter((x) => picked.includes(x.id));
+  const n = Math.max(0, parseInt(amount, 10) || 0);
+  const pick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  /** The save each fighter made: rolled here for foes, answered by the players for theirs. */
+  const markOf = (x: Combatant): SaveMark | undefined => {
+    if (!saves) return undefined;
+    const p = member(x);
+    const a = saves.askId ? c.asks.find((k) => k.id === saves.askId) : undefined;
+    const total = p && a?.to.includes(p.id) ? answerOf(a, p) : undefined;
+    return saves.marks[x.id] ?? (total === undefined ? undefined : { total, passed: total >= saves.dc });
+  };
+
+  /** Damage (or healing, `sign` -1) for everyone ticked: half for those who made the save. */
+  const apply = (sign: 1 | -1) => {
+    let next = c;
+    const byAmount = new Map<number, string[]>();
+    for (const x of chosen) {
+      const own = sign > 0 && markOf(x)?.passed ? Math.floor(n / 2) : n;
+      const p = asked(x);
+      if (p) byAmount.set(own, [...(byAmount.get(own) ?? []), p.id]);
+      else {
+        // A party member whose player can't be reached: the GM keeps count from here.
+        const s = stats(x);
+        if (x.hp === undefined && s.hp !== undefined) next = updateCombatant(next, x.id, { hp: s.hp, hpMax: s.hpMax });
+        next = hurtCombatant(next, x.id, own * sign);
+      }
+    }
+    for (const [value, to] of byAmount) if (value) next = askPlayers(next, { to, kind: sign > 0 ? "damage" : "heal", amount: value });
+    onSave(next);
+    if (byAmount.size) toast(t("Sent to the players."));
+    setAmount("");
+    setSaves(null);
+    setPicked([]);
+  };
+
+  const putCondition = (name: string, rounds: number) => {
+    let next = c;
+    for (const x of chosen) next = addCondition(next, x.id, name, rounds || undefined);
+    const to = chosen.flatMap((x) => asked(x)?.id ?? []);
+    if (to.length) next = askPlayers(next, { to, kind: "condition", what: name });
+    onSave(next);
+    setPicked([]);
+  };
+
+  const rollSaves = (ability: Ability, dc: number) => {
+    const marks: Saves["marks"] = {};
+    for (const x of chosen) {
+      if (asked(x)) continue;
+      const def = creature(x);
+      const p = member(x);
+      const listed = def?.saves[ability];
+      const bonus =
+        p && !system
+          ? (deriveSheet(p, registry).abilities.find((a) => a.ability === ability)?.save ?? 0)
+          : listed
+            ? Number(listed.replace("−", "-")) || 0
+            : def
+              ? abilityModifier(def.abilities[ability])
+              : 0;
+      const total = rollDie(20) + bonus;
+      marks[x.id] = { total, passed: total >= dc };
+    }
+    const to = chosen.flatMap((x) => asked(x)?.id ?? []);
+    const next = to.length ? askPlayers(c, { to, kind: "roll", what: `save:${ability}`, dc }) : c;
+    if (next !== c) onSave(next);
+    setSaves({ ability, dc, marks, askId: next === c ? undefined : next.asks.at(-1)?.id });
+    amountRef.current?.focus();
+  };
+
+  const findCondition = (name: string) => registry.all("condition").find((x) => x.name.toLowerCase() === name.toLowerCase() || txName(x).toLowerCase() === name.toLowerCase());
+  const active = !!combat?.active;
+  // Turns and damage travel right away while a fight is on.
+  const live = active && !!c.link;
+  useEffect(() => {
+    if (!live) return;
+    setLiveSync(true);
+    return () => setLiveSync(false);
+  }, [live]);
+
+  const header = (
+    <div
+      className={cx(
+        "flex flex-wrap items-center gap-2 max-md:[&>button]:flex-1",
+        // The turn stays at hand while the list scrolls under it.
+        active && "max-md:sticky max-md:top-[3.25rem] max-md:z-20 max-md:-mx-1 max-md:border-b max-md:border-line max-md:bg-surface max-md:px-1 max-md:py-2",
+      )}
+    >
+      {active ? (
+        <>
+          <span className="font-serif text-2xl font-bold max-md:text-xl">{t("Round {n}", { n: combat!.round })}</span>
+          <Button variant="primary" onClick={() => onSave(nextTurn(c))}>
+            {t("Next turn")}
+          </Button>
+        </>
+      ) : (
+        <Button variant="primary" disabled={!order.length} onClick={() => onSave(startCombat(c))}>
+          {t("Start the fight")}
+        </Button>
+      )}
+      {order.some((x) => x.initiative === undefined) && (
+        <Button onClick={() => onSave(rollInitiative(c, initiativeRoll))}>
+          <Dices /> {t("Roll initiative")}
+        </Button>
+      )}
+      {missing.length > 0 && !active && (
+        <Button onClick={() => onSave(missing.reduce((next, p) => addCombatant(next, partyCombatant(p, system, registry)), c))}>
+          <Plus /> {t("Add the party")}
+        </Button>
+      )}
+      {!system && active && <AskParty campaign={c} own={own} registry={registry} onSave={onSave} className="max-md:hidden" />}
+      {active && (
+        <Button variant="quiet" className="whitespace-nowrap max-md:flex-none md:ml-auto" aria-label={t("End the fight")} onClick={() => setEnding(true)}>
+          <span className="max-md:hidden">{t("End the fight")}</span>
+          <span className="md:hidden">{t("End")}</span>
+        </Button>
+      )}
+    </div>
+  );
+
+  const fighter = (x: Combatant) => {
+    const isNow = now?.id === x.id;
+    const s = stats(x);
+    const mark = markOf(x);
+    const waiting = x.characterId ? c.asks.filter((a) => a.to.includes(x.characterId!) && member(x) && answerOf(a, member(x)!) === undefined && (a.kind === "damage" || a.kind === "heal")) : [];
+    const def = isNow ? creature(x) : undefined;
+    const uses = foeUses(def);
+    return (
+      <li
+        key={x.id}
+        className={cx(
+          "group/fighter relative flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border px-2.5 py-1.5 max-md:gap-x-2 max-md:px-2",
+          isNow ? "border-indigo bg-indigo-wash/40" : "border-line",
+          picked.includes(x.id) && "ring-2 ring-gold",
+          (s.hp === 0 || x.hidden) && "opacity-60",
+        )}
+      >
+        <input type="checkbox" className="size-5 shrink-0" aria-label={t("Select {name}", { name: x.name })} checked={picked.includes(x.id)} onChange={() => pick(x.id)} />
+        <input
+          type="number"
+          aria-label={t("Initiative of {name}", { name: x.name })}
+          title={t("Initiative")}
+          placeholder="–"
+          className={cx(inputClass, "w-12 max-md:w-10 [appearance:textfield] px-1 py-1 text-center font-bold [&::-webkit-inner-spin-button]:hidden")}
+          value={x.initiative ?? ""}
+          onChange={(e) => onSave(updateCombatant(c, x.id, { initiative: e.target.value === "" ? undefined : Math.max(-20, Math.min(60, Math.round(Number(e.target.value) || 0))) }))}
+        />
+        <span className="flex min-w-0 flex-1 basis-20 flex-wrap items-center gap-x-2 gap-y-1 leading-snug">
+          <button
+            type="button"
+            onClick={() => setSheet({ id: x.id, tab: "actions" })}
+            title={t("What {name} can do", { name: x.name })}
+            className="text-left font-serif text-lg font-bold [overflow-wrap:anywhere] hover:text-indigo hover:underline"
+          >
+            {x.name}
+          </button>
+          {isNow && <span className="sr-only">{t("acting now")}</span>}
+          {x.hidden && <EyeOff role="img" aria-label={t("Hidden from the players")} className="size-4 text-ink-soft" />}
+          {x.notes && (
+            <span className="max-w-48 truncate text-xs text-ink-soft" title={x.notes}>
+              {x.notes}
+            </span>
+          )}
+          {x.conditions.map((name) => {
+            const rule = findCondition(name);
+            const end = x.conditionEnds[name];
+            return (
+              <span key={name} className="inline-flex items-center rounded-full border border-line bg-sunken text-xs">
+                <button type="button" disabled={!rule} title={rule && t("Read the rules")} className="rounded-l-full py-0.5 pl-2 enabled:hover:text-indigo" onClick={() => rule && setReading(rule)}>
+                  {rule ? txName(rule) : name}
+                  {end ? `, ${t("until round {n}", { n: end })}` : ""}
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("Remove {condition} from {name}", { condition: name, name: x.name })}
+                  className="rounded-r-full py-1 pr-1.5 pl-1 text-ink-soft hover:text-ink"
+                  onClick={() =>
+                    onSave(
+                      setConditions(
+                        c,
+                        x.id,
+                        x.conditions.filter((k) => k !== name),
+                      ),
+                    )
+                  }
+                >
+                  <X className="size-3" />
+                </button>
+              </span>
+            );
+          })}
+          {mark && (
+            <button
+              type="button"
+              title={t("Tap to change")}
+              onClick={() => setSaves({ ...saves!, marks: { ...saves!.marks, [x.id]: { ...mark, passed: !mark.passed } } })}
+              className={cx("rounded-full px-2 py-0.5 text-xs font-semibold", mark.passed ? "bg-moss/15 text-moss" : "bg-madder-wash text-madder")}
+            >
+              {mark.total}: {mark.passed ? t("saved, half") : t("failed")}
+            </button>
+          )}
+        </span>
+        {/* Phones: the armour class over the hit points, so a fighter keeps to one line. */}
+        <span className="flex items-center gap-2.5 max-md:flex-col max-md:items-end max-md:gap-0">
+          {s.ac !== undefined && (
+            <span className="text-sm whitespace-nowrap text-ink-soft max-md:px-1 max-md:text-xs">
+              {t("AC")} {s.ac}
+            </span>
+          )}
+          {s.hp !== undefined && (
+            <button
+              type="button"
+              aria-label={t("Hit points of {name}: {hp} of {max}", { name: x.name, hp: s.hp, max: s.hpMax ?? s.hp })}
+              title={t("Change its hit points")}
+              onClick={() => {
+                setPicked([x.id]);
+                setTimeout(() => amountRef.current?.focus());
+              }}
+              className="flex w-24 flex-col gap-0.5 rounded-md px-1 text-right hover:bg-sunken max-md:w-[4.5rem]"
+            >
+              <span className="flex items-center justify-end gap-1 leading-none">
+                {waiting.length > 0 && <Hourglass role="img" aria-label={t("waiting for the player")} className="size-3 text-gold" />}
+                <strong className="font-serif text-lg leading-none">{s.hp}</strong>
+                <span className="text-sm text-ink-soft">/ {s.hpMax}</span>
+              </span>
+              <span aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-sunken">
+                <span className={cx("block h-full rounded-full", s.hp * 2 > (s.hpMax ?? 1) ? "bg-moss" : "bg-madder")} style={{ width: `${s.hpMax ? Math.min(100, (s.hp / s.hpMax) * 100) : 0}%` }} />
+              </span>
+            </button>
+          )}
+        </span>
+        {isNow && !x.characterId && <TacticLine campaign={c} foe={x} registry={registry} round={combat?.round ?? 1} onOpen={() => setSheet({ id: x.id, tab: "tactics" })} />}
+        {uses.length > 0 && (
+          <span className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            {uses.map((u) => (
+              <span key={u.key} className="inline-flex items-center gap-1">
+                {u.key === LEGENDARY ? t("Legendary actions") : u.key.replace(/\s*\(.*$/, "")}
+                <UseDots use={u} fighter={x} onChange={(used) => onSave(updateCombatant(c, x.id, { used }))} />
+              </span>
+            ))}
+          </span>
+        )}
+      </li>
+    );
+  };
+
+  /** What happens to whoever's ticked. */
+  const bar = chosen.length > 0 && (
+    <div
+      role="group"
+      aria-label={t("Selected fighters")}
+      className="sticky bottom-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-gold bg-card p-2 shadow-lg max-md:bottom-[calc(var(--bottom-bar,0px)+4.25rem)] max-md:gap-1.5"
+    >
+      <span className="min-w-0 truncate px-1 text-sm font-semibold max-md:sr-only">{chosen.length === 1 ? chosen[0].name : t("{n} selected", { n: chosen.length })}</span>
+      <input
+        ref={amountRef}
+        type="number"
+        min={0}
+        aria-label={t("Amount")}
+        placeholder="0"
+        className={cx(inputClass, "w-16")}
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && n && apply(1)}
+      />
+      <Button size="sm" variant="quiet" className="px-2" disabled={n < 2} aria-label={t("Half")} title={t("Half: resistance, or a save made")} onClick={() => setAmount(String(Math.floor(n / 2)))}>
+        ½
+      </Button>
+      <Button size="sm" variant="danger" disabled={!n} onClick={() => apply(1)}>
+        {t("Damage")}
+      </Button>
+      <Button size="sm" disabled={!n} onClick={() => apply(-1)}>
+        {t("Heal")}
+      </Button>
+      <ConditionPicker registry={registry} onPick={putCondition} />
+      {!system && <SavePicker onRoll={rollSaves} />}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="quiet" className="px-1.5" aria-label={t("More")}>
+            <EllipsisVertical />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {chosen.some((x) => !x.characterId) && (
+            <DropdownMenuItem
+              onSelect={() => {
+                const hide = chosen.some((x) => !x.characterId && !x.hidden);
+                onSave(chosen.reduce((next, x) => (x.characterId ? next : updateCombatant(next, x.id, { hidden: hide || undefined })), c));
+                setPicked([]);
+              }}
+            >
+              {chosen.some((x) => !x.characterId && !x.hidden) ? (
+                <>
+                  <EyeOff /> {t("Hide from the players")}
+                </>
+              ) : (
+                <>
+                  <Eye /> {t("Show to the players")}
+                </>
+              )}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => onSave(chosen.reduce((next, x) => updateCombatant(next, x.id, { initiative: initiativeRoll(x) }), c))}>
+            <Dices /> {t("Roll initiative")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => {
+              onSave(chosen.reduce((next, x) => removeCombatant(next, x.id), c));
+              setPicked([]);
+            }}
+          >
+            <X /> {t("Remove from the fight")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      {header}
+      {!active && order.length > 0 && <p className="text-xs text-ink-soft">{t("Players see the fight once you start it.")}</p>}
+      {combat && <RoundNews combat={combat} />}
+      {active && <AskResults campaign={c} onSave={onSave} />}
+      {order.length > 0 && <ol className="flex flex-col gap-1.5">{order.map(fighter)}</ol>}
+      {bar}
+      <AddToFight key={active ? "going" : "before"} open={!active} campaign={c} registry={registry} onSave={onSave} onRead={setReading} />
+      {active && missing.length > 0 && (
+        <Button className="self-start" onClick={() => onSave(missing.reduce((next, p) => addCombatant(next, partyCombatant(p, system, registry)), c))}>
+          <Plus /> {t("Add the party")}
+        </Button>
+      )}
+      {combat && order.length > 0 && (
+        <Disclosure
+          summary={
+            <span className="font-medium text-indigo">
+              {t("As the fight goes on")}
+              {combat.events?.length ? ` (${combat.events.length})` : ""}
+            </span>
+          }
+        >
+          <EventsEditor from={combat.round} events={combat.events ?? []} onChange={(events) => onSave({ ...c, combat: { ...combat, events } })} />
+        </Disclosure>
+      )}
+      <PreparedFights campaign={c} registry={registry} system={system} onSave={onSave} />
+
+      <EndFight
+        open={ending}
+        campaign={c}
+        registry={registry}
+        reach={system || c.rules.advancement !== "xp" ? [] : c.party.filter((p) => combat?.combatants.some((x) => x.characterId === p.id) && canAsk(c, p, own))}
+        onSave={onSave}
+        onClose={() => setEnding(false)}
+      />
+      <FighterSheet start={sheet?.tab} campaign={c} fighter={combat?.combatants.find((x) => x.id === sheet?.id)} registry={registry} onSave={onSave} onClose={() => setSheet(null)} />
+      <Dialog open={!!reading} onOpenChange={(o) => !o && setReading(null)}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+          <DialogTitle className="sr-only">{reading && txName(reading)}</DialogTitle>
+          <DialogDescription className="sr-only">{t("Rules text from {source}.", { source: reading ? registry.packName(reading.packId) : "" })}</DialogDescription>
+          {reading && <EntityDetail e={reading} registry={registry} />}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+/** Conditions to put on: the packs', or any words, for some rounds or until removed. */
+function ConditionPicker({ registry, onPick }: { registry: ContentRegistry; onPick: (name: string, rounds: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [rounds, setRounds] = useState("");
+  const [text, setText] = useState("");
+  const put = (name: string) => {
+    onPick(name, Math.max(0, parseInt(rounds, 10) || 0));
+    setOpen(false);
+    setText("");
+    setRounds("");
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button size="sm">{t("Condition")}</Button>
+      </PopoverTrigger>
+      <PopoverContent className="flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-3">
+        <label className="flex items-center gap-2 text-sm">
+          {t("for rounds")}
+          <input type="number" min={0} placeholder="∞" className={cx(inputClass, "w-16 py-1")} value={rounds} onChange={(e) => setRounds(e.target.value)} />
+        </label>
+        <div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
+          {registry.all("condition").map((x) => (
+            <button key={x.ref} type="button" className="rounded-full border border-line px-2.5 py-0.5 text-sm hover:border-indigo hover:text-indigo max-md:py-1" onClick={() => put(x.name)}>
+              {txName(x)}
+            </button>
+          ))}
+        </div>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (text.trim()) put(text.trim().slice(0, 60));
+          }}
+        >
+          <input aria-label={t("Another condition")} placeholder={t("Or your own words")} className={cx(inputClass, "py-1")} value={text} onChange={(e) => setText(e.target.value)} />
+          <Button size="sm" className="h-auto" type="submit" disabled={!text.trim()}>
+            {t("Add")}
+          </Button>
+        </form>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** A save for everyone ticked: foes roll here, players on their own sheet. */
+function SavePicker({ onRoll }: { onRoll: (ability: Ability, dc: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [ability, setAbility] = useState<Ability>("dex");
+  const [dc, setDc] = useState("");
+  const n = parseInt(dc, 10) || 0;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button size="sm">{t("Save")}</Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto">
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (n < 1) return;
+            onRoll(ability, Math.min(100, n));
+            setOpen(false);
+          }}
+        >
+          <SelectBox
+            size="sm"
+            className="w-auto"
+            aria-label={t("Ability")}
+            value={ability}
+            onValueChange={(v) => setAbility(v as Ability)}
+            options={ABILITIES.map((a) => ({ value: a, label: t(ABILITY_NAMES[a]) }))}
+          />
+          <input type="number" min={1} aria-label={t("DC")} placeholder={t("DC")} className={cx(inputClass, "w-18 py-1")} value={dc} onChange={(e) => setDc(e.target.value)} />
+          <Button size="sm" variant="primary" type="submit" disabled={n < 1}>
+            {t("Roll")}
+          </Button>
+        </form>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Searching the compendium, naming someone, pinned rules: open while there's no fight yet, folded after. */
+function AddToFight({
+  open,
+  campaign: c,
+  registry,
+  onSave,
+  onRead,
+}: {
+  open: boolean;
+  campaign: Campaign;
+  registry: ContentRegistry;
+  onSave: (c: Campaign) => void;
+  onRead: (e: IndexedEntity) => void;
+}) {
+  const [count, setCount] = useState("1");
+  const [name, setName] = useState("");
+  const n = Math.min(20, Math.max(1, parseInt(count, 10) || 1));
+  const add = (base: Omit<Parameters<typeof addCombatant>[1], "name">, label: string) => {
+    onSave(Array.from({ length: n }, (_, i) => (n > 1 ? `${label} ${i + 1}` : label)).reduce((next, x) => addCombatant(next, { ...base, name: x }), c));
+    toast.success(t("Added {name} to the fight.", { name: label }));
+  };
+  const actionsFor = (e: IndexedEntity): LookupAction[] => {
+    if (e.kind === "creature") {
+      const m = e as IndexedEntity<"creature">;
+      return [{ label: n > 1 ? t("Add {n} to the fight", { n }) : t("Add to the fight"), run: () => add({ creatureRef: m.ref, hp: m.hp.average, hpMax: m.hp.average, ac: m.ac }, m.name) }];
+    }
+    return e.kind === "condition" || e.kind === "rule" ? [{ label: c.pinned.includes(e.ref) ? t("Unpin") : t("Pin"), run: () => onSave(togglePinned(c, e.ref)) }] : [];
+  };
+  return (
+    <>
+      {c.pinned.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Pinned rules")}>
+          <Pin className="size-4 text-ink-soft" aria-hidden />
+          {c.pinned.map((ref) => {
+            const e = registry.get(ref);
+            return e ? (
+              <span key={ref} className="inline-flex items-center rounded-full border border-line bg-sunken text-sm">
+                <button type="button" className="rounded-l-full px-2.5 py-0.5 hover:text-indigo" onClick={() => onRead(e)}>
+                  {txName(e)}
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("Unpin {name}", { name: e.name })}
+                  className="rounded-r-full px-1.5 py-0.5 text-ink-soft hover:text-ink"
+                  onClick={() => onSave(togglePinned(c, ref))}
+                >
+                  <X className="size-3" />
+                </button>
+              </span>
+            ) : null;
+          })}
+        </div>
+      )}
+      <Disclosure open={open} summary={<span className="font-medium text-indigo">{t("Add fighters, look up rules")}</span>}>
+        <div className="flex flex-col gap-3">
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!name.trim()) return;
+              add({}, name.trim());
+              setName("");
+            }}
+          >
+            <input
+              type="number"
+              min={1}
+              max={20}
+              aria-label={t("How many creatures")}
+              title={t("How many creatures")}
+              className={cx(inputClass, "w-16")}
+              value={count}
+              onChange={(e) => setCount(e.target.value)}
+            />
+            <span aria-hidden className="text-ink-soft">
+              ×
+            </span>
+            <input aria-label={t("Name your own")} placeholder={t("Name your own")} className={cx(inputClass, "max-w-xs min-w-24 flex-1")} value={name} onChange={(e) => setName(e.target.value)} />
+            <Button type="submit" disabled={!name.trim()}>
+              {t("Add")}
+            </Button>
+          </form>
+          <LookupPanel registry={registry} kinds={LOOKUP_KINDS.combat} actionsFor={actionsFor} />
+        </div>
+      </Disclosure>
+    </>
+  );
+}
+
+/** How the fight went, and what it was worth. */
+function EndFight({
+  open,
+  campaign: c,
+  registry,
+  reach,
+  onSave,
+  onClose,
+}: {
+  open: boolean;
+  campaign: Campaign;
+  registry: ContentRegistry;
+  /** Who can be given XP here. */
+  reach: Character[];
+  onSave: (c: Campaign) => void;
+  onClose: () => void;
+}) {
+  const guide = fightGuide(registry);
+  const worth = fightWorth(c, (ref) => {
+    const cr = registry.getKind(ref, "creature")?.cr;
+    return cr === undefined ? undefined : guide?.worth[cr];
+  });
+  const each = reach.length ? Math.floor(worth.total / reach.length) : 0;
+  const [xp, setXp] = useState<string | null>(null);
+  const give = Math.max(0, parseInt(xp ?? String(each), 10) || 0);
+  const end = (clear: boolean) => {
+    let next = endCombat(c);
+    if (clear) next = clearFoes(next);
+    if (give && reach.length) next = askPlayers(next, { to: reach.map((p) => p.id), kind: "xp", amount: give } satisfies NewAsk);
+    onSave(next);
+    setXp(null);
+    onClose();
+  };
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogTitle className="font-serif text-2xl font-bold">{t("End the fight?")}</DialogTitle>
+        <DialogDescription asChild>
+          <div className="flex flex-wrap gap-2">
+            <Badge>{tn(c.combat?.round ?? 0, "{n} round", "{n} rounds")}</Badge>
+            {worth.foes > 0 && <Badge>{t("{n} of {of} foes down", { n: worth.fallen, of: worth.foes })}</Badge>}
+            {worth.total > 0 && guide && (
+              <Badge>
+                {worth.total} {guide.unit}
+              </Badge>
+            )}
+          </div>
+        </DialogDescription>
+        {reach.length > 0 && (
+          <label className="flex items-center gap-2">
+            {t("XP each")}
+            <input type="number" min={0} className={cx(inputClass, "w-24")} value={xp ?? each} onChange={(e) => setXp(e.target.value)} />
+          </label>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="quiet" onClick={() => end(false)}>
+            {t("End, keep the list")}
+          </Button>
+          <Button variant="primary" onClick={() => end(true)}>
+            {t("End the fight")}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -15,7 +15,7 @@ import { keepsake } from "./keepsake";
 import { ContentRegistry } from "./registry";
 import { addGmRoll, rollFeed } from "./rollLog";
 import { type EntityInput, Pack } from "./schema";
-import { buy, leftOnShelf, pay, purseCp, soldCounts } from "./shops";
+import { buy, leftOnShelf, offerFor, pay, purseCp, sell, soldCounts } from "./shops";
 import { addEntry, allTables, editRows, rollTable, rowsFromText, tableGaps, tableFromCampaign, textFromRows } from "./tables";
 import { addWorldDays, dateOf, dayNumber, eventsOn, moonPhase, newWorldCalendar, timeline, weekdayIndex, worldDateText } from "./worldCalendar";
 
@@ -133,8 +133,20 @@ describe("the world's calendar", () => {
 
 describe("shops", () => {
   const item = { id: "i", name: "Rope", notes: "", priceCp: 250, stock: 3 };
-  const shop: Shop = { id: "s", name: "Shop", description: "", open: true, items: [item] };
+  const shop: Shop = { id: "s", name: "Shop", description: "", open: true, items: [item], buys: 50 };
   const purse = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
+  it("sells for its share of the price, one at a time", () => {
+    const def = reg.all("item").find((x) => x.costCp && x.costCp >= 1_000)!;
+    const it_ = { id: "e", ref: def.ref, name: "", quantity: 2, equipped: false, attuned: false, notes: "", modifiers: [] };
+    const seller = hero("Ann", { coins: purse, inventory: [it_, { ...it_, id: "own", ref: undefined, name: "A strange key" }] });
+    expect(offerFor(shop, seller.inventory[0], reg)).toBe(Math.floor(def.costCp! / 2));
+    const after = sell(seller, shop, "e", reg)!;
+    expect(purseCp(after.coins)).toBe(Math.floor(def.costCp! / 2));
+    expect(after.inventory[0].quantity).toBe(1);
+    expect(sell(after, shop, "e", reg)!.inventory.map((e) => e.id)).toEqual(["own"]);
+    expect(sell(seller, shop, "own", reg)).toBeUndefined();
+    expect(sell(seller, { ...shop, buys: 0 }, "e", reg)).toBeUndefined();
+  });
   it("pays exactly and gives change", () => {
     for (const [coins, price] of [
       [{ ...purse, pp: 1 }, 250],

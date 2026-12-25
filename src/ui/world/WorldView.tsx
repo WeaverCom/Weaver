@@ -50,16 +50,16 @@ import {
   type EntryType,
   type Lore,
   type LoreEntry,
-  type RevealContext,
   type StarterKind,
 } from "../../core/lore";
 import { sharedCombat, touch, type Campaign, type Combat } from "../../core/campaign";
-import { totalLevel, type Character } from "../../core/character";
+import type { Character } from "../../core/character";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button, cx, Disclosure, inputClass, Note, SelectBox, Tabs } from "../kit";
 import { type PartyFace, partyFace } from "../Portrait";
 import { ask } from "../confirm";
+import { revealContext } from "../../core/worldSearch";
 import type { ContentRegistry } from "../../core/registry";
 import type { Pack } from "../../core/schema";
 import type { StoredPack } from "../../storage/db";
@@ -183,16 +183,6 @@ function KindChips({ types, value, onChange, allLabel, extra }: { types: EntryTy
       )}
     </div>
   );
-}
-
-/** What a set of characters can see in this campaign. */
-export function revealContext(c: Campaign, chars: Character[]): RevealContext {
-  return {
-    characters: chars.map((ch) => ({ id: ch.id, level: totalLevel(ch), roles: { ...ch.campaignRoles, ...(c.roleValues[ch.id] ?? {}) } })),
-    flags: Object.fromEntries(c.lore.flags.map((f) => [f.id, f.on])),
-    session: Math.max(c.sessionsHeld, c.sessions.length),
-    entries: c.lore.entries,
-  };
 }
 
 type WorldMode = "entries" | "map" | "graph";
@@ -384,7 +374,10 @@ export function WorldReader({
   showingId,
   members = [],
   ties = [],
+  startEntry,
 }: {
+  /** The entry to open at first, when a search or link names one. */
+  startEntry?: string;
   lore: Lore;
   description?: string;
   empty?: ReactNode;
@@ -399,7 +392,7 @@ export function WorldReader({
   const [mode, setMode] = useState<WorldMode>("entries");
   const [full, setFull] = useState(false);
   const [typeId, setTypeId] = useState<string>("all");
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(startEntry ?? null);
   const [mapStart, setMapStart] = useState<string | undefined>();
   const [partyPick, setPartyPick] = useState<string | undefined>();
   const graph = withParty(lore, members, ties);
@@ -507,7 +500,10 @@ export function WorldEditor({
   registry,
   packs = [],
   onSavePack,
+  startEntry,
 }: {
+  /** The entry to open at first, when a search or link names one. */
+  startEntry?: string;
   campaign: Campaign;
   party: Character[];
   onSave: (c: Campaign) => void;
@@ -530,7 +526,7 @@ export function WorldEditor({
   });
   const [mode, setMode] = useState<WorldMode>("entries");
   const [full, setFull] = useState(false);
-  const [selected, setSelected] = useState<string | null>(lore.entries[0]?.id ?? null);
+  const [selected, setSelected] = useState<string | null>(startEntry ?? lore.entries[0]?.id ?? null);
   const [typeFilter, setTypeFilter] = useState("all");
   const [visibility, setVisibility] = useState<Visibility>("all");
   const [query, setQuery] = useState("");

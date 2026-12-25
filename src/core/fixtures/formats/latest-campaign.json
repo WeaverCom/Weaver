@@ -3,7 +3,7 @@
   "version": 1,
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 7,
+    "v": 8,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",
@@ -42,6 +42,17 @@
       "gp": 0
     },
     "gifts": [],
+    "asks": [
+      {
+        "id": "ask-1",
+        "at": "2026-12-01T10:00:00.000Z",
+        "to": [
+          "00000000-0000-4000-8000-000000000001"
+        ],
+        "kind": "roll",
+        "what": "save:dex"
+      }
+    ],
     "board": {
       "members": [
         {
@@ -115,7 +126,8 @@
             "priceCp": 100,
             "stock": 3
           }
-        ]
+        ],
+        "buys": 50
       }
     ],
     "rolls": [],
@@ -183,6 +195,12 @@
           "shared": true
         }
       ]
+    },
+    "combat": {
+      "active": true,
+      "round": 2,
+      "turn": 0,
+      "combatants": []
     },
     "downtime": {
       "id": "free-1",

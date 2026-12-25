@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { abilityModifier } from "../core/character";
 import { ABILITY_NAMES } from "../core/abilities";
+import { LEGENDARY } from "../core/foeUses";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import type { Ability, EntityKind } from "../core/schema";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -15,7 +16,9 @@ import { isFullyTranslated, isTranslated, tx } from "@/i18n/content";
 import { Badge, Clamp, cx, fmtMod, RulesText, spellLevelName } from "./kit";
 import { list, msg, t } from "@/i18n";
 import { categoryName, describeLanguages } from "./languageName";
+import { BonusRoll, RollText } from "./rollable";
 import { TableRows, tableCategory } from "./TableRows";
+import { FoeUsePips } from "./foeUses";
 
 export const KIND_NAMES: Record<EntityKind, string> = {
   class: msg("Class"),
@@ -564,7 +567,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
       )}
       {e.kind === "spell" && e.higherLevel && (
         <RulesText className="mt-2">
-          <strong>{t("At higher levels.")}</strong> {e.higherLevel}
+          <strong>{t("At higher levels.")}</strong> <RollText text={e.higherLevel} />
         </RulesText>
       )}
 
@@ -598,14 +601,27 @@ function describeBonuses(b: NonNullable<IndexedEntity<"species">["abilityBonuses
   return [...fixed, ...choose].join(", ");
 }
 
+/** "DEX +6, WIS +7", each a roll where rolling is on. */
+function Bonuses({ of, name }: { of: Record<string, string>; name: (key: string) => string }) {
+  return Object.entries(of).map(([k, v], i) => (
+    <span key={k}>
+      {i > 0 && ", "}
+      {name(k)} {/^[+−-]?\d+$/.test(v) ? <BonusRoll bonus={Number(v.replace("−", "-"))} text={v} label={name(k)} /> : v}
+    </span>
+  ));
+}
+
 function StatBlock({ c }: { c: IndexedEntity<"creature"> }) {
   const block = (title: string, list: { name: string; description: string }[]) =>
     list.length > 0 && (
       <div className="mt-3">
-        <h4 className="border-b border-madder/40 font-serif text-lg font-bold text-madder">{title}</h4>
+        <h4 className="flex flex-wrap items-center gap-2 border-b border-madder/40 font-serif text-lg font-bold text-madder">
+          {title}
+          {list === c.legendaryActions && <FoeUsePips name={LEGENDARY} />}
+        </h4>
         {list.map((x, i) => (
           <RulesText key={`${x.name}-${i}`} className="mt-1.5">
-            <strong className="italic">{x.name}.</strong> {x.description}
+            <strong className="italic">{x.name}.</strong> <FoeUsePips name={x.name} /> <RollText text={x.description} />
           </RulesText>
         ))}
       </div>
@@ -634,25 +650,18 @@ function StatBlock({ c }: { c: IndexedEntity<"creature"> }) {
           <div key={a} className="rounded border border-line py-1">
             <div className="text-xs text-ink-soft">{ABILITY_NAMES[a as Ability] ? t(ABILITY_NAMES[a as Ability]) : a}</div>
             <div className="font-bold">
-              {v} <span className="font-normal text-ink-soft">({fmtMod(abilityModifier(v))})</span>
+              {v}{" "}
+              <span className="font-normal text-ink-soft">
+                (<BonusRoll bonus={abilityModifier(v)} text={fmtMod(abilityModifier(v))} label={a.toUpperCase()} />)
+              </span>
             </div>
           </div>
         ))}
       </div>
       <Facts
         rows={[
-          [
-            t("Saving throws"),
-            Object.entries(c.saves)
-              .map(([k, v]) => `${k.toUpperCase()} ${v}`)
-              .join(", "),
-          ],
-          [
-            t("Skills"),
-            Object.entries(c.skills)
-              .map(([k, v]) => `${k} ${v}`)
-              .join(", "),
-          ],
+          [t("Saving throws"), Object.keys(c.saves).length > 0 && <Bonuses of={c.saves} name={(k) => k.toUpperCase()} />],
+          [t("Skills"), Object.keys(c.skills).length > 0 && <Bonuses of={c.skills} name={(k) => k} />],
           [t("Vulnerable"), d.vulnerable.join(", ")],
           [t("Resistant"), d.resist.join(", ")],
           [t("Immune"), d.immune.join(", ")],

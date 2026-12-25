@@ -1,1 +1,0 @@
-- Combat on phones: the fighters come first, each in a compact card, the turn button stays on screen while you scroll, and adding creatures folds away once the fight is set up.

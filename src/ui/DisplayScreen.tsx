@@ -18,7 +18,8 @@ import { rollerName } from "./Rolls";
 import { partyFace } from "./Portrait";
 import { Sigil } from "./Sigil";
 import { MapView } from "./world/MapView";
-import { revealContext } from "./world/WorldView";
+import { revealContext } from "../core/worldSearch";
+import { useWakeLock } from "./wakeLock";
 import { t } from "@/i18n";
 
 /** The address that opens a campaign's display in a window of its own. */
@@ -51,6 +52,7 @@ export function useCampaignChanges(id: string, onChange: () => void) {
 }
 
 export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Campaign; registry: ContentRegistry; onClose?: () => void }) {
+  useWakeLock();
   const [full, setFull] = useState(false);
   useEffect(() => {
     const on = () => setFull(!!document.fullscreenElement);

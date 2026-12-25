@@ -8,9 +8,10 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
 import { Undo2, X } from "lucide-react";
 import { formatFormula, parseDice, rollD20, rollFormula, type D20Mode, type D20Result, type DiceFormula, type RollResult } from "../core/dice";
+import type { RollAbout } from "../core/rollHints";
 import { t } from "@/i18n";
 import { rollDie } from "./dice";
-import { cx, fmtMod, SelectBox, type SelectOption } from "./kit";
+import { Button, cx, fmtMod, inputClass, SelectBox, type SelectOption } from "./kit";
 import { useUndoKeys } from "./undoKeys";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -23,6 +24,8 @@ interface TrayRoll {
   /** After a natural 20 on an attack: the damage to roll as a critical hit. */
   critDamage?: { label: string; formula: DiceFormula };
   critical?: boolean;
+  /** What a d20 roll was for: what may change it is offered beside it. */
+  about?: RollAbout;
   /** A homebrew system's roll: how it came out in words, and what that means. */
   note?: string;
   outcome?: { label: string; description: string };
@@ -64,10 +67,34 @@ const push = (r: Omit<TrayRoll, "id">) => {
   for (const l of rollListeners) l({ label: r.label, total: r.result.total, detail: d || undefined });
 };
 
-/** A D20 Test with the current advantage setting, which stays until changed. */
-export function rollTest(label: string, bonus: number, critDamage?: TrayRoll["critDamage"]) {
+/** A D20 Test with the current advantage setting, which stays until changed. Returns the total. */
+export function rollTest(label: string, bonus: number, more: Pick<TrayRoll, "critDamage" | "about"> = {}): number {
   const result = rollD20(bonus, mode, rollDie);
-  push({ label, result, ...(critDamage && result.natural === 20 ? { critDamage } : {}) });
+  push({ label, result, about: more.about, ...(more.critDamage && result.natural === 20 ? { critDamage: more.critDamage } : {}) });
+  return result.total;
+}
+
+/** Something that changes the last roll (a condition), once the player says it counts. */
+export interface TrayHint {
+  label: string;
+  mode?: "advantage" | "disadvantage";
+  minus?: number;
+}
+/** The newest d20 roll again with what the player accepted: a second die, or a number off. */
+function applyHint(roll: TrayRoll, hint: TrayHint) {
+  if (!isD20(roll.result)) return;
+  const was = roll.result;
+  const second = rollDie(20);
+  let next = 0;
+  // The first die stays: this only adds the second one.
+  const result = hint.mode ? rollD20(was.modifier, hint.mode, () => (next++ ? second : was.natural)) : { ...was, modifier: was.modifier - (hint.minus ?? 0), total: was.total - (hint.minus ?? 0) };
+  rolls = rolls.filter((r) => r.id !== roll.id);
+  push({ label: `${roll.label} (${hint.label})`, result });
+}
+
+/** Rolls made in rules text (rollable.tsx): kept with the others, without opening the tray over what's being read. */
+export function noteRoll(r: RollDone) {
+  for (const l of rollListeners) l(r);
 }
 
 /** Rolls damage or any dice formula ("2d6+2 slashing"). */
@@ -144,7 +171,7 @@ function D20Shape({ value, className, tone = "indigo" }: { value: ReactNode; cla
 }
 
 /** The newest roll, landing with a tumble while its number spins. */
-function Featured({ roll }: { roll: TrayRoll }) {
+function Featured({ roll, hints }: { roll: TrayRoll; hints: TrayHint[] }) {
   const reduce = useReducedMotion();
   const r = roll.result;
   const d20 = isD20(r);
@@ -213,6 +240,15 @@ function Featured({ roll }: { roll: TrayRoll }) {
         >
           {t("Roll critical damage")}
         </button>
+      )}
+      {hints.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {hints.map((h) => (
+            <button key={h.label} type="button" onClick={() => applyHint(roll, h)} className="rounded-full border border-madder/50 px-2.5 py-0.5 text-sm font-medium text-madder hover:bg-madder-wash">
+              {h.label}: {h.minus ? `−${h.minus}` : h.mode === "advantage" ? t("Advantage") : t("Disadvantage")}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -286,11 +322,36 @@ export function BannerUndo(props: Parameters<typeof UndoButton>[0]) {
 
 // ---------- tray ----------
 
+export type TrayCheck = SelectOption & { bonus: number; name: string; about?: RollAbout };
+
+/** Any dice, typed: "2d6 + 3". */
+function FormulaRoll() {
+  const [text, setText] = useState("");
+  const ok = !!parseDice(text);
+  return (
+    <form
+      className="flex gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ok) rollDice(text.trim(), text);
+      }}
+    >
+      <input aria-label={t("Dice to roll")} placeholder="2d6 + 3" className={cx(inputClass, "py-1")} value={text} onChange={(e) => setText(e.target.value.slice(0, 60))} />
+      <Button size="sm" className="h-auto" disabled={!ok} type="submit">
+        {t("Roll")}
+      </Button>
+    </form>
+  );
+}
+
 export function DiceTray({
   checks,
+  hintsFor,
   onlyOpen,
 }: {
-  checks: { label: string; options: (SelectOption & { bonus: number; name: string })[] }[];
+  checks: { label: string; options: TrayCheck[] }[];
+  /** What may change a roll: offered, never applied by itself. */
+  hintsFor?: (about: RollAbout) => TrayHint[];
   /** No floating die to open it: it shows up with a roll. */
   onlyOpen?: boolean;
 }) {
@@ -326,7 +387,11 @@ export function DiceTray({
               </button>
             </header>
 
-            {last ? <Featured roll={last} /> : <p className="rounded-xl border border-dashed border-line p-3 text-sm text-ink-soft">{t("Use a roll button on your sheet, or pick a die below.")}</p>}
+            {last ? (
+              <Featured roll={last} hints={last.about && isD20(last.result) && last.result.mode === "normal" ? (hintsFor?.(last.about) ?? []) : []} />
+            ) : (
+              <p className="rounded-xl border border-dashed border-line p-3 text-sm text-ink-soft">{t("Use a roll button on your sheet, or pick a die below.")}</p>
+            )}
 
             <div>
               <p className="mb-1 text-xs font-medium text-ink-soft">{t("Next roll")}</p>
@@ -361,7 +426,7 @@ export function DiceTray({
                 groups={checks.map((g) => ({ label: g.label, options: g.options }))}
                 onValueChange={(v) => {
                   const o = checks.flatMap((g) => g.options).find((x) => x.value === v);
-                  if (o) rollTest(o.name, o.bonus);
+                  if (o) rollTest(o.name, o.bonus, { about: o.about });
                   setCheck("");
                 }}
               />
@@ -382,6 +447,9 @@ export function DiceTray({
                     <span className="text-xs font-bold">d{d}</span>
                   </button>
                 ))}
+              </div>
+              <div className="mt-2">
+                <FormulaRoll />
               </div>
             </div>
 

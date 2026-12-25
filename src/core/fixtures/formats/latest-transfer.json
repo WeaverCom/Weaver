@@ -4,7 +4,7 @@
   "mode": "co-dm",
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 7,
+    "v": 8,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",
@@ -37,7 +37,7 @@
     },
     "party": [
       {
-        "v": 10,
+        "v": 11,
         "id": "00000000-0000-4000-8000-000000000001",
         "name": "Aria Vell",
         "ruleset": "5e-2024",
@@ -77,6 +77,12 @@
           "answered": []
         },
         "replies": [],
+        "asked": [
+          {
+            "id": "ask-1",
+            "result": 14
+          }
+        ],
         "purchases": [
           {
             "id": "buy-1",
@@ -437,6 +443,18 @@
       "gp": 0
     },
     "gifts": [],
+    "asks": [
+      {
+        "id": "ask-1",
+        "at": "2026-12-01T10:00:00.000Z",
+        "to": [
+          "00000000-0000-4000-8000-000000000001"
+        ],
+        "kind": "roll",
+        "what": "save:dex",
+        "dc": 13
+      }
+    ],
     "board": {
       "members": [],
       "bonds": [],
@@ -541,7 +559,8 @@
             "priceCp": 100,
             "stock": 3
           }
-        ]
+        ],
+        "buys": 50
       }
     ],
     "rolls": [
@@ -720,6 +739,33 @@
           "notes": "",
           "yearly": false,
           "shared": true
+        }
+      ]
+    },
+    "combat": {
+      "active": true,
+      "round": 2,
+      "turn": 0,
+      "combatants": [
+        {
+          "id": "wolf-1",
+          "name": "Wolf",
+          "initiative": 12,
+          "creatureRef": "srd-5-2:creature-wolf",
+          "hp": 4,
+          "hpMax": 11,
+          "ac": 12,
+          "conditions": [
+            "Prone"
+          ],
+          "conditionEnds": {
+            "Prone": 3
+          },
+          "notes": "",
+          "hidden": true,
+          "used": {
+            "legendary": 1
+          }
         }
       ]
     },

@@ -4,9 +4,10 @@
  * travels like the rest of the campaign does.
  */
 import { joinWaves } from "./fightEvents";
+import { LEGENDARY } from "./foeUses";
 import { allPendingChoices } from "./choices";
 import { totalLevel, type Character } from "./character";
-import { touch, type Campaign, type Combat, type Combatant, type Encounter, type EncounterMember, type Gift, type StashItem } from "./campaign";
+import { touch, turnOrder, type Campaign, type Combat, type Combatant, type Encounter, type EncounterMember, type Gift, type StashItem } from "./campaign";
 import { findSystem, systemProblems } from "./system";
 import { itemByName } from "./equipment";
 import { customItemKey, customItems, mixedEntries, mixStatus, ruledOutChoices } from "./mixing";
@@ -42,6 +43,12 @@ export function giveGold(c: Campaign, characterId: string, gp: number): Campaign
   if (!n) return c;
   const gift: Gift = { id: crypto.randomUUID(), name: "Gold", quantity: 1, notes: "", characterId, gp: n, at: new Date().toISOString() };
   return touch({ ...c, stash: { ...c.stash, gp: c.stash.gp - n }, gifts: [...c.gifts, gift] });
+}
+
+/** Shares the party's gold out evenly among `ids`; what doesn't divide stays in the stash. */
+export function splitGold(c: Campaign, ids: string[]): Campaign {
+  const each = ids.length ? Math.floor(c.stash.gp / ids.length) : 0;
+  return each ? ids.reduce((next, id) => giveGold(next, id, each), c) : c;
 }
 
 export const unclaimedGifts = (c: Pick<Campaign, "gifts">, ch: Character): Gift[] => c.gifts.filter((g) => g.characterId === ch.id && !ch.claimedGifts.includes(g.id));
@@ -82,8 +89,7 @@ export function claimGifts(c: Pick<Campaign, "gifts">, ch: Character, reg: Conte
 
 // ---------- initiative ----------
 
-/** The turn order: highest initiative first, ties by name; anyone without one yet goes last. */
-export const turnOrder = (combat: Combat): Combatant[] => [...combat.combatants].sort((a, b) => (b.initiative ?? -Infinity) - (a.initiative ?? -Infinity) || a.name.localeCompare(b.name));
+export { turnOrder };
 
 const withCombat = (c: Campaign, combat: Combat): Campaign => touch({ ...c, combat });
 
@@ -93,6 +99,12 @@ const pending = (combat: Combat | undefined): Pick<Combat, "events" | "waves"> =
 export const startCombat = (c: Campaign, combatants: Combatant[] = c.combat?.combatants ?? []): Campaign =>
   withCombat(c, joinWaves({ ...pending(c.combat), active: true, round: 1, turn: 0, combatants }));
 export const endCombat = (c: Campaign): Campaign => (c.combat ? withCombat(c, { ...c.combat, active: false, round: 0, turn: 0, events: undefined, waves: undefined }) : c);
+
+/** After a fight: the foes go, the party stays, ready for the next one. */
+export const clearFoes = (c: Campaign): Campaign =>
+  c.combat
+    ? withCombat(c, { ...c.combat, combatants: c.combat.combatants.filter((x) => x.characterId).map(({ initiative: _, joined: __, ...x }) => ({ ...x, conditions: [], conditionEnds: {} })) })
+    : c;
 
 export function addCombatant(c: Campaign, x: Omit<Combatant, "id" | "conditions" | "conditionEnds" | "notes"> & Partial<Pick<Combatant, "conditions" | "conditionEnds" | "notes">>): Campaign {
   const combat: Combat = c.combat ?? { active: false, round: 0, turn: 0, combatants: [] };
@@ -118,10 +130,17 @@ export function nextTurn(c: Campaign): Campaign {
   const combat = c.combat;
   if (!combat?.active || combat.combatants.length === 0) return c;
   const next = combat.turn + 1;
-  if (next < combat.combatants.length) return withCombat(c, { ...combat, turn: next });
+  if (next < combat.combatants.length) return withCombat(c, freshTurn({ ...combat, turn: next }));
   const round = combat.round + 1;
   // Conditions with a set length wear off as their last round ends.
-  return withCombat(c, joinWaves({ ...combat, turn: 0, round, combatants: combat.combatants.map((x) => dropExpired(x, round)) }));
+  return withCombat(c, freshTurn(joinWaves({ ...combat, turn: 0, round, combatants: combat.combatants.map((x) => dropExpired(x, round)) })));
+}
+
+/** Whoever's turn begins gets its legendary actions back. */
+function freshTurn(combat: Combat): Combat {
+  const now = turnOrder(combat)[combat.turn];
+  if (!now?.used?.[LEGENDARY]) return combat;
+  return { ...combat, combatants: combat.combatants.map((x) => (x.id === now.id ? { ...x, used: { ...x.used, [LEGENDARY]: 0 } } : x)) };
 }
 
 function dropExpired(x: Combatant, round: number): Combatant {
@@ -153,6 +172,26 @@ export function setConditions(c: Campaign, id: string, names: string[]): Campaig
 /** Pins (or unpins) a compendium entry above the tracker. */
 export function togglePinned(c: Campaign, ref: string): Campaign {
   return touch({ ...c, pinned: c.pinned.includes(ref) ? c.pinned.filter((r) => r !== ref) : [...c.pinned, ref].slice(-24) });
+}
+
+/**
+ * Rolls initiative for everyone who hasn't: foes with the same stat block share one roll, as the rules have it.
+ * `skip` leaves out those who roll their own.
+ */
+export function rollInitiative(c: Campaign, rollFor: (x: Combatant) => number, skip: (x: Combatant) => boolean = () => false): Campaign {
+  if (!c.combat) return c;
+  const groups = new Map<string, number>();
+  for (const x of c.combat.combatants) if (x.creatureRef && !x.entryId && x.initiative !== undefined && !groups.has(x.creatureRef)) groups.set(x.creatureRef, x.initiative);
+  return withCombat(c, {
+    ...c.combat,
+    combatants: c.combat.combatants.map((x) => {
+      if (x.initiative !== undefined || skip(x)) return x;
+      const key = x.entryId || x.characterId ? undefined : x.creatureRef;
+      const initiative = (key ? groups.get(key) : undefined) ?? rollFor(x);
+      if (key) groups.set(key, initiative);
+      return { ...x, initiative };
+    }),
+  });
 }
 
 /** Hurts (or heals, when negative) a combatant that tracks hit points. */

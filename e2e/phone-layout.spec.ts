@@ -494,7 +494,7 @@ test("a fight on a phone: the fighters come first, each in a compact card, and t
     .getByRole("button", { name: /to the fight/ })
     .first()
     .click();
-  await page.getByRole("button", { name: /Roll initiative for everyone/ }).click();
+  await page.getByRole("button", { name: "Roll initiative", exact: true }).click();
   await page.getByRole("button", { name: "Start the fight" }).click();
   await section("Rules");
   await section("Combat");
@@ -503,12 +503,15 @@ test("a fight on a phone: the fighters come first, each in a compact card, and t
   const fighters = page.getByRole("list").filter({ has: page.getByRole("spinbutton", { name: /^Initiative of/ }) });
   const cards = fighters.getByRole("listitem");
   await expect(cards).toHaveCount(6);
-  for (const card of await cards.all()) expect((await card.boundingBox())!.height, "a card is three lines").toBeLessThan(190);
+  for (const card of await cards.all()) expect((await card.boundingBox())!.height, "a fighter is two lines at most").toBeLessThan(110);
   await cards.last().scrollIntoViewIfNeeded();
   const next = page.getByRole("button", { name: "Next turn" });
   await expect(next).toBeInViewport();
-  await cards.last().getByRole("spinbutton", { name: "Amount" }).fill("4");
-  await cards.last().getByRole("button", { name: "Hit" }).click();
+  await cards.last().getByRole("checkbox").check();
+  const bar = page.getByRole("group", { name: "Selected fighters" });
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  await bar.getByRole("spinbutton", { name: "Amount" }).fill("4");
+  await bar.getByRole("button", { name: "Damage" }).click();
   await expect(cards.last()).toContainText("6/ 10");
   await next.click();
   await page.screenshot({ path: "e2e-screenshots/phone-fight.png" });

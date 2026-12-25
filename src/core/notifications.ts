@@ -7,6 +7,7 @@ import { z } from "zod";
 import { handoutsFor, type Campaign } from "./campaign";
 import type { Character } from "./character";
 import { customItems, customItemKey, mixStatus } from "./mixing";
+import { asksFor } from "./asks";
 import { planFor } from "./downtime";
 import { levelRequests } from "./progress";
 import { hasAnswered, nextBooking } from "./schedule";
@@ -22,6 +23,7 @@ export const NEWS_KINDS = [
   "offer",
   "downtime",
   "results",
+  "call",
   // For everyone
   "soon",
   // For the GM
@@ -55,7 +57,7 @@ export type News = z.infer<typeof News>;
 /** What can be turned off together. */
 export const TOPICS = {
   sessions: ["ask", "booked", "moved", "cancelled", "soon", "answered"],
-  story: ["handout", "gift", "offer", "downtime", "results"],
+  story: ["handout", "gift", "offer", "downtime", "results", "call"],
   requests: ["joined", "level", "item", "mix", "device"],
 } as const satisfies Record<string, readonly NewsKind[]>;
 export type Topic = keyof typeof TOPICS;
@@ -93,6 +95,8 @@ function playerNews(old: Campaign, next: Campaign, mine: readonly Character[], n
 
   for (const m of mine) {
     out.push(...giftNews(next, m));
+    const asked = new Set(old.asks.map((a) => a.id));
+    for (const a of asksFor(next, m, now)) if (!asked.has(a.id)) out.push(about(next, "call", `${a.id}:${m.id}`, { characterId: m.id, who: m.name }));
     const done = new Set(m.party.answered.map((a) => a.id));
     const had = new Set(old.board.offers.map((o) => o.id));
     for (const o of next.board.offers)
