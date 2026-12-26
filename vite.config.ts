@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import process from "node:process";
-import { allLicenses } from "./scripts/licenses";
+import { allLicenses } from "./scripts/licenses.ts";
 const host = process.env.TAURI_DEV_HOST;
 /** Web build for GitHub Pages: served under /<repo>/ and protected by a CSP meta tag (Tauri sets its own CSP). */
 const pages = process.env.WEAVER_PAGES === "1";
