@@ -47,6 +47,16 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsecret-1-dev
       - run: npm ci --ignore-scripts
       - run: npm test
+      # What the installed app shows as "What's new": the action puts the release's text in latest.json too.
+      - name: What's new
+        id: notes
+        shell: bash
+        run: |
+          {
+            echo "text<<END_OF_NOTES"
+            npm run -s release-notes
+            echo "END_OF_NOTES"
+          } >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -59,7 +69,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Weaver ${{ github.ref_name }}
-          releaseBody: See CHANGELOG.md for what changed. The builds are not code-signed yet, so your system may warn you the first time you open them.
+          releaseBody: ${{ steps.notes.outputs.text }}
           releaseDraft: true
           # latest.json tells installed apps about this version (the "names" job fixes its file names).
           includeUpdaterJson: true
@@ -104,6 +114,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Full release notes, with the downloads
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --notes-file "docs/releases/${GITHUB_REF_NAME#v}.md"
       - name: Rename the desktop files
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
