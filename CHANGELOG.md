@@ -125,6 +125,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The names of conditions and of the spell you concentrate on now show in your language in Play.
 - Portuguese and Spanish: about 40 texts that were still in English are translated, among them the build steps, item quantities, spell slots, conditions, imports and the workshop.
 - World on phones: long entry names no longer make the whole page wider than the screen (it shrank everything); entries sit in one card, and field names get their own line.
+- The bundled rules say only what the System Reference Documents say. A few names, sentences and later corrections
+  from the printed books had come along with the data; they now have the SRD's own words, and an automatic check
+  stops any word the SRD doesn't use.
+- Some rules read "as if they were 3" or "behind 3" where they should say "difficult terrain" or "total cover".
+- Every copy of Weaver now carries the full licenses of its fonts, styles and, in the desktop app, its Rust
+  libraries. Settings, About and legal, "Third-party notices" shows them all, also offline.
+- Armor and weapon training in packs you import is read from each feature's own words, so it also works for features
+  Weaver has never heard of.
 
 ### Added
 - Play counts the arrows, bolts and bullets you carry beside each weapon that shoots them, and one tap uses one.
