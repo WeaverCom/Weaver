@@ -31,7 +31,7 @@ export function qualify(ref: string, packId: string): string {
   return ref.includes(":") ? ref : `${packId}:${ref}`;
 }
 
-/** A readable name for an entry whose pack isn't here, from its id: `my-pack:blood-hunter` is "Blood Hunter". */
+/** A readable name for an entry whose pack isn't here, from its id: `my-pack:ember-knight` is "Ember Knight". */
 export function nameFromRef(ref: string): string {
   return ref
     .slice(ref.indexOf(":") + 1)

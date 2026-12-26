@@ -258,10 +258,10 @@ describe("effects, fields, rolls, levels and layout of a system", () => {
   });
 });
 
-describe("a different game shaped like a d20 skill system (generic, not any one book)", () => {
+describe("a different game shaped like a d20 skill system (made up for this test)", () => {
   /** Five attributes, dice-pool skill tests (best die of N), classes that change pools, trained skills. */
   const mk = () => {
-    const stats = ["agi", "str", "int", "pre", "vig"].map((id) => ({ id, name: id.toUpperCase(), description: "", min: 0, max: 5, default: 1 }));
+    const stats = ["grace", "might", "wits", "nerve", "grit"].map((id) => ({ id, name: id.toUpperCase(), description: "", min: 0, max: 5, default: 1 }));
     const base = {
       kind: "system",
       id: "skill-d20",
@@ -273,17 +273,17 @@ describe("a different game shaped like a d20 skill system (generic, not any one 
       statBudget: 9,
       statBudgetFormula: undefined,
       stats,
-      derived: [{ id: "defense", name: "Defense", formula: "10 + @agi", description: "" }],
+      derived: [{ id: "defense", name: "Defense", formula: "10 + @grace", description: "" }],
       rests: [],
       groups: [],
-      fields: [{ id: "klass", name: "Class", type: "choice", options: ["Fighter", "Specialist", "Occultist"], min: 0, max: 10, description: "" }],
+      fields: [{ id: "klass", name: "Class", type: "choice", options: ["Guard", "Expert", "Seeker"], min: 0, max: 10, description: "" }],
       tracks: [
-        { id: "hp", name: "HP", max: "choose(@klass_index, 20, 16, 12) + @vig + (@level - 1) * (choose(@klass_index, 4, 3, 2) + @vig)", start: "full", style: "number", description: "" },
-        { id: "effort", name: "Effort", max: "choose(@klass_index, 2, 3, 4) + @pre", start: "full", style: "number", description: "" },
+        { id: "hp", name: "HP", max: "choose(@klass_index, 15, 12, 9) + @grit + (@level - 1) * (choose(@klass_index, 5, 4, 3) + @grit)", start: "full", style: "number", description: "" },
+        { id: "focus", name: "Focus", max: "choose(@klass_index, 1, 3, 5) + @nerve", start: "full", style: "number", description: "" },
       ],
       rolls: [],
-      skills: ["acrobatics", "athletics", "occultism"].map((id, i) => ({ id, name: id, stat: ["agi", "str", "int"][i], description: "" })),
-      skillRanks: { max: 3, budget: 0, budgetFormula: "choose(@klass_index, 3, 5, 4) + @int" },
+      skills: ["acrobatics", "athletics", "lore"].map((id, i) => ({ id, name: id, stat: ["grace", "might", "wits"][i], description: "" })),
+      skillRanks: { max: 3, budget: 0, budgetFormula: "choose(@klass_index, 2, 6, 4) + @wits" },
       skillRoll: {
         mode: "best",
         dice: "1d20",
@@ -327,20 +327,20 @@ describe("a different game shaped like a d20 skill system (generic, not any one 
     expect(checkSystem(sys)).toEqual([]);
   });
   it("a choice changes pools and budgets through choose()", () => {
-    let c = setStat(hero(), sys, "vig", 2);
-    expect(trackStates(c, sys, reg).find((t) => t.id === "hp")!.max).toBe(0 + 2); // no class yet: choose() gives 0, plus VIG
-    c = setField(c, sys, "klass", "Fighter");
-    expect(trackStates(c, sys, reg).find((t) => t.id === "hp")!.max).toBe(22);
+    let c = setStat(hero(), sys, "grit", 2);
+    expect(trackStates(c, sys, reg).find((t) => t.id === "hp")!.max).toBe(0 + 2); // no class yet: choose() gives 0, plus GRIT
+    c = setField(c, sys, "klass", "Guard");
+    expect(trackStates(c, sys, reg).find((t) => t.id === "hp")!.max).toBe(17);
     c = setLevel(c, sys, 3);
-    expect(trackStates(c, sys, reg).find((t) => t.id === "hp")!.max).toBe(22 + 2 * (4 + 2));
-    expect(trackStates(setField(c, sys, "klass", "Occultist"), sys, reg).find((t) => t.id === "effort")!.max).toBe(4 + 1);
-    expect(rankBudgetFor(setField(setStat(c, sys, "int", 3), sys, "klass", "Specialist"), sys)).toBe(5 + 3);
+    expect(trackStates(c, sys, reg).find((t) => t.id === "hp")!.max).toBe(17 + 2 * (5 + 2));
+    expect(trackStates(setField(c, sys, "klass", "Seeker"), sys, reg).find((t) => t.id === "focus")!.max).toBe(5 + 1);
+    expect(rankBudgetFor(setField(setStat(c, sys, "wits", 3), sys, "klass", "Expert"), sys)).toBe(6 + 3);
   });
   it("the level shows as a percentage when the system says so", () => {
     expect(levelText(sys, 5)).toBe("25%");
   });
   it("every skill gets a roll: N dice, best one counts, zero means two and the lowest", () => {
-    const c = setRank(setStat(hero(), sys, "str", 3), sys, "athletics", 2);
+    const c = setRank(setStat(hero(), sys, "might", 3), sys, "athletics", 2);
     const spec = rollSpecs(c, sys, reg).find((r) => r.id === "skill_athletics")!;
     expect(spec).toMatchObject({ mode: "best", bonus: 10, best: { count: 3, die: 20, keep: "highest" } });
     const seq = [4, 17, 9];
@@ -348,14 +348,14 @@ describe("a different game shaped like a d20 skill system (generic, not any one 
     const r = performRoll(spec, () => seq[i++]);
     expect(r).toMatchObject({ kept: 17, total: 27 });
     // Attribute 0: roll two dice, keep the lowest.
-    const zero = rollSpecs(setStat(c, sys, "str", 0), sys, reg).find((x) => x.id === "skill_athletics")!;
+    const zero = rollSpecs(setStat(c, sys, "might", 0), sys, reg).find((x) => x.id === "skill_athletics")!;
     const two = [15, 6];
     i = 0;
     expect(performRoll(zero, () => two[i++]).kept).toBe(6);
     expect(rollSpecs(c, sys, reg).filter((x) => x.id.startsWith("skill_")).length).toBe(3);
   });
   it("compares a roll with a difficulty when one is given", () => {
-    const c = setStat(hero(), sys, "agi", 2);
+    const c = setStat(hero(), sys, "grace", 2);
     const spec = rollSpecs(c, sys, reg).find((r) => r.id === "skill_acrobatics")!;
     expect(spec.askTarget).toBe(true);
     expect(performRoll(spec, () => 12, undefined, 12)).toMatchObject({ dc: 12, passed: true });

@@ -178,3 +178,14 @@ test("a quick build with the 2014 rules is ready to play", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Take damage" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("the notices that travel with the app can be read in it", async ({ page }) => {
+  await nav(page, "Settings").click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "About and legal" }).click();
+  await page.getByRole("link", { name: "Third-party notices" }).click();
+  const notices = page.getByRole("dialog").getByRole("region", { name: "Third-party notices" });
+  // The rules, a font (its license must ship with it) and a library.
+  for (const text of ["System Reference Document 5.2.1", "SIL OPEN FONT LICENSE", "## react - "]) await expect(notices).toContainText(text);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

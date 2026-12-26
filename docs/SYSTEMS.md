@@ -58,7 +58,7 @@ changes each number under "What changes these numbers".
 A `feat` can have `systemUse`: what using it spends and what it rolls.
 
 ```json
-{ "costs": [{ "track": "effort", "amount": "3" }], "roll": "occultism_roll", "dc": "10 + @pre", "note": "Needs a free hand." }
+{ "costs": [{ "track": "mana", "amount": "3" }], "roll": "lore_roll", "dc": "10 + @wits", "note": "Needs a free hand." }
 ```
 
 On the sheet a picked feature with `systemUse` gets a **Use** button showing its cost. It is disabled when a
@@ -111,7 +111,7 @@ A formula is read by a small calculator, never run as code. It understands:
   `mod(@str)` of 17 is 3);
 - `choose(i, a, b, c…)`, the i-th value counting from 1 (0 gives 0). A choice field `klass` exposes `@klass_index`
   (1 for its first option, 2 for the second…), so anything can depend on a class or origin:
-  `choose(@klass_index, 20, 16, 12) + @vig`.
+  `choose(@klass_index, 12, 10, 8) + @might`.
 
 Ids used in formulas are lowercase letters, digits and `_`, starting with a letter. The Workshop checks them
 as you write: unknown names, syntax errors and derived values that depend on each other in a loop are

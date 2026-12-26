@@ -22,7 +22,7 @@ import { txName } from "@/i18n/content";
 export interface WorldRef {
   id: string;
   name: string;
-  /** Where it sits or what it is ("Luskan", "Player character"). */
+  /** Where it sits or what it is ("Bellhaven", "Player character"). */
   hint?: string;
   /** Its kind's icon name (world entries). */
   icon?: string;

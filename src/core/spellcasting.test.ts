@@ -76,7 +76,7 @@ describe("casting sources and picks", () => {
   });
 });
 
-describe("imported third caster (Eldritch Knight style)", () => {
+describe("imported third caster (a fighter subclass)", () => {
   // Invented fixture in community-format shape.
   const files = [
     {

@@ -123,7 +123,7 @@ test("main screens fit a phone", async ({ page }) => {
   await page.getByRole("button", { name: "Start with suggested types" }).click();
   await page.getByRole("combobox", { name: "New entry" }).click();
   await page.getByRole("option").first().click();
-  await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Western Heartlands of the realm and beyond");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Windward Lowlands of the realm and beyond");
   await fits(page, "World");
   await reachable(page, "World");
   await pickPlace(page, "Campaign section", "Combat");

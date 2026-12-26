@@ -1,54 +1,45 @@
 /**
- * Rules the the community data format text can't express as data, applied by name after conversion (and to the SRD build):
- * armor/weapon proficiencies from features, feats and traits; movement and fighting-style bonuses;
- * resources that change how they recharge. Each grant is only added when the feature's own text
- * names it, so a differently-worded printing of the same feature is left alone.
+ * Rules the community data format keeps in its text and not as data, added after conversion (and to the SRD build):
+ * armor and weapon proficiencies, read from the words of features, feats and traits; movement and fighting-style
+ * bonuses and resources that change how they recharge, for the SRD's own features by name.
  */
 import { languagesFromText } from "../languages";
 import { masteriesFromText } from "../masteries";
 // biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
-interface ProfRule {
-  /** Matches the owner entity (class, subclass, species, feat) name. */
-  owner: RegExp;
-  /** Matches the feature/trait name (feats: ignored). */
-  feature?: RegExp;
-  armor?: string[];
-  weapons?: string[];
-}
+const OFFERS_A_CHOICE = /\b(choose|choice|one of the following)\b/i;
 
-const HEAVY: ProfRule["armor"] = ["Heavy armor"];
-export const PROFICIENCY_RULES: ProfRule[] = [
-  { owner: /^(Life|Nature|Forge|Order|Solidarity|Strength) Domain/, feature: /Bonus Proficienc/, armor: HEAVY },
-  { owner: /^(Tempest|War|Twilight|Zeal) Domain/, feature: /Bonus Proficienc/, armor: HEAVY, weapons: ["Martial weapons"] },
-  { owner: /^College of Valor$/, feature: /Bonus Proficiencies|Martial Training/, armor: ["Medium armor", "Shields"], weapons: ["Martial weapons"] },
-  { owner: /^College of Swords$/, feature: /Bonus Proficiencies/, armor: ["Medium armor"], weapons: ["Scimitar"] },
-  { owner: /^Armorer$/, feature: /Tools of the Trade/, armor: HEAVY },
-  { owner: /^Battle Smith$/, feature: /Battle Ready/, weapons: ["Martial weapons"] },
-  { owner: /^(Bladesinging|Bladesinger)$/, feature: /Training in War and Song/, armor: ["Light armor"] },
-  { owner: /^The Hexblade$/, feature: /Hex Warrior/, armor: ["Medium armor", "Shields"], weapons: ["Martial weapons"] },
-  { owner: /^Dwarf$/, feature: /Dwarven Combat Training/, weapons: ["Battleaxe", "Handaxe", "Light hammer", "Warhammer"] },
-  { owner: /^Elf\b/, feature: /Elf Weapon Training/, weapons: ["Longsword", "Shortsword", "Shortbow", "Longbow"] },
-  { owner: /^(Gith|Githyanki)\b/, feature: /Martial Prodigy/, armor: ["Light armor", "Medium armor"], weapons: ["Shortsword", "Longsword", "Greatsword"] },
-  { owner: /^Heavily Armored$/, armor: HEAVY },
-  { owner: /^Lightly Armored$/, armor: ["Light armor", "Shields"] },
-  { owner: /^Moderately Armored$/, armor: ["Medium armor", "Shields"] },
-  { owner: /^Martial Weapon Training$/, weapons: ["Martial weapons"] },
-];
-
-const stems = (x: string) => x.toLowerCase().replace(/s$/, "");
-const said = (text: string, item: string) => text.toLowerCase().includes(stems(item));
-
-function grant(owner: string, feature: string | undefined, text: string) {
-  const out = { armor: [] as string[], weapons: [] as string[], tools: [] as string[] };
-  for (const r of PROFICIENCY_RULES) {
-    if (!r.owner.test(owner)) continue;
-    if (r.feature && !(feature && r.feature.test(feature))) continue;
-    for (const a of r.armor ?? []) if (said(text, a) || (a === "Shields" && /shield/i.test(text))) out.armor.push(a);
-    for (const w of r.weapons ?? []) if (said(text, w)) out.weapons.push(w);
+/**
+ * Armor and weapons a feature, trait or feat makes the character proficient with, read from its own words ("You gain
+ * proficiency with medium armor and the scimitar"). A single weapon counts when `isWeapon` knows its name; a part
+ * that offers a choice ("two martial weapons of your choice") is left to the player.
+ */
+export function proficienciesFromText(text: string, isWeapon: (name: string) => boolean) {
+  const armor = new Set<string>();
+  const weapons = new Set<string>();
+  if (/\bone of the following\b/i.test(text)) return undefined;
+  for (const [, list] of text.matchAll(/\byou (?:also |then )?(?:gain|have|are) (?:proficiency|proficient|training|trained) (?:with|in) ([^.;:]+)/gi)) {
+    const parts = list.split(/,\s*(?:and\s+)?|\s+and\s+/).map((x) =>
+      x
+        .replace(/^(?:you gain )?(?:proficiency |training )?(?:with )?(?:the |all )?/i, "")
+        .trim()
+        .toLowerCase(),
+    );
+    parts.forEach((part, k) => {
+      if (OFFERS_A_CHOICE.test(part)) return;
+      // "light and medium armor": the first weight has no "armor" of its own.
+      const weight = part.match(/^(light|medium|heavy)( armor)?$/);
+      if (weight && (weight[2] || parts.slice(k + 1).some((x) => /^(light|medium|heavy) armor$/.test(x)))) armor.add(`${weight[1][0].toUpperCase()}${weight[1].slice(1)} armor`);
+      else if (/^shields?$/.test(part)) armor.add("Shields");
+      else if (/^(simple|martial) weapons$/.test(part)) weapons.add(`${part[0].toUpperCase()}${part.slice(1)}`);
+      else {
+        const one = [part, part.replace(/s$/, "")].find(isWeapon);
+        if (one) weapons.add(`${one[0].toUpperCase()}${one.slice(1)}`);
+      }
+    });
   }
-  return out.armor.length || out.weapons.length ? out : undefined;
+  return armor.size || weapons.size ? { armor: [...armor], weapons: [...weapons], tools: [] as string[] } : undefined;
 }
 
 type Mod = Raw;
@@ -82,16 +73,16 @@ const RAGE_MODS: Mod[] = [
 
 const has = (e: Raw, key: string) => Array.isArray(e[key]) && e[key].length > 0;
 
-/** Applies the rules above to converted entities in place. Safe to run twice. */
-export function applyKnownRules<T extends object>(entities: T[]): T[] {
+/** Applies the rules above to converted entities in place. Safe to run twice. `isWeapon` says which names are weapons. */
+export function applyKnownRules<T extends object>(entities: T[], isWeapon: (name: string) => boolean = () => false): T[] {
   for (const e of entities as Raw[]) {
     if (e.kind === "feat" || e.kind === "optional-feature") {
       const n = NAMED_MODS[e.name as string];
       if (n?.kinds.includes(e.kind) && !has(e, "modifiers")) e.modifiers = n.mods.map((m) => ({ ...m }));
       if (e.kind === "feat") {
         if (e.name === "Alert" && e.description?.includes("+5") && !has(e, "modifiers")) e.modifiers = [{ target: "initiative", value: 5, note: "Alert" }];
-        if (e.name === "Skill Expert" && e.grants?.skills && !e.grants.expertise) e.grants = { ...e.grants, expertise: 1 };
-        const g = grant(e.name, undefined, e.description ?? "");
+        if (e.grants?.skills && !e.grants.expertise && /\bgain expertise\b/i.test(e.description ?? "")) e.grants = { ...e.grants, expertise: 1 };
+        const g = proficienciesFromText(e.description ?? "", isWeapon);
         if (g && !e.proficiencies) e.proficiencies = g;
         const mastered = e.masteries ? undefined : masteriesFromText(e.description ?? "");
         if (mastered) e.masteries = mastered;
@@ -102,12 +93,13 @@ export function applyKnownRules<T extends object>(entities: T[]): T[] {
       for (const f of e.features ?? []) {
         const mods = byFeature?.[f.name];
         if (mods && !has(f, "modifiers")) f.modifiers = mods.map((m) => ({ ...m }));
-        const g = grant(e.name, f.name, f.description ?? "");
+        // A class's own proficiencies are in its entry; its features may only offer them ("choose one of these orders").
+        const g = e.kind === "subclass" ? proficienciesFromText(f.description ?? "", isWeapon) : undefined;
         const spoken = f.languages ? undefined : languagesFromText(f.description ?? "");
         if (spoken) f.languages = spoken;
         const mastered = f.masteries ? undefined : masteriesFromText(f.description ?? "");
         if (mastered) f.masteries = mastered;
-        if (g && !f.proficiencies) f.proficiencies = { armor: g.armor, weapons: g.weapons, tools: [] };
+        if (g && !f.proficiencies) f.proficiencies = g;
         if (e.kind === "class" && String(e.id).split(":").pop() === "barbarian" && f.name === "Rage" && !f.toggle) {
           f.toggle = true;
           if (!has(f, "modifiers")) f.modifiers = RAGE_MODS.map((m) => ({ ...m }));
@@ -125,10 +117,10 @@ export function applyKnownRules<T extends object>(entities: T[]): T[] {
     if (e.kind === "species") {
       const traits: Raw[] = [...(e.traits ?? []), ...(e.variants ?? []).flatMap((v: Raw) => v.traits ?? [])];
       for (const t of traits) {
-        const g = grant(e.name, t.name, t.description ?? "");
+        const g = proficienciesFromText(t.description ?? "", isWeapon);
         const spoken = t.languages ? undefined : languagesFromText(t.description ?? "");
         if (spoken) t.languages = spoken;
-        if (g && !t.proficiencies) t.proficiencies = { armor: g.armor, weapons: g.weapons, tools: [] };
+        if (g && !t.proficiencies) t.proficiencies = g;
       }
     }
   }

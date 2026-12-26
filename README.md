@@ -145,7 +145,7 @@ help is in [SUPPORT.md](SUPPORT.md). Translators: [docs/TRANSLATING.md](docs/TRA
 
 ## Legal
 
-Code: [GNU AGPL-3.0-or-later](LICENSE). You may use, study, change and share Weaver, also commercially, as long as every copy and every modified version, including one offered as a website, stays under the same license with its full source available. Includes material from the System Reference Documents 5.1 and 5.2 by Wizards of the Coast
+Code: [GNU AGPL-3.0-or-later](LICENSE). You may use, study, change and share Weaver, also commercially, as long as every copy and every modified version, including one offered as a website, stays under the same license with its full source available. Includes material from the System Reference Documents 5.1 and 5.2.1 by Wizards of the Coast
 LLC, licensed under CC-BY-4.0. Weaver is an independent project. It is not affiliated with, endorsed or sponsored
 by Wizards of the Coast or D&D Beyond. "Dungeons & Dragons" and "D&D" are trademarks of Wizards of the Coast LLC;
 Weaver uses no logos or artwork of theirs. Full notices for third-party material: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

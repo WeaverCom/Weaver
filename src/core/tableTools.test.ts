@@ -292,7 +292,7 @@ describe("a compendium entry in a table", () => {
     expect(r.map((x) => x.table)).toEqual(["Odd things", "Odd things"]);
   });
   it("reaches the loot without the markup", () => {
-    const next = resultsToLoot(campaign(), [{ table: "x", text: "A map to @[Luskan]", quantity: 1, gp: 0 }], reg);
-    expect(next.stash.items[0].name).toBe("A map to Luskan");
+    const next = resultsToLoot(campaign(), [{ table: "x", text: "A map to @[Bellhaven]", quantity: 1, gp: 0 }], reg);
+    expect(next.stash.items[0].name).toBe("A map to Bellhaven");
   });
 });

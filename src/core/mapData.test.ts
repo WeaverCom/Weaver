@@ -73,7 +73,7 @@ describe("what players get of a map", () => {
             [10, 0],
             [10, 10],
           ],
-          label: "Dock Ward",
+          label: "Lantern Quay",
           entryId: city.id,
           tone: "indigo",
           onPick: false,
@@ -119,7 +119,7 @@ describe("what players get of a map", () => {
           reveal: { mode: "hidden" },
         },
       ],
-      labels: [{ id: "l", x: 5, y: 5, text: "Sea of Swords", size: 2, rotation: 0, tone: "ink", reveal: { mode: "inherit" } }],
+      labels: [{ id: "l", x: 5, y: 5, text: "Bay of Gulls", size: 2, rotation: 0, tone: "ink", reveal: { mode: "inherit" } }],
       levels: [cellar.id, lair.id],
       fog: { on: true, strokes: [{ op: "reveal", x: 5, y: 5, r: 3 }] },
     },
@@ -132,7 +132,7 @@ describe("what players get of a map", () => {
       expect(m.regions.map((r) => r.id)).toEqual(["r1", "r3"]);
       expect(m.regions[1].entryId).toBeUndefined();
       expect(m.routes).toEqual([]);
-      expect(m.labels.map((l) => l.text)).toEqual(["Sea of Swords"]);
+      expect(m.labels.map((l) => l.text)).toEqual(["Bay of Gulls"]);
       expect(m.levels).toEqual([cellar.id]);
       expect(m.fog.strokes).toHaveLength(1);
     }

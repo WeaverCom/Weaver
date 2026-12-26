@@ -114,7 +114,7 @@ for (const { width, height, size, font } of PHONES)
       /** A campaign with someone in the party, a fight and the world: empty sections hide what overflows. */
       const campaign = async () => {
         await page.getByRole("button", { name: "New campaign" }).first().click();
-        await page.getByRole("dialog").getByRole("textbox").first().fill("The Forgotten Realms");
+        await page.getByRole("dialog").getByRole("textbox").first().fill("The Hundred Islands");
         await page.getByRole("button", { name: "Create" }).click();
         await choose("Campaign section", "Party");
         await page.getByRole("combobox", { name: "Add one of your characters" }).click();
@@ -131,7 +131,7 @@ for (const { width, height, size, font } of PHONES)
         await page.getByRole("button", { name: "Start with suggested types" }).click();
         await page.getByRole("combobox", { name: "New entry" }).click();
         await page.getByRole("option").first().click();
-        await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Western Heartlands of the realm and beyond");
+        await page.getByRole("textbox", { name: "Name", exact: true }).fill("The Windward Lowlands of the realm and beyond");
       };
 
       await page.goto("./");
@@ -267,7 +267,7 @@ test("the party on a computer: buttons in sight, and the same numbers after its 
     .getByRole("button", { name: /^Campaigns/ })
     .click();
   await page.getByRole("button", { name: "New campaign" }).first().click();
-  await page.getByRole("dialog").getByRole("textbox").first().fill("The Forgotten Realms");
+  await page.getByRole("dialog").getByRole("textbox").first().fill("The Hundred Islands");
   await page.getByRole("button", { name: "Create" }).click();
   await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Party" }).click();
   await page.getByRole("combobox", { name: "Add one of your characters" }).click();
@@ -288,7 +288,7 @@ test("the party on a computer: buttons in sight, and the same numbers after its 
   await expect(pack).not.toBeChecked();
   await main.getByRole("button", { name: /^Campaigns/ }).click();
   const party = page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Party" });
-  const listed = page.getByRole("main").getByRole("button", { name: /The Forgotten Realms/ });
+  const listed = page.getByRole("main").getByRole("button", { name: /The Hundred Islands/ });
   await expect(party.or(listed).first()).toBeVisible();
   if (!(await party.isVisible())) await listed.first().click();
   await party.click();

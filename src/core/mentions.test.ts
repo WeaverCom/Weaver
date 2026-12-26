@@ -3,11 +3,11 @@ import { insertMention, plainMentions, splitMentions, typingMention } from "./me
 
 describe("references in text", () => {
   it("splits text into plain runs and references", () => {
-    expect(splitMentions("Owes @[Harbourmaster] 20 gp, find #[Wand of Orcus].")).toEqual([
+    expect(splitMentions("Owes @[Harbourmaster] 20 gp, find #[Wand of Embers].")).toEqual([
       "Owes ",
       { trigger: "@", name: "Harbourmaster" },
       " 20 gp, find ",
-      { trigger: "#", name: "Wand of Orcus" },
+      { trigger: "#", name: "Wand of Embers" },
       ".",
     ]);
     expect(splitMentions("mail me@[x] or a#[b]")).toEqual(["mail me@[x] or a#[b]"]);

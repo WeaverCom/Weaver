@@ -757,10 +757,10 @@ import { missingEntries } from "./campaignTools";
 
 describe("a character whose packs aren't here", () => {
   it("names the class from its id, and tells the GM a pack is missing", () => {
-    const ch: Character = { ...newCharacter("Tess"), classes: [{ classRef: "my-book:blood-hunter", level: 3 }] };
-    expect(nameFromRef("my-book:blood-hunter")).toBe("Blood Hunter");
-    expect(missingEntries(ch, reg)).toEqual(["my-book:blood-hunter"]);
-    expect(characterIssues(ch, reg, newCampaign("K", "5e-2024")).some((i) => i.text.includes("Blood Hunter"))).toBe(true);
+    const ch: Character = { ...newCharacter("Tess"), classes: [{ classRef: "my-book:ember-knight", level: 3 }] };
+    expect(nameFromRef("my-book:ember-knight")).toBe("Ember Knight");
+    expect(missingEntries(ch, reg)).toEqual(["my-book:ember-knight"]);
+    expect(characterIssues(ch, reg, newCampaign("K", "5e-2024")).some((i) => i.text.includes("Ember Knight"))).toBe(true);
     expect(missingEntries(make("wizard", 3), reg)).toEqual([]);
   });
 });

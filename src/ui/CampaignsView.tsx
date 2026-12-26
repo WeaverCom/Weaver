@@ -372,7 +372,7 @@ function NewCampaignDialog({ open, onClose, rulesets, onCreate }: { open: boolea
             autoFocus
             className={inputClass}
             value={name}
-            placeholder={t("For example: The Sunless Citadel")}
+            placeholder={t("For example: The Lantern Road")}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && create()}
           />

@@ -279,7 +279,7 @@ export type SkillChoice = z.infer<typeof SkillChoice>;
 
 /**
  * How a class or subclass casts spells. Slots come from the caster type:
- * full, half (Paladin/Ranger, rounded up), third (Eldritch Knight/Arcane Trickster), pact (Warlock).
+ * full, half (Paladin/Ranger, rounded up), third (some fighter and rogue subclasses), pact (Warlock).
  */
 export const Spellcasting = z.object({
   ability: Ability,
@@ -291,7 +291,7 @@ export const Spellcasting = z.object({
   prepared: z.array(z.number().int().min(0).max(40)).length(20),
   /** 2014 prepared casters: ability modifier + class level / levelDivisor (min 1). Overrides `prepared`. */
   preparedFormula: z.object({ levelDivisor: z.number().int().min(1).max(3) }).optional(),
-  /** Class whose spell list is used (defaults to the class itself), e.g. Eldritch Knight uses Wizard. */
+  /** Class whose spell list is used (defaults to the class itself) (a fighter subclass that casts from the wizard's). */
   spellListRef: Ref.optional(),
 });
 export type Spellcasting = z.infer<typeof Spellcasting>;
@@ -378,7 +378,7 @@ export const SubclassDef = EntityBase.extend({
   features: z.array(Feature).default([]),
   playstyle: Playstyle.optional(),
   optionalFeatureProgression: z.array(OptionalFeatureProgression).default([]),
-  /** Subclasses that add casting to a non-casting class (Eldritch Knight, Arcane Trickster). */
+  /** Subclasses that add casting to a non-casting class. */
   spellcasting: Spellcasting.optional(),
   /** Always-prepared spells (domain, oath, circle spells...). */
   grantedSpells: z.array(GrantedSpells).default([]),
@@ -419,7 +419,7 @@ export const BackgroundDef = EntityBase.extend({
   skillProficiencies: z.array(z.string().max(60)).default([]),
   toolProficiencies: z.array(z.string().max(100)).default([]),
   languages: LanguageGrant.optional(),
-  /** 2014 backgrounds' special feature (Charlatan's False Identity, Acolyte's Shelter of the Faithful). */
+  /** 2014 backgrounds' special feature (the Acolyte's Shelter of the Faithful). */
   features: z.array(z.object({ name: z.string().min(1).max(200), description: Text })).default([]),
   featRef: Ref.optional(),
   /** Extra detail for the feat, e.g. "Cleric" for Magic Initiate. */

@@ -30,6 +30,7 @@ const NETWORK_ALLOWED: Record<string, string> = {
   "src/core/registryClient.ts": "registry downloads (GET only)",
   "src/platform/updates.ts": "update check (GET only)",
   "src/platform/websiteUpdates.ts": "service worker check (same origin)",
+  "src/platform/licenses.ts": "the app's own licenses.md (same origin)",
 };
 
 /** Files allowed to send write requests. */

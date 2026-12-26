@@ -1,6 +1,6 @@
 /**
- * What a campaign's GM forbids or requires, entry by entry: "no Artificer", "everyone is a Mystic", "no
- * College of Swords". It works on entries of any pack, so nothing here knows any of them by name.
+ * What a campaign's GM forbids or requires, entry by entry: "no Bards", "everyone is a Druid", "no
+ * College of Lore". It works on entries of any pack, so nothing here knows any of them by name.
  *
  * - Not allowed: players' lists don't offer it. A character that already has it must choose something else.
  * - Required: species, backgrounds and subclasses offer only the required ones of their kind (for a subclass,

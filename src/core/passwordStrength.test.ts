@@ -10,6 +10,6 @@ describe("password strength", () => {
     expect((await passwordStrength("Tr0ub4dor&3")).ok).toBe(false);
   });
   it("counts the person's own words as weak", async () => {
-    expect((await passwordStrength("Aragorn1987", ["Aragorn"])).ok).toBe(false);
+    expect((await passwordStrength("Leonardo1987", ["Leonardo"])).ok).toBe(false);
   });
 });

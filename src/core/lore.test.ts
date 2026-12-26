@@ -223,7 +223,7 @@ describe("kinds and their sorts", () => {
   });
 
   it("players get the broader kind of a sort they can see", () => {
-    const tavern = { ...newEntry(districts, "Dock Ward"), reveal: { mode: "everyone" as const } };
+    const tavern = { ...newEntry(districts, "Lantern Quay"), reveal: { mode: "everyone" as const } };
     const seen = playerView({ types: kinds, entries: [tavern], flags: [] }, ctx({ entries: [tavern] }));
     expect(seen.types.map((k) => k.name).sort()).toEqual(["Cities", "Districts", "Places"]);
   });
@@ -253,11 +253,11 @@ describe("kinds shown only when zoomed in", () => {
 });
 
 describe("searching entries", () => {
-  const list = [{ name: "Aerûn" }, { name: "Bellhaven" }, { name: "Sea of Swords" }, { name: "Sword Mountains" }, { name: "Swords of the North" }];
+  const list = [{ name: "Merûn" }, { name: "Bellhaven" }, { name: "Bay of Swords" }, { name: "Sword Mountains" }, { name: "Swords of the North" }];
   it("ignores case and accents, and puts names starting with the words first", () => {
-    expect(searchEntries(list, "aerun").map((e) => e.name)).toEqual(["Aerûn"]);
-    expect(searchEntries(list, "sword").map((e) => e.name)).toEqual(["Sword Mountains", "Swords of the North", "Sea of Swords"]);
-    expect(searchEntries(list, "sea swords").map((e) => e.name)).toEqual(["Sea of Swords"]);
+    expect(searchEntries(list, "merun").map((e) => e.name)).toEqual(["Merûn"]);
+    expect(searchEntries(list, "sword").map((e) => e.name)).toEqual(["Sword Mountains", "Swords of the North", "Bay of Swords"]);
+    expect(searchEntries(list, "bay swords").map((e) => e.name)).toEqual(["Bay of Swords"]);
     expect(searchEntries(list, "  ")).toEqual([]);
   });
 });

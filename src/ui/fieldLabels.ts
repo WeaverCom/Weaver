@@ -229,7 +229,7 @@ export const FIELD_TEXT: Record<string, [string, string?]> = {
   askTarget: [msg("Ask for a difficulty"), msg("The player can type a number to beat; the roll then says whether it met it.")],
   skillRoll: [msg("The roll every skill gets"), msg("In its formulas @stat is the skill's stat and @rank its ranks.")],
   statBudgetFormula: [msg("Stat points (formula)"), msg("When the points depend on something, like the class or the level. Overrides the plain number.")],
-  budgetFormula: [msg("Points to spend (formula)"), msg("Instead of a plain number: for example choose(@class_index, 3, 5, 4) + @int.")],
+  budgetFormula: [msg("Points to spend (formula)"), msg("Instead of a plain number: for example choose(@class_index, 2, 6, 4) + @wits.")],
   display: [msg("Show the level as"), msg("For example level 5 as 25% with a step of 5 and the unit %.")],
   step: [msg("Step")],
   unit: [msg("Unit")],
