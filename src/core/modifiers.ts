@@ -8,7 +8,7 @@ import { traitLevel } from "./schema";
  * character level), feats (background + chosen), chosen options, inventory items (equipped, and
  * attuned when the item requires attunement) plus the entry's own modifiers, and custom modifiers.
  */
-import { loadSpeedPenalty } from "./encumbrance";
+import { armorBurden, loadSpeedPenalty } from "./encumbrance";
 import { proficiencyBonus, totalLevel, type Character, type InventoryEntry } from "./character";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import type { Ability, Modifier, ModifierTarget } from "./schema";
@@ -83,6 +83,8 @@ export function collectModifiers(c: Character, reg: ContentRegistry): AppliedMod
   for (const e of c.play.effects) add(e.modifiers, e.name);
   const load = loadSpeedPenalty(c, reg);
   if (load) add([{ target: "speed", value: -load, note: "Heavy load" }], "Encumbered");
+  const armor = armorBurden(c, reg);
+  if (armor?.speedPenalty) add([{ target: "speed", value: -armor.speedPenalty, note: `Needs Strength ${armor.needs}` }], armor.name);
   add(c.custom.modifiers, "Custom");
   return out;
 }

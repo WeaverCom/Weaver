@@ -1,0 +1,1 @@
+- Features that give spell slots back, such as Arcane Recovery, Natural Recovery and Magical Cunning, let you pick the slots in Play, up to what they allow. During a short rest they're in the same window.

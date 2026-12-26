@@ -15,6 +15,8 @@ import type { Ability, AcFormula, ModifierTarget } from "./schema";
 import type { IndexedEntity } from "./registry";
 import { collectModifiers, inventoryItem, modifierTotal, type ModifierContext } from "./modifiers";
 import { attacks, type Attack } from "./attacks";
+import { armorBurden } from "./encumbrance";
+import { grantedProficiencies, weaponProficiencies } from "./proficiencies";
 import { passivePerception, skillRows, type SkillRow } from "./skills";
 import { castingSources, chosenSpells, grantedSpells, spellChoiceSlots, spellSlots, type CastingSource, type SpellSlots } from "./spellcasting";
 import { t } from "../i18n";
@@ -76,7 +78,8 @@ export interface SheetModel {
     passivePerception: number;
   };
   attacks: Attack[];
-  skills: (SkillRow & { ref?: string })[];
+  /** `disadvantage`: the worn armor that spoils it. */
+  skills: (SkillRow & { ref?: string; disadvantage?: string })[];
   spellcasting: {
     slots: SpellSlots;
     sources: (CastingSource & { cantripNames: string[]; preparedNames: string[]; cantripSpells: Named[]; preparedSpells: Named[] })[];
@@ -229,33 +232,6 @@ export function armorClass(c: Character, reg: ContentRegistry): { value: number;
   return { value: value + extra.total, source, options };
 }
 
-/** Armor/weapon/tool proficiencies from class and subclass features, species traits and feats. */
-export function grantedProficiencies(c: Character, reg: ContentRegistry) {
-  const out = { armor: [] as string[], weapons: [] as string[], tools: [] as string[] };
-  const add = (g?: { armor: string[]; weapons: string[]; tools: string[] }) => {
-    if (!g) return;
-    out.armor.push(...g.armor);
-    out.weapons.push(...g.weapons);
-    out.tools.push(...g.tools);
-  };
-  const level = totalLevel(c);
-  c.classes.forEach((cl) => {
-    for (const src of [reg.getKind(cl.classRef, "class"), cl.subclassRef ? reg.getKind(cl.subclassRef, "subclass") : undefined]) {
-      for (const f of src?.features ?? []) if (f.level <= cl.level) add(f.proficiencies);
-    }
-  });
-  const species = c.speciesRef ? reg.getKind(c.speciesRef, "species") : undefined;
-  if (species) {
-    const variant = species.variants.find((v) => v.id === c.speciesVariantId);
-    const replaced = new Set(variant?.replaces ?? []);
-    for (const t of [...species.traits.filter((x) => !replaced.has(x.name)), ...(variant?.traits ?? [])]) if (traitLevel(t) <= level) add(t.proficiencies);
-  }
-  const bg = c.backgroundRef ? reg.getKind(c.backgroundRef, "background") : undefined;
-  const refs = [...(bg?.featRef ? [bg.featRef.includes(":") ? bg.featRef : `${bg.packId}:${bg.featRef}`] : []), ...c.feats.map((f) => f.ref)];
-  for (const r of refs) add(reg.getKind(r, "feat")?.proficiencies);
-  return out;
-}
-
 export function deriveSheet(c: Character, reg: ContentRegistry): SheetModel {
   const level = totalLevel(c);
   const pb = proficiencyBonus(level);
@@ -268,9 +244,11 @@ export function deriveSheet(c: Character, reg: ContentRegistry): SheetModel {
   const armorWorn = !!wornArmor(c, reg).armor;
   const total = (target: ModifierTarget, ctx: ModifierContext = {}) => modifierTotal(mods, target, { armorWorn, ...ctx }, c).total;
   const granted = grantedProficiencies(c, reg);
+  const burden = armorBurden(c, reg);
+  const noisy = burden?.stealth ? burden.name : undefined;
   const proficiencies = {
     armor: uniq([...(start?.proficiencies.armor ?? []), ...granted.armor, ...c.custom.proficiencies.armor]),
-    weapons: uniq([...(start?.proficiencies.weapons ?? []), ...granted.weapons, ...c.custom.proficiencies.weapons]),
+    weapons: weaponProficiencies(c, reg),
     tools: uniq([...(start?.proficiencies.tools ?? []), ...(bg?.toolProficiencies ?? []), ...granted.tools, ...c.custom.proficiencies.tools]),
     languages: knownLanguages(c, reg).map((l) => l.name),
   };
@@ -310,7 +288,11 @@ export function deriveSheet(c: Character, reg: ContentRegistry): SheetModel {
       passivePerception: passivePerception(c, reg),
     },
     attacks: attacks(c, reg, proficiencies.weapons),
-    skills: skillRows(c, reg).map((s) => ({ ...s, ref: reg.all("rule").find((r) => r.category === "skill" && r.name === s.skill)?.ref })),
+    skills: skillRows(c, reg).map((s) => ({
+      ...s,
+      ...(noisy && s.skill === "Stealth" ? { disadvantage: noisy } : {}),
+      ref: reg.all("rule").find((r) => r.category === "skill" && r.name === s.skill)?.ref,
+    })),
     spellcasting: {
       slots: spellSlots(c, reg),
       sources: castingSources(c, reg).map((s) => ({

@@ -1,9 +1,9 @@
 {
  "manifest": {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "srd-5-1",
   "name": "System Reference Document 5.1 (2014 rules)",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "The free 5th Edition (2014 rules) content: 12 classes with one subclass each, 9 races with subraces, a background, feats, the SRD spell list, items, conditions, creatures, and the rules glossary (actions, skills, senses).",
   "authors": [
    "Wizards of the Coast (SRD 5.1)",
@@ -4179,7 +4179,12 @@
      "level": 20,
      "name": "Eldritch Master",
      "description": "At 20th level, you can draw on your inner reserve of mystical power while entreating your patron to regain expended spell slots. You can spend 1 minute entreating your patron for aid to regain all your expended spell slots from your Pact Magic feature. Once you regain spell slots with this feature, you must finish a long rest before you can do so again.",
-     "modifiers": []
+     "modifiers": [],
+     "resource": {
+      "name": "Eldritch Master",
+      "max": 1,
+      "recharge": "long"
+     }
     }
    ],
    "optionalFeatureProgression": [
@@ -5010,7 +5015,12 @@
      "level": 2,
      "name": "Natural Recovery",
      "description": "Starting at 2nd level, you can regain some of your magical energy by sitting in meditation and communing with nature. During a short rest, you choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your druid level (rounded up), and none of the slots can be 6th level or higher. You can't use this feature again until you finish a long rest.\nFor example, when you are a 4th-level druid, you can recover up to two levels worth of spell slots. You can recover either a 2nd-level slot or two 1st-level slots.",
-     "modifiers": []
+     "modifiers": [],
+     "resource": {
+      "name": "Natural Recovery",
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 2,
@@ -15210,7 +15220,8 @@
     "kind": "ranged",
     "damage": "1",
     "damageType": "piercing",
-    "range": "25/100"
+    "range": "25/100",
+    "ammo": "Blowgun Needle"
    },
    "modifiers": []
   },
@@ -15345,7 +15356,9 @@
    "armor": {
     "type": "heavy",
     "base": 16,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 13,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -15750,7 +15763,8 @@
    "armor": {
     "type": "medium",
     "base": 15,
-    "bonus": 0
+    "bonus": 0,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -15776,7 +15790,8 @@
     "kind": "ranged",
     "damage": "1d6",
     "damageType": "piercing",
-    "range": "30/120"
+    "range": "30/120",
+    "ammo": "Crossbow Bolt"
    },
    "modifiers": []
   },
@@ -15830,7 +15845,8 @@
     "kind": "ranged",
     "damage": "1d10",
     "damageType": "piercing",
-    "range": "100/400"
+    "range": "100/400",
+    "ammo": "Crossbow Bolt"
    },
    "modifiers": []
   },
@@ -15994,7 +16010,8 @@
     "kind": "ranged",
     "damage": "1d8",
     "damageType": "piercing",
-    "range": "80/320"
+    "range": "80/320",
+    "ammo": "Crossbow Bolt"
    },
    "modifiers": []
   },
@@ -16047,7 +16064,8 @@
     "kind": "ranged",
     "damage": "1d8",
     "damageType": "piercing",
-    "range": "150/600"
+    "range": "150/600",
+    "ammo": "Arrow"
    },
    "modifiers": []
   },
@@ -16242,7 +16260,8 @@
    "armor": {
     "type": "light",
     "base": 11,
-    "bonus": 0
+    "bonus": 0,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -16319,7 +16338,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -16404,7 +16425,8 @@
    "armor": {
     "type": "heavy",
     "base": 14,
-    "bonus": 0
+    "bonus": 0,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -16441,7 +16463,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 0
+    "bonus": 0,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -16527,7 +16550,8 @@
     "kind": "ranged",
     "damage": "1d6",
     "damageType": "piercing",
-    "range": "80/320"
+    "range": "80/320",
+    "ammo": "Arrow"
    },
    "modifiers": []
   },
@@ -16600,7 +16624,8 @@
     "kind": "ranged",
     "damage": "1d4",
     "damageType": "bludgeoning",
-    "range": "30/120"
+    "range": "30/120",
+    "ammo": "Sling Bullet"
    },
    "modifiers": []
   },
@@ -16696,7 +16721,9 @@
    "armor": {
     "type": "heavy",
     "base": 17,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -17205,7 +17232,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -17225,7 +17254,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -17245,7 +17276,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -17265,7 +17298,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -17644,7 +17679,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -17694,7 +17730,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -17844,7 +17881,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -17878,7 +17916,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -18502,7 +18541,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -18742,7 +18782,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 1
+    "bonus": 1,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -18918,7 +18960,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 2
+    "bonus": 2,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -19634,7 +19678,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -19669,7 +19714,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -21004,7 +21050,8 @@
     "kind": "ranged",
     "damage": "1d8",
     "damageType": "piercing",
-    "range": "150/600"
+    "range": "150/600",
+    "ammo": "Arrow"
    },
    "modifiers": []
   },
@@ -21378,7 +21425,9 @@
    "armor": {
     "type": "heavy",
     "base": 18,
-    "bonus": 0
+    "bonus": 0,
+    "strength": 15,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -22137,7 +22186,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -23218,7 +23268,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {
@@ -24651,7 +24702,8 @@
    "armor": {
     "type": "medium",
     "base": 14,
-    "bonus": 1
+    "bonus": 1,
+    "stealthDisadvantage": true
    }
   },
   {

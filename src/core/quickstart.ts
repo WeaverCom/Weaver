@@ -12,6 +12,7 @@ import { choiceKey, choiceOptions, equipmentSources, takeStartingEquipment } fro
 import type { ContentRegistry } from "./registry";
 import { expertiseAllowed, skillRows, skillSlots, toggleExpertise, toggleSkillPick } from "./skills";
 import { languageSlots, languagesLeft, pickLanguage } from "./languages";
+import { masteriesLeft, masterySlots, pickMastery, weaponKinds } from "./masteries";
 import { addSpell, castingSources, chosenSpells, spellOptions } from "./spellcasting";
 import type { Ability } from "./schema";
 
@@ -137,6 +138,19 @@ export function quickStart(c: Character, classRef: string, reg: ContentRegistry,
       next = takeStartingEquipment(next, source, picks, reg, chosen);
     } catch {
       /* leave it as an open choice */
+    }
+  }
+
+  // Weapon masteries: the weapons they carry first.
+  const carried = next.inventory.flatMap((e) => {
+    const def = e.ref ? reg.getKind(e.ref, "item") : undefined;
+    return def?.mastery ? weaponKinds(def, reg) : [];
+  });
+  for (const { source } of masterySlots(next, reg)) {
+    for (let guard = 0; guard < 20; guard++) {
+      const slot = masterySlots(next, reg).find((s) => s.source === source);
+      if (!slot || masteriesLeft(slot) === 0) break;
+      next = pickMastery(next, reg, source, (slot.options.find((w) => carried.includes(w.name)) ?? slot.options[0]).name);
     }
   }
   return next;

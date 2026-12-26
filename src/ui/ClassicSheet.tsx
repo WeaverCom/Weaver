@@ -70,6 +70,7 @@ export function ClassicSheet({ model: m, featureText = "full", onDone }: { model
               {m.skills.map((s) => (
                 <p key={s.skill}>
                   {s.expertise ? "◉" : s.proficient ? "●" : "○"} {sign(s.modifier)} {t(s.skill)}
+                  {s.disadvantage && ` (${t("disadvantage")})`}
                 </p>
               ))}
             </div>

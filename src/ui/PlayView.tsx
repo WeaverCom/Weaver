@@ -12,6 +12,7 @@ import { setLiveSync } from "./campaignSync";
 import { inventoryItem } from "../core/modifiers";
 import {
   clearTempHp,
+  consumeItem,
   currentHp,
   endConcentration,
   resolveConcentration,
@@ -44,6 +45,8 @@ import { parseDice } from "../core/dice";
 import { resistances } from "../core/resistances";
 import { rollHints, type RollAbout } from "../core/rollHints";
 import { castingSources, spellSlots } from "../core/spellcasting";
+import { recoverable, recoverPact, recoverSlots, slotRecoveries, type SlotRecovery } from "../core/slotRecovery";
+import { masterySlots } from "../core/masteries";
 import { activeEffects } from "../core/active";
 import { nextRound, startRounds, stopRounds } from "../core/durations";
 import { addCompanion, hurtCompanion, removeCompanion, updateCompanion } from "../core/companions";
@@ -65,7 +68,7 @@ import { announceToPlayer } from "./activity";
 import { Dices, Lock, Moon, Shield, Sparkles, Star, Swords, Tent, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { list, msg, t, tn } from "@/i18n";
-import { Badge, Button, Clamp, cx, Disclosure, fmtMod, inputClass, RulesText, Tabs, SelectBox, spellLevelName, Pager } from "./kit";
+import { Badge, Button, Chip, Clamp, Count, cx, Disclosure, fmtMod, inputClass, RulesText, Tabs, SelectBox, spellLevelName, Pager } from "./kit";
 import { Term } from "./rules";
 import { CoinPurse } from "./StartingEquipment";
 import { clearArrived, useArrived } from "./arrived";
@@ -80,7 +83,7 @@ interface Props {
   /** The campaign it plays in, on this device: what its GM asks for shows here. */
   campaign?: Campaign;
   /** Opens a step of Build. */
-  onBuild?: (step: "spells") => void;
+  onBuild?: (step: "spells" | "masteries") => void;
 }
 
 type PlayTab = "actions" | "spells" | "features" | "equipment" | "companions" | "active" | "rest";
@@ -249,7 +252,9 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
   /** A long rest, then the way to new spells for those who prepare them. */
   const rested = (next: Character) => {
     onChange(next);
-    if (onBuild && castingSources(c, registry).some((s) => s.prepared > 0)) toast(t("Rested."), { action: { label: t("Change spells"), onClick: () => onBuild("spells") } });
+    if (!onBuild) return;
+    if (castingSources(c, registry).some((s) => s.prepared > 0)) toast(t("Rested."), { action: { label: t("Change spells"), onClick: () => onBuild("spells") } });
+    else if (masterySlots(c, registry).length) toast(t("Rested."), { action: { label: t("Change masteries"), onClick: () => onBuild("masteries") } });
   };
   const hintsFor = (about: RollAbout): TrayHint[] =>
     rollHints(c, registry, about).map((h) => {
@@ -304,7 +309,7 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
         value: `skill:${s.skill}`,
         name: t("{skill} check", { skill: t(s.skill) }),
         bonus: s.modifier,
-        about: { kind: "check" as const },
+        about: { kind: "check" as const, skill: s.skill },
         label: `${t(s.skill)} ${fmtMod(s.modifier)}`,
       })),
     },
@@ -701,6 +706,13 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
           {parseDice(o.attack.damage) && (
             <RollButton label={t("Damage {dice}", { dice: o.attack.damage.split(" ")[0] })} onRoll={() => rollDice(t("{name}: damage", { name: o.name }), o.attack!.damage)} />
           )}
+          {o.ammo?.map((a) => (
+            <Button key={a.entryId} size="sm" className="h-7 rounded-full" onClick={() => onChange(consumeItem(c, a.entryId, registry))}>
+              {a.name} <strong>{a.left}</strong> <span aria-hidden>−1</span>
+              <span className="sr-only">{t("use one")}</span>
+            </Button>
+          ))}
+          {o.ammo?.length === 0 && <span className="self-center text-xs text-madder">{t("No ammunition left")}</span>}
         </div>
       )}
       {o.spell && (
@@ -714,6 +726,7 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
         </div>
       )}
       {o.regain && <RegainWithSlot r={o.regain} c={c} registry={registry} onChange={onChange} />}
+      {o.recover && <RecoverSlots r={o.recover} c={c} registry={registry} onChange={onChange} />}
     </>
   );
   return (
@@ -781,6 +794,49 @@ function RegainWithSlot({ r, c, registry, onChange }: { r: ResourceState; c: Cha
         ))
       )}
       {full && levels.length > 0 && <span className="text-xs text-ink-soft">{t("Full: nothing to get back.")}</span>}
+    </div>
+  );
+}
+
+/** Spell slots a feature gives back (Arcane Recovery): the player picks which, up to its limit, or all it can for pact slots. */
+function RecoverSlots({ r, c, registry, onChange }: { r: SlotRecovery; c: Character; registry: ContentRegistry; onChange: (c: Character) => void }) {
+  const [picked, setPicked] = useState<string[]>([]);
+  if (!r.ready) return null;
+  if (r.kind === "pact") {
+    const n = Math.min(r.amount, c.play.pactSlotsUsed);
+    return n > 0 ? (
+      <Button size="sm" className="mt-1" onClick={() => onChange(recoverPact(c, r, registry))}>
+        {tn(n, "Recover {n} pact slot", "Recover {n} pact slots")}
+      </Button>
+    ) : null;
+  }
+  // One for each expended slot it could give back: "2:0" is the first of level 2.
+  const free = recoverable(c, r, registry).flatMap((n, i) => Array.from({ length: n }, (_, k) => `${i + 1}:${k}`));
+  if (!free.length) return null;
+  const levelOf = (id: string) => Number(id.split(":")[0]);
+  const chosen = picked.filter((id) => free.includes(id));
+  const used = chosen.reduce((n, id) => n + levelOf(id), 0);
+  return (
+    <div role="group" aria-label={t("{name}: spell slots to recover", { name: r.name })} className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm">
+      <Count have={used} of={r.amount} noun={t("slot levels")} />
+      {free.map((id) => {
+        const on = chosen.includes(id);
+        return (
+          <Chip key={id} on={on} className="h-7" disabled={!on && used + levelOf(id) > r.amount} onClick={() => setPicked(on ? chosen.filter((x) => x !== id) : [...chosen, id])}>
+            {t("Level {n}", { n: levelOf(id) })}
+          </Chip>
+        );
+      })}
+      <Button
+        size="sm"
+        disabled={!chosen.length}
+        onClick={() => {
+          onChange(recoverSlots(c, r, chosen.map(levelOf), registry));
+          setPicked([]);
+        }}
+      >
+        {t("Recover")}
+      </Button>
     </div>
   );
 }
@@ -1689,6 +1745,7 @@ function ShortRest({ open, c, registry, onChange, onFinish, onClose }: TabProps 
       .map((r) => r.name),
     ...(c.play.pactSlotsUsed > 0 ? [t("Pact slots")] : []),
   ];
+  const recoveries = slotRecoveries(c, registry).filter((r) => r.onShortRest && r.ready && r.kind === "slots" && recoverable(c, r, registry).some((n) => n > 0));
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
@@ -1697,6 +1754,12 @@ function ShortRest({ open, c, registry, onChange, onFinish, onClose }: TabProps 
           {t("Hit points")}: <strong className="text-ink">{hp.current}</strong> / {hp.max}
         </DialogDescription>
         <HitDice c={c} registry={registry} onChange={onChange} />
+        {recoveries.map((r) => (
+          <div key={r.id}>
+            <p className="font-medium">{r.name}</p>
+            <RecoverSlots r={r} c={c} registry={registry} onChange={onChange} />
+          </div>
+        ))}
         {back.length > 0 && <p className="text-sm">{t("Comes back: {list}.", { list: list(back) })}</p>}
         <Button variant="primary" className="self-end" onClick={onFinish}>
           {t("Finish the rest")}

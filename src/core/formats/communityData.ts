@@ -505,6 +505,7 @@ export function convertItems(items: Raw[], opts: ConvertOptions, rename: Map<str
                 damageType: DAMAGE[it.dmgType] ?? "",
                 ...(it.dmg2 ? { versatile: String(it.dmg2) } : {}),
                 ...(it.range ? { range: String(it.range) } : {}),
+                ...(typeof it.ammoType === "string" ? { ammo: code(it.ammoType) } : {}),
               },
             }
           : {}
@@ -512,7 +513,17 @@ export function convertItems(items: Raw[], opts: ConvertOptions, rename: Map<str
       modifiers: itemModifiers(it),
       ...(typeof it.charges === "number" && it.charges > 0 ? { charges: { name: "Charges", max: Math.min(100, it.charges), recharge: RECHARGE[it.recharge] ?? "none" } } : {}),
       ...(CONSUMABLE_TYPES.has(t) ? { consumable: true } : {}),
-      ...(it.ac !== undefined && ARMOR_TYPE[t] ? { armor: { type: ARMOR_TYPE[t], base: Number(it.ac), bonus: Math.max(0, Math.min(5, parseInt(String(it.bonusAc ?? "0"), 10) || 0)) } } : {}),
+      ...(it.ac !== undefined && ARMOR_TYPE[t]
+        ? {
+            armor: {
+              type: ARMOR_TYPE[t],
+              base: Number(it.ac),
+              bonus: Math.max(0, Math.min(5, parseInt(String(it.bonusAc ?? "0"), 10) || 0)),
+              ...(Number(it.strength) > 0 ? { strength: Number(it.strength) } : {}),
+              ...(it.stealth === true ? { stealthDisadvantage: true } : {}),
+            },
+          }
+        : {}),
       properties: (it.property ?? []).map((p: unknown) => PROPERTIES[code(typeof p === "string" ? p : (p as Raw)?.uid)]).filter(Boolean),
       ...(it.mastery?.[0] ? { mastery: code(typeof it.mastery[0] === "string" ? it.mastery[0] : it.mastery[0].uid) } : {}),
     });

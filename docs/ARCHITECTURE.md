@@ -133,6 +133,8 @@ Rules code never checks for a specific class, feat or item. Packs (and the playe
 | `modifiers: [{ target, value, when?, ability?, skill? }]` | features, traits, feats, optional features, items, inventory entries, `custom.modifiers` | Ring of Protection `{ac +1}`, `{save +1}`; Archery `{attack +2, when: {attack: "ranged"}}`; Alert `{initiative, value: "proficiency"}` | `src/core/modifiers.ts` → AC, saves, initiative, speed, skills, attacks, damage, spell DC/attack, HP |
 | `acFormula` | features | Unarmored Defense `10 + DEX + CON` | AC options |
 | `armor` / `weapon` | items | Chain Mail `{heavy, 16}`, Longbow `{martial, ranged, 1d8 piercing, 150/600}` | AC, attacks |
+| `weapon.ammo`, `armor.strength`, `armor.stealthDisadvantage` | items | Longbow `Arrow`; Plate Armor `15`, `true` | ammunition in Play; speed; Stealth rolls and the sheet |
+| `masteries: { count, kind? }` | features, feats | Weapon Mastery `{count: 2, kind: "melee"}`, or a count for each level | the "Weapon mastery" step in Build; attacks |
 | `levelGrants: [{ level, grants }]` | classes, subclasses | Bard `{2: expertise 2}`, `{9: expertise 2}` | skill Expertise limit, extra skill pick slots |
 | `grants` | feats | Skilled `{skills: 3}` | skill pick slots |
 | `grantedSpells: [{ level, spells, kind, variant? }]` | classes, subclasses, species, feats | Life Domain spells; Drow lineage spells | "always available" spells (don't count against limits) |

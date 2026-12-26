@@ -97,6 +97,44 @@ function bundleOf(e: Character["inventory"][number], reg: ContentRegistry): { on
   return one && one.ref !== e.ref ? { one, count: Number(m![2]) } : undefined;
 }
 
+/** A kind of ammunition carried for a weapon: how many, and the entry the next one comes from. */
+export interface Ammo {
+  entryId: string;
+  name: string;
+  left: number;
+}
+
+const one = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/\s*\(\d+\)$/, "")
+    .replace(/s$/, "");
+
+/** The ammunition carried for a weapon, bundles counted one by one. Undefined for a weapon that uses none. */
+export function ammoFor(c: Character, weaponEntryId: string, reg: ContentRegistry): Ammo[] | undefined {
+  const entry = c.inventory.find((x) => x.id === weaponEntryId);
+  const weapon = entry && inventoryItem(entry, reg).def;
+  if (!weapon?.weapon || !(weapon.weapon.ammo || weapon.properties.some((p) => /^ammunition\b/i.test(p)))) return undefined;
+  const wanted = weapon.weapon.ammo ? one(weapon.weapon.ammo) : undefined;
+  const out = new Map<string, Ammo & { loose: boolean }>();
+  for (const e of c.inventory) {
+    const { def, name } = inventoryItem(e, reg);
+    if (!def || e.quantity <= 0) continue;
+    const kind = one(def.name);
+    // A pack that doesn't say what a weapon shoots: any ammunition carried. Magic arrows are arrows too.
+    const fits = /ammunition/i.test(def.itemType) ? !wanted || kind.includes(wanted) : kind === wanted;
+    if (!fits) continue;
+    const bundle = bundleOf(e, reg);
+    const id = e.name ? `${e.id}` : (bundle?.one.ref ?? def.ref);
+    const known = out.get(id);
+    const count = e.quantity * (bundle?.count ?? 1);
+    // Loose ones go first: a bundle is only opened when they run out.
+    if (!known) out.set(id, { entryId: e.id, name: e.name ? name : (bundle?.one.name ?? def.name), left: count, loose: !bundle });
+    else out.set(id, { ...known, left: known.left + count, ...(bundle || known.loose ? {} : { entryId: e.id, loose: true }) });
+  }
+  return [...out.values()].map(({ loose: _, ...a }) => a);
+}
+
 /** Uses one of a consumable (drinks a potion, reads a scroll): the quantity drops, and the last one leaves the inventory. */
 export function consumeItem(c: Character, entryId: string, reg: ContentRegistry): Character {
   const e = c.inventory.find((x) => x.id === entryId);
@@ -111,8 +149,13 @@ export function consumeItem(c: Character, entryId: string, reg: ContentRegistry)
     const at = c.inventory.indexOf(e) + (e.quantity > 1 ? 1 : 0);
     inventory = [...inventory.slice(0, at), { ...e, id: crypto.randomUUID(), ref: bundle.one.ref, quantity: rest }, ...inventory.slice(at)];
   }
-  const left = bundle ? (loose?.quantity ?? 0) + rest : e.quantity - 1;
-  return withEvents({ ...c, inventory, updatedAt: new Date().toISOString() }, [{ kind: "resource", ...(e.ref ? { ref: e.ref } : {}), name: inventoryItem(e, reg).name, amount: 1, left }]);
+  // What's left of its kind, whether loose, in another stack or still in a bundle.
+  const kindOf = (x: Character["inventory"][number]) => bundleOf(x, reg)?.one.ref ?? x.ref;
+  const kind = kindOf(e);
+  const left = e.name || !kind ? e.quantity - 1 : inventory.reduce((n, x) => (!x.name && kindOf(x) === kind ? n + x.quantity * (bundleOf(x, reg)?.count ?? 1) : n), 0);
+  return withEvents({ ...c, inventory, updatedAt: new Date().toISOString() }, [
+    { kind: "resource", ...(kind ? { ref: kind } : {}), name: bundle && !e.name ? bundle.one.name : inventoryItem(e, reg).name, amount: 1, left },
+  ]);
 }
 
 const touch = (c: Character, play: Partial<Character["play"]>, ...events: NewEvent[]): Character => withEvents({ ...c, play: { ...c.play, ...play }, updatedAt: new Date().toISOString() }, events);

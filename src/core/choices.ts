@@ -11,12 +11,13 @@ import type { ContentRegistry } from "./registry";
 import { rulesetDef } from "./rulesets";
 import { expertiseAllowed, skillSlots } from "./skills";
 import { languageSlots, languagesLeft } from "./languages";
+import { masteriesLeft, masterySlots } from "./masteries";
 import { castingSources, effectiveSpells, spellChoiceSlots } from "./spellcasting";
 import { equipmentSources } from "./equipment";
 import { t } from "../i18n";
 
 /** UI section that resolves the item (the wizard renders that section's editor). */
-export type ChoiceSection = "basics" | "background" | "abilities" | "classes" | "options" | "feats" | "spells" | "skills" | "languages" | "hp" | "inventory";
+export type ChoiceSection = "basics" | "background" | "abilities" | "classes" | "options" | "feats" | "spells" | "skills" | "languages" | "masteries" | "hp" | "inventory";
 
 export interface PendingItem {
   id: string;
@@ -94,6 +95,14 @@ export function allPendingChoices(c: Character, reg: ContentRegistry): PendingIt
           label: slot.source === "ruleset" ? t("Choose your starting languages") : t("Choose languages: {what}", { what: slot.label }),
           remaining,
         });
+    }
+  }
+
+  // Nor by weapon masteries, for the same reason.
+  if (!c.masteries.optional) {
+    for (const slot of masterySlots(c, reg)) {
+      const remaining = masteriesLeft(slot);
+      if (remaining > 0) out.push({ id: `masteries:${slot.source}`, section: "masteries", label: t("Choose weapons to master"), remaining });
     }
   }
 

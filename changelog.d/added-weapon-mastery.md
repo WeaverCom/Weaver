@@ -1,0 +1,2 @@
+- **Weapon mastery** is a choice of its own in Build: pick the weapons whose special property you can use, with what each one does. Attacks show it only for those weapons, and a magic weapon counts as the ordinary one it is. After a long rest, one tap takes you to change them.
+- Characters you already play aren't sent back to Build: they choose their weapons when they next gain a level.

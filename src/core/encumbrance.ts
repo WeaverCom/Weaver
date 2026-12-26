@@ -70,5 +70,32 @@ export function carryReport(c: Character, reg: ContentRegistry): CarryReport {
   return { mode, carried, capacity, level, speedPenalty, disadvantage, lines };
 }
 
+/** What the worn armor costs its wearer: speed when it's too heavy for them, and a quiet step. */
+export interface ArmorBurden {
+  ref: string;
+  name: string;
+  /** Strength it needs, when the wearer has less. */
+  needs?: number;
+  /** Feet of speed lost. */
+  speedPenalty: number;
+  /** Disadvantage on Stealth. */
+  stealth: boolean;
+}
+
+/** Species text that spares its people the weight of armor. */
+const ARMOR_NO_SLOWER = /speed (?:is not|isn['’]t) reduced by wearing heavy armor/i;
+
+export function armorBurden(c: Character, reg: ContentRegistry): ArmorBurden | undefined {
+  for (const e of c.inventory) {
+    const def = e.equipped && e.ref ? reg.getKind(e.ref, "item") : undefined;
+    if (!def?.armor || def.armor.type === "shield") continue;
+    const species = c.speciesRef ? reg.getKind(c.speciesRef, "species") : undefined;
+    // The variant carrying rule goes by weight instead of the armor's own Strength number.
+    const slow = !!def.armor.strength && c.abilityScores.str < def.armor.strength && c.encumbrance !== "variant" && !species?.traits.some((t) => ARMOR_NO_SLOWER.test(t.description));
+    return { ref: def.ref, name: e.name || def.name, ...(slow ? { needs: def.armor.strength } : {}), speedPenalty: slow ? 10 : 0, stealth: !!def.armor.stealthDisadvantage };
+  }
+  return undefined;
+}
+
 /** Speed lost to the load, as a modifier-style number for the sheet (0 when the rules are off). */
 export const loadSpeedPenalty = (c: Character, reg: ContentRegistry): number => (c.encumbrance === "variant" ? carryReport(c, reg).speedPenalty : 0);

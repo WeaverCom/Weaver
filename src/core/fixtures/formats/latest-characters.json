@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 11,
+      "v": 12,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
       "ruleset": "5e-2024",
@@ -120,6 +120,15 @@
           {
             "language": "Draconic",
             "source": "ruleset"
+          }
+        ],
+        "optional": false
+      },
+      "masteries": {
+        "picks": [
+          {
+            "weapon": "Dagger",
+            "source": "feat:sample"
           }
         ],
         "optional": false
@@ -390,7 +399,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 11,
+      "v": 12,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
       "ruleset": "5e-2014",
@@ -481,6 +490,10 @@
             "source": "background"
           }
         ],
+        "optional": false
+      },
+      "masteries": {
+        "picks": [],
         "optional": false
       },
       "feats": [],
@@ -719,13 +732,13 @@
     {
       "id": "srd-5-2",
       "name": "System Reference Document 5.2",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "private": false
     },
     {
       "id": "srd-5-1",
       "name": "System Reference Document 5.1 (2014 rules)",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "private": false
     }
   ]

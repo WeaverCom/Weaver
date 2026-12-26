@@ -40,7 +40,7 @@
     },
     "party": [
       {
-        "v": 11,
+        "v": 12,
         "id": "00000000-0000-4000-8000-000000000001",
         "name": "Aria Vell",
         "ruleset": "5e-2024",
@@ -156,6 +156,15 @@
             {
               "language": "Draconic",
               "source": "ruleset"
+            }
+          ],
+          "optional": false
+        },
+        "masteries": {
+          "picks": [
+            {
+              "weapon": "Dagger",
+              "source": "feat:sample"
             }
           ],
           "optional": false

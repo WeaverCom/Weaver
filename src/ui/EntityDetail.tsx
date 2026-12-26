@@ -14,6 +14,8 @@ import { Languages } from "lucide-react";
 import { FlagButton } from "./flags";
 import { isFullyTranslated, isTranslated, tx } from "@/i18n/content";
 import { Badge, Clamp, cx, fmtMod, RulesText, spellLevelName } from "./kit";
+import { Term } from "./rules";
+import { masteryRule } from "../core/masteries";
 import { list, msg, t } from "@/i18n";
 import { categoryName, describeLanguages } from "./languageName";
 import { BonusRoll, RollText } from "./rollable";
@@ -244,6 +246,13 @@ export function EntityBrief({
       facts.push([t("Starting feat"), `${name(feat)}${e.featNote ? ` (${e.featNote})` : ""}`]);
       points.push({ name: name(feat), text: blurb(feat, registry, !original) });
     }
+  } else if (e.kind === "item") {
+    if (e.damage) facts.push([t("Damage"), e.damage]);
+    if (e.properties.length) facts.push([t("Properties"), e.properties.join(", ")]);
+    if (e.weapon?.range) facts.push([t("Range"), e.weapon.range]);
+    const rule = e.mastery ? masteryRule(e.mastery, registry) : undefined;
+    if (rule) point(name(rule), rule.description);
+    else if (e.mastery) facts.push([t("Mastery"), e.mastery]);
   } else if (e.kind === "language") {
     facts.push([t("Kind"), categoryName(e.category)]);
     if (e.speakers) facts.push([t("Typical speakers"), e.speakers]);
@@ -283,7 +292,7 @@ export function EntityBrief({
         {points.length > 0 && (
           <div>
             <h4 {...fitPart(true)} className="mb-1 text-sm font-bold text-ink-soft">
-              {e.kind === "species" ? t("What you get") : e.kind === "background" ? t("Your feat") : t("First features")}
+              {e.kind === "species" ? t("What you get") : e.kind === "background" ? t("Your feat") : e.kind === "item" ? t("Weapon mastery") : t("First features")}
             </h4>
             <ul className="flex flex-col gap-2">
               {points.map((p) => (
@@ -518,7 +527,10 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
             [t("Damage"), e.damage],
             [t("Armor Class"), e.armorClass],
             [t("Properties"), e.properties.join(", ")],
-            [t("Mastery"), e.mastery],
+            [t("Mastery"), e.mastery && <Term rule={e.mastery}>{e.mastery}</Term>],
+            [t("Ammunition"), e.weapon?.ammo],
+            [t("Strength needed"), e.armor?.strength],
+            [t("Stealth"), e.armor?.stealthDisadvantage && t("Disadvantage")],
             [t("Attunement"), e.attunement ? t("Required") : undefined],
           ]}
         />
@@ -536,7 +548,7 @@ export function EntityDetail({ e: entry, registry, compact }: { e: IndexedEntity
       {e.kind === "rule" && (
         <Facts
           rows={[
-            [t("Kind"), { action: t("Action anyone can take"), skill: t("Skill"), sense: t("Sense"), glossary: t("Rules glossary") }[e.category]],
+            [t("Kind"), { action: t("Action anyone can take"), skill: t("Skill"), sense: t("Sense"), glossary: t("Rules glossary"), mastery: t("Weapon mastery") }[e.category]],
             [t("Takes"), e.time],
             [t("Ability"), e.ability ? t(ABILITY_NAMES[e.ability]) : undefined],
           ]}
