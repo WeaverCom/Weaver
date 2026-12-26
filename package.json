@@ -19,6 +19,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:desktop": "npm run build && tsx scripts/rust-licenses.ts",
     "build:pages": "tsc && WEAVER_PAGES=1 WEAVER_BASE=${WEAVER_BASE:-/} vite build",
     "validate:packs": "tsx scripts/validate-packs.ts",
     "e2e": "playwright test",

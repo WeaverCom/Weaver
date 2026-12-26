@@ -13,7 +13,7 @@ import { knownByLevel, SKILL_NAMES, type Ability, type EntityInput as Entity, ty
 import { renderEntries, renderTags, slugify } from "./communityData";
 
 import { languagesFromText } from "../languages";
-import { LEGACY_SPELL_IDS } from "../spellcasting";
+import { srdSpellIds } from "../spellcasting";
 // biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
@@ -41,7 +41,7 @@ export interface CoreIndex {
   names: Set<string>;
   /** `${kind}:${id}` of everything in the core pack. */
   ids: Set<string>;
-  /** Original name (lowercase) -> SRD name, for spells the SRD renames ("melf's acid arrow" -> "Acid Arrow"). */
+  /** Original name (lowercase) -> SRD name, for spells the SRD renames ("somebody's tiny hut" -> "Tiny Hut"). */
   spellRenames?: Map<string, string>;
   /** Rules edition being converted. 2014 prefers classic entries and reads the `srd` flag; 2024 prefers 2024 entries and reads `srd52`. */
   edition?: "2024" | "2014";
@@ -287,8 +287,9 @@ export const withAcFormula = enrichFeature;
 /** "cure wounds|xphb" / "thaumaturgy|xphb#c" -> a spell ref: core ref when the core has it, else a local id. */
 export function spellRefOf(raw: string, core: CoreIndex, rename: Map<string, string> = core.spellRenames ?? new Map()): string {
   const name = raw.split("|")[0].split("#")[0].trim();
-  const id = slugify(rename.get(name.toLowerCase()) ?? LEGACY_SPELL_IDS[slugify(name)] ?? name);
-  return core.ids.has(`spell:${id}`) ? `${core.packId}:${id}` : id;
+  const id = slugify(rename.get(name.toLowerCase()) ?? name);
+  const known = [id, ...srdSpellIds(id)].find((x) => core.ids.has(`spell:${x}`));
+  return known ? `${core.packId}:${known}` : id;
 }
 
 /** the community data format additionalSpells -> granted spells. Level keys are class or character levels; "s1" style keys are skipped. */

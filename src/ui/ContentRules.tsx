@@ -27,7 +27,7 @@ function sorted(rules: ContentRules, rule: ContentRule["rule"], registry: Conten
     .sort((a, b) => RULED_KINDS.indexOf(a.kind) - RULED_KINDS.indexOf(b.kind) || a.name.localeCompare(b.name));
 }
 
-/** For players: "Not allowed: Artificer, Lucky". Nothing when the campaign has no such rules. */
+/** For players: "Not allowed: Bard, Grappler". Nothing when the campaign has no such rules. */
 export function contentRulesText(rules: ContentRules, registry: ContentRegistry): { rule: ContentRule["rule"]; title: string; names: string }[] {
   return RULES.flatMap((rule) => {
     const rows = sorted(rules, rule, registry);

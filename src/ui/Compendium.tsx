@@ -53,7 +53,7 @@ const KINDS: [EntityKind | "all", string][] = [
 /** Results shown at once; the rest are a page away. */
 const PER_PAGE = 12;
 
-/** Items sold in bonus tiers ("+1 Moon Sickle", "+2 Moon Sickle"...) share one row with a tier picker. */
+/** Items sold in bonus tiers ("+1 Shield", "+2 Shield"...) share one row with a tier picker. */
 const TIER = /^\+(\d+)\s+(.+)$/;
 const baseName = (name: string) => TIER.exec(name)?.[2] ?? name;
 interface Row {

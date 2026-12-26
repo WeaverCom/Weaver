@@ -52,7 +52,7 @@ export function findEntries(registry: ContentRegistry, query: string, limit = 30
     .sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length || a[1].name.localeCompare(b[1].name))
     .map(([, e]) => e)
     .filter((e) => {
-      // Bonus tiers ("+1 Moon Sickle", "+2 ...") show once, as the lowest tier.
+      // Bonus tiers ("+1 Shield", "+2 ...") show once, as the lowest tier.
       const key = `${e.kind}:${e.name.toLowerCase().replace(/^\+\d+\s+/, "")}`;
       return seen.has(key) ? false : (seen.add(key), true);
     })

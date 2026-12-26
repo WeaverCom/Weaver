@@ -1,3 +1,4 @@
+import { licensesText } from "../platform/licenses";
 import { versionLabel } from "../platform/updates";
 import { useState, type ReactNode } from "react";
 import { PhoneMenu } from "./PhoneMenu";
@@ -17,6 +18,7 @@ import { ContentTranslation } from "./ContentTranslation";
 import type { StoredPack } from "../storage/db";
 import { t } from "@/i18n";
 import { PageTitle } from "./Embroidery";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 interface Props {
   settings: ProviderSettings | undefined;
@@ -34,6 +36,7 @@ const DONATE_URL = "https://ko-fi.com/superbgpr";
 export type SettingsSection = "appearance" | "decoration" | "reading" | "notifications" | "language" | "assistant" | "privacy" | "sync" | "backup" | "updates" | "about";
 
 export function SettingsView({ settings, onChange, packs, start }: Props) {
+  const [notices, setNotices] = useState<string>();
   const [section, setSection] = useState<SettingsSection>(start ?? "appearance");
   const [providerId, setProviderId] = useState<ProviderSettings["provider"]>(settings?.provider ?? "anthropic");
   const provider = providers[providerId];
@@ -204,7 +207,8 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
           rel="noreferrer"
           onClick={(e) => {
             e.preventDefault();
-            window.open(NOTICES_URL, "_blank", "noopener");
+            // The copy that came with the app, so it can be read offline; the repository's if there is none.
+            void licensesText().then((text) => (text ? setNotices(text) : window.open(NOTICES_URL, "_blank", "noopener")));
           }}
         >
           {t("Third-party notices")}
@@ -248,6 +252,15 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
       <p className="max-w-[72ch] text-sm text-ink-soft">
         {t("You're responsible for the content of the packs you create, import or share. To report content or ask for something to be removed, see SECURITY.md in the project repository.")}
       </p>
+      <Dialog open={!!notices} onOpenChange={() => setNotices(undefined)}>
+        <DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-3xl" aria-describedby={undefined}>
+          <DialogTitle className="font-serif text-2xl">{t("Third-party notices")}</DialogTitle>
+          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls must be reachable by keyboard */}
+          <pre tabIndex={0} role="region" aria-label={t("Third-party notices")} lang="en" className="min-h-0 overflow-y-auto font-mono text-xs break-words whitespace-pre-wrap">
+            {notices}
+          </pre>
+        </DialogContent>
+      </Dialog>
     </section>
   );
   // One section at a time, picked from a list (a row of tabs on phones), so the page never runs long.

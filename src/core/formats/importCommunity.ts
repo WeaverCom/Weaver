@@ -165,7 +165,8 @@ export function convertDataFiles(files: unknown[], core: Pack): DataImport {
     ...convertLanguages(languages.filter(fresh("language")), opts, none).entities,
     ...convertCreatures(get("monster").filter(fresh("creature")), opts, none).entities,
   ];
-  applyKnownRules(all);
+  const weapons = new Set([...core.content, ...all].flatMap((e) => (e.kind === "item" && e.weapon ? [e.name.toLowerCase()] : [])));
+  applyKnownRules(all, (name) => weapons.has(name));
   const described = new Set([...core.content, ...all].filter((e) => e.kind === "language").map((e) => e.name.toLowerCase()));
   all.push(...namedLanguages(all, described, edition === "2014" ? "exotic" : "rare"));
   // Validate each entry on its own, so one odd entry doesn't block the import.
@@ -196,7 +197,7 @@ export function convertDataFiles(files: unknown[], core: Pack): DataImport {
           if (!key) continue;
           if (!byClass.has(key)) byClass.set(key, new Set());
           byClass.get(key)!.add(spell.toLowerCase());
-          // The core may know it under its SRD name (e.g. "Acid Arrow" for "Melf's Acid Arrow").
+          // The core may know it under its SRD name ("Tiny Hut" for "Somebody's Tiny Hut").
           const srdName = idx.spellRenames.get(spell.toLowerCase());
           if (srdName) byClass.get(key)!.add(srdName.toLowerCase());
         }

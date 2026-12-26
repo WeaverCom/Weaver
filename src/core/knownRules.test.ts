@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import srd from "../../packs/srd-5-2/pack.json";
 import { DEFAULT_GEN } from "./abilities";
 import { levelUp, newCharacter, setAbilityGen, type Character } from "./character";
-import { applyKnownRules } from "./formats/knownRules";
+import { applyKnownRules, proficienciesFromText } from "./formats/knownRules";
 import { expandItemEntries, resolveItemCopies } from "./formats/communityData";
 import { resources, shortRest, useResource } from "./play";
 import { ContentRegistry } from "./registry";
@@ -18,13 +18,31 @@ const make = (cls: string, level: number): Character => {
 };
 
 describe("known rules", () => {
-  it("grants bonus proficiencies only when the feature text names them", () => {
-    const [sub] = applyKnownRules([
-      { kind: "subclass", name: "College of Swords", features: [{ level: 3, name: "Bonus Proficiencies", description: "you gain proficiency with medium armor and the scimitar.", modifiers: [] }] },
+  it("reads bonus proficiencies from the feature's own words", () => {
+    const isWeapon = (name: string) => ["scimitar", "light hammer", "warhammer"].includes(name);
+    const read = (text: string) => proficienciesFromText(text, isWeapon);
+    expect(read("You gain proficiency with medium armor and the scimitar.")).toEqual({ armor: ["Medium armor"], weapons: ["Scimitar"], tools: [] });
+    expect(read("You gain proficiency with Martial weapons and training with Medium armor and Shields.")).toEqual({ armor: ["Medium armor", "Shields"], weapons: ["Martial weapons"], tools: [] });
+    expect(read("You have proficiency with light and medium armor.")).toMatchObject({ armor: ["Light armor", "Medium armor"] });
+    expect(read("You have proficiency with the light hammer, and warhammers.")).toMatchObject({ weapons: ["Light hammer", "Warhammer"] });
+  });
+  it("leaves tools, choices and conditions to the player", () => {
+    const read = (text: string) => proficienciesFromText(text, () => false);
+    expect(read("You gain proficiency with smith's tools and the disguise kit.")).toBeUndefined();
+    expect(read("You gain proficiency with two martial weapons of your choice and with light armor.")).toEqual({ armor: ["Light armor"], weapons: [], tools: [] });
+    expect(read("You gain one of the following options of your choice. Protector. You gain proficiency with Martial weapons.")).toBeUndefined();
+    expect(read("If you are wearing heavy armor, you have disadvantage.")).toBeUndefined();
+  });
+  it("adds them to subclass features, feats and species traits", () => {
+    const description = "You gain proficiency with heavy armor.";
+    const [sub, feat, species, cls] = applyKnownRules([
+      { kind: "subclass", name: "College of Embers", features: [{ level: 3, name: "Bonus Proficiencies", description }] },
+      { kind: "feat", name: "Well Clad", description },
+      { kind: "species", name: "Stonefolk", traits: [{ name: "Born Armored", description }] },
+      { kind: "class", id: "warden", name: "Warden", features: [{ level: 1, name: "Order", description }] },
     ]) as any[];
-    expect(sub.features[0].proficiencies).toMatchObject({ armor: ["Medium armor"], weapons: ["Scimitar"] });
-    const [other] = applyKnownRules([{ kind: "subclass", name: "College of Swords", features: [{ level: 3, name: "Bonus Proficiencies", description: "nothing", modifiers: [] }] }]) as any[];
-    expect(other.features[0].proficiencies).toBeUndefined();
+    for (const x of [sub.features[0], feat, species.traits[0]]) expect(x.proficiencies).toMatchObject({ armor: ["Heavy armor"] });
+    expect(cls.features[0].proficiencies).toBeUndefined();
   });
   it("monk and barbarian speed grow with level", () => {
     expect(deriveSheet(make("monk", 6), reg).combat.speed).toBe(45);
@@ -44,7 +62,8 @@ describe("known rules", () => {
     expect(resources(make("paladin", 3), reg).find((r) => r.name === "Lay on Hands")?.max).toBe(15);
   });
   it("resolves original spell names to the SRD ones", () => {
-    expect(resolveSpellRef("local-x:melfs-acid-arrow", reg)).toBe("srd-5-2:acid-arrow");
+    expect(resolveSpellRef("local-x:somebodys-acid-arrow", reg)).toBe("srd-5-2:acid-arrow");
+    expect(resolveSpellRef("local-x:somebodys-hand", reg)).toBe("srd-5-2:arcane-hand");
     expect(resolveSpellRef("local-x:no-such-spell", reg)).toBeUndefined();
   });
 });
@@ -59,7 +78,7 @@ describe("item conversion", () => {
   it("applies _copy and appends _mod entries", () => {
     const [, b] = resolveItemCopies([
       { name: "Staff", source: "AU", entries: ["Base."] },
-      { name: "Staff of Skulls", source: "AU", _copy: { name: "Staff", source: "AU", _mod: { entries: { mode: "appendArr", items: "Extra." } } } },
+      { name: "Staff of Embers", source: "AU", _copy: { name: "Staff", source: "AU", _mod: { entries: { mode: "appendArr", items: "Extra." } } } },
     ]);
     expect(b.entries).toEqual(["Base.", "Extra."]);
   });

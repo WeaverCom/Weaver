@@ -339,7 +339,7 @@ function duration(ds: Raw[] = []): { text: string; concentration: boolean } {
   return { text, concentration };
 }
 
-/** SRD rename table (e.g. "melf's acid arrow" -> "Acid Arrow"). */
+/** SRD rename table (the book's name -> the SRD's, "somebody's tiny hut" -> "Tiny Hut"). */
 export function srdRenames(lists: Raw[][], flag: "srd52" | "srd" = "srd52"): Map<string, string> {
   const m = new Map<string, string>();
   for (const list of lists) for (const x of list) if (typeof x[flag] === "string") m.set(x.name.toLowerCase(), x[flag]);

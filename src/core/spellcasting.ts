@@ -3,7 +3,7 @@
  * - Spell slots: add caster levels (full = level, half = level / 2 rounded up, third = level / 3 rounded down)
  *   and read the standard table. For one class this is exactly that class's own table.
  * - Pact Magic (Warlock) is separate: its own slots, all of one level.
- * - Each casting class (or subclass, e.g. Eldritch Knight) knows cantrips and prepares spells from its
+ * - Each casting class (or subclass) knows cantrips and prepares spells from its
  *   spell list, up to the highest level its OWN levels would give, as if single-classed.
  */
 import { nameFromRef } from "./registry";
@@ -246,25 +246,13 @@ export function resolveClassRef(idOrRef: string, packId: string, reg: ContentReg
 
 export const qualifySpell = (ref: string, packId: string) => (ref.includes(":") ? ref : `${packId}:${ref}`);
 
-/** Original (possessive) spell ids -> the ids the SRD gives them, so expansion lists written with book names still resolve. */
-export const LEGACY_SPELL_IDS: Record<string, string> = {
-  "melfs-acid-arrow": "acid-arrow",
-  "tashas-hideous-laughter": "hideous-laughter",
-  "leomunds-tiny-hut": "tiny-hut",
-  "leomunds-secret-chest": "secret-chest",
-  "evards-black-tentacles": "black-tentacles",
-  "otilukes-resilient-sphere": "resilient-sphere",
-  "otilukes-freezing-sphere": "freezing-sphere",
-  "rarys-telepathic-bond": "telepathic-bond",
-  "nystuls-magic-aura": "arcanists-magic-aura",
-  "bigbys-hand": "arcane-hand",
-  "mordenkainens-faithful-hound": "faithful-hound",
-  "mordenkainens-magnificent-mansion": "magnificent-mansion",
-  "mordenkainens-private-sanctum": "private-sanctum",
-  "mordenkainens-sword": "arcane-sword",
-  "drawmijs-instant-summons": "instant-summons",
-  "tensers-floating-disk": "floating-disk",
-  "ottos-irresistible-dance": "irresistible-dance",
+/**
+ * Ids the SRD may give a spell whose book name starts with a wizard's name ("somebodys-tiny-hut" is "tiny-hut" there,
+ * "somebodys-hand" is "arcane-hand"), so expansion lists written with book names still resolve.
+ */
+export const srdSpellIds = (id: string): string[] => {
+  const rest = id.match(/^[a-z]+s-(.+)$/)?.[1];
+  return rest ? [rest, `arcane-${rest}`, `arcanists-${rest}`] : [];
 };
 
 /** A spell ref as written in pack data -> a ref the registry knows (tries the SRD rename when the book name is missing). */
@@ -272,8 +260,12 @@ export function resolveSpellRef(ref: string, reg: ContentRegistry): string | und
   if (reg.getKind(ref, "spell")) return ref;
   const id = ref.split(":").pop() ?? ref;
   const spells = reg.known("spell");
-  // A spell another enabled pack defines (a Tasha's subclass naming a Player's Handbook spell), then the SRD's name for it.
-  return spells.find((x) => x.id === id)?.ref ?? spells.find((x) => x.id === LEGACY_SPELL_IDS[id])?.ref;
+  // A spell another enabled pack defines, then the SRD's name for it.
+  for (const name of [id, ...srdSpellIds(id)]) {
+    const found = spells.find((x) => x.id === name);
+    if (found) return found.ref;
+  }
+  return undefined;
 }
 
 export interface GrantedSpell {

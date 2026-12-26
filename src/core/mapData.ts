@@ -50,7 +50,7 @@ export const Route = z.object({
 });
 export type Route = z.infer<typeof Route>;
 
-/** Words written on the map ("The Sea of Swords"). */
+/** Words written on the map ("The Bay of Gulls"). */
 export const MapLabel = z.object({
   id: z.string(),
   x: Coord,

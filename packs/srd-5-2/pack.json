@@ -3,16 +3,16 @@
   "schemaVersion": 3,
   "id": "srd-5-2",
   "name": "System Reference Document 5.2",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "The free 5th Edition (2024 rules) content: 12 classes with one subclass each, 9 species, 4 backgrounds, feats, the SRD spell list, weapons, armor, gear, magic items, conditions, creatures, and the rules glossary (actions, skills, senses).",
   "authors": [
-   "Wizards of the Coast (SRD 5.2)",
+   "SRD 5.2.1 (see the attribution)",
    "5e-bits/5e-database contributors (data)",
    "SRD community data contributors (data)",
    "Weaver contributors (conversion)"
   ],
   "license": "CC-BY-4.0",
-  "attribution": "This work includes material from the System Reference Document 5.2 (\"SRD 5.2\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Structured data adapted from 5e-database by Adrian Padua and Christopher Ward (MIT License) and from community-maintained SRD datasets. Weaver converted this material into structured data and changed it: some names, formatting and tables were adapted, and Weaver's own playstyle notes were added. Those changes are not part of the SRD and are not endorsed by Wizards of the Coast.",
+  "attribution": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Structured data adapted from 5e-database by Adrian Padua and Christopher Ward (MIT License) and from community-maintained SRD datasets. Weaver converted this material into structured data and changed it: some names, formatting and tables were adapted, and Weaver's own playstyle notes were added. Those changes are not part of the SRD and are not endorsed by Wizards of the Coast.",
   "ruleset": "5e-2024",
   "compatibleWith": [],
   "dependencies": {}
@@ -197,7 +197,7 @@
     {
      "level": 9,
      "name": "Brutal Strike",
-     "description": "If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn. The chosen attack roll mustn't have Disadvantage. If the chosen attack roll hits, the target takes an extra 1d10 damage of the same type dealt by the weapon or Unarmed Strike, and you can cause one Brutal Strike effect of your choice. You have the following effect options.\n  Forceful Blow. The target is pushed 15 feet straight away from you. You can then move up to half your Speed straight toward the target without provoking Opportunity Attacks.\n  Hamstring Blow. The target's Speed is reduced by 15 feet until the start of your next turn. A target can be affected by only one Hamstring Blow at a timethe most recent one.",
+     "description": "If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn. The chosen attack roll mustn't have Disadvantage. If the chosen attack roll hits, the target takes an extra 1d10 damage of the same type dealt by the weapon or Unarmed Strike, and you can cause one Brutal Strike effect of your choice. You have the following effect options.\n  Forceful Blow. The target is pushed 15 feet straight away from you. You can then move up to half your Speed straight toward the target without provoking Opportunity Attacks.\n  Hamstring Blow. The target's Speed is reduced by 15 feet until the start of your next turn. A target can be affected by only one Hamstring Blow at a time—the most recent one.",
      "modifiers": []
     },
     {
@@ -5136,7 +5136,7 @@
      "name": "Elven Lineage: High Elf",
      "traits": [
       {
-       "name": "High Elf: Cantrip Versatility",
+       "name": "High Elf: Cantrip",
        "description": "You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list.",
        "modifiers": []
       },
@@ -11554,7 +11554,7 @@
   {
    "id": "plane-shift",
    "name": "Plane Shift",
-   "description": "You and up to eight willing creatures who link hands in a circle are transported to a different plane of existence. You can specify a target destination in general terms, such as the City of Brass on the Elemental Plane of Fire or the palace of Dispater on the second level of the Nine Hells, and you appear in or near that destination, as determined by the GM.\nAlternatively, if you know the sigil sequence of a teleportation circle on another plane of existence, this spell can take you to that circle. If the teleportation circle is too small to hold all the creatures you transported, they appear in the closest unoccupied spaces next to the circle.",
+   "description": "You and up to eight willing creatures who link hands in a circle are transported to a different plane of existence. You can specify a target destination in general terms, such as a specific city on the Elemental Plane of Fire or palace on the second level of the Nine Hells, and you appear in or near that destination, as determined by the GM.\nAlternatively, if you know the sigil sequence of a teleportation circle on another plane of existence, this spell can take you to that circle. If the teleportation circle is too small to hold all the creatures you transported, they appear in the closest unoccupied spaces next to the circle.",
    "tags": [],
    "kind": "spell",
    "level": 7,
@@ -14115,7 +14115,7 @@
   {
    "id": "item-arrow",
    "name": "Arrow",
-   "description": "Arrows are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition from a quiver, case, or other container is part of the attack (you need a free hand to load a one-handed weapon).",
+   "description": "Arrows are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition is part of the attack (you need a free hand to load a one-handed weapon).",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -14131,7 +14131,7 @@
   {
    "id": "item-arrows-20",
    "name": "Arrows (20)",
-   "description": "Arrows are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition from a quiver, case, or other container is part of the attack (you need a free hand to load a one-handed weapon).",
+   "description": "Arrows are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition is part of the attack (you need a free hand to load a one-handed weapon).",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -14216,7 +14216,7 @@
   {
    "id": "item-bolt",
    "name": "Bolt",
-   "description": "Crossbow bolts are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition from a quiver, case, or other container is part of the attack (you need a free hand to load a one-handed weapon).",
+   "description": "Crossbow bolts are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition is part of the attack (you need a free hand to load a one-handed weapon).",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -14232,7 +14232,7 @@
   {
    "id": "item-bolts-20",
    "name": "Bolts (20)",
-   "description": "Crossbow bolts are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition from a quiver, case, or other container is part of the attack (you need a free hand to load a one-handed weapon).",
+   "description": "Crossbow bolts are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition is part of the attack (you need a free hand to load a one-handed weapon).",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -14529,7 +14529,7 @@
   {
    "id": "item-firearm-bullet",
    "name": "Firearm Bullet",
-   "description": "Firearm Bullets are destroyed upon use in a modern firearm.",
+   "description": "Firearm Bullets are used with a weapon that has the ammunition property to make a ranged attack.",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -14545,7 +14545,7 @@
   {
    "id": "item-firearm-bullets-10",
    "name": "Firearm Bullets (10)",
-   "description": "Firearm Bullets are destroyed upon use in a modern firearm.",
+   "description": "Firearm Bullets are used with a weapon that has the ammunition property to make a ranged attack.",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -14930,7 +14930,7 @@
   {
    "id": "item-lance",
    "name": "Lance",
-   "description": "A Lance requires two hands to wield when you aren't mounted.",
+   "description": "The Lance is Two-Handed unless you're mounted.",
    "tags": [],
    "kind": "item",
    "itemType": "Martial melee weapon",
@@ -15250,7 +15250,7 @@
   {
    "id": "item-needle",
    "name": "Needle",
-   "description": "Blowgun needles are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition from a quiver, case, or other container is part of the attack (you need a free hand to load a one-handed weapon).",
+   "description": "Blowgun needles are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition is part of the attack (you need a free hand to load a one-handed weapon).",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -15266,7 +15266,7 @@
   {
    "id": "item-needles-50",
    "name": "Needles (50)",
-   "description": "Blowgun needles are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition from a quiver, case, or other container is part of the attack (you need a free hand to load a one-handed weapon).",
+   "description": "Blowgun needles are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition is part of the attack (you need a free hand to load a one-handed weapon).",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -15721,7 +15721,7 @@
   {
    "id": "item-sling-bullet",
    "name": "Sling Bullet",
-   "description": "Sling bullets are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition from a quiver, case, or other container is part of the attack (you need a free hand to load a one-handed weapon).",
+   "description": "Sling bullets are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition is part of the attack (you need a free hand to load a one-handed weapon).",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -15737,7 +15737,7 @@
   {
    "id": "item-sling-bullets-20",
    "name": "Sling Bullets (20)",
-   "description": "Sling bullets are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition from a quiver, case, or other container is part of the attack (you need a free hand to load a one-handed weapon).",
+   "description": "Sling bullets are used with a weapon that has the ammunition property to make a ranged attack. Drawing the ammunition is part of the attack (you need a free hand to load a one-handed weapon).",
    "tags": [],
    "kind": "item",
    "itemType": "Ammunition",
@@ -16210,7 +16210,7 @@
   {
    "id": "item-amulet-of-health",
    "name": "Amulet of Health",
-   "description": "Your Constitution score is 19 while you wear this amulet. It has no effect on you if your Constitution is already 19 or higher without it.",
+   "description": "Your Constitution is 19 while you wear this amulet. It has no effect on you if your Constitution is 19 or higher without it.",
    "tags": [],
    "kind": "item",
    "itemType": "Wondrous item",
@@ -16287,7 +16287,7 @@
   {
    "id": "item-apparatus-of-the-crab",
    "name": "Apparatus of the Crab",
-   "description": "This item first appears to be a sealed iron barrel weighing 500 pounds. The barrel has a hidden catch, which can be found with a successful DC 20 Intelligence (Investigation) check. Releasing the catch unlocks a hatch at one end of the barrel, allowing two Medium or smaller creatures to crawl inside. Ten levers are set in a row at the far end, each in a neutral position, able to move up or down. When certain levers are used, the apparatus transforms to resemble a giant lobster.\nThe Apparatus of Kwalish is a Large object with the following statistics: AC 20; HP 200; Speed 30 ft., Swim 30 ft. (or 0 ft. for both if the legs aren't extended); Immunity to Poison and Psychic damage.\nTo be used as a vehicle, the apparatus requires one pilot. While the apparatus's hatch is closed, the compartment is airtight and watertight. The compartment holds enough air for 10 hours of breathing, divided by the number of breathing creatures inside.\nThe apparatus floats on water. It can also go underwater to a depth of 900 feet. Below that, the vehicle takes 2d6 Bludgeoning damage each minute from pressure.\nA creature in the compartment can take a Utilize action to move as many as two of the apparatus's levers up or down. After each use, a lever goes back to its neutral position. Each lever, from left to right, functions as shown in the Apparatus of Kwalish Levers table.\n**Apparatus of Kwalish Levers**\n| Lever | Up | Down |\n| --- | --- | --- |\n| 1 | Legs extend, allowing the apparatus to walk and swim. | Legs retract, reducing the apparatus's Speed and Swim Speed to 0 and making it unable to benefit from bonuses to speed. |\n| 2 | Forward window shutter opens. | Forward window shutter closes. |\n| 3 | Side window shutters open (two per side). | Side window shutters close (two per side). |\n| 4 | Two claws extend from the front side of the apparatus. | The claws retract. |\n| 5 | Each extended claw makes the following melee attack: +8 to hit, reach 5 ft. Hit: 7 (2d6) Bludgeoning damage. | Each extended claw makes the following melee attack: +8 to hit, reach 5 ft. Hit: The target has the Grappled condition (escape DC 15). |\n| 6 | The apparatus walks or swims forward provided its legs are extended. | The apparatus walks or swims backward provided its legs are extended. |\n| 7 | The apparatus turns 90 degrees counterclockwise provided its legs are extended. | The apparatus turns 90 degrees clockwise provided its legs are extended. |\n| 8 | Eyelike fixtures emit Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. | The light turns off. |\n| 9 | The apparatus sinks up to 20 feet if it's in liquid. | The apparatus rises up to 20 feet if it's in liquid. |\n| 10 | The rear hatch unseals and opens. | The rear hatch closes and seals. |",
+   "description": "This item first appears to be a sealed iron barrel weighing 500 pounds. The barrel has a hidden catch, which can be found with a successful DC 20 Intelligence (Investigation) check. Releasing the catch unlocks a hatch at one end of the barrel, allowing two Medium or smaller creatures to crawl inside. Ten levers are set in a row at the far end, each in a neutral position, able to move up or down. When certain levers are used, the apparatus transforms to resemble a giant lobster.\nThe Apparatus of the Crab is a Large object with the following statistics: AC 20; HP 200; Speed 30 ft., Swim 30 ft. (or 0 ft. for both if the legs aren't extended); Immunity to Poison and Psychic damage.\nTo be used as a vehicle, the apparatus requires one pilot. While the apparatus's hatch is closed, the compartment is airtight and watertight. The compartment holds enough air for 10 hours of breathing, divided by the number of breathing creatures inside.\nThe apparatus floats on water. It can also go underwater to a depth of 900 feet. Below that, the vehicle takes 2d6 Bludgeoning damage each minute from pressure.\nA creature in the compartment can take a Utilize action to move as many as two of the apparatus's levers up or down. After each use, a lever goes back to its neutral position. Each lever, from left to right, functions as shown in the Apparatus of the Crab Levers table.\n**Apparatus of the Crab Levers**\n| Lever | Up | Down |\n| --- | --- | --- |\n| 1 | Legs extend, allowing the apparatus to walk and swim. | Legs retract, reducing the apparatus's Speed and Swim Speed to 0 and making it unable to benefit from bonuses to speed. |\n| 2 | Forward window shutter opens. | Forward window shutter closes. |\n| 3 | Side window shutters open (two per side). | Side window shutters close (two per side). |\n| 4 | Two claws extend from the front side of the apparatus. | The claws retract. |\n| 5 | Each extended claw makes the following melee attack: +8 to hit, reach 5 ft. Hit: 7 (2d6) Bludgeoning damage. | Each extended claw makes the following melee attack: +8 to hit, reach 5 ft. Hit: The target has the Grappled condition (escape DC 15). |\n| 6 | The apparatus walks or swims forward provided its legs are extended. | The apparatus walks or swims backward provided its legs are extended. |\n| 7 | The apparatus turns 90 degrees counterclockwise provided its legs are extended. | The apparatus turns 90 degrees clockwise provided its legs are extended. |\n| 8 | Eyelike fixtures emit Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. | The light turns off. |\n| 9 | The apparatus sinks up to 20 feet if it's in liquid. | The apparatus rises up to 20 feet if it's in liquid. |\n| 10 | The rear hatch unseals and opens. | The rear hatch closes and seals. |",
    "tags": [],
    "kind": "item",
    "itemType": "Wondrous item",
@@ -16541,7 +16541,7 @@
   {
    "id": "item-bedroll",
    "name": "Bedroll",
-   "description": "A Bedroll sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold (see the Game Master's Guide).",
+   "description": "A Bedroll sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold (see \"Gameplay Toolbox\").",
    "tags": [],
    "kind": "item",
    "itemType": "Adventuring gear",
@@ -16682,7 +16682,7 @@
   {
    "id": "item-blanket",
    "name": "Blanket",
-   "description": "While wrapped in a blanket, you have Advantage on saving throws against extreme cold (see the Game Master's Guide).",
+   "description": "While wrapped in a blanket, you have Advantage on saving throws against extreme cold (see \"Gameplay Toolbox\").",
    "tags": [],
    "kind": "item",
    "itemType": "Adventuring gear",
@@ -17155,7 +17155,7 @@
   {
    "id": "item-crawler-mucus",
    "name": "Crawler Mucus",
-   "description": "A creature subjected to Carrion Crawler Mucus must succeed on a DC 13 Constitution saving throw or have the Poisoned condition for 1 minute. The creature also has the Paralyzed condition while Poisoned in this way. The creature repeats the save at the end of each of its turns, ending the effect on itself on a success.",
+   "description": "A creature subjected to Crawler Mucus must succeed on a DC 13 Constitution saving throw or have the Poisoned condition for 1 minute. The creature also has the Paralyzed condition while Poisoned in this way. The creature repeats the save at the end of each of its turns, ending the effect on itself on a success.",
    "tags": [],
    "kind": "item",
    "itemType": "Adventuring gear",
@@ -17669,7 +17669,7 @@
   {
    "id": "item-mysterious-deck",
    "name": "Mysterious Deck",
-   "description": "Usually found in a box or pouch, this deck contains a number of cards made of ivory or vellum. Most (75 percent) of these decks have thirteen cards, but some have twenty-two. Use the appropriate column of the Deck of Many Things table when randomly determining cards drawn from the deck.\nBefore you draw a card, you must declare how many cards you intend to draw and then draw them randomly. Any cards drawn in excess of this number have no effect. Otherwise, as soon as you draw a card from the deck, its magic takes effect. You must draw each card no more than 1 hour after the previous draw. If you fail to draw the chosen number, the remaining number of cards fly from the deck on their own and take effect all at once.\nOnce a card is drawn, it disappears. Unless the card is the Fool or Jester, the card reappears in the deck, making it possible to draw the same card twice. (Once the Fool or Jester has left the deck, reroll on the table if that card comes up again.)\n**Deck of Many Things**\n| 1d100 (13-Card Deck) | 1d100 (22-Card Deck) | Card |\n| --- | --- | --- |\n| — | 01-05 | Balance |\n| — | 06-10 | Comet |\n| — | 11-14 | Donjon |\n| 01-08 | 15-18 | Euryale |\n| — | 19-23 | Fates |\n| 09-16 | 24-27 | Flames |\n| — | 28-31 | Fool |\n| — | 32-36 | Gem |\n| 17-24 | 37-41 | Jester |\n| 25-32 | 42-46 | Key |\n| 33-40 | 47-51 | Knight |\n| 41-48 | 52-56 | Moon |\n| — | 57-60 | Puzzle |\n| 49-56 | 61-64 | Rogue |\n| 57-64 | 65-68 | Ruin |\n| — | 69-73 | Sage |\n| 65-72 | 74-77 | Skull |\n| 73-80 | 78-82 | Star |\n| 81-88 | 83-87 | Sun |\n| — | 88-91 | Talons |\n| 89-96 | 92-96 | Throne |\n| 97-00 | 97-00 | Void |\nEach card's effect is described below.\n**Balance.** You can increase one of your ability scores by 2, to a maximum of 22, provided you also decrease another one of your ability scores by 2. You can't decrease an ability that has a score of 5 or lower. Alternatively, you can choose not to adjust your ability scores, in which case this card has no effect.\n**Comet.** The next time you enter combat against one or more Hostile creatures, you can select one of them as your foe when you roll Initiative. If you reduce your foe to 0 Hit Points during that combat, you have Advantage on Death Saving Throws for 1 year. If someone else reduces your chosen foe to 0 Hit Points or you don't choose a foe, this card has no effect.\n**Donjon.** You disappear and become entombed in a state of suspended animation in an extradimensional sphere. Everything you're wearing and carrying disappears with you except for Artifacts, which stay behind in the space you occupied when you disappeared. You remain imprisoned until you are found and removed from the sphere. You can't be located by any Divination magic, but a Wish spell can reveal the location of your prison. You draw no more cards.\n**Euryale.** The card's medusa-like visage curses you. You take a -2 penalty to saving throws while cursed in this way. Only a god or the magic of the Fates card can end this curse.\n**Fates.** Reality's fabric unravels and spins anew, allowing you to avoid or erase one event as if it never happened. You can use the card's magic as soon as you draw the card or at any other time before you die.\n**Flames.** A powerful devil becomes your enemy. The devil seeks your ruin and torments you, savoring your suffering before attempting to slay you. This enmity lasts until either you or the devil dies.\n\n**Fool.** You have Disadvantage on D20 Tests for the next 72 hours. Draw another card; this draw doesn't count as one of your declared draws.\n**Gem.** Twenty-five pieces of jewelry worth 2,000 GP each or fifty gems worth 1,000 GP each appear at your feet.\n**Jester.** You have Advantage on D20 Tests for the next 72 hours, or you can draw two additional cards beyond your declared draws.\n**Key.** A Rare or rarer magic weapon with which you are proficient appears on your person. The GM chooses the weapon.\n**Knight.** You gain the service of a Knight, who magically appears in an unoccupied space you choose within 30 feet of yourself. The knight has the same alignment as you and serves you loyally until death, believing the two of you have been drawn together by fate. Work with your GM to create a name and backstory for this NPC. The GM can use a different stat block to represent the knight, as desired.\n**Moon.** You gain the ability to cast Wish 1d3 times.\n**Puzzle.** Permanently reduce your Intelligence or Wisdom by 1d4 + 1 (to a minimum score of 1). You can draw one additional card beyond your declared draws.\n**Rogue.** An NPC of the GM's choice becomes Hostile toward you. You don't know the identity of this NPC until they or someone else reveals it. Nothing less than a Wish spell or divine intervention can end the NPC's hostility toward you.\n**Ruin.** All forms of wealth that you carry or own, other than magic items, are lost to you. Portable property vanishes. Businesses, buildings, and land you own are lost in a way that alters reality the least. Any documentation that proves you should own something lost to this card also disappears.\n**Sage.** At any time you choose within one year of drawing this card, you can ask a question in meditation and mentally receive a truthful answer to that question.\n**Skull.** An Avatar of Death appears in an unoccupied space as close to you as possible. The avatar targets only you with its attacks, appearing as a ghostly skeleton clad in a tattered black robe and carrying a spectral scythe. The avatar disappears when it drops to 0 Hit Points or you die. If an ally of yours deals damage to the avatar, that ally summons another Avatar of Death. The new avatar appears in an unoccupied space as close to that ally as possible and targets only that ally with its attacks. You and your allies can each summon only one avatar as a consequence of this draw. A creature slain by an avatar can't be restored to life.\n**Star.** Increase one of your ability scores by 2, to a maximum of 24.\n**Sun.** A magic item (chosen by the GM) appears on your person. In addition, you gain 10 Temporary Hit Points daily at dawn until you die.\n**Talons.** Every magic item you wear or carry disintegrates. Artifacts in your possession vanish instead.\n**Throne.** You gain proficiency and Expertise in your choice of History, Insight, Intimidation, or Persuasion. In addition, you gain rightful ownership of a small keep somewhere in the world. However, the keep is currently home to one or more monsters, which must be cleared out before you can claim the keep as yours.\n**Void.** Your soul is drawn from your body and contained in an object in a place of the GM's choice. One or more powerful beings guard the place. While your soul is trapped in this way, your body is inert, ceases aging, and requires no food, air, or water. A Wish spell can't return your soul to your body, but the spell reveals the location of the object that holds your soul. You draw no more cards.",
+   "description": "Usually found in a box or pouch, this deck contains a number of cards made of ivory or vellum. Most (75 percent) of these decks have thirteen cards, but some have twenty-two. Use the appropriate column of the Mysterious Deck table when randomly determining cards drawn from the deck.\nBefore you draw a card, you must declare how many cards you intend to draw and then draw them randomly. Any cards drawn in excess of this number have no effect. Otherwise, as soon as you draw a card from the deck, its magic takes effect. You must draw each card no more than 1 hour after the previous draw. If you fail to draw the chosen number, the remaining number of cards fly from the deck on their own and take effect all at once.\nOnce a card is drawn, it disappears. Unless the card is the Fool or Jester, the card reappears in the deck, making it possible to draw the same card twice. (Once the Fool or Jester has left the deck, reroll on the table if that card comes up again.)\n**Mysterious Deck**\n| 1d100 (13-Card Deck) | 1d100 (22-Card Deck) | Card |\n| --- | --- | --- |\n| — | 01-05 | Balance |\n| — | 06-10 | Comet |\n| — | 11-14 | Donjon |\n| 01-08 | 15-18 | Euryale |\n| — | 19-23 | Fates |\n| 09-16 | 24-27 | Flames |\n| — | 28-31 | Fool |\n| — | 32-36 | Gem |\n| 17-24 | 37-41 | Jester |\n| 25-32 | 42-46 | Key |\n| 33-40 | 47-51 | Knight |\n| 41-48 | 52-56 | Moon |\n| — | 57-60 | Puzzle |\n| 49-56 | 61-64 | Rogue |\n| 57-64 | 65-68 | Ruin |\n| — | 69-73 | Sage |\n| 65-72 | 74-77 | Skull |\n| 73-80 | 78-82 | Star |\n| 81-88 | 83-87 | Sun |\n| — | 88-91 | Talons |\n| 89-96 | 92-96 | Throne |\n| 97-00 | 97-00 | Void |\nEach card's effect is described below.\n**Balance.** You can increase one of your ability scores by 2, to a maximum of 22, provided you also decrease another one of your ability scores by 2. You can't decrease an ability that has a score of 5 or lower. Alternatively, you can choose not to adjust your ability scores, in which case this card has no effect.\n**Comet.** The next time you enter combat against one or more Hostile creatures, you can select one of them as your foe when you roll Initiative. If you reduce your foe to 0 Hit Points during that combat, you have Advantage on Death Saving Throws for 1 year. If someone else reduces your chosen foe to 0 Hit Points or you don't choose a foe, this card has no effect.\n**Donjon.** You disappear and become entombed in a state of suspended animation in an extradimensional sphere. Everything you're wearing and carrying disappears with you except for Artifacts, which stay behind in the space you occupied when you disappeared. You remain imprisoned until you are found and removed from the sphere. You can't be located by any Divination magic, but a Wish spell can reveal the location of your prison. You draw no more cards.\n**Euryale.** The card's medusa-like visage curses you. You take a -2 penalty to saving throws while cursed in this way. Only a god or the magic of the Fates card can end this curse.\n**Fates.** Reality's fabric unravels and spins anew, allowing you to avoid or erase one event as if it never happened. You can use the card's magic as soon as you draw the card or at any other time before you die.\n**Flames.** A powerful devil becomes your enemy. The devil seeks your ruin and torments you, savoring your suffering before attempting to slay you. This enmity lasts until either you or the devil dies.\n\n**Fool.** You have Disadvantage on D20 Tests for the next 72 hours. Draw another card; this draw doesn't count as one of your declared draws.\n**Gem.** Twenty-five pieces of jewelry worth 2,000 GP each or fifty gems worth 1,000 GP each appear at your feet.\n**Jester.** You have Advantage on D20 Tests for the next 72 hours, or you can draw two additional cards beyond your declared draws.\n**Key.** A Rare or rarer magic weapon with which you are proficient appears on your person. The GM chooses the weapon.\n**Knight.** You gain the service of a Knight, who magically appears in an unoccupied space you choose within 30 feet of yourself. The knight has the same alignment as you and serves you loyally until death, believing the two of you have been drawn together by fate. Work with your GM to create a name and backstory for this NPC. The GM can use a different stat block to represent the knight, as desired.\n**Moon.** You gain the ability to cast Wish 1d3 times.\n**Puzzle.** Permanently reduce your Intelligence or Wisdom by 1d4 + 1 (to a minimum score of 1). You can draw one additional card beyond your declared draws.\n**Rogue.** An NPC of the GM's choice becomes Hostile toward you. You don't know the identity of this NPC until they or someone else reveals it. Nothing less than a Wish spell or divine intervention can end the NPC's hostility toward you.\n**Ruin.** All forms of wealth that you carry or own, other than magic items, are lost to you. Portable property vanishes. Businesses, buildings, and land you own are lost in a way that alters reality the least. Any documentation that proves you should own something lost to this card also disappears.\n**Sage.** At any time you choose within one year of drawing this card, you can ask a question in meditation and mentally receive a truthful answer to that question.\n**Skull.** An Avatar of Death appears in an unoccupied space as close to you as possible. The avatar targets only you with its attacks, appearing as a ghostly skeleton clad in a tattered black robe and carrying a spectral scythe. The avatar disappears when it drops to 0 Hit Points or you die. If an ally of yours deals damage to the avatar, that ally summons another Avatar of Death. The new avatar appears in an unoccupied space as close to that ally as possible and targets only that ally with its attacks. You and your allies can each summon only one avatar as a consequence of this draw. A creature slain by an avatar can't be restored to life.\n**Star.** Increase one of your ability scores by 2, to a maximum of 24.\n**Sun.** A magic item (chosen by the GM) appears on your person. In addition, you gain 10 Temporary Hit Points daily at dawn until you die.\n**Talons.** Every magic item you wear or carry disintegrates. Artifacts in your possession vanish instead.\n**Throne.** You gain proficiency and Expertise in your choice of History, Insight, Intimidation, or Persuasion. In addition, you gain rightful ownership of a small keep somewhere in the world. However, the keep is currently home to one or more monsters, which must be cleared out before you can claim the keep as yours.\n**Void.** Your soul is drawn from your body and contained in an object in a place of the GM's choice. One or more powerful beings guard the place. While your soul is trapped in this way, your body is inert, ceases aging, and requires no food, air, or water. A Wish spell can't return your soul to your body, but the spell reveals the location of the object that holds your soul. You draw no more cards.",
    "tags": [],
    "kind": "item",
    "itemType": "Wondrous item",
@@ -17796,7 +17796,7 @@
   {
    "id": "item-dust-of-dryness",
    "name": "Dust of Dryness",
-   "description": "This small packet contains 1d6 + 4 pinches of dust. As a Utilize action, you can sprinkle a pinch of the dust over water, turning up to a 15-foot Cube of water into one marble-sized pellet, which floats or rests near where the dust was sprinkled. The pellet's weight is negligible. A creature can take a Utilize action to smash the pellet against a hard surface, causing the pellet to shatter and release the water the dust absorbed. Doing so destroys the pellet and ends its magic.\nAs a Utilize action, you can sprinkle a pinch of the dust on an Elemental within 5 feet of yourself that is composed mostly of water (such as a Water Elemental or a Water Weird). Such a creature exposed to a pinch of the dust makes a DC 13 Constitution saving throw, taking 10d6 Necrotic damage on a failed save or half as much damage on a successful one.",
+   "description": "This small packet contains 1d6 + 4 pinches of dust. As a Utilize action, you can sprinkle a pinch of the dust over water, turning up to a 15-foot Cube of water into one marble-sized pellet, which floats or rests near where the dust was sprinkled. The pellet's weight is negligible. A creature can take a Utilize action to smash the pellet against a hard surface, causing the pellet to shatter and release the water the dust absorbed. Doing so destroys the pellet and ends its magic.\nAs a Utilize action, you can sprinkle a pinch of the dust on an Elemental within 5 feet of yourself that is composed mostly of water (such as a Water Elemental). Such a creature exposed to a pinch of the dust makes a DC 13 Constitution saving throw, taking 10d6 Necrotic damage on a failed save or half as much damage on a successful one.",
    "tags": [],
    "kind": "item",
    "itemType": "Wondrous item",
@@ -18314,7 +18314,7 @@
   {
    "id": "item-gauntlets-of-ogre-power",
    "name": "Gauntlets of Ogre Power",
-   "description": "Your Strength score is 19 while you wear these gauntlets. They have no effect on you if your Strength is 19 or higher without them.",
+   "description": "Your Strength is 19 while you wear these gauntlets. They have no effect on you if your Strength is 19 or higher without them.",
    "tags": [],
    "kind": "item",
    "itemType": "Wondrous item",
@@ -18411,7 +18411,7 @@
   {
    "id": "item-gloves-of-swimming-and-climbing",
    "name": "Gloves of Swimming and Climbing",
-   "description": "While wearing these gloves, climbing and swimming don't cost you extra movement, and you gain a +5 bonus to Strength (Athletics) checks made to climb or swim.",
+   "description": "While wearing these gloves, you have a Climb Speed and a Swim Speed equal to your Speed, and you gain a +5 bonus to Strength (Athletics) checks made to climb or swim.",
    "tags": [],
    "kind": "item",
    "itemType": "Wondrous item",
@@ -18533,7 +18533,7 @@
   {
    "id": "item-headband-of-intellect",
    "name": "Headband of Intellect",
-   "description": "Your Intelligence score is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it.",
+   "description": "Your Intelligence is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it.",
    "tags": [],
    "kind": "item",
    "itemType": "Wondrous item",
@@ -19202,7 +19202,7 @@
   {
    "id": "item-spiders-sting",
    "name": "Spider's Sting",
-   "description": "A creature subjected to Lolth's Sting must succeed on a DC 13 Constitution saving throw or have the Poisoned condition for 1 hour. If the creature fails the save by 5 or more, the creature also has the Unconscious condition while Poisoned in this way. The creature wakes up if it takes damage or if another creature takes an action to shake it awake.",
+   "description": "A creature subjected to Spider's Sting must succeed on a DC 13 Constitution saving throw or have the Poisoned condition for 1 hour. If the creature fails the save by 5 or more, the creature also has the Unconscious condition while Poisoned in this way. The creature wakes up if it takes damage or if another creature takes an action to shake it awake.",
    "tags": [],
    "kind": "item",
    "itemType": "Adventuring gear",
@@ -19368,7 +19368,7 @@
   {
    "id": "item-manual-of-bodily-health",
    "name": "Manual of Bodily Health",
-   "description": "This book contains health and diet tips, and its words are charged with magic. If you spend 48 hours over a period of 6 days or fewer studying the book's contents and practicing its guidelines, your Constitution increases by 2, to a maximum of 30. The manual then loses its magic, but regains it in a century.",
+   "description": "This book contains health and nutrition tips, and its words are charged with magic. If you spend 48 hours over a period of 6 days or fewer studying the book's contents and practicing its guidelines, your Constitution increases by 2, to a maximum of 30. The manual then loses its magic, but regains it in a century.",
    "tags": [],
    "kind": "item",
    "itemType": "Wondrous item",
@@ -19770,7 +19770,7 @@
   {
    "id": "item-dragon-orb",
    "name": "Dragon Orb",
-   "description": "An orb is an etched crystal globe about 10 inches in diameter. When used, it grows to about 20 inches in diameter, and mist swirls inside it.\nWhile attuned to an orb, you can take a Magic action to peer into the orb's depths. You must then make a DC 15 Charisma saving throw. On a successful save, you control the orb for as long as you remain attuned to it. On a failed save, the orb imposes the Charmed condition on you for as long as you remain attuned to it.\nWhile you are Charmed by the orb, you can't voluntarily end your Attunement to it, and the orb casts Suggestion on you at will (save DC 18), urging you to work toward the evil ends it desires. The dragon essence within the orb might want many things: the annihilation of a particular society or organization, freedom from the orb, to spread suffering in the world, to advance the worship of Tiamat, or something else the GM decides.\n**Random Properties.** An Orb of Dragonkind has the following random properties:\n- 2 minor beneficial properties\n- 1 minor detrimental property\n- 1 major detrimental property\n**Spells.** The orb has 7 charges and regains 1d4 + 3 expended charges daily at dawn. If you control the orb, you can cast one of the spells on the following table from it. The table indicates how many charges you must expend to cast the spell.\n| Spell | Charge Cost |\n| --- | --- |\n| Cure Wounds (level 9 version) | 4 |\n| Daylight | 1 |\n| Death Ward | 2 |\n| Detect Magic | 0 |\n| Scrying (save DC 18) | 3 |\n**Call Dragons.** While you control the orb, you can take a Magic action to cause the orb to issue a telepathic call that extends in all directions for 40 miles. Chromatic dragons in range feel compelled to come to the orb as soon as possible by the most direct route. Dragon deities such as Tiamat are unaffected by this call. Chromatic dragons drawn to the orb might be Hostile toward you for compelling them against their will. Once you have used this property, it can't be used again for 1 hour.\n**Destroying an Orb.** An Orb of Dragonkind has AC 20 and is destroyed if it takes damage from a +3 Weapon or a Disintegrate spell. Nothing else can harm it.",
+   "description": "An orb is an etched crystal globe about 10 inches in diameter. When used, it grows to about 20 inches in diameter, and mist swirls inside it.\nWhile attuned to an orb, you can take a Magic action to peer into the orb's depths. You must then make a DC 15 Charisma saving throw. On a successful save, you control the orb for as long as you remain attuned to it. On a failed save, the orb imposes the Charmed condition on you for as long as you remain attuned to it.\nWhile you are Charmed by the orb, you can't voluntarily end your Attunement to it, and the orb casts Suggestion on you at will (save DC 18), urging you to work toward the evil ends it desires. The dragon essence within the orb might want many things: the annihilation of a particular society or organization, freedom from the orb, to spread suffering in the world, to advance the worship of Tiamat, or something else the GM decides.\n**Spells.** The orb has 7 charges and regains 1d4 + 3 expended charges daily at dawn. If you control the orb, you can cast one of the spells on the following table from it. The table indicates how many charges you must expend to cast the spell.\n| Spell | Charge Cost |\n| --- | --- |\n| Cure Wounds (level 9 version) | 4 |\n| Daylight | 1 |\n| Death Ward | 2 |\n| Detect Magic | 0 |\n| Scrying (save DC 18) | 3 |\n**Call Dragons.** While you control the orb, you can take a Magic action to cause the orb to issue a telepathic call that extends in all directions for 40 miles. Chromatic dragons in range feel compelled to come to the orb as soon as possible by the most direct route. Dragon deities such as Tiamat are unaffected by this call. Chromatic dragons drawn to the orb might be Hostile toward you for compelling them against their will. Once you have used this property, it can't be used again for 1 hour.\n**Destroying an Orb.** A Dragon Orb has AC 20 and is destroyed if it takes damage from a +3 Weapon or a Disintegrate spell. Nothing else can harm it. Nothing else can harm it.",
    "tags": [],
    "kind": "item",
    "itemType": "Wondrous item",
@@ -22508,7 +22508,7 @@
    "itemType": "Simple melee weapon",
    "rarity": "rare",
    "magic": true,
-   "attunement": "by a cleric, druid, or warlock",
+   "attunement": true,
    "weight": 4,
    "damage": "1d6 bludgeoning (1d8 versatile)",
    "properties": [
@@ -23468,7 +23468,7 @@
   {
    "id": "action-don-or-doff-a-shield",
    "name": "Don or Doff a Shield",
-   "description": "A Shield can be donned or doffed as an action.",
+   "description": "You don or doff a Shield as a Utilize action.",
    "tags": [],
    "kind": "rule",
    "category": "action",
@@ -23495,7 +23495,7 @@
   {
    "id": "action-help",
    "name": "Help",
-   "description": "When you take the Help action, you do one of the following.\n**Assist an Ability Check.** Choose one of your skill or tool proficiencies and one ally who is near enough for you to assist verbally or physically when they make an ability check. That ally has Advantage on the next ability check they make with the chosen skill or tool. This benefit expires if the ally doesn't use it before the start of your next turn. The GM has final say on whether your assistance is possible.\n**Assist an Attack Roll.** You momentarily distract an enemy within 5 feet of you, giving Advantage to the next attack roll by one of your allies against that enemy. This benefit expires at the start of your next turn.\nAdditionally, the Help action may be used to stabilize a creature.",
+   "description": "When you take the Help action, you do one of the following.\n**Assist an Ability Check.** Choose one of your skill or tool proficiencies and one ally who is near enough for you to assist verbally or physically when they make an ability check. That ally has Advantage on the next ability check they make with the chosen skill or tool. This benefit expires if the ally doesn't use it before the start of your next turn. The GM has final say on whether your assistance is possible.\n**Assist an Attack Roll.** You momentarily distract an enemy within 5 feet of you, giving Advantage to the next attack roll by one of your allies against that enemy. This benefit expires at the start of your next turn.",
    "tags": [],
    "kind": "rule",
    "category": "action",
@@ -23504,7 +23504,7 @@
   {
    "id": "action-hide",
    "name": "Hide",
-   "description": "With the Hide action, you try to conceal yourself. To do so, you must succeed on a DC 15 Dexterity (Stealth) check while you're Heavily Obscured or behind Three-Quarters Cover or Total Cover, and you must be out of any enemy's line of sight; if you can see a creature, you can discern whether it can see you.\nOn a successful check, you have the Invisible condition while hidden. Make note of your check's total, which is the DC for a creature to find you with a Wisdom (Perception) check.\nYou stop being hidden immediately after any of the following occurs: you make a sound louder than a whisper, an enemy finds you, you make an attack roll, or you cast a spell with a Verbal component.",
+   "description": "With the Hide action, you try to hide yourself. To do so, you must succeed on a DC 15 Dexterity (Stealth) check while you're Heavily Obscured or behind Three-Quarters Cover or Total Cover, and you must be out of any enemy's line of sight; if you can see a creature, you can discern whether it can see you.\nOn a successful check, you have the Invisible condition while hidden. Make note of your check's total, which is the DC for a creature to find you with a Wisdom (Perception) check.\nYou stop being hidden immediately after any of the following occurs: you make a sound louder than a whisper, an enemy finds you, you make an attack roll, or you cast a spell with a Verbal component.",
    "tags": [],
    "kind": "rule",
    "category": "action",
@@ -23891,7 +23891,7 @@
   {
    "id": "rule-breaking-objects",
    "name": "Breaking Objects",
-   "description": "Objects can be harmed by attacks and by some spells, using the rules below. If an object is exceedingly fragile, the GM may allow a creature to break it automatically with the Attack or Utilize action.\n**Armor Class.** The Object Armor Class table suggests ACs for various substances.\n**Object Armor Class**\n| AC | Substance |\n| --- | --- |\n| 11 | Cloth, paper, rope |\n| 13 | Crystal, glass, ice |\n| 15 | Wood |\n| 17 | Stone |\n| 19 | Iron, steel |\n| 21 | Mithral |\n| 23 | Adamantite |\n**Hit Points.** An object is destroyed when it has 0 Hit Points. The Object Hit Points table suggests Hit Points for fragile and resilient objects that are Large or smaller. To track Hit Points for a Huge or Gargantuan object, divide it into Large or smaller sections, and track each section's Hit Points separately. The GM determines whether destroying part of an object causes the whole thing to collapse.\n**Object Hit Points**\n| Size | Fragile | Resilient |\n| --- | --- | --- |\n| Tiny (bottle, lock) | 2 (1d4) | 5 (2d4) |\n| Small (chest, lute) | 3 (1d6) | 10 (3d6) |\n| Medium (barrel, chandelier) | 4 (1d8) | 18 (4d8) |\n| Large (cart, dining table) | 5 (1d10) | 27 (5d10) |\n**Damage Types and Objects.** Objects have Immunity to Poison and Psychic damage. The GM might decide that some damage types are more or less effective against an object. For example, Bludgeoning damage works well for smashing things but not for cutting. Paper or cloth objects might have Vulnerability to Fire damage.\n**Damage Threshold.** Big objects, such as castle walls, often have extra resilience represented by a damage threshold.\n**No Ability Scores.** An object lacks ability scores unless a rule assigns scores to the object. Without ability scores, an object can't make ability checks, and it fails all saving throws.",
+   "description": "Objects can be harmed by attacks and by some spells, using the rules below. If an object is exceedingly fragile, the GM may allow a creature to break it automatically with the Attack or Utilize action.\n**Armor Class.** The Object Armor Class table suggests ACs for various substances.\n**Object Armor Class**\n| AC | Substance |\n| --- | --- |\n| 11 | Cloth, paper, rope |\n| 13 | Crystal, glass, ice |\n| 15 | Wood |\n| 17 | Stone |\n| 19 | Iron, steel |\n| 21 | Mithral |\n| 23 | Adamantine |\n**Hit Points.** An object is destroyed when it has 0 Hit Points. The Object Hit Points table suggests Hit Points for fragile and resilient objects that are Large or smaller. To track Hit Points for a Huge or Gargantuan object, divide it into Large or smaller sections, and track each section's Hit Points separately. The GM determines whether destroying part of an object causes the whole thing to collapse.\n**Object Hit Points**\n| Size | Fragile | Resilient |\n| --- | --- | --- |\n| Tiny (bottle, lock) | 2 (1d4) | 5 (2d4) |\n| Small (chest, lute) | 3 (1d6) | 10 (3d6) |\n| Medium (barrel, chandelier) | 4 (1d8) | 18 (4d8) |\n| Large (cart, dining table) | 5 (1d10) | 27 (5d10) |\n**Damage Types and Objects.** Objects have Immunity to Poison and Psychic damage. The GM might decide that some damage types are more or less effective against an object. For example, Bludgeoning damage works well for smashing things but not for cutting. Paper or cloth objects might have Vulnerability to Fire damage.\n**Damage Threshold.** Big objects, such as castle walls, often have extra resilience represented by a damage threshold.\n**No Ability Scores.** An object lacks ability scores unless a rule assigns scores to the object. Without ability scores, an object can't make ability checks, and it fails all saving throws.",
    "tags": [],
    "kind": "rule",
    "category": "glossary"
@@ -24659,7 +24659,7 @@
   {
    "id": "rule-unarmed-strike",
    "name": "Unarmed Strike",
-   "description": "Instead of using a weapon to make a melee attack, you can use a punch, kick, head-butt, or similar forceful blow. In game terms, this is an Unarmed Strike—a melee attack that involves you using your body to damage, grapple, or shove a target within 5 feet of you.\nWhenever you use your Unarmed Strike, choose one of the following options for its effect.\n**Damage.** You make an attack roll against the target. Your bonus to the roll equals your Strength modifier plus your Proficiency Bonus. On a hit, the target takes Bludgeoning damage equal to 1 plus your Strength modifier.\n**Grapple.** The target must succeed on a Strength or Dexterity saving throw (it chooses which), or it has the Grappled condition. The DC for the saving throw and any escape attempts equals 8 plus your Strength modifier and Proficiency Bonus. This grapple is possible only if the target is no more than one size larger than you and if you have a hand free to grab it.\n**Shove.** The target must succeed on a Strength or Dexterity saving throw (it chooses which), or you either push it 5 feet away or cause it to have the Prone condition. The DC for the saving throw equals 8 plus your Strength modifier and Proficiency Bonus. This shove is possible only if the target is no more than one size larger than you.",
+   "description": "Instead of using a weapon to make a melee attack, you can use a punch, kick, headbutt, or similar forceful blow. In game terms, this is an Unarmed Strike—a melee attack that involves you using your body to damage, grapple, or shove a target within 5 feet of you.\nWhenever you use your Unarmed Strike, choose one of the following options for its effect.\n**Damage.** You make an attack roll against the target. Your bonus to the roll equals your Strength modifier plus your Proficiency Bonus. On a hit, the target takes Bludgeoning damage equal to 1 plus your Strength modifier.\n**Grapple.** The target must succeed on a Strength or Dexterity saving throw (it chooses which), or it has the Grappled condition. The DC for the saving throw and any escape attempts equals 8 plus your Strength modifier and Proficiency Bonus. This grapple is possible only if the target is no more than one size larger than you and if you have a hand free to grab it.\n**Shove.** The target must succeed on a Strength or Dexterity saving throw (it chooses which), or you either push it 5 feet away or cause it to have the Prone condition. The DC for the saving throw equals 8 plus your Strength modifier and Proficiency Bonus. This shove is possible only if the target is no more than one size larger than you.",
    "tags": [],
    "kind": "rule",
    "category": "glossary"
@@ -24700,9 +24700,7 @@
    "id": "agonizing-blast",
    "name": "Agonizing Blast",
    "description": "Choose one of your known Warlock cantrips that deals damage. You can add your Charisma modifier to that spell's damage rolls.\n**Repeatable.** You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24717,9 +24715,7 @@
    "id": "armor-of-shadows",
    "name": "Armor of Shadows",
    "description": "You can cast Mage Armor on yourself without expending a spell slot.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24731,9 +24727,7 @@
    "id": "ascendant-step",
    "name": "Ascendant Step",
    "description": "You can cast Levitate on yourself without expending a spell slot.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24747,9 +24741,7 @@
    "id": "careful-spell",
    "name": "Careful Spell",
    "description": "When you cast a spell that forces other creatures to make a saving throw, you can protect some of those creatures from the spell's full force. To do so, spend 1 Sorcery Point and choose a number of those creatures up to your Charisma modifier (minimum of one creature). A chosen creature automatically succeeds on its saving throw against the spell, and it takes no damage if it would normally take half damage on a successful save.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -24761,9 +24753,7 @@
    "id": "devils-sight",
    "name": "Devil's Sight",
    "description": "You can see normally in Dim Light and Darkness—both magical and nonmagical—within 120 feet of yourself.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24777,9 +24767,7 @@
    "id": "devouring-blade",
    "name": "Devouring Blade",
    "description": "The Extra Attack of your Thirsting Blade invocation confers two extra attacks rather than one.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24794,9 +24782,7 @@
    "id": "distant-spell",
    "name": "Distant Spell",
    "description": "When you cast a spell that has a range of at least 5 feet, you can spend 1 Sorcery Point to double the spell's range. Or when you cast a spell that has a range of Touch, you can spend 1 Sorcery Point to make the spell's range 30 feet.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -24808,9 +24794,7 @@
    "id": "eldritch-mind",
    "name": "Eldritch Mind",
    "description": "You have Advantage on Constitution saving throws that you make to maintain Concentration.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24822,9 +24806,7 @@
    "id": "eldritch-smite",
    "name": "Eldritch Smite",
    "description": "Once per turn when you hit a creature with your pact weapon, you can expend a Pact Magic spell slot to deal an extra 1d8 Force damage to the target, plus another 1d8 per level of the spell slot, and you can give the target the Prone condition if it is Huge or smaller.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24839,9 +24821,7 @@
    "id": "eldritch-spear",
    "name": "Eldritch Spear",
    "description": "Choose one of your known Warlock cantrips that deals damage and has a range of 10+ feet. When you cast that spell, its range increases by a number of feet equal to 30 times your Warlock level.\n**Repeatable.** You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24856,9 +24836,7 @@
    "id": "empowered-spell",
    "name": "Empowered Spell",
    "description": "When you roll damage for a spell, you can spend 1 Sorcery Point to reroll a number of the damage dice up to your Charisma modifier (minimum of one), and you must use the new rolls.\nYou can use Empowered Spell even if you've already used a different Metamagic option during the casting of the spell.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -24870,9 +24848,7 @@
    "id": "extended-spell",
    "name": "Extended Spell",
    "description": "When you cast a spell that has a duration of 1 minute or longer, you can spend 1 Sorcery Point to double its duration to a maximum duration of 24 hours.\nIf the affected spell requires Concentration, you have Advantage on any saving throw you make to maintain that Concentration.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -24884,9 +24860,7 @@
    "id": "fiendish-vigor",
    "name": "Fiendish Vigor",
    "description": "You can cast False Life on yourself without expending a spell slot. When you cast the spell with this feature, you don't roll the die for the Temporary Hit Points; you automatically get the highest number on the die.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24900,9 +24874,7 @@
    "id": "gaze-of-two-minds",
    "name": "Gaze of Two Minds",
    "description": "You can use a Bonus Action to touch a willing creature and perceive through its senses until the end of your next turn. As long as the creature is on the same plane of existence as you, you can take a Bonus Action on subsequent turns to maintain this connection, extending the duration until the end of your next turn. The connection ends if you don't maintain it in this way.\nWhile perceiving through the other creature's senses, you benefit from any special senses possessed by that creature, and you can cast spells as if you were in your space or the other creature's space if the two of you are within 60 feet of each other.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24916,9 +24888,7 @@
    "id": "gift-of-the-depths",
    "name": "Gift of the Depths",
    "description": "You can breathe underwater, and you gain a Swim Speed equal to your Speed.\nYou can also cast Water Breathing once without expending a spell slot. You regain the ability to cast it in this way again when you finish a Long Rest.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24932,9 +24902,7 @@
    "id": "gift-of-the-protectors",
    "name": "Gift of the Protectors",
    "description": "A new page appears in your Book of Shadows when you conjure it. With your permission, a creature can take an action to write its name on that page, which can contain a number of names equal to your Charisma modifier (minimum of one name).\nWhen any creature whose name is on the page is reduced to 0 Hit Points but not killed outright, the creature magically drops to 1 Hit Point instead. Once this magic is triggered, no creature can benefit from it until you finish a Long Rest.\nAs a Magic action, you can erase a name on the page by touching it.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24949,9 +24917,7 @@
    "id": "heightened-spell",
    "name": "Heightened Spell",
    "description": "When you cast a spell that forces a creature to make a saving throw, you can spend 2 Sorcery Points to give one target of the spell Disadvantage on saves against the spell.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -24963,9 +24929,7 @@
    "id": "investment-of-the-chain-master",
    "name": "Investment of the Chain Master",
    "description": "When you cast Find Familiar, you infuse the summoned familiar with a measure of your eldritch power, granting the creature the following benefits.\n**Aerial or Aquatic.** The familiar gains either a Fly Speed or a Swim Speed (your choice) of 40 feet.\n**Quick Attack.** As a Bonus Action, you can command the familiar to take the Attack action.\n**Necrotic or Radiant Damage.** Whenever the familiar deals Bludgeoning, Piercing, or Slashing damage, you can make it deal Necrotic or Radiant damage instead.\n**Your Save DC.** If the familiar forces a creature to make a saving throw, it uses your spell save DC.\n**Resistance.** When the familiar takes damage, you can take a Reaction to grant it Resistance against that damage.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24980,9 +24944,7 @@
    "id": "lessons-of-the-first-ones",
    "name": "Lessons of the First Ones",
    "description": "You have received knowledge from an elder entity of the multiverse, allowing you to gain one Origin feat of your choice.\n**Repeatable.** You can gain this invocation more than once. Each time you do so, choose a different Origin feat.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -24996,9 +24958,7 @@
    "id": "lifedrinker",
    "name": "Lifedrinker",
    "description": "Once per turn when you hit a creature with your pact weapon, you can deal an extra 1d6 Necrotic, Psychic, or Radiant damage (your choice) to the creature, and you can expend one of your Hit Point Dice to roll it and regain a number of Hit Points equal to the roll plus your Constitution modifier (minimum of 1 Hit Point).",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25013,9 +24973,7 @@
    "id": "mask-of-many-faces",
    "name": "Mask of Many Faces",
    "description": "You can cast Disguise Self without expending a spell slot.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25029,9 +24987,7 @@
    "id": "master-of-myriad-forms",
    "name": "Master of Myriad Forms",
    "description": "You can cast Alter Self without expending a spell slot.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25045,9 +25001,7 @@
    "id": "misty-visions",
    "name": "Misty Visions",
    "description": "You can cast Silent Image without expending a spell slot.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25061,9 +25015,7 @@
    "id": "one-with-shadows",
    "name": "One with Shadows",
    "description": "While you're in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25077,9 +25029,7 @@
    "id": "otherworldly-leap",
    "name": "Otherworldly Leap",
    "description": "You can cast Jump on yourself without expending a spell slot.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25093,9 +25043,7 @@
    "id": "pact-of-the-blade",
    "name": "Pact of the Blade",
    "description": "As a Bonus Action, you can conjure a pact weapon in your hand—a Simple or Martial Melee weapon of your choice with which you bond—or create a bond with a magic weapon you touch; you can't bond with a magic weapon if someone else is attuned to it or another Warlock is bonded with it. Until the bond ends, you have proficiency with the weapon, and you can use it as a Spellcasting Focus.\nWhenever you attack with the bonded weapon, you can use your Charisma modifier for the attack and damage rolls instead of using Strength or Dexterity; and you can cause the weapon to deal Necrotic, Psychic, or Radiant damage or its normal damage type.\nYour bond with the weapon ends if you use this feature's Bonus Action again, if the weapon is more than 5 feet away from you for 1 minute or more, or if you die. A conjured weapon disappears when the bond ends.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25106,10 +25054,8 @@
   {
    "id": "pact-of-the-chain",
    "name": "Pact of the Chain",
-   "description": "You learn the Find Familiar spell and can cast it as a Magic action without expending a spell slot.\nWhen you cast the spell, you choose one of the normal forms for your familiar or one of the following special forms: Imp, Pseudodragon, Quasit, Skeleton, Sphinx of Wonder, Sprite, or Venomous Snake (see appendix B for the familiar's stat block).\nAdditionally, when you take the Attack action, you can forgo one of your own attacks to allow your familiar to make one attack of its own with its Reaction.",
-   "tags": [
-    "XPHB"
-   ],
+   "description": "You learn the Find Familiar spell and can cast it as a Magic action without expending a spell slot.\nWhen you cast the spell, you choose one of the normal forms for your familiar or one of the following special forms: Imp, Pseudodragon, Quasit, Skeleton, Sphinx of Wonder, Sprite, or Venomous Snake (see its stat block).\nAdditionally, when you take the Attack action, you can forgo one of your own attacks to allow your familiar to make one attack of its own with its Reaction.",
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25121,9 +25067,7 @@
    "id": "pact-of-the-tome",
    "name": "Pact of the Tome",
    "description": "Stitching together strands of shadow, you conjure forth a book in your hand at the end of a Short or Long Rest. This Book of Shadows (you determine its appearance) contains eldritch magic that only you can access, granting you the benefits below. The book disappears if you conjure another book with this feature or if you die.\n**Cantrips and Rituals.** When the book appears, choose three cantrips, and choose two level 1 spells that have the Ritual tag. The spells can be from any class's spell list, and they must be spells you don't already have prepared. While the book is on your person, you have the chosen spells prepared, and they function as Warlock spells for you.\n**Spellcasting Focus.** You can use the book as a Spellcasting Focus.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25135,9 +25079,7 @@
    "id": "quickened-spell",
    "name": "Quickened Spell",
    "description": "When you cast a spell that has a casting time of an action, you can spend 2 Sorcery Points to change the casting time to a Bonus Action for this casting. You can't modify a spell in this way if you've already cast a level 1+ spell on the current turn, nor can you cast a level 1+ spell on this turn after modifying a spell in this way.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -25149,9 +25091,7 @@
    "id": "repelling-blast",
    "name": "Repelling Blast",
    "description": "Choose one of your known Warlock cantrips that requires an attack roll. When you hit a Large or smaller creature with that cantrip, you can push the creature up to 10 feet straight away from you.\n**Repeatable.** You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25166,9 +25106,7 @@
    "id": "seeking-spell",
    "name": "Seeking Spell",
    "description": "If you make an attack roll for a spell and miss, you can spend 1 Sorcery Point to reroll the d20, and you must use the new roll.\nYou can use Seeking Spell even if you've already used a different Metamagic option during the casting of the spell.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -25180,9 +25118,7 @@
    "id": "subtle-spell",
    "name": "Subtle Spell",
    "description": "When you cast a spell, you can spend 1 Sorcery Point to cast it without any Verbal, Somatic, or Material components, except Material components that are consumed by the spell or that have a cost specified in the spell.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -25194,9 +25130,7 @@
    "id": "thirsting-blade",
    "name": "Thirsting Blade",
    "description": "You gain the Extra Attack feature for your pact weapon only. With that feature, you can attack twice with the weapon instead of once when you take the Attack action on your turn.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25211,9 +25145,7 @@
    "id": "transmuted-spell",
    "name": "Transmuted Spell",
    "description": "When you cast a spell that deals a type of damage from the following list, you can spend 1 Sorcery Point to change that damage type to one of the other listed types: Acid, Cold, Fire, Lightning, Poison, Thunder.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -25225,9 +25157,7 @@
    "id": "twinned-spell",
    "name": "Twinned Spell",
    "description": "When you cast a spell, such as Charm Person, that can be cast with a higher-level spell slot to target an additional creature, you can spend 1 Sorcery Point to increase the spell's effective level by 1.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "MM"
@@ -25239,9 +25169,7 @@
    "id": "visions-of-distant-realms",
    "name": "Visions of Distant Realms",
    "description": "You can cast Arcane Eye without expending a spell slot.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25255,9 +25183,7 @@
    "id": "whispers-of-the-grave",
    "name": "Whispers of the Grave",
    "description": "You can cast Speak with Dead without expending a spell slot.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25271,9 +25197,7 @@
    "id": "witch-sight",
    "name": "Witch Sight",
    "description": "You have Truesight with a range of 30 feet.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "optional-feature",
    "featureTypes": [
     "EI"
@@ -25287,9 +25211,7 @@
    "id": "creature-aboleth",
    "name": "Aboleth",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -25395,7 +25317,6 @@
    "name": "Adult Black Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -25498,7 +25419,6 @@
    "name": "Adult Blue Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -25597,7 +25517,6 @@
    "name": "Adult Brass Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -25702,7 +25621,6 @@
    "name": "Adult Bronze Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -25810,7 +25728,6 @@
    "name": "Adult Copper Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -25914,7 +25831,6 @@
    "name": "Adult Gold Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -26023,7 +25939,6 @@
    "name": "Adult Green Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -26130,7 +26045,6 @@
    "name": "Adult Red Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -26229,7 +26143,6 @@
    "name": "Adult Silver Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -26332,7 +26245,6 @@
    "name": "Adult White Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -26431,9 +26343,7 @@
    "id": "creature-air-elemental",
    "name": "Air Elemental",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -26519,7 +26429,6 @@
    "name": "Allosaurus",
    "description": "",
    "tags": [
-    "XMM",
     "dinosaur"
    ],
    "kind": "creature",
@@ -26578,7 +26487,6 @@
    "name": "Ancient Black Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -26681,7 +26589,6 @@
    "name": "Ancient Blue Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -26780,7 +26687,6 @@
    "name": "Ancient Brass Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -26885,7 +26791,6 @@
    "name": "Ancient Bronze Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -26993,7 +26898,6 @@
    "name": "Ancient Copper Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -27097,7 +27001,6 @@
    "name": "Ancient Gold Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -27206,7 +27109,6 @@
    "name": "Ancient Green Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -27313,7 +27215,6 @@
    "name": "Ancient Red Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -27412,7 +27313,6 @@
    "name": "Ancient Silver Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -27515,7 +27415,6 @@
    "name": "Ancient White Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -27614,9 +27513,7 @@
    "id": "creature-animated-armor",
    "name": "Animated Armor",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -27683,9 +27580,7 @@
    "id": "creature-animated-flying-sword",
    "name": "Animated Flying Sword",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -27751,9 +27646,7 @@
    "id": "creature-animated-rug-of-smothering",
    "name": "Animated Rug of Smothering",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -27816,9 +27709,7 @@
    "id": "creature-ankheg",
    "name": "Ankheg",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -27882,7 +27773,6 @@
    "name": "Ankylosaurus",
    "description": "",
    "tags": [
-    "XMM",
     "dinosaur"
    ],
    "kind": "creature",
@@ -27940,9 +27830,7 @@
    "id": "creature-ape",
    "name": "Ape",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -28005,7 +27893,6 @@
    "name": "Archelon",
    "description": "",
    "tags": [
-    "XMM",
     "dinosaur"
    ],
    "kind": "creature",
@@ -28070,7 +27957,6 @@
    "name": "Archmage",
    "description": "",
    "tags": [
-    "XMM",
     "wizard"
    ],
    "kind": "creature",
@@ -28157,9 +28043,7 @@
    "id": "creature-assassin",
    "name": "Assassin",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -28240,9 +28124,7 @@
    "id": "creature-awakened-shrub",
    "name": "Awakened Shrub",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -28298,9 +28180,7 @@
    "id": "creature-awakened-tree",
    "name": "Awakened Tree",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -28357,9 +28237,7 @@
    "id": "creature-axe-beak",
    "name": "Axe Beak",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -28409,9 +28287,7 @@
    "id": "creature-azer-sentinel",
    "name": "Azer Sentinel",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -28480,7 +28356,6 @@
    "name": "Baboon",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -28539,7 +28414,6 @@
    "name": "Badger",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -28599,7 +28473,6 @@
    "name": "Balor",
    "description": "",
    "tags": [
-    "XMM",
     "demon"
    ],
    "kind": "creature",
@@ -28701,9 +28574,7 @@
    "id": "creature-bandit",
    "name": "Bandit",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -28761,9 +28632,7 @@
    "id": "creature-bandit-captain",
    "name": "Bandit Captain",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -28838,7 +28707,6 @@
    "name": "Barbed Devil",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -28936,9 +28804,7 @@
    "id": "creature-basilisk",
    "name": "Basilisk",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -28996,7 +28862,6 @@
    "name": "Bat",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -29052,7 +28917,6 @@
    "name": "Bearded Devil",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -29133,9 +28997,7 @@
    "id": "creature-behir",
    "name": "Behir",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -29212,9 +29074,7 @@
    "id": "creature-berserker",
    "name": "Berserker",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -29272,9 +29132,7 @@
    "id": "creature-black-bear",
    "name": "Black Bear",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -29335,7 +29193,6 @@
    "name": "Black Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -29415,9 +29272,7 @@
    "id": "creature-black-pudding",
    "name": "Black Pudding",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -29501,9 +29356,7 @@
    "id": "creature-blink-dog",
    "name": "Blink Dog",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -29566,9 +29419,7 @@
    "id": "creature-blood-hawk",
    "name": "Blood Hawk",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -29627,7 +29478,6 @@
    "name": "Blue Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -29702,9 +29552,7 @@
    "id": "creature-boar",
    "name": "Boar",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -29760,7 +29608,6 @@
    "name": "Bone Devil",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -29850,7 +29697,6 @@
    "name": "Brass Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -29926,7 +29772,6 @@
    "name": "Bronze Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -30010,9 +29855,7 @@
    "id": "creature-brown-bear",
    "name": "Brown Bear",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -30076,7 +29919,6 @@
    "name": "Bugbear Stalker",
    "description": "",
    "tags": [
-    "XMM",
     "goblinoid"
    ],
    "kind": "creature",
@@ -30158,7 +30000,6 @@
    "name": "Bugbear Warrior",
    "description": "",
    "tags": [
-    "XMM",
     "goblinoid"
    ],
    "kind": "creature",
@@ -30227,9 +30068,7 @@
    "id": "creature-bulette",
    "name": "Bulette",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -30298,9 +30137,7 @@
    "id": "creature-camel",
    "name": "Camel",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -30355,7 +30192,6 @@
    "name": "Cat",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -30420,9 +30256,7 @@
    "id": "creature-centaur-trooper",
    "name": "Centaur Trooper",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -30492,7 +30326,6 @@
    "name": "Chain Devil",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -30583,9 +30416,7 @@
    "id": "creature-chimera",
    "name": "Chimera",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -30658,9 +30489,7 @@
    "id": "creature-chuul",
    "name": "Chuul",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -30738,9 +30567,7 @@
    "id": "creature-clay-golem",
    "name": "Clay Golem",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -30835,9 +30662,7 @@
    "id": "creature-cloaker",
    "name": "Cloaker",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -30919,9 +30744,7 @@
    "id": "creature-cloud-giant",
    "name": "Cloud Giant",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -30998,9 +30821,7 @@
    "id": "creature-cockatrice",
    "name": "Cockatrice",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -31055,9 +30876,7 @@
    "id": "creature-commoner",
    "name": "Commoner",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -31115,9 +30934,7 @@
    "id": "creature-constrictor-snake",
    "name": "Constrictor Snake",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -31178,7 +30995,6 @@
    "name": "Copper Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -31253,9 +31069,7 @@
    "id": "creature-couatl",
    "name": "Couatl",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -31338,7 +31152,6 @@
    "name": "Crab",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -31400,9 +31213,7 @@
    "id": "creature-crocodile",
    "name": "Crocodile",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -31462,9 +31273,7 @@
    "id": "creature-cultist",
    "name": "Cultist",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -31522,9 +31331,7 @@
    "id": "creature-cultist-fanatic",
    "name": "Cultist Fanatic",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -31592,9 +31399,7 @@
    "id": "creature-darkmantle",
    "name": "Darkmantle",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -31653,9 +31458,7 @@
    "id": "creature-death-dog",
    "name": "Death Dog",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -31722,7 +31525,6 @@
    "name": "Deer",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -31784,7 +31586,6 @@
    "name": "Deva",
    "description": "",
    "tags": [
-    "XMM",
     "angel"
    ],
    "kind": "creature",
@@ -31874,9 +31675,7 @@
    "id": "creature-dire-wolf",
    "name": "Dire Wolf",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -31937,7 +31736,6 @@
    "name": "Djinni",
    "description": "",
    "tags": [
-    "XMM",
     "genie"
    ],
    "kind": "creature",
@@ -32029,9 +31827,7 @@
    "id": "creature-doppelganger",
    "name": "Doppelganger",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -32108,9 +31904,7 @@
    "id": "creature-draft-horse",
    "name": "Draft Horse",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -32160,9 +31954,7 @@
    "id": "creature-dragon-turtle",
    "name": "Dragon Turtle",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "gargantuan"
@@ -32241,7 +32033,6 @@
    "name": "Dretch",
    "description": "",
    "tags": [
-    "XMM",
     "demon"
    ],
    "kind": "creature",
@@ -32309,9 +32100,7 @@
    "id": "creature-drider",
    "name": "Drider",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -32395,9 +32184,7 @@
    "id": "creature-druid",
    "name": "Druid",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -32469,9 +32256,7 @@
    "id": "creature-dryad",
    "name": "Dryad",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -32555,9 +32340,7 @@
    "id": "creature-dust-mephit",
    "name": "Dust Mephit",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -32636,7 +32419,6 @@
    "name": "Eagle",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -32691,9 +32473,7 @@
    "id": "creature-earth-elemental",
    "name": "Earth Elemental",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -32777,7 +32557,6 @@
    "name": "Efreeti",
    "description": "",
    "tags": [
-    "XMM",
     "genie"
    ],
    "kind": "creature",
@@ -32864,9 +32643,7 @@
    "id": "creature-elephant",
    "name": "Elephant",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -32925,9 +32702,7 @@
    "id": "creature-elk",
    "name": "Elk",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -32982,7 +32757,6 @@
    "name": "Erinyes",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -33079,9 +32853,7 @@
    "id": "creature-ettercap",
    "name": "Ettercap",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -33164,9 +32936,7 @@
    "id": "creature-ettin",
    "name": "Ettin",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -33237,9 +33007,7 @@
    "id": "creature-fire-elemental",
    "name": "Fire Elemental",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -33330,9 +33098,7 @@
    "id": "creature-fire-giant",
    "name": "Fire Giant",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -33401,9 +33167,7 @@
    "id": "creature-flesh-golem",
    "name": "Flesh Golem",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -33492,9 +33256,7 @@
    "id": "creature-flying-snake",
    "name": "Flying Snake",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "tiny"
@@ -33554,7 +33316,6 @@
    "name": "Frog",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -33621,9 +33382,7 @@
    "id": "creature-frost-giant",
    "name": "Frost Giant",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -33697,9 +33456,7 @@
    "id": "creature-gargoyle",
    "name": "Gargoyle",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -33771,9 +33528,7 @@
    "id": "creature-gelatinous-cube",
    "name": "Gelatinous Cube",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -33847,9 +33602,7 @@
    "id": "creature-ghast",
    "name": "Ghast",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -33922,9 +33675,7 @@
    "id": "creature-ghost",
    "name": "Ghost",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -34026,9 +33777,7 @@
    "id": "creature-ghoul",
    "name": "Ghoul",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -34096,9 +33845,7 @@
    "id": "creature-giant-ape",
    "name": "Giant Ape",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -34166,9 +33913,7 @@
    "id": "creature-giant-badger",
    "name": "Giant Badger",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -34225,9 +33970,7 @@
    "id": "creature-giant-bat",
    "name": "Giant Bat",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -34280,9 +34023,7 @@
    "id": "creature-giant-boar",
    "name": "Giant Boar",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -34339,9 +34080,7 @@
    "id": "creature-giant-centipede",
    "name": "Giant Centipede",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -34394,9 +34133,7 @@
    "id": "creature-giant-constrictor-snake",
    "name": "Giant Constrictor Snake",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -34459,9 +34196,7 @@
    "id": "creature-giant-crab",
    "name": "Giant Crab",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -34521,9 +34256,7 @@
    "id": "creature-giant-crocodile",
    "name": "Giant Crocodile",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -34589,9 +34322,7 @@
    "id": "creature-giant-eagle",
    "name": "Giant Eagle",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -34653,9 +34384,7 @@
    "id": "creature-giant-elk",
    "name": "Giant Elk",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -34720,7 +34449,6 @@
    "name": "Giant Fire Beetle",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -34782,9 +34510,7 @@
    "id": "creature-giant-frog",
    "name": "Giant Frog",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -34853,9 +34579,7 @@
    "id": "creature-giant-goat",
    "name": "Giant Goat",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -34912,9 +34636,7 @@
    "id": "creature-giant-hyena",
    "name": "Giant Hyena",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -34973,9 +34695,7 @@
    "id": "creature-giant-lizard",
    "name": "Giant Lizard",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -35035,9 +34755,7 @@
    "id": "creature-giant-octopus",
    "name": "Giant Octopus",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -35103,9 +34821,7 @@
    "id": "creature-giant-owl",
    "name": "Giant Owl",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -35179,9 +34895,7 @@
    "id": "creature-giant-rat",
    "name": "Giant Rat",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -35243,9 +34957,7 @@
    "id": "creature-giant-scorpion",
    "name": "Giant Scorpion",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -35305,9 +35017,7 @@
    "id": "creature-giant-seahorse",
    "name": "Giant Seahorse",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -35368,9 +35078,7 @@
    "id": "creature-giant-shark",
    "name": "Giant Shark",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -35434,9 +35142,7 @@
    "id": "creature-giant-spider",
    "name": "Giant Spider",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -35505,9 +35211,7 @@
    "id": "creature-giant-toad",
    "name": "Giant Toad",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -35573,9 +35277,7 @@
    "id": "creature-giant-venomous-snake",
    "name": "Giant Venomous Snake",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -35630,9 +35332,7 @@
    "id": "creature-giant-vulture",
    "name": "Giant Vulture",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -35696,9 +35396,7 @@
    "id": "creature-giant-wasp",
    "name": "Giant Wasp",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -35754,9 +35452,7 @@
    "id": "creature-giant-weasel",
    "name": "Giant Weasel",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -35813,9 +35509,7 @@
    "id": "creature-giant-wolf-spider",
    "name": "Giant Wolf Spider",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -35877,9 +35571,7 @@
    "id": "creature-gibbering-mouther",
    "name": "Gibbering Mouther",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -35948,7 +35640,6 @@
    "name": "Glabrezu",
    "description": "",
    "tags": [
-    "XMM",
     "demon"
    ],
    "kind": "creature",
@@ -36041,9 +35732,7 @@
    "id": "creature-gladiator",
    "name": "Gladiator",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -36117,9 +35806,7 @@
    "id": "creature-gnoll-warrior",
    "name": "Gnoll Warrior",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -36183,7 +35870,6 @@
    "name": "Goat",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -36243,7 +35929,6 @@
    "name": "Goblin Boss",
    "description": "",
    "tags": [
-    "XMM",
     "goblinoid"
    ],
    "kind": "creature",
@@ -36321,7 +36006,6 @@
    "name": "Goblin Minion",
    "description": "",
    "tags": [
-    "XMM",
     "goblinoid"
    ],
    "kind": "creature",
@@ -36386,7 +36070,6 @@
    "name": "Goblin Warrior",
    "description": "",
    "tags": [
-    "XMM",
     "goblinoid"
    ],
    "kind": "creature",
@@ -36455,7 +36138,6 @@
    "name": "Gold Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -36539,9 +36221,7 @@
    "id": "creature-gorgon",
    "name": "Gorgon",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -36607,9 +36287,7 @@
    "id": "creature-gray-ooze",
    "name": "Gray Ooze",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -36687,7 +36365,6 @@
    "name": "Green Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -36769,9 +36446,7 @@
    "id": "creature-green-hag",
    "name": "Green Hag",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -36854,9 +36529,7 @@
    "id": "creature-grick",
    "name": "Grick",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -36919,9 +36592,7 @@
    "id": "creature-griffon",
    "name": "Griffon",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -36980,9 +36651,7 @@
    "id": "creature-grimlock",
    "name": "Grimlock",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -37039,9 +36708,7 @@
    "id": "creature-guard",
    "name": "Guard",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -37096,9 +36763,7 @@
    "id": "creature-guard-captain",
    "name": "Guard Captain",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -37162,9 +36827,7 @@
    "id": "creature-guardian-naga",
    "name": "Guardian Naga",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -37255,9 +36918,7 @@
    "id": "creature-half-dragon",
    "name": "Half-Dragon",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -37340,9 +37001,7 @@
    "id": "creature-harpy",
    "name": "Harpy",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -37400,7 +37059,6 @@
    "name": "Hawk",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -37455,9 +37113,7 @@
    "id": "creature-hell-hound",
    "name": "Hell Hound",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -37529,7 +37185,6 @@
    "name": "Hezrou",
    "description": "",
    "tags": [
-    "XMM",
     "demon"
    ],
    "kind": "creature",
@@ -37619,9 +37274,7 @@
    "id": "creature-hill-giant",
    "name": "Hill Giant",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -37683,9 +37336,7 @@
    "id": "creature-hippogriff",
    "name": "Hippogriff",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -37747,9 +37398,7 @@
    "id": "creature-hippopotamus",
    "name": "Hippopotamus",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -37814,7 +37463,6 @@
    "name": "Hobgoblin Captain",
    "description": "",
    "tags": [
-    "XMM",
     "goblinoid"
    ],
    "kind": "creature",
@@ -37885,7 +37533,6 @@
    "name": "Hobgoblin Warrior",
    "description": "",
    "tags": [
-    "XMM",
     "goblinoid"
    ],
    "kind": "creature",
@@ -37951,9 +37598,7 @@
    "id": "creature-homunculus",
    "name": "Homunculus",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "tiny"
@@ -38022,7 +37667,6 @@
    "name": "Horned Devil",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -38110,9 +37754,7 @@
    "id": "creature-hunter-shark",
    "name": "Hunter Shark",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -38172,9 +37814,7 @@
    "id": "creature-hydra",
    "name": "Hydra",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -38254,7 +37894,6 @@
    "name": "Hyena",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -38316,7 +37955,6 @@
    "name": "Ice Devil",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -38408,9 +38046,7 @@
    "id": "creature-ice-mephit",
    "name": "Ice Mephit",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -38490,7 +38126,6 @@
    "name": "Imp",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -38572,9 +38207,7 @@
    "id": "creature-incubus",
    "name": "Incubus",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -38660,9 +38293,7 @@
    "id": "creature-invisible-stalker",
    "name": "Invisible Stalker",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -38753,9 +38384,7 @@
    "id": "creature-iron-golem",
    "name": "Iron Golem",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -38846,7 +38475,6 @@
    "name": "Jackal",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -38903,9 +38531,7 @@
    "id": "creature-killer-whale",
    "name": "Killer Whale",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -38966,9 +38592,7 @@
    "id": "creature-knight",
    "name": "Knight",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -39039,9 +38663,7 @@
    "id": "creature-kobold-warrior",
    "name": "Kobold Warrior",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -39106,7 +38728,6 @@
    "name": "Kraken",
    "description": "",
    "tags": [
-    "XMM",
     "titan"
    ],
    "kind": "creature",
@@ -39220,9 +38841,7 @@
    "id": "creature-lamia",
    "name": "Lamia",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -39300,7 +38919,6 @@
    "name": "Lemure",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -39371,7 +38989,6 @@
    "name": "Lich",
    "description": "",
    "tags": [
-    "XMM",
     "wizard"
    ],
    "kind": "creature",
@@ -39487,9 +39104,7 @@
    "id": "creature-lion",
    "name": "Lion",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -39562,7 +39177,6 @@
    "name": "Lizard",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -39623,7 +39237,6 @@
    "name": "Mage",
    "description": "",
    "tags": [
-    "XMM",
     "wizard"
    ],
    "kind": "creature",
@@ -39702,9 +39315,7 @@
    "id": "creature-magma-mephit",
    "name": "Magma Mephit",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -39778,9 +39389,7 @@
    "id": "creature-magmin",
    "name": "Magmin",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -39846,9 +39455,7 @@
    "id": "creature-mammoth",
    "name": "Mammoth",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -39910,9 +39517,7 @@
    "id": "creature-manticore",
    "name": "Manticore",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -39976,7 +39581,6 @@
    "name": "Marilith",
    "description": "",
    "tags": [
-    "XMM",
     "demon"
    ],
    "kind": "creature",
@@ -40079,9 +39683,7 @@
    "id": "creature-mastiff",
    "name": "Mastiff",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -40135,9 +39737,7 @@
    "id": "creature-medusa",
    "name": "Medusa",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -40214,9 +39814,7 @@
    "id": "creature-merfolk-skirmisher",
    "name": "Merfolk Skirmisher",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -40275,9 +39873,7 @@
    "id": "creature-merrow",
    "name": "Merrow",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -40350,9 +39946,7 @@
    "id": "creature-mimic",
    "name": "Mimic",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -40424,9 +40018,7 @@
    "id": "creature-minotaur-of-baphomet",
    "name": "Minotaur of Baphomet",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -40487,9 +40079,7 @@
    "id": "creature-minotaur-skeleton",
    "name": "Minotaur Skeleton",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -40554,9 +40144,7 @@
    "id": "creature-mule",
    "name": "Mule",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -40613,9 +40201,7 @@
    "id": "creature-mummy",
    "name": "Mummy",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -40692,7 +40278,6 @@
    "name": "Mummy Lord",
    "description": "",
    "tags": [
-    "XMM",
     "cleric"
    ],
    "kind": "creature",
@@ -40815,7 +40400,6 @@
    "name": "Nalfeshnee",
    "description": "",
    "tags": [
-    "XMM",
     "demon"
    ],
    "kind": "creature",
@@ -40913,9 +40497,7 @@
    "id": "creature-night-hag",
    "name": "Night Hag",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -41012,9 +40594,7 @@
    "id": "creature-nightmare",
    "name": "Nightmare",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -41084,9 +40664,7 @@
    "id": "creature-noble",
    "name": "Noble",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -41148,9 +40726,7 @@
    "id": "creature-ochre-jelly",
    "name": "Ochre Jelly",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -41231,7 +40807,6 @@
    "name": "Octopus",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -41303,9 +40878,7 @@
    "id": "creature-ogre",
    "name": "Ogre",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -41364,9 +40937,7 @@
    "id": "creature-ogre-zombie",
    "name": "Ogre Zombie",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -41432,9 +41003,7 @@
    "id": "creature-oni",
    "name": "Oni",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -41526,9 +41095,7 @@
    "id": "creature-otyugh",
    "name": "Otyugh",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -41597,7 +41164,6 @@
    "name": "Owl",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -41660,9 +41226,7 @@
    "id": "creature-owlbear",
    "name": "Owlbear",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -41721,9 +41285,7 @@
    "id": "creature-panther",
    "name": "Panther",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -41784,9 +41346,7 @@
    "id": "creature-pegasus",
    "name": "Pegasus",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -41849,9 +41409,7 @@
    "id": "creature-phase-spider",
    "name": "Phase Spider",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -41929,7 +41487,6 @@
    "name": "Piranha",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -41989,9 +41546,7 @@
    "id": "creature-pirate",
    "name": "Pirate",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -42055,9 +41610,7 @@
    "id": "creature-pirate-captain",
    "name": "Pirate Captain",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -42137,7 +41690,6 @@
    "name": "Pit Fiend",
    "description": "",
    "tags": [
-    "XMM",
     "devil"
    ],
    "kind": "creature",
@@ -42241,7 +41793,6 @@
    "name": "Planetar",
    "description": "",
    "tags": [
-    "XMM",
     "angel"
    ],
    "kind": "creature",
@@ -42341,7 +41892,6 @@
    "name": "Plesiosaurus",
    "description": "",
    "tags": [
-    "XMM",
     "dinosaur"
    ],
    "kind": "creature",
@@ -42402,9 +41952,7 @@
    "id": "creature-polar-bear",
    "name": "Polar Bear",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -42466,9 +42014,7 @@
    "id": "creature-pony",
    "name": "Pony",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -42521,7 +42067,6 @@
    "name": "Priest",
    "description": "",
    "tags": [
-    "XMM",
     "cleric"
    ],
    "kind": "creature",
@@ -42598,7 +42143,6 @@
    "name": "Priest Acolyte",
    "description": "",
    "tags": [
-    "XMM",
     "cleric"
    ],
    "kind": "creature",
@@ -42670,7 +42214,6 @@
    "name": "Pseudodragon",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -42745,7 +42288,6 @@
    "name": "Pteranodon",
    "description": "",
    "tags": [
-    "XMM",
     "dinosaur"
    ],
    "kind": "creature",
@@ -42805,9 +42347,7 @@
    "id": "creature-purple-worm",
    "name": "Purple Worm",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "gargantuan"
@@ -42883,7 +42423,6 @@
    "name": "Quasit",
    "description": "",
    "tags": [
-    "XMM",
     "familiar",
     "demon"
    ],
@@ -42968,9 +42507,7 @@
    "id": "creature-rakshasa",
    "name": "Rakshasa",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -43056,7 +42593,6 @@
    "name": "Rat",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -43119,7 +42655,6 @@
    "name": "Raven",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -43180,7 +42715,6 @@
    "name": "Red Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -43255,9 +42789,7 @@
    "id": "creature-reef-shark",
    "name": "Reef Shark",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -43321,9 +42853,7 @@
    "id": "creature-remorhaz",
    "name": "Remorhaz",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -43390,9 +42920,7 @@
    "id": "creature-rhinoceros",
    "name": "Rhinoceros",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -43442,9 +42970,7 @@
    "id": "creature-riding-horse",
    "name": "Riding Horse",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -43494,9 +43020,7 @@
    "id": "creature-roc",
    "name": "Roc",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "gargantuan"
@@ -43565,9 +43089,7 @@
    "id": "creature-roper",
    "name": "Roper",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -43640,9 +43162,7 @@
    "id": "creature-rust-monster",
    "name": "Rust Monster",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -43716,9 +43236,7 @@
    "id": "creature-saber-toothed-tiger",
    "name": "Saber-Toothed Tiger",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -43790,9 +43308,7 @@
    "id": "creature-sahuagin-warrior",
    "name": "Sahuagin Warrior",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -43874,9 +43390,7 @@
    "id": "creature-salamander",
    "name": "Salamander",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -43948,9 +43462,7 @@
    "id": "creature-satyr",
    "name": "Satyr",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -44018,7 +43530,6 @@
    "name": "Scorpion",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -44072,9 +43583,7 @@
    "id": "creature-scout",
    "name": "Scout",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -44140,9 +43649,7 @@
    "id": "creature-sea-hag",
    "name": "Sea Hag",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -44221,7 +43728,6 @@
    "name": "Seahorse",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -44282,9 +43788,7 @@
    "id": "creature-shadow",
    "name": "Shadow",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -44373,9 +43877,7 @@
    "id": "creature-shambling-mound",
    "name": "Shambling Mound",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -44451,9 +43953,7 @@
    "id": "creature-shield-guardian",
    "name": "Shield Guardian",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -44539,9 +44039,7 @@
    "id": "creature-shrieker-fungus",
    "name": "Shrieker Fungus",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -44599,7 +44097,6 @@
    "name": "Silver Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -44678,7 +44175,6 @@
    "name": "Skeleton",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -44746,7 +44242,6 @@
    "name": "Solar",
    "description": "",
    "tags": [
-    "XMM",
     "angel"
    ],
    "kind": "creature",
@@ -44855,9 +44350,7 @@
    "id": "creature-specter",
    "name": "Specter",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -44943,9 +44436,7 @@
    "id": "creature-sphinx-of-lore",
    "name": "Sphinx of Lore",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -45044,9 +44535,7 @@
    "id": "creature-sphinx-of-valor",
    "name": "Sphinx of Valor",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -45150,7 +44639,6 @@
    "name": "Sphinx of Wonder",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -45227,7 +44715,6 @@
    "name": "Spider",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -45293,9 +44780,7 @@
    "id": "creature-spirit-naga",
    "name": "Spirit Naga",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -45378,7 +44863,6 @@
    "name": "Sprite",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -45451,9 +44935,7 @@
    "id": "creature-spy",
    "name": "Spy",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -45523,9 +45005,7 @@
    "id": "creature-steam-mephit",
    "name": "Steam Mephit",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -45601,9 +45081,7 @@
    "id": "creature-stirge",
    "name": "Stirge",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "tiny"
@@ -45656,9 +45134,7 @@
    "id": "creature-stone-giant",
    "name": "Stone Giant",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -45733,9 +45209,7 @@
    "id": "creature-stone-golem",
    "name": "Stone Golem",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -45820,9 +45294,7 @@
    "id": "creature-storm-giant",
    "name": "Storm Giant",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -45916,9 +45388,7 @@
    "id": "creature-succubus",
    "name": "Succubus",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -45998,7 +45468,7 @@
    "bonusActions": [
     {
      "name": "Shape-Shift",
-     "description": "The succubus shape-shifts to resemble a Medium or Small Humanoid or back into its true form. Its game statistics are the same in each form, except its Fly Speed is available only in its true form. Any equipment it's wearing or carrying isn't transformed."
+     "description": "The succubus shape-shifts into a Medium or Small Humanoid, or it returns to its true form. Its game statistics are the same in each form, except its Fly Speed is available only in its true form. Any equipment it's wearing or carrying isn't transformed."
     }
    ],
    "reactions": [],
@@ -46008,9 +45478,7 @@
    "id": "creature-swarm-of-bats",
    "name": "Swarm of Bats",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -46081,9 +45549,7 @@
    "id": "creature-swarm-of-crawling-claws",
    "name": "Swarm of Crawling Claws",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -46162,9 +45628,7 @@
    "id": "creature-swarm-of-insects",
    "name": "Swarm of Insects",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -46238,9 +45702,7 @@
    "id": "creature-swarm-of-piranhas",
    "name": "Swarm of Piranhas",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -46315,9 +45777,7 @@
    "id": "creature-swarm-of-rats",
    "name": "Swarm of Rats",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -46388,9 +45848,7 @@
    "id": "creature-swarm-of-ravens",
    "name": "Swarm of Ravens",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -46465,9 +45923,7 @@
    "id": "creature-swarm-of-venomous-snakes",
    "name": "Swarm of Venomous Snakes",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -46539,7 +45995,6 @@
    "name": "Tarrasque",
    "description": "",
    "tags": [
-    "XMM",
     "titan"
    ],
    "kind": "creature",
@@ -46662,9 +46117,7 @@
    "id": "creature-tiger",
    "name": "Tiger",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -46724,9 +46177,7 @@
    "id": "creature-tough",
    "name": "Tough",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -46788,9 +46239,7 @@
    "id": "creature-tough-boss",
    "name": "Tough Boss",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -46860,9 +46309,7 @@
    "id": "creature-treant",
    "name": "Treant",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "huge"
@@ -46940,7 +46387,6 @@
    "name": "Triceratops",
    "description": "",
    "tags": [
-    "XMM",
     "dinosaur"
    ],
    "kind": "creature",
@@ -46996,9 +46442,7 @@
    "id": "creature-troll",
    "name": "Troll",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -47072,9 +46516,7 @@
    "id": "creature-troll-limb",
    "name": "Troll Limb",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small"
@@ -47136,7 +46578,6 @@
    "name": "Tyrannosaurus Rex",
    "description": "",
    "tags": [
-    "XMM",
     "dinosaur"
    ],
    "kind": "creature",
@@ -47201,9 +46642,7 @@
    "id": "creature-unicorn",
    "name": "Unicorn",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -47299,9 +46738,7 @@
    "id": "creature-vampire",
    "name": "Vampire",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -47410,9 +46847,7 @@
    "id": "creature-vampire-familiar",
    "name": "Vampire Familiar",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -47493,9 +46928,7 @@
    "id": "creature-vampire-spawn",
    "name": "Vampire Spawn",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -47581,7 +47014,6 @@
    "name": "Venomous Snake",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -47636,9 +47068,7 @@
    "id": "creature-violet-fungus",
    "name": "Violet Fungus",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -47700,7 +47130,6 @@
    "name": "Vrock",
    "description": "",
    "tags": [
-    "XMM",
     "demon"
    ],
    "kind": "creature",
@@ -47791,7 +47220,6 @@
    "name": "Vulture",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -47851,9 +47279,7 @@
    "id": "creature-warhorse",
    "name": "Warhorse",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -47905,9 +47331,7 @@
    "id": "creature-warhorse-skeleton",
    "name": "Warhorse Skeleton",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -47966,9 +47390,7 @@
    "id": "creature-warrior-infantry",
    "name": "Warrior Infantry",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -48026,9 +47448,7 @@
    "id": "creature-warrior-veteran",
    "name": "Warrior Veteran",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -48097,9 +47517,7 @@
    "id": "creature-water-elemental",
    "name": "Water Elemental",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -48186,7 +47604,6 @@
    "name": "Weasel",
    "description": "",
    "tags": [
-    "XMM",
     "familiar"
    ],
    "kind": "creature",
@@ -48246,7 +47663,6 @@
    "name": "Werebear",
    "description": "",
    "tags": [
-    "XMM",
     "lycanthrope"
    ],
    "kind": "creature",
@@ -48324,7 +47740,6 @@
    "name": "Wereboar",
    "description": "",
    "tags": [
-    "XMM",
     "lycanthrope"
    ],
    "kind": "creature",
@@ -48399,7 +47814,6 @@
    "name": "Wererat",
    "description": "",
    "tags": [
-    "XMM",
     "lycanthrope"
    ],
    "kind": "creature",
@@ -48478,7 +47892,6 @@
    "name": "Weretiger",
    "description": "",
    "tags": [
-    "XMM",
     "lycanthrope"
    ],
    "kind": "creature",
@@ -48560,7 +47973,6 @@
    "name": "Werewolf",
    "description": "",
    "tags": [
-    "XMM",
     "lycanthrope"
    ],
    "kind": "creature",
@@ -48643,7 +48055,6 @@
    "name": "White Dragon Wyrmling",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -48724,9 +48135,7 @@
    "id": "creature-wight",
    "name": "Wight",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -48807,9 +48216,7 @@
    "id": "creature-will-o-wisp",
    "name": "Will-o'-Wisp",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "tiny"
@@ -48906,9 +48313,7 @@
    "id": "creature-winter-wolf",
    "name": "Winter Wolf",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -48975,9 +48380,7 @@
    "id": "creature-wolf",
    "name": "Wolf",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -49037,9 +48440,7 @@
    "id": "creature-worg",
    "name": "Worg",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -49096,9 +48497,7 @@
    "id": "creature-wraith",
    "name": "Wraith",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "small",
@@ -49187,9 +48586,7 @@
    "id": "creature-wyvern",
    "name": "Wyvern",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "large"
@@ -49252,9 +48649,7 @@
    "id": "creature-xorn",
    "name": "Xorn",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -49342,7 +48737,6 @@
    "name": "Young Black Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -49424,7 +48818,6 @@
    "name": "Young Blue Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -49501,7 +48894,6 @@
    "name": "Young Brass Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -49583,7 +48975,6 @@
    "name": "Young Bronze Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -49670,7 +49061,6 @@
    "name": "Young Copper Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -49752,7 +49142,6 @@
    "name": "Young Gold Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -49840,7 +49229,6 @@
    "name": "Young Green Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -49925,7 +49313,6 @@
    "name": "Young Red Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -50002,7 +49389,6 @@
    "name": "Young Silver Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "metallic"
    ],
    "kind": "creature",
@@ -50083,7 +49469,6 @@
    "name": "Young White Dragon",
    "description": "",
    "tags": [
-    "XMM",
     "chromatic"
    ],
    "kind": "creature",
@@ -50165,9 +49550,7 @@
    "id": "creature-zombie",
    "name": "Zombie",
    "description": "",
-   "tags": [
-    "XMM"
-   ],
+   "tags": [],
    "kind": "creature",
    "size": [
     "medium"
@@ -50233,9 +49616,7 @@
    "id": "ability-score-improvement",
    "name": "Ability Score Improvement",
    "description": "Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can't increase an ability score above 20.\n**Repeatable.** You can take this feat more than once.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "general",
    "prerequisite": "Level 4+",
@@ -50261,9 +49642,7 @@
    "id": "alert",
    "name": "Alert",
    "description": "You gain the following benefits.\n**Initiative Proficiency.** When you roll Initiative, you can add your Proficiency Bonus to the roll.\n**Initiative Swap.** Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can't make this swap if you or the ally has the Incapacitated condition.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "origin",
    "repeatable": false,
@@ -50280,9 +49659,7 @@
    "id": "archery",
    "name": "Archery",
    "description": "You gain a +2 bonus to attack rolls you make with Ranged weapons.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "fighting-style",
    "prerequisite": "Fighting Style",
@@ -50304,9 +49681,7 @@
    "id": "boon-of-combat-prowess",
    "name": "Boon of Combat Prowess",
    "description": "You gain the following benefits.\n**Peerless Aim.** When you miss with an attack roll, you can hit instead. Once you use this benefit, you can't use it again until the start of your next turn.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "epic-boon",
    "prerequisite": "Level 19+",
@@ -50332,9 +49707,7 @@
    "id": "boon-of-dimensional-travel",
    "name": "Boon of Dimensional Travel",
    "description": "You gain the following benefits.\n**Blink Steps.** Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "epic-boon",
    "prerequisite": "Level 19+",
@@ -50360,9 +49733,7 @@
    "id": "boon-of-fate",
    "name": "Boon of Fate",
    "description": "You gain the following benefits.\n**Improve Fate.** When you or another creature within 60 feet of you succeeds on or fails a D20 Test, you can roll 2d4 and apply the total rolled as a bonus or penalty to the d20 roll. Once you use this benefit, you can't use it again until you roll Initiative or finish a Short or Long Rest.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "epic-boon",
    "prerequisite": "Level 19+",
@@ -50388,9 +49759,7 @@
    "id": "boon-of-irresistible-offense",
    "name": "Boon of Irresistible Offense",
    "description": "You gain the following benefits.\n**Overcome Defenses.** The Bludgeoning, Piercing, and Slashing damage you deal always ignores Resistance.\n**Overwhelming Strike.** When you roll a 20 on the d20 for an attack roll, you can deal extra damage to the target equal to the ability score increased by this feat. The extra damage's type is the same as the attack's type.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "epic-boon",
    "prerequisite": "Level 19+",
@@ -50412,9 +49781,7 @@
    "id": "boon-of-spell-recall",
    "name": "Boon of Spell Recall",
    "description": "You gain the following benefits.\n**Free Casting.** Whenever you cast a spell with a level 1-4 spell slot, roll 1d4. If the number you roll is the same as the slot's level, the slot isn't expended.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "epic-boon",
    "prerequisite": "Level 19+, Spellcasting or Pact Magic feature",
@@ -50438,9 +49805,7 @@
    "id": "boon-of-the-night-spirit",
    "name": "Boon of the Night Spirit",
    "description": "You gain the following benefits.\n**Merge with Shadows.** While within Dim Light or Darkness, you can give yourself the Invisible condition as a Bonus Action. The condition ends on you immediately after you take an action, a Bonus Action, or a Reaction.\n**Shadowy Form.** While within Dim Light or Darkness, you have Resistance to all damage except Psychic and Radiant.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "epic-boon",
    "prerequisite": "Level 19+",
@@ -50466,9 +49831,7 @@
    "id": "boon-of-truesight",
    "name": "Boon of Truesight",
    "description": "You gain the following benefits.\n**Truesight.** You have Truesight with a range of 60 feet.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "epic-boon",
    "prerequisite": "Level 19+",
@@ -50494,9 +49857,7 @@
    "id": "defense",
    "name": "Defense",
    "description": "While you're wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "fighting-style",
    "prerequisite": "Fighting Style",
@@ -50518,9 +49879,7 @@
    "id": "grappler",
    "name": "Grappler",
    "description": "You gain the following benefits.\n**Punch and Grab.** When you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Grapple option. You can use this benefit only once per turn.\n**Attack Advantage.** You have Advantage on attack rolls against a creature Grappled by you.\n**Fast Wrestler.** You don't have to spend extra movement to move a creature Grappled by you if the creature is your size or smaller.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "general",
    "prerequisite": "Level 4+, STR 13+; or Level 4+, DEX 13+",
@@ -50547,9 +49906,7 @@
    "id": "great-weapon-fighting",
    "name": "Great Weapon Fighting",
    "description": "When you roll damage for an attack you make with a Melee weapon that you are holding with two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property to gain this benefit.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "fighting-style",
    "prerequisite": "Fighting Style",
@@ -50562,9 +49919,7 @@
    "id": "magic-initiate",
    "name": "Magic Initiate",
    "description": "You gain the following benefits.\n**Two Cantrips.** You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).\n**Level 1 Spell.** Choose a level 1 spell from the same list you selected for this feat's cantrips. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.\n**Spell Change.** Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.\n**Repeatable.** You can take this feat more than once, but you must choose a different spell list each time.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "origin",
    "repeatable": true,
@@ -50575,9 +49930,7 @@
    "id": "savage-attacker",
    "name": "Savage Attacker",
    "description": "You've trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon's damage dice twice and use either roll against the target.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "origin",
    "repeatable": false,
@@ -50588,9 +49941,7 @@
    "id": "skilled",
    "name": "Skilled",
    "description": "You gain proficiency in any combination of three skills or tools of your choice.\n**Repeatable.** You can take this feat more than once.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "origin",
    "repeatable": true,
@@ -50607,9 +49958,7 @@
    "id": "two-weapon-fighting",
    "name": "Two-Weapon Fighting",
    "description": "When you make an extra attack as a result of using a weapon that has the Light property, you can add your ability modifier to the damage of that attack if you aren't already adding it to the damage.",
-   "tags": [
-    "XPHB"
-   ],
+   "tags": [],
    "kind": "feat",
    "category": "fighting-style",
    "prerequisite": "Fighting Style",

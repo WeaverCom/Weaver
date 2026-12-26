@@ -22,7 +22,7 @@ The **SRD** (5.1 / 5.2, CC-BY-4.0) is bundled with Weaver, as the 2014 and 2024 
 A maintainer-only script generates `packs/srd-5-2/pack.json`. **`npm run srd-audit` (run by CI) compares both bundled packs with the official SRD PDFs** and fails if they gain text that isn't SRD material (book passages, setting names, references to other books, the "DM" trademark); a regenerated pack must pass it before it can be merged.
 
 - Classes, subclasses, species and backgrounds come from 5e-bits/5e-database (2024 SRD data, MIT). The build cross-checks Weaver's spell slot tables against this dataset's per-level tables and fails on any mismatch.
-- Feats, optional features, spells, items (weapons, armor, gear, magic items) and conditions come from the community data format, **only entries flagged `srd52`**, renamed to their SRD names (e.g. "Melf's Acid Arrow" becomes "Acid Arrow"). Non-SRD data is never put in the core.
+- Feats, optional features, spells, items (weapons, armor, gear, magic items) and conditions come from the community data format, **only entries flagged `srd52`**, renamed to their SRD names (the SRD leaves out the wizards' names some spells carry in the books). Non-SRD data is never put in the core.
 - `scripts/srd-overlay.json` adds Weaver's own playstyle hints.
 
 ### User imports (expansions)
@@ -34,7 +34,7 @@ Supported: optional features (`optionalfeatures.json`: invocations, metamagic, m
 Conversion rules (`src/core/formats/communityCharacter.ts`):
 - Entries marked `reprintedAs` are skipped (a newer version exists); among same-named entries, 2024 versions win. Older expansion content without a newer version is kept as legacy content.
 - Anything already in the core (same kind and name) is skipped, so core entities are never duplicated.
-- Subclasses attach to the core class when it exists (e.g. College of Glamour becomes a `srd-5-2:bard` option) and only subclasses built for the 2024 class version are used. `_copy` inheritance and feature references (`refSubclassFeature`) are resolved.
+- Subclasses attach to the core class when it exists (a bard college in a user's file becomes a `srd-5-2:bard` option) and only subclasses built for the 2024 class version are used. `_copy` inheritance and feature references (`refSubclassFeature`) are resolved.
 - Each entry is validated on its own: entries that don't fit (sidekicks, a few non-standard classes) are left out and listed in the import summary instead of failing the import.
 - A language that a species, background, class feature or feat in the import gives, and that neither the core nor the files describe, gets an entry of its own (exotic in 2014, rare in 2024), so it's in the compendium and on offer.
 - Ids are unique across the pack; on a name clash (feat and background "Athlete"), the background gets a `background-` prefix so background feat links keep working.

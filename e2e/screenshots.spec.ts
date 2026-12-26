@@ -7,6 +7,8 @@ const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "
 for (const scheme of ["dark", "light"] as const) {
   test(`main screens (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // A day without a holiday's decoration, so the pictures don't depend on when they're taken.
+    await page.clock.setFixedTime(new Date("2027-03-10T12:00:00"));
     await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
     await page.goto("./");
     await page.getByRole("heading", { name: "Start a character" }).waitFor();
@@ -20,7 +22,7 @@ for (const scheme of ["dark", "light"] as const) {
     await page.screenshot({ path: `${shots}/${scheme}-compendium.png` });
     await nav(page, "Campaigns").click();
     await page.getByRole("button", { name: "New campaign" }).first().click();
-    await page.getByRole("dialog").getByRole("textbox").first().fill("The Sunless Citadel");
+    await page.getByRole("dialog").getByRole("textbox").first().fill("The Lantern Road");
     await page.getByRole("button", { name: "Create" }).click();
     await page.getByRole("button", { name: /^Combat$/ }).click();
     await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
