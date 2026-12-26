@@ -1,0 +1,1 @@
+- "What's new" in Settings → Updates shows what changed in the new version, instead of pointing to a file.

@@ -243,7 +243,9 @@ export function UpdateSettings() {
             {s.phase === "ready" && s.notes && (
               <details className="text-sm">
                 <summary className="cursor-pointer text-ink-soft">{t("What's new")}</summary>
-                <p className="mt-1 max-w-[72ch] whitespace-pre-wrap">{s.notes}</p>
+                <p lang="en" className="mt-1 max-w-[72ch] whitespace-pre-wrap">
+                  {s.notes}
+                </p>
               </details>
             )}
           </>

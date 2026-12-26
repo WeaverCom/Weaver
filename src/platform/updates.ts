@@ -9,6 +9,7 @@
  */
 import { isTauri } from "@tauri-apps/api/core";
 import { useSyncExternalStore } from "react";
+import { whatsNew } from "../core/releaseNotes";
 
 export const RELEASES_URL = "https://github.com/WeaverCom/Weaver/releases/latest";
 const LATEST_API = "https://api.github.com/repos/WeaverCom/Weaver/releases/latest";
@@ -178,7 +179,7 @@ async function checkPortable(): Promise<UpdateStatus> {
   const release = (await r.json()) as { tag_name?: string; body?: string };
   const latest = release.tag_name?.replace(/^v/, "");
   if (!latest || !newerVersion(latest, __APP_VERSION__)) return { phase: "current" };
-  return { phase: "ready", version: latest, notes: release.body };
+  return { phase: "ready", version: latest, notes: release.body && whatsNew(release.body) };
 }
 
 /** Desktop: installs the downloaded update and opens the new version. Your data is not touched. */

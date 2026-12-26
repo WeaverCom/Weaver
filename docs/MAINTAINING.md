@@ -90,17 +90,21 @@ To change a saved shape (renaming, moving or removing a field; adding a field wi
 1. Run `npm run changelog` (moves the fragments in `changelog.d/` into "Unreleased"), then update
    `CHANGELOG.md` (move "Unreleased" under the new version) and the version in `package.json`,
    `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Add the release's sample files:
-   `npm run format-sample -- src/core/fixtures/formats/weaver-<version>`.
+   `npm run format-sample -- src/core/fixtures/formats/weaver-<version>`. Write the release notes in
+   `docs/releases/<version>.md`, starting from the last one; a test fails without them, or if they link to
+   another version's files.
 2. Merge to `main`, then tag: `git tag v0.2.0 && git push origin v0.2.0`.
 3. The **Release** workflow builds Windows, macOS and Linux installers and the portable HTML file into a
    **draft** release and names them by system: `Weaver-<version>-Windows-setup.exe`, `-Windows.msi`,
    `-macOS.dmg`, `-macOS.app.tar.gz`, `-Linux.AppImage`, `-Linux.deb`, `-Linux.rpm`, `-portable.html`. It
    adds the dependency lists (`-npm.cdx.json`, `-rust.cdx.json`), then signs build provenance for every file
    (Sigstore, via GitHub attestations) and attaches the bundle as `Weaver-<version>-provenance.sigstore.json`.
-   Write the release notes, check the files, then publish. Anyone can verify a download with
+   The notes go on the release by themselves. Check the files, then publish. Anyone can verify a download with
    `gh attestation verify <file> -R WeaverCom/Weaver`.
 4. Publishing the release (not as a pre-release) is what updates installed apps: they read
-   `latest.json` from the newest release and offer the update. The release notes are shown as "What's new".
+   `latest.json` from the newest release and offer the update. "What's new" in the app is the release notes
+   without their "Download" section (`npm run -s release-notes` prints it). It is written into `latest.json` by
+   the build, so editing the notes on GitHub afterwards doesn't change it.
 
 ### In-app updates
 
