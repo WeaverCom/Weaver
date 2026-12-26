@@ -1,7 +1,7 @@
 // licenses.md: every notice that must travel with a copy of the app, in one file. The build writes the bundled
 // scripts' licenses there; this adds Weaver's third-party notices, and the licenses of the fonts and styles that
 // src/index.css brings in, which the build doesn't list. scripts/rust-licenses.ts adds the desktop shell's libraries.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
@@ -24,9 +24,10 @@ export const allLicenses = (): Plugin => ({
   apply: "build",
   writeBundle({ dir }) {
     const file = join(dir ?? "", "licenses.md");
-    if (!dir || !existsSync(file)) throw new Error("The build wrote no licenses.md to add the other notices to");
+    // Fails the build if it wrote none (`build.license`).
+    const scripts = readFileSync(file, "utf8").trim();
     const styles = stylePackages(readFileSync(join(root, "src/index.css"), "utf8")).map(packageLicense);
     const notices = readFileSync(join(root, "THIRD_PARTY_NOTICES.md"), "utf8").trim();
-    writeFileSync(file, `${notices}\n\n${readFileSync(file, "utf8").trim()}\n\n# Fonts and styles\n\n${styles.join("\n")}`);
+    writeFileSync(file, `${notices}\n\n${scripts}\n\n# Fonts and styles\n\n${styles.join("\n")}`);
   },
 });
