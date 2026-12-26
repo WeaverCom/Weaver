@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import process from "node:process";
-import { allLicenses } from "./scripts/licenses";
+import { allLicenses } from "./scripts/licenses.ts";
 import { fileURLToPath } from "node:url";
 
 // index.html loads /theme-init.js and its tab icons from public/, which a file:// page cannot fetch
