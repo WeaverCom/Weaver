@@ -1,1 +1,0 @@
-- Festive scenes on phones: they no longer jump when the browser's address bar hides, leave pale patches, lose lights, or lag behind while you scroll the page or the menu.

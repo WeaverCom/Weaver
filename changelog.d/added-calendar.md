@@ -1,5 +1,0 @@
-- **A calendar for each campaign.** The GM schedules sessions, and everyone sees the next one on the campaign's first page.
-- **Finding a date together.** The GM marks when they can play, then asks the players, for example about next week: which days and hours, and how long the session should last. Everyone marks when they're free or busy, suggests dates, and gives each a thumbs up or down. A date with a thumbs down, or when someone is busy, stays listed as invalid, with the reason.
-- Suggest a date by clicking the hour it starts at. Suggestions show over the hours, along with sessions already booked in this campaign and in your other ones, whose names only you see.
-- **Add a session to your own calendar:** open Google Calendar with it filled in, or save a calendar file (.ics) for Apple Calendar, Outlook and others.
-- The saved formats of characters and campaigns have a new version for this. Everyone in a connected campaign should update Weaver: an older one won't open data saved by this one.

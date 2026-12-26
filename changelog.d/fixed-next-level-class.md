@@ -1,1 +1,0 @@
-- After a quick build, the next level is in the character's own class. It used to say Barbarian for everyone, so levelling up was blocked, or added a level of the wrong class.

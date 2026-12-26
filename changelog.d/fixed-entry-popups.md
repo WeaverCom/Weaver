@@ -1,1 +1,0 @@
-- In a party member's pop-up, tapping a name such as their species opens its rules in a window of its own over the character, and tapping many times opens it only once.

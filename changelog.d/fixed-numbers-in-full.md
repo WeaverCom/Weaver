@@ -1,1 +1,0 @@
-- A character's languages and armour show in full on their card and in Play, instead of ending in dots.

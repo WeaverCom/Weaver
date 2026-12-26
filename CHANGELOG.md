@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
 ### Security
 - The desktop app can now only read and write files and folders you pick in a system dialog (a file you
   save, a sync folder, a shared campaign folder), and keeps access to those after a restart. Before, it could
@@ -42,6 +44,30 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Advantage and disadvantage also apply to the dice bag: two dice are rolled and the higher (or lower) kept.
 - Notifications have a close button.
 - Session log entries read like a page, with people and places as pills; Edit turns an entry back into text.
+- Ability scores on phones: every number has a heading (base, background, total, modifier) and each ability takes two lines instead of three. Background bonuses are now +1 and +2 buttons you tap on and off.
+- While you build a character for a campaign, the campaign's rules are one line. Open it to read them; it stays as you leave it.
+- House rules show bold text, lists and links to the world or the rules, instead of the marks used to write them.
+- For contributors: changelog entries go in `changelog.d/` fragments, and translation files are sorted by
+  key, so pull requests no longer conflict over `CHANGELOG.md` or the end of the translation files.
+- Weaver starts sooner, on phones most of all: it first loads only what a character needs, in your language. The other screens follow in the background, so they still open at once and work offline.
+- For contributors: `npm run verify` runs every check side by side in seconds, and only the browser tests you name. The whole browser suite takes about half as long, and pull requests wait less for CI.
+- **A simpler fight tracker.** Every fighter is one line: initiative, name, conditions, armour class and hit points. Tick one or several and a bar does the rest to all of them at once: damage, half damage, healing, a condition, a saving throw that halves for those who make it.
+- Foes can be hidden from the players until they show up. Foes of the same kind share one initiative roll, and what a foe can only do a few times (3/Day, Recharge 5–6, legendary actions) has circles to tick off on its turn.
+- Ending a fight shows what it was worth and can give the experience points to each player.
+- On phones, the fighters come first, the turn button stays on screen while you scroll, and adding creatures folds away once the fight starts.
+- Weaver asks before you connect a Firebase project that someone else, or another device of yours, already set up. A campaign someone else connected there can't be taken over, and connecting your own again asks before replacing it. Projects set up before this need Weaver's security rules published again ("Copy the security rules", on the campaign page).
+- **Less clutter**: the introductions above the Compendium, Packs, Workshop, Help and Campaigns are gone, along with the hints in the side bar, repeated reassurances, and sparkles on anything that isn't the assistant. A character's level is no longer said twice under their name.
+- **Undo** sits in the character's banner on computers too, in Build, Sheet and Play, instead of floating over the page.
+- On phones, a campaign's buttons share a line with "All campaigns", so its name has the full width.
+- Packs keeps its label legend folded, and theme descriptions are shown in full.
+- The dice tray's "Next roll" choice (advantage or disadvantage) stays after a roll, until changed.
+- Weaver opens with the character you used last on this device, instead of always the same one.
+- Phones: the character's banner is one short row with Undo in it, Back and Next stay just above the bottom bar, and the Build tab counts the choices left. In Play, every number sits in one row, the sections scroll in one row and the dice button lives in the bottom bar, so nothing floats over the sheet anymore. Campaigns, Settings and Help pick their section from one dropdown, and long explanations stay on computers.
+- On phones, campaigns have a bar at the bottom with the main sections, and "More" for all of them as big buttons. Settings, Help and the Build steps say where you are and have a button for the full list, instead of a dropdown that looked like a form field.
+- `@` for people and places and `#` for rules now work in many more text boxes: random tables, rumours, secrets and clues, downtime, session preparation, fight events, tactic cards, schemes, faction notes, party notes and messages, and the story and notes of a character. In a campaign, `#` suggests from the books that campaign uses.
+- Rests take time: effects that last an hour or less end with a short rest, and those of up to eight hours with a long one.
+- Resistance from a potion or another effect on you shows beside your hit points while it lasts.
+- Spells are picked from the same list as species and backgrounds: search, pages, and an overview with level, casting time, range, components and duration. Cantrips and prepared spells sit in tabs with their counts, the class's save DC, spell attack and slots sit beside the step's title, and spells from your species or feats show next to your picks.
 
 ### Fixed
 - Syncing your devices through your own Firebase no longer fails with "too big for Firebase (over 1 MB)":
@@ -59,6 +85,140 @@ and versions follow [Semantic Versioning](https://semver.org/).
   campaign opens it, a dialog closes onto a new page) focus moves to the page's heading, and when it turns
   off (Take damage once the amount is used) focus goes back to the field before it. Confirmation dialogs give
   focus back to the button that opened them.
+- Easier to use with a screen reader: the notes box and dots for spell slots say what they are in your language, phones have a page title, headings follow in order, and the search window is only announced when open.
+- The dots for spell slots and uses are easier to tap, and spells you don't have yet are easier to read.
+- Computers: a level's spell slots stay side by side instead of stacking in a narrow card.
+- With the 2024 rules, Arcane Recovery comes back on a long rest, not on every short one.
+- Cut-off or broken labels: coin names on phones, the note for an effect in Play, and Passive Perception and the temporary hit points button on computers. The Expertise column only shows for characters who have Expertise.
+- Deleting a character that plays in a campaign you run also takes it out of that campaign's party.
+- Table display: the full screen and close buttons no longer sit on top of the map's own buttons, and the map's icons are easy to see in light colours.
+- Maps on a phone: the search box no longer hides behind the buttons in the corner.
+- In a party member's pop-up, tapping a name such as their species opens its rules in a window of its own over the character, and tapping many times opens it only once.
+- Festive scenes on phones: they no longer jump when the browser's address bar hides, leave pale patches, lose lights, or lag behind while you scroll the page or the menu.
+- Spending a higher-level spell slot before any lower one no longer leaves a character that backups, shared files and sync can't read. Characters already saved that way open again.
+- Books imported from data files now bring their languages: the ones a languages file describes, and the ones their species, backgrounds, class features and feats give. They show in the Compendium, in the pack's contents and when choosing languages. Import your books again to get them.
+- Backgrounds that let you choose from a list with a book's own language in it now offer that language too.
+- Keyboard: Tab no longer gets stuck between a pop-up message and the end of the page until the message fades.
+- Phones: pop-up messages no longer cover the menu and search buttons, and they use Weaver's font.
+- When a character uses something from a pack that isn't on this device, its name shows in words instead of empty brackets or an internal id.
+- The GM's "Move their pin there" works as expected: the character counts as being at the place, so the notice goes away, and a message confirms the move.
+- New ruleset: any name works now, even a single letter, and when something is missing or an id can't be used, Weaver says why. It used to do nothing.
+- A pack's license: "Other…" now lets you write one.
+- After a quick build, the next level is in the character's own class. It used to say Barbarian for everyone, so levelling up was blocked, or added a level of the wrong class.
+- Phones: the notifications list closes when the menu or search opens, instead of staying on top of them.
+- A character's languages and armour show in full on their card and in Play, instead of ending in dots.
+- One pack that couldn't be loaded took every other pack of its edition down with it. Now only that pack is left out, and a message says which one, why, and what to do.
+- Workshop: changing a pack's rules edition, or what a ruleset builds on, also changes the core rules it needs. "Builds on" only offers packs of the same rules.
+- Phones: opening a dropdown or menu no longer upsets the page. A character in a campaign's party, long buttons and long web addresses made the page wider than the screen, so everything shrank and the menu came out the wrong size. Lists and dialogs now always fit the screen, also with large text and on small phones.
+- Phones: the party shows as cards with every number in sight, instead of a table to scroll sideways. Names have more room (the assistant moved to the character's ⋯ menu), and hit point buttons, the numbers in Play and the bottom bar's labels no longer overlap with large text. The dice tray no longer covers the top bar.
+- Computers: the party table fits its panel, so the button to remove a character is no longer cut off.
+- Turning a pack off no longer breaks characters that already use it: the party showed "?" for their class and wrong numbers. When a player uses a pack you don't have, the class keeps its name and the character check says what's missing.
+- Phones: the Undo and dice buttons no longer cover buttons and numbers, wide fields (such as a GM's public key) no longer run past the edge, and the dice tray no longer cuts off "Disadvantage".
+- Printed sheets fill the dots of trained and expertise skills, instead of printing them empty.
+- Quick build with the 2014 rules gives a character that's ready to play. It left out the species' ability increases, and the subclass of clerics, sorcerers and warlocks, so Play stayed locked for every class.
+- More messages while building a character follow your language.
+- Quick build no longer spends a class skill on one the background or species already gives, and the Species step then shows the species it picked.
+- Smoother scrolling on phones: the page's cloth texture no longer repaints on every scroll.
+- Phones show the full description of each theme and font. Gold to hand out in Loot has labels, and creatures in the compendium list no longer show the same line twice.
+- On phones, the notice about moving a character's pin, and other rows with buttons, no longer squeeze their text into a narrow column.
+- Switches no longer spill out of their frame at larger text sizes.
+- The names of conditions and of the spell you concentrate on now show in your language in Play.
+- Portuguese and Spanish: about 40 texts that were still in English are translated, among them the build steps, item quantities, spell slots, conditions, imports and the workshop.
+- World on phones: long entry names no longer make the whole page wider than the screen (it shrank everything); entries sit in one card, and field names get their own line.
+
+### Added
+- Play counts the arrows, bolts and bullets you carry beside each weapon that shoots them, and one tap uses one.
+- **The GM asks, the player taps.** Ask the party for a check, a saving throw or initiative, call a rest, or give experience points. It shows up at the top of Play, where the player rolls in Weaver or types what their own dice show. The GM sees the results as they arrive, with who made it.
+- Damage and healing in a fight reach the player's character the same way: they take it, take half, or say no.
+- The saved formats of characters and campaigns have a new version for this. Everyone in a connected campaign should update Weaver: an older one won't open data saved by this one.
+- **A calendar for each campaign.** The GM schedules sessions, and everyone sees the next one on the campaign's first page.
+- **Finding a date together.** The GM marks when they can play, then asks the players, for example about next week: which days and hours, and how long the session should last. Everyone marks when they're free or busy, suggests dates, and gives each a thumbs up or down. A date with a thumbs down, or when someone is busy, stays listed as invalid, with the reason.
+- Suggest a date by clicking the hour it starts at. Suggestions show over the hours, along with sessions already booked in this campaign and in your other ones, whose names only you see.
+- **Add a session to your own calendar:** open Google Calendar with it filled in, or save a calendar file (.ics) for Apple Calendar, Outlook and others.
+- The saved formats of characters and campaigns have a new version for this. Everyone in a connected campaign should update Weaver: an older one won't open data saved by this one.
+- Campaigns saved by a newer version of Weaver than the one you're using now show on the Campaigns page, with why they can't be opened yet, instead of seeming to be missing.
+- A campaign's GM can forbid or require single things, not only whole books: classes, subclasses, species,
+  backgrounds, feats, class options, spells and items (Campaign → Rules → "Forbid or require something").
+  Forbidden ones aren't offered while building, and the assistant can't propose them. With a required species
+  or background players choose among the required ones; with a required class every character needs a level in it.
+- Characters that already go against a campaign's rules, including the ways it allows to make ability scores,
+  have to choose something else before Play opens. The GM sees them under Party and can make an exception for one.
+- Campaigns are saved in a new format: earlier versions of Weaver ask you to update to open them.
+- Festive scenes: on festival days (New Year, Carnival, Lunar New Year, Easter, Midsummer, Halloween and Christmas) the whole of Weaver dresses up by itself, with fireworks over a town, lanterns, confetti, tulips, paper balloons, bats over a graveyard or snow over a pine forest. The date is read from your device, and the scenes keep clear of words.
+- Settings has a new Decoration section: turn the festive scenes, their movement, the picture beside each page title and the stitched edges on or off, and pick the cloth behind the page.
+- Choose what the table display shows: follow the game, a handout, a picture, a countdown or the latest rolls. The same button starts a sound scene.
+- How hard is this fight? Prepared fights add up what the foes are worth and say Easy, Low, Moderate or High for your party. The numbers come from the rules pack, so your own ruleset can bring its own. The 2014 free rules have no such table, so there you only see the XP.
+- Files with or without a password: each time you save a character, campaign, GM transfer, pack or backup file, Weaver asks whether to encrypt it with a password. Opening such a file asks for the password. When Weaver itself is protected, backups keep using that password. Older versions of Weaver can't open files with a password, except backups.
+- The quick search (Ctrl+K) also finds campaigns and the entries of their worlds. Players only find what their GM revealed to them.
+- The Compendium narrows spells by level and creatures by challenge rating.
+- Portraits get a cut and a frame: in Appearance, drag the picture and zoom to choose what shows, then pick one of 71 frames in eleven genres (classic, fantasy, myth & legend, holy & infernal, sci-fi, horror, steampunk, western & pirate, retro & pop, funny, nature), from runestones and stained glass to a wanted poster, an old TV, a tarot card, googly eyes or a pizza, plus nods to well-loved sci-fi, fantasy and horror shows made only of generic tropes (a red alert, a transporter beam, a laser duel, a sandworm, a time vortex, string lights…). Any frame can be recoloured, from a set of colours or any colour, and "Surprise me" picks one at random. The framed portrait shows in the sidebar, the character banner, the sheet and on map pins and combat tokens.
+- Click the character's icon in the banner, on any of their screens (Build, Sheet, Play, Notebook), to change the picture, its cut, frame and colour. Weaver suggests adding a portrait: from that icon, in the Build steps, and once when a character joins a campaign.
+- On a phone, the GM's campaign page suggests running the game from a computer, once (it can be dismissed).
+- Armor that needs more Strength than you have slows you down, and noisy armor offers disadvantage on Stealth rolls. The sheet says so too. Import your books again to get this for their armor.
+- Packs can say what ammunition a weapon uses, the Strength armor needs, and which weapon masteries a feature gives. Packs saved by this version don't open in older ones, and neither do characters.
+- On phones and tablets, the website recommends installing Weaver as an app, so it works without internet, and
+  shows how (with a button where the browser has one). It can be dismissed, and stays in Settings → Updates.
+- Keepsake book, in the Notebook: your character's portrait, story, notebook pages, session log and party ties as a small book to print or save as a PDF. You pick the chapters.
+- **Languages come from the packs.** A new Build step shows the languages your character knows and where each comes from (species, background, class, feats), and lets you choose the rest from a list. The sheet, the GM's party table and the assistant use them. Languages are in the Compendium and search too, and quick build picks them for you.
+- Characters you already play aren't sent back to Build: their choices wait in the Languages step until they next gain a level.
+- Workshop: write your own languages, let species, backgrounds, features and feats give them, and set the ones everyone knows in your ruleset.
+- Books from data files bring the languages their species, backgrounds and feats give. Import them again to get these.
+- The saved format of characters has a new version for this: an older Weaver won't open characters saved by this one.
+- The world moves on while the players are away: in the campaign's Calendar, give rivals and factions schemes with steps, pick a weather table, and let days pass. Weaver then lists what changed: schemes, events, holidays, moons and the weather. Only the GM sees it; finished steps land in the world's calendar, to share when you like.
+- The saved format of campaigns has a new version for this and the tactic cards: older versions of Weaver won't open campaigns saved by this one.
+- Campaign rules: the GM can let characters start with more kinds of language, such as rare ones or those of a setting's book. The Languages step says which kinds you can choose from, and why.
+- **Notifications**, behind a bell in the side bar and the phone's top bar. Players hear when the GM asks for dates, schedules, moves or cancels a session, shares a handout or hands something over, and when a party member sends them something. GMs hear who joined, who answered, and what waits for their decision. Everyone in a campaign is reminded a day and an hour before a session. Opening one leads to where it happened.
+- **Settings > Notifications** turns each kind on or off, and can also show them through the browser while Weaver is in the background.
+- **Without internet, Weaver says so** when you're in a connected campaign: you won't receive its updates until you're back, and what you change is kept and sent then. It also notices a network that has no internet behind it.
+- Without internet, Weaver says that its version may be out of date and that files from people with a newer
+  version may not open: a line in the side menu and in Settings → Updates, and a message when the last check
+  was more than a day ago. Back online, it checks at once.
+- The website shows which build it is next to the version number (day and commit), in Settings.
+- Find packs online: press one button in Packs to search what the community shares, by name, author or rules, and install it. Nothing is downloaded until you ask.
+- Places in a campaign's world can have a language, from the packs or your own. Characters who spent their background there, or in a place inside it, always speak it, on top of the languages they choose.
+- A language chosen that something else gives as well no longer uses up the choice: it opens again for another one.
+- This changes the saved format of characters and campaigns: older versions of Weaver won't open what this one saves.
+- Random tables, in Rolls & tables: roll for loot, encounters, names, weather or anything else, then send the result to the loot, a handout, the world or a prepared fight. Write your own one result a line, add items, creatures, spells and other tables from the compendium (or type `#`, with dice for how many: `{2d4} #[Wolf]`), copy one from a pack, or save yours to a pack. The free "Table Starters" pack has seven to begin with.
+- **Dice in rules text can be tapped.** "2d6 + 3" or "+5 to hit" in a spell, a feature or a creature rolls where you read it.
+- **Spells roll too:** attack, damage and healing are buttons on each spell, at the level of the slot you pick, and one button casts it.
+- When a condition gives you advantage or disadvantage, the dice tray offers it right after the roll. It's never applied by itself.
+- The dice tray rolls anything you type, such as 2d6 + 1d4 + 3.
+- Play shows the damage your character resists, and a button halves what you typed.
+- A short rest has one window for hit dice and everything that comes back. After a long rest, one tap takes you to change your spells.
+- Add, equip and attune to items without leaving Play.
+- The screen stays on while you play, run a fight or show the display.
+- **A designer for your own games** in the Workshop. Start from one of eight shapes and click ready-made pieces to add them: health, attacks, classes, ancestries, magic and mana, skills, levels, merits and flaws, luck, stress, conditions, a danger clock, a random table, money and load, a ship. Every part can then be changed in its own tab, and the finished sheet sits beside it to try as you go. Pick things by name instead of typing ids; formulas are checked and worked out as you write, with a list of everything they can use.
+- **Game systems can do much more.** Rolls can spend and change tracks, have no dice at all, use a die that grows with a stat (1d{4 + @might * 2}), keep the best or worst dice, let ones cancel successes, or be a random table of up to 100 results. Features can multiply, set or limit a number, have a price (flaws give points back), need something first, or be taken several times. Stats can be rolled with a button, rests can give back a part, tracks can be bars or clocks, and pages, parts of the sheet, rolls and choices can appear only when something is true.
+- Packs have a new format version for this: a pack saved by this version doesn't open in older ones.
+- Players can sell things to a shop, for the share of the price its GM sets.
+- The party's gold can be split evenly with one button.
+- **Prepare**, in the campaign's Sessions: one page before the game with what changed in the world, open quests, prepared fights, who may turn up and your own list.
+- **Last time on…**: a short recap drafted from your session notes, yours to change, and shown on the table's display.
+- **Secrets & clues**, in Sessions: write what leads to each secret, and Weaver warns you when only one clue is left to find.
+- **Rumours**, in Handouts & quests: each step of a scheme starts three, one of them false. Players hear only the ones you tell.
+- **On the road**, in the Calendar: pick two places on a map with a scale, and Weaver works out the days, then brings each day's weather and meetings while the world's calendar moves on.
+- **What they think of the party**: a score for factions and people that can speed up or slow down their schemes and change the prices in their shops.
+- **Downtime**: give the characters free days. Players choose what to do on their own device, and read how it went once those days pass.
+- **Fights that change**: events and reinforcements that arrive at a given round, announced in the tracker.
+- The saved formats of campaigns and characters have new versions for this: older versions of Weaver won't open those saved by this one.
+- Session zero, in the campaign's Rules: the tone, what you expect of each other, and limits everyone sees. Players can also tell the GM a limit in private; the GM sees it without a name.
+- See each other's rolls: the GM can turn on a shared list of the party's latest rolls, and roll in secret. Rolls in game systems of your own are now kept too.
+- Shops: fill the shelves from the compendium with prices and stock, then open the shop. Players buy from their own device: the coins go, the item arrives, and the shelf empties for everyone.
+- Features that give spell slots back, such as Arcane Recovery, Natural Recovery and Magical Cunning, let you pick the slots in Play, up to what they allow. During a short rest they're in the same window.
+- Display for the table: in a campaign, the GM opens a second window for the TV. It shows the map you're showing players, whose turn it is in a fight, and the party's hit points, and it follows your changes live. Players only see what they're allowed to see.
+- **Sound for the table** (GMs, in a campaign's **Sound** section): play a tavern, a market, a forest, a night camp, a dungeon, a storm at sea or a battle, start from 19 more scenes (a village, a castle kitchen, a harbour, a prison, a fey glade, a dragon's lair...), or mix your own from 122 sounds in 15 categories. Each sound has its own volume and an amount, from a few tavern guests to a packed room, and nine pieces of music come along. Add your own sounds and music from your device. Changed too much? Reset one scene, or all of Weaver's scenes, to how they were. It goes on while you use the rest of Weaver, with a button to change the scene, the volume or stop. Every recording is CC0, public domain or CC BY, and everyone who made them is credited in the app.
+- Tactic cards for foes: how each one fights in three steps (round 1, after that, and once it's hurt), worked out from its stat block. In a fight, whoever is acting shows the step that counts now. Ask for another idea or write your own, for a kind of creature or for one person of your world.
+- Test bench in the Workshop: Weaver makes sample characters with your pack at levels 1, 5, 11 and 20 and shows what breaks, like a choice nothing fits.
+- **Potions work.** In Play, Equipment, "Use" on a potion does what its text says: it heals by what you roll (in Weaver, or with your own dice), gives temporary hit points, ends conditions, or stays on you for its time, under Active. A healing potion can go to someone else in the party.
+- Things that are thrown show their save and roll their damage. Acid, alchemist's fire, holy water, poisons, torches, rations and more are now used up too, a healer's kit counts its ten uses, and using an arrow from a bundle of twenty leaves nineteen.
+- **Part with what you carry**, from the menu beside each thing in Equipment: give it to someone in the party, sell it to an open shop or to anyone else for a price you set, or drop it. Some or all of a stack.
+- Undo in Play also takes back what was used, sold or dropped.
+- **Weapon mastery** is a choice of its own in Build: pick the weapons whose special property you can use, with what each one does. Attacks show it only for those weapons, and a magic weapon counts as the ordinary one it is. After a long rest, one tap takes you to change them (a character who prepares spells is offered those instead).
+- Characters you already play aren't sent back to Build: they choose their weapons when they next gain a level.
+- The website and the installed web app notice a new version while they're open: Weaver looks when you come
+  back to it, and every hour, and offers to reload. It never reloads by itself, and until you do, the open
+  page keeps the files it needs.
+- A calendar for your world: your own months, weekdays, moons and holidays, today's date in the game, and a timeline of what happened. Sessions and events can carry a date in the world, and players see the events you share.
 
 ## [0.3.0] - 2026-12-21
 

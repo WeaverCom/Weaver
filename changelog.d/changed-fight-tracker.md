@@ -1,4 +1,0 @@
-- **A simpler fight tracker.** Every fighter is one line: initiative, name, conditions, armour class and hit points. Tick one or several and a bar does the rest to all of them at once: damage, half damage, healing, a condition, a saving throw that halves for those who make it.
-- Foes can be hidden from the players until they show up. Foes of the same kind share one initiative roll, and what a foe can only do a few times (3/Day, Recharge 5–6, legendary actions) has circles to tick off on its turn.
-- Ending a fight shows what it was worth and can give the experience points to each player.
-- On phones, the fighters come first, the turn button stays on screen while you scroll, and adding creatures folds away once the fight starts.

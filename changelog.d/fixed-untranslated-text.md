@@ -1,1 +1,0 @@
-- Portuguese and Spanish: about 40 texts that were still in English are translated, among them the build steps, item quantities, spell slots, conditions, imports and the workshop.

@@ -1,2 +1,0 @@
-- Quick build with the 2014 rules gives a character that's ready to play. It left out the species' ability increases, and the subclass of clerics, sorcerers and warlocks, so Play stayed locked for every class.
-- More messages while building a character follow your language.

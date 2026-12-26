@@ -1,1 +1,0 @@
-- How hard is this fight? Prepared fights add up what the foes are worth and say Easy, Low, Moderate or High for your party. The numbers come from the rules pack, so your own ruleset can bring its own. The 2014 free rules have no such table, so there you only see the XP.

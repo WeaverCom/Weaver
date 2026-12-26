@@ -1,2 +1,0 @@
-- Festive scenes: on festival days (New Year, Carnival, Lunar New Year, Easter, Midsummer, Halloween and Christmas) the whole of Weaver dresses up by itself, with fireworks over a town, lanterns, confetti, tulips, paper balloons, bats over a graveyard or snow over a pine forest. The date is read from your device, and the scenes keep clear of words.
-- Settings has a new Decoration section: turn the festive scenes, their movement, the picture beside each page title and the stitched edges on or off, and pick the cloth behind the page.

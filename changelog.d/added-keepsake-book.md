@@ -1,1 +1,0 @@
-- Keepsake book, in the Notebook: your character's portrait, story, notebook pages, session log and party ties as a small book to print or save as a PDF. You pick the chapters.

@@ -1,1 +1,0 @@
-- `@` for people and places and `#` for rules now work in many more text boxes: random tables, rumours, secrets and clues, downtime, session preparation, fight events, tactic cards, schemes, faction notes, party notes and messages, and the story and notes of a character. In a campaign, `#` suggests from the books that campaign uses.

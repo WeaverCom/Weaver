@@ -1,2 +1,0 @@
-- **Notifications**, behind a bell in the side bar and the phone's top bar. Players hear when the GM asks for dates, schedules, moves or cancels a session, shares a handout or hands something over, and when a party member sends them something. GMs hear who joined, who answered, and what waits for their decision. Everyone in a campaign is reminded a day and an hour before a session. Opening one leads to where it happened.
-- **Settings > Notifications** turns each kind on or off, and can also show them through the browser while Weaver is in the background.

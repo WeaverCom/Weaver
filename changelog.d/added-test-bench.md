@@ -1,1 +1,0 @@
-- Test bench in the Workshop: Weaver makes sample characters with your pack at levels 1, 5, 11 and 20 and shows what breaks, like a choice nothing fits.

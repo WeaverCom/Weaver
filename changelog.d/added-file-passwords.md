@@ -1,1 +1,0 @@
-- Files with or without a password: each time you save a character, campaign, GM transfer, pack or backup file, Weaver asks whether to encrypt it with a password. Opening such a file asks for the password. When Weaver itself is protected, backups keep using that password. Older versions of Weaver can't open files with a password, except backups.
