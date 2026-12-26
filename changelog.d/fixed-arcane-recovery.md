@@ -1,1 +1,0 @@
-- With the 2024 rules, Arcane Recovery comes back on a long rest, not on every short one.

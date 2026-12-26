@@ -1,1 +1,0 @@
-- A calendar for your world: your own months, weekdays, moons and holidays, today's date in the game, and a timeline of what happened. Sessions and events can carry a date in the world, and players see the events you share.

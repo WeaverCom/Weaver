@@ -1,1 +1,0 @@
-- Spending a higher-level spell slot before any lower one no longer leaves a character that backups, shared files and sync can't read. Characters already saved that way open again.

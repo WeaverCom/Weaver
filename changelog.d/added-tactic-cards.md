@@ -1,1 +1,0 @@
-- Tactic cards for foes: how each one fights in three steps (round 1, after that, and once it's hurt), worked out from its stat block. In a fight, whoever is acting shows the step that counts now. Ask for another idea or write your own, for a kind of creature or for one person of your world.

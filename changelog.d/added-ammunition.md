@@ -1,1 +1,0 @@
-- Play counts the arrows, bolts and bullets you carry beside each weapon that shoots them, and one tap uses one.

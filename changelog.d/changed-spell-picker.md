@@ -1,1 +1,0 @@
-- Spells are picked from the same list as species and backgrounds: search, pages, and an overview with level, casting time, range, components and duration. Cantrips and prepared spells sit in tabs with their counts, the class's save DC, spell attack and slots sit beside the step's title, and spells from your species or feats show next to your picks.

@@ -1,1 +1,0 @@
-- See each other's rolls: the GM can turn on a shared list of the party's latest rolls, and roll in secret. Rolls in game systems of your own are now kept too.

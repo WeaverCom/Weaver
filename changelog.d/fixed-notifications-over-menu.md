@@ -1,1 +1,0 @@
-- Phones: the notifications list closes when the menu or search opens, instead of staying on top of them.

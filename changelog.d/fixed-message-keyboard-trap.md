@@ -1,1 +1,0 @@
-- Keyboard: Tab no longer gets stuck between a pop-up message and the end of the page until the message fades.

@@ -1,0 +1,745 @@
+{
+  "format": "weaver.characters",
+  "version": 1,
+  "exportedAt": "2026-12-01T10:00:00.000Z",
+  "characters": [
+    {
+      "v": 12,
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Aria Vell",
+      "ruleset": "5e-2024",
+      "campaignRoles": {},
+      "abilityScores": {
+        "str": 8,
+        "dex": 14,
+        "con": 16,
+        "int": 15,
+        "wis": 12,
+        "cha": 10
+      },
+      "abilityGen": {
+        "method": "standard-array",
+        "base": {
+          "int": 15,
+          "con": 14,
+          "dex": 13,
+          "wis": 12,
+          "cha": 10,
+          "str": 8
+        },
+        "backgroundBonus": {
+          "con": 2,
+          "dex": 1
+        },
+        "speciesBonus": {}
+      },
+      "encumbrance": "off",
+      "status": "active",
+      "xp": 0,
+      "claimedGifts": [],
+      "nickname": "",
+      "party": {
+        "bonds": [],
+        "outbox": [],
+        "answered": []
+      },
+      "replies": [],
+      "asked": [
+        {
+          "id": "ask-1",
+          "result": 14
+        }
+      ],
+      "purchases": [
+        {
+          "id": "buy-1",
+          "shopId": "shop-1",
+          "item": "shelf-1",
+          "name": "Rope",
+          "quantity": 1,
+          "paidCp": 100,
+          "at": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "limits": [
+        {
+          "id": "limit-1",
+          "text": "Spiders",
+          "kind": "line"
+        }
+      ],
+      "downtime": [
+        {
+          "id": "free-1",
+          "activity": "Craft",
+          "note": "A bow"
+        }
+      ],
+      "sys": {
+        "stats": {},
+        "values": {},
+        "ranks": {},
+        "picks": [],
+        "tracks": {},
+        "level": 1
+      },
+      "companions": [],
+      "levelLog": [
+        "srd-5-2:wizard"
+      ],
+      "classes": [
+        {
+          "classRef": "srd-5-2:wizard",
+          "level": 1
+        }
+      ],
+      "hp": {
+        "method": "average",
+        "rolls": {},
+        "adjust": 0
+      },
+      "skills": {
+        "picks": [
+          {
+            "skill": "Arcana",
+            "source": "class"
+          },
+          {
+            "skill": "History",
+            "source": "class"
+          }
+        ],
+        "expertise": []
+      },
+      "languages": {
+        "picks": [
+          {
+            "language": "Dwarvish",
+            "source": "ruleset"
+          },
+          {
+            "language": "Draconic",
+            "source": "ruleset"
+          }
+        ],
+        "optional": false
+      },
+      "masteries": {
+        "picks": [
+          {
+            "weapon": "Dagger",
+            "source": "feat:sample"
+          }
+        ],
+        "optional": false
+      },
+      "feats": [],
+      "spells": [
+        {
+          "ref": "srd-5-2:acid-splash",
+          "source": "srd-5-2:wizard",
+          "kind": "cantrip"
+        },
+        {
+          "ref": "srd-5-2:chill-touch",
+          "source": "srd-5-2:wizard",
+          "kind": "cantrip"
+        },
+        {
+          "ref": "srd-5-2:dancing-lights",
+          "source": "srd-5-2:wizard",
+          "kind": "cantrip"
+        },
+        {
+          "ref": "srd-5-2:alarm",
+          "source": "srd-5-2:wizard",
+          "kind": "prepared"
+        },
+        {
+          "ref": "srd-5-2:burning-hands",
+          "source": "srd-5-2:wizard",
+          "kind": "prepared"
+        },
+        {
+          "ref": "srd-5-2:charm-person",
+          "source": "srd-5-2:wizard",
+          "kind": "prepared"
+        },
+        {
+          "ref": "srd-5-2:chromatic-orb",
+          "source": "srd-5-2:wizard",
+          "kind": "prepared"
+        }
+      ],
+      "optionalFeatures": [],
+      "equipment": {},
+      "inventory": [
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "ref": "srd-5-2:item-dagger",
+          "name": "",
+          "quantity": 2,
+          "equipped": true,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "ref": "srd-5-2:item-quarterstaff",
+          "name": "",
+          "quantity": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "ref": "srd-5-2:item-robe",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "name": "Spellbook",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "ref": "srd-5-2:item-scholars-pack",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "ref": "srd-5-2:item-spear",
+          "name": "",
+          "quantity": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "ref": "srd-5-2:item-shortbow",
+          "name": "",
+          "quantity": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "ref": "srd-5-2:item-arrows-20",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "ref": "srd-5-2:item-dice-set",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "ref": "srd-5-2:item-healers-kit",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "ref": "srd-5-2:item-quiver",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "ref": "srd-5-2:item-travelers-clothes",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        }
+      ],
+      "custom": {
+        "features": [],
+        "proficiencies": {
+          "armor": [],
+          "weapons": [],
+          "tools": [],
+          "languages": [],
+          "saves": []
+        },
+        "modifiers": [],
+        "attacks": [],
+        "resources": [],
+        "notes": ""
+      },
+      "coins": {
+        "pp": 0,
+        "gp": 19,
+        "ep": 0,
+        "sp": 0,
+        "cp": 0
+      },
+      "startingEquipment": {
+        "srd-5-2:wizard": {
+          "picks": [
+            "A"
+          ],
+          "itemIds": [
+            "00000000-0000-4000-8000-000000000002",
+            "00000000-0000-4000-8000-000000000003",
+            "00000000-0000-4000-8000-000000000004",
+            "00000000-0000-4000-8000-000000000005",
+            "00000000-0000-4000-8000-000000000006"
+          ],
+          "coins": 500
+        },
+        "srd-5-2:soldier": {
+          "picks": [
+            "A"
+          ],
+          "itemIds": [
+            "00000000-0000-4000-8000-000000000007",
+            "00000000-0000-4000-8000-000000000008",
+            "00000000-0000-4000-8000-000000000009",
+            "00000000-0000-4000-8000-000000000010",
+            "00000000-0000-4000-8000-000000000011",
+            "00000000-0000-4000-8000-000000000012",
+            "00000000-0000-4000-8000-000000000013"
+          ],
+          "coins": 1400
+        }
+      },
+      "play": {
+        "hpTemp": 0,
+        "deathSaves": {
+          "success": 0,
+          "fail": 0
+        },
+        "slotsUsed": [],
+        "pactSlotsUsed": 0,
+        "resourcesUsed": {},
+        "hitDiceUsed": {},
+        "conditions": [],
+        "exhaustion": 0,
+        "heroicInspiration": false,
+        "toggles": {},
+        "effects": [],
+        "stable": false,
+        "round": 0,
+        "trackDurations": false
+      },
+      "appearance": {
+        "fields": [],
+        "description": "",
+        "frame": "",
+        "frameColor": ""
+      },
+      "log": [],
+      "accent": "",
+      "pins": [],
+      "layout": {},
+      "sheet": {
+        "order": [],
+        "hidden": [],
+        "featureText": "full"
+      },
+      "story": {
+        "backstory": "Grew up by the river.",
+        "personality": "Curious.",
+        "goals": "",
+        "sections": [],
+        "campaignNotes": "",
+        "alignment": "",
+        "backgroundPlace": {
+          "entryId": "bell-1",
+          "name": "Bellmouth",
+          "language": "Tidespeech"
+        }
+      },
+      "createdAt": "2026-12-01T10:00:00.000Z",
+      "updatedAt": "2026-12-01T10:00:00.000Z",
+      "speciesRef": "srd-5-2:dragonborn",
+      "speciesVariantId": "draconic-ancestor-black",
+      "backgroundRef": "srd-5-2:soldier"
+    },
+    {
+      "v": 12,
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "Brom Ironhand",
+      "ruleset": "5e-2014",
+      "campaignRoles": {},
+      "abilityScores": {
+        "str": 15,
+        "dex": 16,
+        "con": 13,
+        "int": 8,
+        "wis": 12,
+        "cha": 11
+      },
+      "abilityGen": {
+        "method": "standard-array",
+        "base": {
+          "str": 15,
+          "dex": 14,
+          "con": 13,
+          "wis": 12,
+          "cha": 10,
+          "int": 8
+        },
+        "backgroundBonus": {},
+        "speciesBonus": {
+          "dex": 2,
+          "cha": 1
+        }
+      },
+      "encumbrance": "off",
+      "status": "active",
+      "xp": 0,
+      "claimedGifts": [],
+      "nickname": "",
+      "party": {
+        "bonds": [],
+        "outbox": [],
+        "answered": []
+      },
+      "replies": [],
+      "asked": [],
+      "purchases": [],
+      "limits": [],
+      "downtime": [],
+      "sys": {
+        "stats": {},
+        "values": {},
+        "ranks": {},
+        "picks": [],
+        "tracks": {},
+        "level": 1
+      },
+      "companions": [],
+      "levelLog": [
+        "srd-5-1:fighter"
+      ],
+      "classes": [
+        {
+          "classRef": "srd-5-1:fighter",
+          "level": 1
+        }
+      ],
+      "hp": {
+        "method": "average",
+        "rolls": {},
+        "adjust": 0
+      },
+      "skills": {
+        "picks": [
+          {
+            "skill": "Acrobatics",
+            "source": "class"
+          },
+          {
+            "skill": "Animal Handling",
+            "source": "class"
+          }
+        ],
+        "expertise": []
+      },
+      "languages": {
+        "picks": [
+          {
+            "language": "Goblin",
+            "source": "background"
+          },
+          {
+            "language": "Infernal",
+            "source": "background"
+          }
+        ],
+        "optional": false
+      },
+      "masteries": {
+        "picks": [],
+        "optional": false
+      },
+      "feats": [],
+      "spells": [],
+      "optionalFeatures": [
+        {
+          "ref": "srd-5-1:archery",
+          "grantedBy": "srd-5-1:fighter",
+          "group": "Fighting Style"
+        }
+      ],
+      "equipment": {},
+      "inventory": [
+        {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "ref": "srd-5-1:item-chain-mail",
+          "name": "",
+          "quantity": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "ref": "srd-5-1:item-battleaxe",
+          "name": "",
+          "quantity": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000017",
+          "ref": "srd-5-1:item-shield",
+          "name": "",
+          "quantity": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "ref": "srd-5-1:item-light-crossbow",
+          "name": "",
+          "quantity": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "ref": "srd-5-1:item-crossbow-bolts-20",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "ref": "srd-5-1:item-dungeoneers-pack",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "name": "Holy symbol (a gift to you when you entered the priesthood)",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000022",
+          "name": "Sticks of incense",
+          "quantity": 5,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000023",
+          "name": "Vestments",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000024",
+          "ref": "srd-5-1:item-common-clothes",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000025",
+          "ref": "srd-5-1:item-pouch",
+          "name": "",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000026",
+          "name": "Prayer book",
+          "quantity": 1,
+          "equipped": false,
+          "attuned": false,
+          "notes": "",
+          "modifiers": []
+        }
+      ],
+      "custom": {
+        "features": [],
+        "proficiencies": {
+          "armor": [],
+          "weapons": [],
+          "tools": [],
+          "languages": [],
+          "saves": []
+        },
+        "modifiers": [],
+        "attacks": [],
+        "resources": [],
+        "notes": ""
+      },
+      "coins": {
+        "pp": 0,
+        "gp": 15,
+        "ep": 0,
+        "sp": 0,
+        "cp": 0
+      },
+      "startingEquipment": {
+        "srd-5-1:fighter": {
+          "picks": [
+            "A",
+            "A",
+            "A",
+            "A"
+          ],
+          "itemIds": [
+            "00000000-0000-4000-8000-000000000015",
+            "00000000-0000-4000-8000-000000000016",
+            "00000000-0000-4000-8000-000000000017",
+            "00000000-0000-4000-8000-000000000018",
+            "00000000-0000-4000-8000-000000000019",
+            "00000000-0000-4000-8000-000000000020"
+          ],
+          "coins": 0
+        },
+        "srd-5-1:acolyte": {
+          "picks": [
+            "",
+            "A"
+          ],
+          "itemIds": [
+            "00000000-0000-4000-8000-000000000021",
+            "00000000-0000-4000-8000-000000000022",
+            "00000000-0000-4000-8000-000000000023",
+            "00000000-0000-4000-8000-000000000024",
+            "00000000-0000-4000-8000-000000000025",
+            "00000000-0000-4000-8000-000000000026"
+          ],
+          "coins": 1500
+        }
+      },
+      "play": {
+        "hpTemp": 0,
+        "deathSaves": {
+          "success": 0,
+          "fail": 0
+        },
+        "slotsUsed": [],
+        "pactSlotsUsed": 0,
+        "resourcesUsed": {},
+        "hitDiceUsed": {},
+        "conditions": [],
+        "exhaustion": 0,
+        "heroicInspiration": false,
+        "toggles": {},
+        "effects": [],
+        "stable": false,
+        "round": 0,
+        "trackDurations": false
+      },
+      "appearance": {
+        "fields": [],
+        "description": "",
+        "frame": "",
+        "frameColor": ""
+      },
+      "log": [],
+      "accent": "",
+      "pins": [],
+      "layout": {},
+      "sheet": {
+        "order": [],
+        "hidden": [],
+        "featureText": "full"
+      },
+      "story": {
+        "backstory": "Grew up by the river.",
+        "personality": "Curious.",
+        "goals": "",
+        "sections": [],
+        "campaignNotes": "",
+        "alignment": ""
+      },
+      "createdAt": "2026-12-01T10:00:00.000Z",
+      "updatedAt": "2026-12-01T10:00:00.000Z",
+      "speciesRef": "srd-5-1:halfling",
+      "speciesVariantId": "lightfoot-halfling",
+      "backgroundRef": "srd-5-1:acolyte"
+    }
+  ],
+  "packs": [
+    {
+      "id": "srd-5-2",
+      "name": "System Reference Document 5.2",
+      "version": "1.9.0",
+      "private": false
+    },
+    {
+      "id": "srd-5-1",
+      "name": "System Reference Document 5.1 (2014 rules)",
+      "version": "1.9.0",
+      "private": false
+    }
+  ]
+}

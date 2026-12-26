@@ -1,2 +1,0 @@
-- Rests take time: effects that last an hour or less end with a short rest, and those of up to eight hours with a long one.
-- Resistance from a potion or another effect on you shows beside your hit points while it lasts.

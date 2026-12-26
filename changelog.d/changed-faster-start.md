@@ -1,1 +1,0 @@
-- Weaver starts sooner, on phones most of all: it first loads only what a character needs, in your language. The other screens follow in the background, so they still open at once and work offline.

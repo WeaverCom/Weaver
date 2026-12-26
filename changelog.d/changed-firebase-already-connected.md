@@ -1,1 +1,0 @@
-- Weaver asks before you connect a Firebase project that someone else, or another device of yours, already set up. A campaign someone else connected there can't be taken over, and connecting your own again asks before replacing it. Projects set up before this need Weaver's security rules published again ("Copy the security rules", on the campaign page).

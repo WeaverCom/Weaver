@@ -1,1 +1,0 @@
-- Phones show the full description of each theme and font. Gold to hand out in Loot has labels, and creatures in the compendium list no longer show the same line twice.

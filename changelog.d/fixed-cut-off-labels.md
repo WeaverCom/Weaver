@@ -1,1 +1,0 @@
-- Cut-off or broken labels: coin names on phones, the note for an effect in Play, and Passive Perception and the temporary hit points button on computers. The Expertise column only shows for characters who have Expertise.

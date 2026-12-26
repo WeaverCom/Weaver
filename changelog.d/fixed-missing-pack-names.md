@@ -1,1 +1,0 @@
-- When a character uses something from a pack that isn't on this device, its name shows in words instead of empty brackets or an internal id.

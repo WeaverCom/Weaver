@@ -1,1 +1,0 @@
-- Switches no longer spill out of their frame at larger text sizes.

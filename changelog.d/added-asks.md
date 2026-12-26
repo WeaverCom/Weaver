@@ -1,3 +1,0 @@
-- **The GM asks, the player taps.** Ask the party for a check, a saving throw or initiative, call a rest, or give experience points. It shows up at the top of Play, where the player rolls in Weaver or types what their own dice show. The GM sees the results as they arrive, with who made it.
-- Damage and healing in a fight reach the player's character the same way: they take it, take half, or say no.
-- The saved formats of characters and campaigns have a new version for this. Everyone in a connected campaign should update Weaver: an older one won't open data saved by this one.

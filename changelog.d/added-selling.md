@@ -1,2 +1,0 @@
-- Players can sell things to a shop, for the share of the price its GM sets.
-- The party's gold can be split evenly with one button.

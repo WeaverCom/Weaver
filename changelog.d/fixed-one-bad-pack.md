@@ -1,2 +1,0 @@
-- One pack that couldn't be loaded took every other pack of its edition down with it. Now only that pack is left out, and a message says which one, why, and what to do.
-- Workshop: changing a pack's rules edition, or what a ruleset builds on, also changes the core rules it needs. "Builds on" only offers packs of the same rules.

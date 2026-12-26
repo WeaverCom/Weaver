@@ -1,1 +1,0 @@
-- Phones: the Undo and dice buttons no longer cover buttons and numbers, wide fields (such as a GM's public key) no longer run past the edge, and the dice tray no longer cuts off "Disadvantage".

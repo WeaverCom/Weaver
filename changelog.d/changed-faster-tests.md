@@ -1,1 +1,0 @@
-- For contributors: `npm run verify` runs every check side by side in seconds, and only the browser tests you name. The whole browser suite takes about half as long, and pull requests wait less for CI.

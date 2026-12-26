@@ -1,1 +1,0 @@
-- Campaigns saved by a newer version of Weaver than the one you're using now show on the Campaigns page, with why they can't be opened yet, instead of seeming to be missing.
