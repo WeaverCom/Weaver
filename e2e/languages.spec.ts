@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { pickPlace } from "./menus";
+import { campaignSection, pickPlace } from "./menus";
 import { expect, test } from "@playwright/test";
 
 /** Choosing the languages a character knows, from the packs' language entries. */
@@ -97,7 +97,7 @@ for (const viewport of [
       .getByRole("button", { name: /Fixture campaign/ })
       .first()
       .click();
-    await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "World", exact: true }).click();
+    await campaignSection(page, "World");
     if (await page.getByRole("button", { name: /^Bellmouth/ }).count())
       await page
         .getByRole("button", { name: /^Bellmouth/ })
@@ -175,7 +175,7 @@ for (const viewport of [
       .first()
       .click();
     if (phone) await pickPlace(page, "Campaign section", "Rules");
-    else await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Rules", exact: true }).click();
+    else await campaignSection(page, "Rules");
     const kinds = page.getByRole("group", { name: "Starting languages" });
     await expect(kinds.getByRole("checkbox", { name: "Standard" })).toBeDisabled();
     await kinds.getByRole("checkbox", { name: "Rare" }).check();

@@ -1,7 +1,7 @@
 // Every screen on small phones, with bigger text and wider fonts: nothing runs off the screen or widens the page,
 // before, while and after each dropdown and menu is open. A page wider than the phone makes the browser zoom
 // everything out, so one overflowing line spoils the whole screen.
-import { pickPlace, placesOf } from "./menus";
+import { campaignSection, pickPlace, placesOf } from "./menus";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -269,7 +269,7 @@ test("the party on a computer: buttons in sight, and the same numbers after its 
   await page.getByRole("button", { name: "New campaign" }).first().click();
   await page.getByRole("dialog").getByRole("textbox").first().fill("The Hundred Islands");
   await page.getByRole("button", { name: "Create" }).click();
-  await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Party" }).click();
+  await campaignSection(page, "Party");
   await page.getByRole("combobox", { name: "Add one of your characters" }).click();
   await page.getByRole("option").first().click();
   const table = page.getByRole("main").getByRole("table");

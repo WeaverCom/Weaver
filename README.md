@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/brand/logo.svg" alt="Weaver logo: an eye whose pupil is an infinity sign" width="128"></p>
+<p align="center"><img src="docs/brand/logo.svg" alt="Weaver logo: a cross-stitched eye whose pupil is an infinity sign" width="128"></p>
 
 <h1 align="center">Weaver</h1>
 

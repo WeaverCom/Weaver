@@ -54,12 +54,12 @@ export function Skills({ character: c, registry, onChange }: Props) {
                     onClick={() => onChange(toggleSkillPick(c, skill, slot.source))}
                     aria-label={t("Remove {skill}", { skill: t(skill) })}
                     title={aboutOf(skill)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-indigo bg-indigo pr-2 pl-3 text-sm font-medium text-on-indigo shadow-xs hover:brightness-110"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-indigo bg-indigo pr-2 pl-3 text-sm font-medium text-on-indigo shadow-xs hover:brightness-110"
                   >
                     {t(skill)} <X aria-hidden className="size-3.5 opacity-80" />
                   </button>
                 ) : (
-                  <span key={`empty-${i}`} aria-hidden className="inline-flex h-8 min-w-24 rounded-full border-2 border-dashed border-gold/70 bg-gold-wash/40" />
+                  <span key={`empty-${i}`} aria-hidden className="inline-flex h-8 min-w-24 rounded-md border-2 border-dashed border-gold/70 bg-gold-wash/40" />
                 );
               })}
             </div>

@@ -19,7 +19,7 @@ test("Ctrl+Z and the Undo button take back a campaign change, Ctrl+Shift+Z does 
   await expect(goblin).toBeVisible();
   // Clear the search (its results list the goblin too), then click out of the box so the keys reach the page.
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("");
-  await page.getByRole("heading", { name: "Combat" }).first().click();
+  await page.getByText("You're the GM").first().click();
   await page.keyboard.press("Control+z");
   await expect(goblin).toBeHidden();
   await page.keyboard.press("Control+Shift+z");

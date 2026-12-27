@@ -40,12 +40,12 @@ export function pay(coins: Coins, priceCp: number): Coins | undefined {
 }
 
 /** "2 gp 5 sp". Empty for nothing. */
-export const priceText = (cp: number) =>
+export const priceText = (cp: number, locale = "en") =>
   VALUE.filter(([k]) => k !== "pp" && k !== "ep")
     .flatMap(([k, v]) => {
       const n = Math.floor(cp / v);
       cp -= n * v;
-      return n ? [`${n} ${k}`] : [];
+      return n ? [`${n.toLocaleString(locale)} ${k}`] : [];
     })
     .join(" ");
 

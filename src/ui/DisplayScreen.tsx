@@ -4,7 +4,7 @@
  * from the window it was opened from. Nothing here can be edited.
  */
 import { useEffect, useState } from "react";
-import { Maximize2, Minimize2, Presentation, X } from "lucide-react";
+import { Maximize2, Minimize2, X } from "lucide-react";
 import { type Campaign, type DisplayChoice, sharedCampaign } from "../core/campaign";
 import { currentCombatant, turnOrder } from "../core/campaignTools";
 import { playerView } from "../core/lore";
@@ -16,7 +16,10 @@ import { Button, cx } from "./kit";
 import { MentionText } from "./mentions";
 import { rollerName } from "./Rolls";
 import { partyFace } from "./Portrait";
-import { Sigil } from "./Sigil";
+import type { CreatureName } from "./charts";
+import { Creature, creatureOf } from "./Creature";
+import { FestiveScene } from "./festive/FestiveScene";
+import { campaignLook, fighterLook, HpLine } from "./panels";
 import { MapView } from "./world/MapView";
 import { revealContext } from "../core/worldSearch";
 import { useWakeLock } from "./wakeLock";
@@ -68,6 +71,13 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
   const combat = shared.combat?.active ? shared.combat : undefined;
   const now = currentCombatant(combat);
   const order = combat ? turnOrder(combat) : [];
+  const acting =
+    now &&
+    fighterLook(
+      now,
+      c.party.find((p) => p.id === now.characterId),
+      registry,
+    );
   const next = combat ? [1, 2].map((k) => order[(combat.turn + k) % order.length]).filter((x) => x && x.id !== now?.id) : [];
 
   const controls = (
@@ -75,7 +85,7 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
       <Button
         size="sm"
         variant="quiet"
-        className={cx("px-2", !shown && "text-rail-ink hover:bg-rail-line hover:text-rail-ink")}
+        className={cx("px-2", !shown && "text-current hover:bg-current/15 hover:text-current")}
         aria-label={full ? t("Leave full screen") : t("Full screen")}
         title={full ? t("Leave full screen") : t("Full screen")}
         onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
@@ -83,7 +93,7 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
         {full ? <Minimize2 /> : <Maximize2 />}
       </Button>
       {onClose && (
-        <Button size="sm" variant="quiet" className={cx("px-2", !shown && "text-rail-ink hover:bg-rail-line hover:text-rail-ink")} aria-label={t("Close")} title={t("Close")} onClick={onClose}>
+        <Button size="sm" variant="quiet" className={cx("px-2", !shown && "text-current hover:bg-current/15 hover:text-current")} aria-label={t("Close")} title={t("Close")} onClick={onClose}>
           <X />
         </Button>
       )}
@@ -91,15 +101,16 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-rail text-rail-ink">
+    // The whole screen takes the colour of whoever's turn it is; between fights, the campaign's own.
+    <div {...(acting?.look ?? campaignLook(c))} className="panel fixed inset-0 isolate z-50 flex flex-col">
       {/* The GM's own controls, quiet in a corner. A map has them in its own bar, next to its buttons. */}
-      {!shown && <div className="absolute top-2 right-2 z-20 flex gap-1 rounded-md bg-rail-raised p-1 opacity-40 transition-opacity hover:opacity-100 focus-within:opacity-100">{controls}</div>}
+      {!shown && <div className="absolute top-2 right-2 z-20 flex gap-1 p-1 opacity-50 transition-opacity hover:opacity-100 focus-within:opacity-100">{controls}</div>}
 
       {combat && now && (
-        <header className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-b border-rail-line px-8 py-4 pr-28">
-          <span className="font-serif text-4xl font-bold text-gold-rail">{t("Round {n}", { n: combat.round })}</span>
-          <span className="font-serif text-5xl font-bold">{now.name}</span>
-          {next.length > 0 && <span className="text-2xl text-rail-soft">{t("Next: {name}", { name: next.map((x) => x.name).join(", ") })}</span>}
+        <header className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-8 pt-6 pb-2 pr-28">
+          <span className="font-serif text-4xl font-bold">{t("Round {n}", { n: combat.round })}</span>
+          {(shown || pick) && <span className="font-serif text-5xl font-bold">{now.name}</span>}
+          {next.length > 0 && <span className="ml-auto text-2xl">{t("Next: {name}", { name: next.map((x) => x.name).join(", ") })}</span>}
         </header>
       )}
 
@@ -118,35 +129,22 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
             corner={controls}
           />
         ) : (
-          // Nothing shown yet: the campaign's name, woven.
-          <div className="weave grid size-full place-items-center p-8 text-center">
-            <div>
-              <Presentation aria-hidden className="mx-auto mb-4 size-12 text-gold-rail" />
-              <h1 className="font-serif text-7xl font-bold">{c.name}</h1>
-              <p className="mt-4 text-2xl text-rail-soft">{t("Show a map from the World to put it here.")}</p>
-            </div>
-          </div>
+          // Nothing to show but the game itself: who acts, or the campaign.
+          <Sewn title={now?.name ?? c.name} creature={acting?.creature ?? creatureOf(c)} hint={now ? undefined : t("Show a map from the World to put it here.")} />
         )}
       </main>
 
       {c.party.length > 0 && (
-        <footer className="flex gap-3 overflow-x-auto border-t border-rail-line px-6 py-3 [scrollbar-width:none]">
+        <footer className="flex justify-center gap-10 overflow-x-auto px-8 pt-3 pb-6 [scrollbar-width:none]">
           {c.party.map((ch) => {
             const hp = currentHp(ch, registry);
-            const pct = hp.max ? Math.min(100, (hp.current / hp.max) * 100) : 0;
-            const acting = now?.characterId === ch.id;
             return (
-              <div key={ch.id} className={cx("flex min-w-60 shrink-0 items-center gap-3 rounded-lg bg-rail-raised px-3 py-2", acting && "ring-2 ring-gold-rail")}>
-                <Sigil character={ch} registry={registry} size="lg" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-serif text-2xl font-bold">{ch.name}</p>
-                  <div className="mt-1 h-3 overflow-hidden rounded-full bg-rail" aria-hidden>
-                    <div className={cx("h-full rounded-full", pct > 50 ? "bg-moss" : pct > 0 ? "bg-gold" : "bg-madder")} style={{ width: `${pct}%` }} />
-                  </div>
-                  <p className="text-lg text-rail-soft">
-                    {hp.current} / {hp.max}
-                  </p>
-                </div>
+              <div key={ch.id} aria-current={now?.characterId === ch.id || undefined} className="shrink-0 border-t-4 border-transparent pt-2 aria-current:border-current">
+                <p className="font-serif text-2xl font-bold whitespace-nowrap">{ch.name}</p>
+                <HpLine onPanel current={hp.current} max={hp.max} className="my-1 [--stitch:0.8rem]" />
+                <p className="text-lg">
+                  {hp.current} / {hp.max}
+                </p>
               </div>
             );
           })}
@@ -166,28 +164,28 @@ function Picked({ campaign: c, pick, names }: { campaign: Campaign; pick: Displa
         {names.has(entry.id) && <figcaption className="font-serif text-4xl font-bold">{entry.name}</figcaption>}
       </figure>
     ) : (
-      <Woven title={c.name} />
+      <Sewn title={c.name} creature={creatureOf(c)} />
     );
   }
   if (pick.show === "handout") {
     const h = c.veiled ? undefined : c.handouts.find((x) => x.id === pick.id && !x.hidden && !x.to.length);
     return h ? (
-      <article className="weave grid size-full place-items-center overflow-y-auto p-10">
-        <div className="max-w-[60ch] min-w-[min(44rem,100%)] rounded-xl bg-surface px-12 py-10 text-ink shadow-lg">
+      <article className="grid size-full place-items-center overflow-y-auto p-10">
+        <div className="max-w-[60ch] min-w-[min(44rem,100%)] bg-surface px-12 py-10 text-ink">
           <h1 className="mb-4 font-serif text-5xl font-bold">{h.title}</h1>
           <MentionText text={h.body} className="font-serif text-3xl leading-relaxed" />
         </div>
       </article>
     ) : (
-      <Woven title={c.name} />
+      <Sewn title={c.name} creature={creatureOf(c)} />
     );
   }
   if (pick.show === "recap") {
     const lines = (c.sessions.find((s) => s.id === pick.id)?.recap ?? "").split("\n").filter((l) => l.trim());
     return lines.length ? (
-      <article className="weave grid size-full place-items-center overflow-y-auto p-10">
+      <article className="grid size-full place-items-center overflow-y-auto p-10">
         <div className="max-w-[34ch] text-center font-serif text-[min(3rem,4.5vw)] leading-snug">
-          <h1 className="mb-8 text-[min(4.5rem,7vw)] leading-tight font-bold text-gold-rail">{t("Last time on {name}", { name: c.name })}</h1>
+          <h1 className="mb-8 text-[min(4.5rem,7vw)] leading-tight font-bold">{t("Last time on {name}", { name: c.name })}</h1>
           {lines.map((l, i) => (
             <p key={i} className="mt-4">
               {plainMentions(l)}
@@ -196,7 +194,7 @@ function Picked({ campaign: c, pick, names }: { campaign: Campaign; pick: Displa
         </div>
       </article>
     ) : (
-      <Woven title={c.name} />
+      <Sewn title={c.name} creature={creatureOf(c)} />
     );
   }
   if (pick.show === "rolls") {
@@ -205,10 +203,10 @@ function Picked({ campaign: c, pick, names }: { campaign: Campaign; pick: Displa
       .filter((r) => !r.secret)
       .slice(0, 6);
     return rolls.length ? (
-      <ol className="weave flex size-full flex-col justify-center gap-4 overflow-hidden p-10">
+      <ol className="flex size-full flex-col justify-center gap-4 overflow-hidden p-10">
         {rolls.map((r, i) => (
-          <li key={r.id} className={cx("flex items-center gap-8 rounded-xl bg-rail-raised px-8", i === 0 ? "py-6" : "py-2 opacity-70")}>
-            <span className={cx("min-w-28 text-right font-serif font-bold text-gold-rail tabular-nums", i === 0 ? "text-8xl" : "text-4xl")}>{r.total}</span>
+          <li key={r.id} className={cx("flex items-center gap-8 border-t border-current/40 px-8", i === 0 ? "py-6" : "py-2")}>
+            <span className={cx("min-w-28 text-right font-serif font-bold tabular-nums", i === 0 ? "text-8xl" : "text-4xl")}>{r.total}</span>
             <span className={cx("min-w-0 truncate", i === 0 ? "text-4xl" : "text-2xl")}>
               <strong className="font-serif">{rollerName(c, r)}</strong> {r.label}
             </span>
@@ -216,16 +214,20 @@ function Picked({ campaign: c, pick, names }: { campaign: Campaign; pick: Displa
         ))}
       </ol>
     ) : (
-      <Woven title={c.name} />
+      <Sewn title={c.name} creature={creatureOf(c)} />
     );
   }
   return <Countdown key={pick.until} until={pick.until} label={pick.label} />;
 }
 
-function Woven({ title }: { title: string }) {
+/** A creature as large as the screen allows, over a name. */
+function Sewn({ title, creature, hint }: { title: string; creature: CreatureName; hint?: string }) {
   return (
-    <div className="weave grid size-full place-items-center p-8 text-center">
-      <h1 className="font-serif text-7xl font-bold">{title}</h1>
+    <div className="flex size-full flex-col items-center gap-4 px-8 pb-4 text-center">
+      <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
+      <Creature key={title} name={creature} className="min-h-0 w-full flex-1" />
+      <h1 className="font-serif text-[min(6.5rem,9vw)] leading-none font-bold">{title}</h1>
+      {hint && <p className="text-2xl">{hint}</p>}
     </div>
   );
 }
@@ -243,10 +245,10 @@ function Countdown({ until, label }: { until?: string; label: string }) {
   const two = (n: number) => String(n).padStart(2, "0");
   const hours = Math.floor(left / 3600);
   return (
-    <div role="timer" className="weave grid size-full place-items-center p-8 text-center">
+    <div role="timer" className="grid size-full place-items-center p-8 text-center">
       <div>
         {label && <p className="mb-4 font-serif text-5xl font-bold">{label}</p>}
-        <p className={cx("font-serif text-[min(16rem,28vw)] leading-none font-bold tabular-nums", left <= 10 ? "text-gold-rail" : "")}>
+        <p className={cx("font-serif text-[min(16rem,28vw)] leading-none font-bold tabular-nums", left <= 10 && "underline")}>
           {over ? t("Time's up") : `${hours ? `${hours}:` : ""}${two(Math.floor((left % 3600) / 60))}:${two(left % 60)}`}
         </p>
       </div>

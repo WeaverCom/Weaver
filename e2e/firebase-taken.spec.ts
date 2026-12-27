@@ -1,5 +1,6 @@
 // Connecting a Firebase project that someone else already set up: Weaver asks first, and never takes their campaign.
 import { expect, test, type Page } from "@playwright/test";
+import { campaignSection } from "./menus";
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
@@ -74,7 +75,7 @@ test("a campaign someone else connected isn't taken over", async ({ page }) => {
     .click();
   const create = page.getByRole("dialog").getByRole("button", { name: /Create/ });
   if (await create.isVisible().catch(() => false)) await create.click();
-  await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Connection", exact: true }).click();
+  await campaignSection(page, "Connection");
   await paste(page);
   await page.getByRole("alertdialog").getByRole("button", { name: "Connect anyway" }).click();
   await expect(page.getByText(/Someone else already connected this campaign/)).toBeVisible();

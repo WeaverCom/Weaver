@@ -310,26 +310,28 @@ export function PacksView({ packs, onChange }: Props) {
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
-        <section className="rounded-md border border-line bg-surface p-4">
+        <section>
           <h3 className="font-serif text-xl font-bold">{t("Add packs")}</h3>
           <p className="mb-3 max-w-[72ch] text-sm text-ink-soft max-md:hidden">{t("Weaver packs (.zip or .json). You see what's in each before it's installed.")}</p>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-indigo bg-indigo px-3.5 py-1.5 font-medium text-on-indigo hover:brightness-110">
-            {t("Choose files…")}
-            <input
-              type="file"
-              multiple
-              accept=".json,.zip"
-              className="sr-only"
-              onChange={(e) => {
-                if (e.target.files?.length) onFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <Button className="ml-2" onClick={() => document.getElementById("find-packs")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-            <Search /> {t("Find packs online")}
-          </Button>
-          <Disclosure className="mt-3" summary={<span className="font-medium text-indigo">{t("Importing your own data files")}</span>}>
+          <div className="flex flex-wrap items-center gap-2 max-md:mt-2">
+            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-ink px-3.5 py-1.5 font-bold text-ground hover:bg-ink/85">
+              {t("Choose files…")}
+              <input
+                type="file"
+                multiple
+                accept=".json,.zip"
+                className="sr-only"
+                onChange={(e) => {
+                  if (e.target.files?.length) onFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <Button onClick={() => document.getElementById("find-packs")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              <Search /> {t("Find packs online")}
+            </Button>
+          </div>
+          <Disclosure className="mt-3" summary={<span className="font-bold">{t("Importing your own data files")}</span>}>
             <div className="flex max-w-[72ch] flex-col gap-2 text-sm">
               <p>
                 {t(
@@ -494,7 +496,7 @@ export function PacksView({ packs, onChange }: Props) {
             <h3 className="font-serif text-xl font-bold">{t("Installed")}</h3>
             <p className="text-sm text-ink-soft">{tn(packs.length, "{n} pack, {on} turned on", "{n} packs, {on} turned on", { on: enabledCount })}</p>
           </div>
-          <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("What the labels mean")}</span>}>
+          <Disclosure summary={<span className="text-sm font-bold">{t("What the labels mean")}</span>}>
             <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               {Object.entries(TRUST).map(([k, [label, tone, meaning]]) => (
                 <div key={k} className="flex items-baseline gap-2">
@@ -581,7 +583,7 @@ export function PacksView({ packs, onChange }: Props) {
                     const contents = contentsOf(p.pack);
                     const deps = Object.entries(m.dependencies);
                     return (
-                      <li key={m.id} className={cx("rounded-lg border bg-surface p-3 transition-opacity", p.enabled ? "border-line" : "border-dashed border-line opacity-70")}>
+                      <li key={m.id} className={cx("border-t border-line py-4 transition-opacity", !p.enabled && "opacity-70")}>
                         <div className="flex flex-wrap items-start gap-3">
                           <Switch
                             className="mt-1.5 data-[state=unchecked]:bg-line-strong"
@@ -605,7 +607,7 @@ export function PacksView({ packs, onChange }: Props) {
                             </p>
                             <p className="mt-1 text-sm">{contents.map(([k, n]) => plural(k, n)).join(", ") || t("No content yet")}</p>
                             {m.description && <p className="mt-1 max-w-[72ch] text-sm text-ink-soft">{m.description}</p>}
-                            <Disclosure className="mt-1" summary={<span className="text-sm font-medium text-indigo">{t("Details and full contents")}</span>}>
+                            <Disclosure className="mt-1" summary={<span className="text-sm font-bold">{t("Details and full contents")}</span>}>
                               <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
                                 <dt className="text-ink-soft">{t("Needs")}</dt>
                                 <dd>{deps.map(([k, v]) => t("{pack} {version} or newer", { pack: nameOf(k), version: v })).join(", ") || t("nothing else")}</dd>

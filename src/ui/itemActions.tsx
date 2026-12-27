@@ -13,7 +13,7 @@ import type { ContentRegistry } from "../core/registry";
 import { offerFor, priceText, sellFor } from "../core/shops";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { list, t, tn } from "@/i18n";
+import { getLocale, list, t, tn } from "@/i18n";
 import { txName } from "@/i18n/content";
 import { rollDice } from "./DiceTray";
 import { Button, Field, inputClass, SelectBox } from "./kit";
@@ -236,7 +236,7 @@ export function PartWithDialog({
               ? t("They can take it or turn it down.")
               : selling
                 ? ok
-                  ? t("{seller} gets {price}.", { seller: c.name, price: priceText(each * n) })
+                  ? t("{seller} gets {price}.", { seller: c.name, price: priceText(each * n, getLocale()) })
                   : t("Set a price.")
                 : t("It leaves your equipment.")}
           </DialogDescription>
@@ -294,7 +294,7 @@ export function ItemActions({ c, e, registry, campaign, onChange }: { c: Charact
           {shops.length > 0 && <DropdownMenuLabel>{t("Sell to")}</DropdownMenuLabel>}
           {shops.map(({ shop, cp }) => (
             <DropdownMenuItem key={shop.id} onSelect={() => setTo({ sell: shop, fixed: campaign?.rules.haggling === "gm" })}>
-              {shop.name} <DropdownMenuShortcut className="tracking-normal">{priceText(cp)}</DropdownMenuShortcut>
+              {shop.name} <DropdownMenuShortcut className="tracking-normal">{priceText(cp, getLocale())}</DropdownMenuShortcut>
             </DropdownMenuItem>
           ))}
           <DropdownMenuItem onSelect={() => setTo({ sell: undefined })}>{shops.length ? t("Someone else…") : t("Sell…")}</DropdownMenuItem>

@@ -32,7 +32,7 @@ export function HelpView() {
                 // Same as the Build steps: the topic you're on is washed in indigo, with a gold thread at its edge.
                 className={cx(
                   "rounded-lg border-l-[3px] px-3 py-2 text-left font-medium transition-colors",
-                  s.id === current?.id ? "border-gold-fill bg-indigo-wash text-indigo" : "border-transparent hover:bg-sunken/70",
+                  s.id === current?.id ? "border-ink font-bold" : "border-transparent text-ink-soft hover:text-ink",
                 )}
               >
                 {s.title}

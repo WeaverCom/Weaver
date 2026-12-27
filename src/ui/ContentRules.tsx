@@ -55,7 +55,7 @@ export function ContentRulesEditor({ rules, registry, onChange }: { rules: Conte
               {(shown) => (
                 <ul aria-label={t(RULE_NAMES[rule])} className="flex flex-wrap gap-1.5">
                   {shown.map((r) => (
-                    <li key={r.ref} className={cx("flex h-8 max-w-full items-center gap-1 rounded-full border pl-3 text-sm", rule === "banned" ? "border-madder/50" : "border-moss/60")}>
+                    <li key={r.ref} className={cx("flex h-8 max-w-full items-center gap-1 rounded-md border pl-3 text-sm", rule === "banned" ? "border-madder/50" : "border-moss/60")}>
                       <span className="truncate font-medium">{r.name}</span>
                       <span className="shrink-0 text-ink-soft">{t(KIND_NAMES[r.kind])}</span>
                       <button
@@ -171,7 +171,7 @@ export function RuleBreakReview({ campaign: c, registry, onSave }: { campaign: C
           <li key={`${m.id}-${b.key}`} className={cx("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2", b.excepted ? "border-line" : "border-gold/60 bg-gold-wash/40")}>
             <span className="font-semibold">{m.name}</span>
             <span className="min-w-0 flex-1 basis-32">{b.why === "entry" ? b.names[0] : ruleBreakText(b)}</span>
-            {b.excepted && <span className="text-sm font-medium text-indigo">{t("Exception made")}</span>}
+            {b.excepted && <span className="text-sm font-bold">{t("Exception made")}</span>}
             <Button size="sm" variant={b.excepted ? "secondary" : "primary"} onClick={() => decide(m.id, b.key, !b.excepted)}>
               {b.excepted ? <Undo2 /> : <Check />} {b.excepted ? t("Take back") : t("Make an exception")}
             </Button>

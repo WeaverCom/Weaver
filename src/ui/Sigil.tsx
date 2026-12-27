@@ -17,10 +17,13 @@ export function hash(s: string): number {
   return h >>> 0;
 }
 
+/** One of the look's dyes, always the same one for the same words. */
+export const dyeFor = (key: string) => `var(--dye-${(hash(key) % DYES) + 1})`;
+
 /** The CSS colour a character is dyed in. */
 export function dyeOf(c: Character, registry: ContentRegistry): string {
   const cls = c.classes[0] ? (registry.get(c.classes[0].classRef)?.name ?? "") : "";
-  return `var(--dye-${(hash(cls || c.id) % DYES) + 1})`;
+  return dyeFor(cls || c.id);
 }
 
 export function Sigil({ character: c, registry, size = "md", className }: { character: Character; registry: ContentRegistry; size?: "sm" | "md" | "lg"; className?: string }) {

@@ -946,10 +946,10 @@ export default function App() {
             <div
               className={cx(
                 "mx-auto flex w-full flex-col gap-4 print:max-w-none print:p-0",
-                // A character's panel and the first page run to the window's edges; what stands above them (notices) keeps its margins.
-                tab === "character" ? "*:data-notice:mx-4 *:data-notice:mt-4 md:*:data-notice:mx-6" : "max-w-[100rem] px-4 pt-4 md:px-6",
+                // A character's panel, a campaign's and the first page run to the window's edges; what stands above them (notices) keeps its margins.
+                tab === "character" || tab === "campaigns" ? "*:data-notice:mx-4 *:data-notice:mt-4 md:*:data-notice:mx-6" : "max-w-[100rem] px-4 pt-4 md:px-6",
                 // Every page fills the window; its own content areas scroll inside, the page itself does not.
-                tab === "character" ? "md:h-full" : "pb-4 md:h-full md:pt-6 md:pb-5",
+                tab === "character" || tab === "campaigns" ? "md:h-full" : "pb-4 md:h-full md:pt-6 md:pb-5",
               )}
             >
               {/* One notice at a time: installing comes first, because an iPhone keeps the installed app's data apart. */}
@@ -1120,7 +1120,7 @@ function FlagsButton() {
   const n = useFlags().length;
   return (
     <button type="button" onClick={openFlags} className="py-1 whitespace-nowrap text-rail-soft underline-offset-4 hover:text-rail-ink hover:underline">
-      {n ? tn(n, "{n} flag", "{n} flags") : t("Flags")}
+      {n ? tn(n, "{n} reported mistake", "{n} reported mistakes") : t("Reported mistakes")}
     </button>
   );
 }

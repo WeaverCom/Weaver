@@ -1,6 +1,6 @@
 // A GM forbids a single class: the builder follows, and the GM can make an exception.
 import { expect, type Page, test } from "@playwright/test";
-import { pickPlace } from "./menus";
+import { campaignSection, pickPlace } from "./menus";
 
 const nav = async (page: Page, name: RegExp) => {
   if (page.viewportSize()!.width < 768) await page.getByRole("button", { name: "Open menu" }).click();
@@ -8,11 +8,7 @@ const nav = async (page: Page, name: RegExp) => {
 };
 const section = async (page: Page, name: string) => {
   if (page.viewportSize()!.width < 768) await pickPlace(page, "Campaign section", name);
-  else
-    await page
-      .getByRole("navigation", { name: "Campaign sections" })
-      .getByRole("button", { name: new RegExp(`^${name}`) })
-      .click();
+  else await campaignSection(page, name);
 };
 
 for (const [device, viewport] of [

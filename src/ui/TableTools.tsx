@@ -48,7 +48,7 @@ export function LootStash({
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-[68ch] text-sm text-ink-soft max-md:hidden">{t("What the party found. Hand things to a character: they land in their equipment the next time their sheet is open.")}</p>
-      <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add an item from the compendium")}</span>}>
+      <Disclosure summary={<span className="text-sm font-bold">{t("Add an item from the compendium")}</span>}>
         <LookupPanel
           registry={registry}
           kinds={["item"]}
@@ -224,7 +224,7 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
       </p>
       {c.veiled && <Note tone="warn">{t("Players see nothing of the world or of your handouts right now.")}</Note>}
       {registry && (
-        <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Share an entry from the compendium")}</span>}>
+        <Disclosure summary={<span className="text-sm font-bold">{t("Share an entry from the compendium")}</span>}>
           <LookupPanel
             registry={registry}
             kinds={LOOKUP_KINDS.table}

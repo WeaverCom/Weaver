@@ -112,7 +112,7 @@ function KindChips({ types, value, onChange, allLabel, extra }: { types: EntryTy
         aria-pressed={on}
         onClick={() => onChange(id)}
         className={cx(
-          "inline-flex items-center gap-1.5 rounded-full border",
+          "inline-flex items-center gap-1.5 rounded-md border",
           small ? "px-2 py-0.5 text-xs" : "px-2.5 py-0.5 text-sm",
           on ? "border-indigo bg-indigo text-on-indigo" : "border-line hover:bg-sunken",
         )}
@@ -745,7 +745,7 @@ export function WorldEditor({
                     onClick={() => setManageKinds(true)}
                     title={t("Kinds of entry")}
                     aria-label={t("Kinds of entry")}
-                    className="grid size-7 place-items-center rounded-full border border-dashed border-line text-ink-soft hover:bg-sunken hover:text-ink"
+                    className="grid size-7 place-items-center rounded-md border border-dashed border-line text-ink-soft hover:bg-sunken hover:text-ink"
                   >
                     <Settings2 className="size-3.5" />
                   </button>
