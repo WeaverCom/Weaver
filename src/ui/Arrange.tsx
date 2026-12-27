@@ -212,7 +212,7 @@ export function Customize({ character: c, groups, onChange, look = true }: { cha
                       type="color"
                       className="absolute inset-0 size-full cursor-pointer opacity-0"
                       aria-label={t("Any colour")}
-                      value={custom ? c.accent : "#3f4aa8"}
+                      value={custom ? c.accent : "#1735ff"}
                       onChange={(e) => onChange(setAccent(c, e.target.value))}
                     />
                     {custom ? <Check className="size-4" style={{ color: inkOn(c.accent) }} /> : <Pipette className="size-4 text-white drop-shadow" aria-hidden />}

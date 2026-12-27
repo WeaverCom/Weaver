@@ -80,7 +80,7 @@ const pt: GuideText = {
       title: "Tudo pronto",
       body: [
         { p: "O grupo está ligado. Quando um jogador cria ou sobe de nível uma personagem, ela aparece no seu separador **Grupo** em poucos minutos. Para ver logo, clique em **Sincronizar agora**." },
-        { p: "Se algo parecer errado, abra **Ajuda** no menu da esquerda: tem todas as mensagens que o Weaver pode mostrar e o que fazer." },
+        { p: "Se algo parecer errado, abra **Ajuda** no menu: tem todas as mensagens que o Weaver pode mostrar e o que fazer." },
       ],
     },
   ],
@@ -194,7 +194,7 @@ const pt: GuideText = {
       title: "Tudo pronto",
       body: [
         { p: "O grupo está ligado. Quando um jogador cria ou sobe de nível uma personagem, ela aparece no seu separador **Grupo** em poucos minutos. Para ver logo, clique em **Sincronizar agora**." },
-        { p: "Se algo parecer errado, abra **Ajuda** no menu da esquerda: tem todas as mensagens que o Weaver pode mostrar e o que fazer." },
+        { p: "Se algo parecer errado, abra **Ajuda** no menu: tem todas as mensagens que o Weaver pode mostrar e o que fazer." },
       ],
     },
   ],
@@ -274,13 +274,15 @@ const pt: GuideText = {
         { p: "O Weaver ajuda a criar e jogar personagens para jogos de fantasia de 5.ª edição. Tudo fica guardado neste navegador, neste computador." },
         {
           ol: [
-            "Clique em **Nova personagem** no menu da esquerda.",
+            "Abra **Personagens** no menu e clique em **Nova personagem** (mais tarde, está na seta ao lado de **Personagens**).",
             "Siga os passos numerados. Cada um explica as escolhas. Clique em **Seguinte** quando acabar um passo.",
             "Quando todos os passos estiverem feitos, o separador **Jogar** desbloqueia: regista pontos de vida, magias e descansos durante o jogo.",
             "Para imprimir a ficha, abra o separador **Ficha** e depois **⋯ > Imprimir a ficha**.",
           ],
         },
-        { warn: "Limpar os dados do navegador apaga as personagens. Clique de vez em quando em **Exportar todos** no menu da esquerda para guardar uma cópia. O Weaver vai lembrando." },
+        {
+          warn: "Limpar os dados do navegador apaga as personagens. De vez em quando, abra a seta ao lado de **Personagens** (no telemóvel, **Menu**) e clique em **Exportar todas** para guardar uma cópia. O Weaver vai lembrando.",
+        },
       ],
     },
     {
@@ -397,7 +399,7 @@ const pt: GuideText = {
           ul: [
             "**Firebase** (recomendado; Definições > Sincronizar entre dispositivos): funciona em qualquer navegador e no telemóvel. Configure-o **num** dispositivo. Em cada um dos outros, cole o **código de transferência** desse dispositivo (Definições): não repita lá a configuração, senão fica com um espaço próprio e vazio. O código do Firebase que cola na configuração não é secreto; o código de transferência é.",
             "**Pasta de sincronização** (Definições > Sincronizar entre dispositivos): escolha uma pasta que o Google Drive, Dropbox ou OneDrive mantém atualizada. Personagens, campanhas e o acesso às campanhas seguem-no para todos os dispositivos que usem a mesma pasta. Esta pasta é só sua: nunca a partilhe.",
-            "**À mão**: **Exportar todos** no dispositivo antigo, **Importar ficheiro** no novo. Para campanhas ligadas, copie também o **código de transferência**: Definições > Usar as suas campanhas noutro dispositivo.",
+            "**À mão**: **Exportar todas** no dispositivo antigo, **Importar ficheiro** no novo. Para campanhas ligadas, copie também o **código de transferência**: Definições > Usar as suas campanhas noutro dispositivo.",
           ],
         },
         { warn: "O código de transferência deixa um dispositivo agir como si nas campanhas. Cole-o só nos seus dispositivos. Nunca o envie a ninguém, nem ao Mestre." },

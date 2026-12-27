@@ -250,7 +250,7 @@ function Featured({ roll, hints }: { roll: TrayRoll; hints: TrayHint[] }) {
       {hints.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {hints.map((h) => (
-            <button key={h.label} type="button" onClick={() => applyHint(roll, h)} className="rounded-full border border-madder/50 px-2.5 py-0.5 text-sm font-medium text-madder hover:bg-madder-wash">
+            <button key={h.label} type="button" onClick={() => applyHint(roll, h)} className="rounded-md border border-madder/50 px-2.5 py-0.5 text-sm font-medium text-madder hover:bg-madder-wash">
               {h.label}: {h.minus ? `−${h.minus}` : h.mode === "advantage" ? t("Advantage") : t("Disadvantage")}
             </button>
           ))}
@@ -309,7 +309,7 @@ export function UndoButton({
       disabled={!canUndo}
       aria-label={t("Undo")}
       title={canUndo ? `${hint} (Ctrl+Z)` : t("Nothing to undo yet")}
-      className="no-print grid size-9 shrink-0 place-items-center rounded-md text-rail-ink hover:bg-rail-raised disabled:opacity-40 md:border md:border-rail-line md:bg-rail-raised md:hover:bg-rail-line"
+      className="no-print grid size-9 shrink-0 place-items-center rounded-md border border-current/45 text-current hover:border-current disabled:opacity-50"
     >
       <Undo2 className="size-5 md:size-4" aria-hidden />
     </button>
@@ -483,7 +483,7 @@ export function DiceTray({
         hidden={onlyOpen && !isOpen}
         onClick={() => setOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="group grid size-14 place-items-center [&[hidden]]:hidden md:size-16 rounded-full bg-rail shadow-xl ring-2 ring-gold/70 transition-transform hover:scale-105 motion-reduce:hover:scale-100"
+        className="group grid size-13 place-items-center rounded-md bg-rail hover:bg-rail-raised md:size-16 [&[hidden]]:hidden"
       >
         {/* The name is the hidden text plus the number on the die, so what's seen is also what's announced. */}
         <span className="sr-only">{isOpen ? t("Close the dice tray") : t("Open the dice tray")}</span>

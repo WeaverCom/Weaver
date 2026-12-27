@@ -48,17 +48,17 @@ interface Swatch {
 /** Preview colors: the same values as index.css, kept here so every look can be drawn at once. */
 const LOOKS: Record<"weaver-day" | "latte" | "weaver-night" | "frappe" | "macchiato" | "mocha", Swatch> = {
   "weaver-day": {
-    rail: "#1e2246",
-    railInk: "#eceef8",
-    ground: "#f1f2f7",
+    rail: "#1735ff",
+    railInk: "#ffffff",
+    ground: "#ffffff",
     surface: "#ffffff",
-    line: "#d8dbe8",
-    ink: "#1e2246",
-    soft: "#8a8fb0",
-    accent: "#3f4aa8",
-    gold: "#a87818",
-    red: "#a93a46",
-    green: "#3b7550",
+    line: "#e0e2ea",
+    ink: "#111118",
+    soft: "#a3a6b6",
+    accent: "#1735ff",
+    gold: "#ffd034",
+    red: "#d10f2b",
+    green: "#00704a",
   },
   latte: {
     rail: "#dce0e8",
@@ -74,17 +74,17 @@ const LOOKS: Record<"weaver-day" | "latte" | "weaver-night" | "frappe" | "macchi
     green: "#40a02b",
   },
   "weaver-night": {
-    rail: "#0e1020",
-    railInk: "#e6e7f2",
-    ground: "#14162b",
-    surface: "#1c1f39",
-    line: "#30345a",
-    ink: "#e6e7f2",
-    soft: "#6a6f96",
-    accent: "#9099f0",
-    gold: "#e2b85c",
-    red: "#ef8c95",
-    green: "#8bcb9c",
+    rail: "#2138e0",
+    railInk: "#ffffff",
+    ground: "#0d1033",
+    surface: "#0d1033",
+    line: "#2a2f66",
+    ink: "#f3f4ff",
+    soft: "#5f66ad",
+    accent: "#98a5ff",
+    gold: "#ffd034",
+    red: "#ff8a97",
+    green: "#6fdcab",
   },
   frappe: {
     rail: "#232634",
@@ -128,11 +128,11 @@ const LOOKS: Record<"weaver-day" | "latte" | "weaver-night" | "frappe" | "macchi
 };
 
 const dayInfo = (l: DayLook): [Swatch, string, string, string?] =>
-  l === "weaver" ? [LOOKS["weaver-day"], "Cortado", t("Weaver's own: indigo ink on pale cloth, with gold thread.")] : [LOOKS.latte, "Latte", t("Soft pastels on milky white."), "Catppuccin"];
+  l === "weaver" ? [LOOKS["weaver-day"], "Cortado", t("Weaver's own: bright thread on white cloth.")] : [LOOKS.latte, "Latte", t("Soft pastels on milky white."), "Catppuccin"];
 
 const nightInfo = (l: NightLook): [Swatch, string, string, string?] =>
   l === "weaver"
-    ? [LOOKS["weaver-night"], "Ristretto", t("Weaver's own: deep indigo dye, lit by gold.")]
+    ? [LOOKS["weaver-night"], "Ristretto", t("Weaver's own: the same cloth, dyed midnight blue.")]
     : l === "frappe"
       ? [LOOKS.frappe, "Frappé", t("The gentlest dark: muted and cool."), "Catppuccin"]
       : l === "macchiato"
@@ -211,7 +211,7 @@ function LookGallery<L extends string>({
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-2.5 flex items-center gap-2 font-medium">
         {icon} {heading}
-        {active && <span className="rounded-full bg-moss-wash px-2 py-px text-xs font-medium text-moss">{t("showing now")}</span>}
+        {active && <span className="rounded-md bg-moss-wash px-2 py-px text-xs font-medium text-moss">{t("showing now")}</span>}
       </legend>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:grid-cols-2 lg:grid-cols-4">
         {looks.map((l) => {

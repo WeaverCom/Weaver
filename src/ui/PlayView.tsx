@@ -1,3 +1,4 @@
+import { HpStitches } from "./HpStitches";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { nameFromRef } from "../core/registry";
 import { MentionArea } from "./mentions";
@@ -410,7 +411,6 @@ function Vitals({ c, registry, onChange }: TabProps) {
   const hp = currentHp(c, registry);
   const sheet = deriveSheet(c, registry);
   const n = Math.max(0, parseInt(amount, 10) || 0);
-  const pct = hp.max ? Math.min(100, (hp.current / hp.max) * 100) : 0;
   const conc = c.play.concentration ? registry.get(c.play.concentration) : undefined;
   const resists = resistances(c, registry);
   /** The numbers on the top strip: the player chooses which show, in what order, and how big. */
@@ -465,9 +465,13 @@ function Vitals({ c, registry, onChange }: TabProps) {
             </span>
           )}
         </p>
-        <div className="mt-3 h-3 w-full max-w-md overflow-hidden rounded-full bg-sunken max-sm:mt-2 max-sm:h-2" aria-hidden>
-          <div className={cx("yarn h-full rounded-full transition-[width] duration-300", pct > 50 ? "bg-moss" : pct > 0 ? "bg-gold" : "bg-madder")} style={{ width: `${pct}%` }} />
-        </div>
+        <HpStitches
+          className="mt-3 max-w-md"
+          current={hp.current}
+          max={hp.max}
+          // Damage goes through temporary hit points first, so with some the stitches only show; the box says how much.
+          onSet={hp.temp > 0 ? undefined : (to) => onChange(to < hp.current ? damage(c, hp.current - to, registry) : heal(c, to - hp.current, registry))}
+        />
         {/* Phones: the amount and its buttons share the width, with short names (temporary hit points on any narrow panel); large text wraps onto a second row. */}
         <div className="mt-3 flex flex-wrap items-center gap-2 @max-[28rem]:gap-1.5 sm:@max-[28rem]:[&>button]:px-3 max-sm:mt-2 max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2">
           <input
@@ -721,7 +725,7 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
             <RollButton label={t("Damage {dice}", { dice: o.attack.damage.split(" ")[0] })} onRoll={() => rollDice(t("{name}: damage", { name: o.name }), o.attack!.damage)} />
           )}
           {o.ammo?.map((a) => (
-            <Button key={a.entryId} size="sm" className="h-7 rounded-full" onClick={() => onChange(consumeItem(c, a.entryId, registry))}>
+            <Button key={a.entryId} size="sm" className="h-7" onClick={() => onChange(consumeItem(c, a.entryId, registry))}>
               {a.name} <strong>{a.left}</strong> <span aria-hidden>−1</span>
               <span className="sr-only">{t("use one")}</span>
             </Button>

@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PhoneMenu } from "./PhoneMenu";
-import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, Tabs, SelectBox } from "./kit";
+import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, ON_PANEL, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { dropClass, dropSubclass, removeLevel } from "../core/levelDown";
 import { UNDO_SLOT, UndoButton } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
 import { useUndoKeys } from "./undoKeys";
-import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, ImagePlus, Lock, Pencil, NotebookPen, PencilRuler, Printer, ScrollText, Sparkles, Swords, Trash2, Zap } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, ImagePlus, Lock, Printer, Sparkles, Trash2, Zap } from "lucide-react";
 import { NotebookView } from "./NotebookView";
 import { PartyStrip, useOffersSettle } from "./Party";
 import { WorldRefsProvider, worldRefsOf } from "./mentions";
@@ -72,7 +72,10 @@ import { CoinPurse, StartingEquipment } from "./StartingEquipment";
 import { PlayView } from "./PlayView";
 import { tx, txName } from "@/i18n/content";
 import { useMedia } from "@/hooks/use-media";
-import { Sigil } from "./Sigil";
+import { Creature, creatureOf } from "./Creature";
+import { Portrait } from "./Portrait";
+import { dyeOf, Sigil } from "./Sigil";
+import { useTheme } from "./theme";
 import type { ChoiceSection } from "../core/choices";
 import { castingSources, grantedSpells, spellChoiceSlots } from "../core/spellcasting";
 import { list, t, tn } from "@/i18n";
@@ -144,6 +147,7 @@ export function CharacterView({
   const [step, setStep] = useState<SectionId | null>(null);
   /** The portrait dialog, opened from the icon in the banner. */
   const [studio, setStudio] = useState(false);
+  const { appearance } = useTheme();
   useEffect(() => {
     if (!openStep) return;
     setMode("build");
@@ -654,6 +658,7 @@ export function CharacterView({
   const modeTabs = (
     <Tabs
       stretch={phone}
+      column={!phone}
       label={t("View")}
       value={mode}
       onChange={(m) => setMode(m)}
@@ -661,46 +666,55 @@ export function CharacterView({
         [
           "build",
           <>
-            {phone && todo.length > 0 ? (
-              <span className="relative">
-                <PencilRuler aria-hidden className="size-5" />
-                <span aria-hidden className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold-fill px-1 text-[0.65rem] leading-none font-bold text-rail">
+            {t("Build")}
+            {phone && todo.length > 0 && (
+              <>
+                <span aria-hidden className="grid h-5 min-w-5 place-items-center rounded-md bg-gold-fill px-1 text-xs leading-none font-bold text-on-gold">
                   {todo.length}
                 </span>
-              </span>
-            ) : (
-              <PencilRuler aria-hidden />
-            )}{" "}
-            {t("Build")}
-            {phone && todo.length > 0 && <span className="sr-only">{tn(todo.length, "{n} choice to make", "{n} choices to make")}</span>}
+                <span className="sr-only">{tn(todo.length, "{n} choice to make", "{n} choices to make")}</span>
+              </>
+            )}
           </>,
         ],
-        [
-          "sheet",
-          <>
-            <ScrollText aria-hidden /> {t("Sheet")}
-          </>,
-        ],
+        ["sheet", t("Sheet")],
         [
           "play",
           todo.length > 0 ? (
-            <span className={cx("inline-flex items-center gap-1.5", phone && "flex-col gap-0.5")} title={t("Finish your choices in Build to play")}>
-              <Lock aria-hidden className="text-gold" /> {t("Play")} <span className="sr-only">{t("(locked until your choices are made)")}</span>
+            <span className="inline-flex items-center gap-1.5" title={t("Finish your choices in Build to play")}>
+              {t("Play")} <Lock aria-hidden className="size-3.5!" /> <span className="sr-only">{t("(locked until your choices are made)")}</span>
             </span>
           ) : (
-            <>
-              <Swords aria-hidden /> {t("Play")}
-            </>
+            t("Play")
           ),
         ],
-        [
-          "notebook",
-          <>
-            <NotebookPen aria-hidden /> {t("Notebook")}
-          </>,
-        ],
+        ["notebook", t("Notebook")],
       ]}
     />
+  );
+  const setName = (name: string) => update({ name: name || t("Unnamed") });
+  /** The picture is also the way to change it. */
+  const picture = (
+    <button
+      type="button"
+      aria-label={c.appearance.portrait ? t("Change the portrait") : t("Add a portrait")}
+      title={c.appearance.portrait ? t("Change the portrait") : t("Add a portrait")}
+      onClick={() => setStudio(true)}
+      className={cx("group relative rounded-md", phone ? "size-28 shrink-0 self-center" : "h-52 max-h-[30vh] w-full")}
+    >
+      {c.appearance.portrait ? (
+        <span className="absolute inset-0 grid place-items-center">
+          <Portrait look={c.appearance} size={phone ? "lg" : "xl"} />
+        </span>
+      ) : appearance.embroidery === "on" ? (
+        <Creature name={creatureOf(c)} className="absolute inset-0 size-full" />
+      ) : (
+        <span className="absolute inset-0 grid place-items-center">
+          <Sigil character={c} registry={registry} size="lg" />
+        </span>
+      )}
+      <ImagePlus aria-hidden className="absolute right-0 bottom-0 size-5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+    </button>
   );
 
   return (
@@ -710,104 +724,59 @@ export function CharacterView({
           Phones: Build, Sheet and Play sit in a bar at the bottom, in thumb reach; --bottom-bar lifts the floating buttons above it. */}
       <div
         className={cx(
-          "flex flex-col gap-4 max-md:gap-3 max-md:[--bottom-bar:4.25rem] max-md:[--dice-bottom:max(0.5rem,env(safe-area-inset-bottom))]",
-          mode === "play" && todo.length === 0 ? "max-md:pb-24 md:max-lg:pb-24 lg:h-full lg:min-h-0" : "max-md:pb-24 md:h-full md:min-h-0",
+          "flex flex-col max-md:[--bottom-bar:4.25rem] max-md:[--dice-bottom:max(0.4rem,env(safe-area-inset-bottom))] md:flex-row",
+          mode === "play" && todo.length === 0 ? "lg:h-full lg:min-h-0" : "md:h-full md:min-h-0",
         )}
       >
-        <header className="no-print overflow-hidden rounded-xl border border-rail-line bg-surface">
-          {/* The banner: the character's name woven into indigo cloth, with a gold thread along the top. */}
-          <div className="weave relative isolate bg-rail text-rail-ink">
-            <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 max-md:flex-nowrap max-md:gap-x-2 max-md:px-3 max-md:py-2 md:px-5">
-              {/* The character's icon: click it on any screen to change the portrait, its cut, frame and colour. */}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={c.appearance.portrait ? t("Change the portrait") : t("Add a portrait")}
-                    onClick={() => setStudio(true)}
-                    className="group relative shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-gold-rail"
-                  >
-                    <Sigil character={c} registry={registry} size="md" className="transition-[filter] group-hover:brightness-110 max-md:h-9 max-md:w-8" />
-                    <span
-                      aria-hidden
-                      className={cx(
-                        "absolute -right-1.5 -bottom-1 grid size-5 place-items-center rounded-full border border-rail bg-gold-fill text-rail shadow transition-opacity",
-                        // With a portrait the badge shows on hover or focus only; without one it invites one.
-                        c.appearance.portrait && "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
-                      )}
+        {/* The character's own colour, with their creature (or portrait), name and pages. */}
+        <header
+          style={c.accent ? undefined : ({ "--banner": dyeOf(c, registry), "--on-banner": "var(--on-dye)" } as CSSProperties)}
+          className={cx("panel no-print relative isolate flex shrink-0", phone ? "items-end gap-2 px-4 pt-3 pb-3" : "w-64 flex-col overflow-y-auto px-6 pt-5 pb-6 [scrollbar-width:none] xl:w-72")}
+        >
+          <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
+          {!phone && <h2 className="sr-only">{t("Character")}</h2>}
+          {!phone && picture}
+          <Dialog open={studio} onOpenChange={setStudio}>
+            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+              <DialogTitle className="font-serif text-2xl font-bold">{t("Portrait")}</DialogTitle>
+              <DialogDescription className="text-ink-soft">{t("How {name} shows everywhere: lists, sheet, party and map.", { name: c.name })}</DialogDescription>
+              <PortraitStudio character={c} onChange={onChange} />
+            </DialogContent>
+          </Dialog>
+          <div className={cx("min-w-0", phone ? "flex-1" : "mt-4")}>
+            <div className="flex items-start gap-1">
+              <NameBox name={c.name} onName={setName} />
+              {mode === "build" && !phone && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t("Random name")}
+                      className="mt-1 grid size-7 shrink-0 place-items-center rounded-md opacity-80 hover:opacity-100"
+                      onClick={() => update({ name: randomName() })}
                     >
-                      {c.appearance.portrait ? <Pencil className="size-3" strokeWidth={2.5} /> : <ImagePlus className="size-3" strokeWidth={2.5} />}
-                    </span>
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>{c.appearance.portrait ? t("Change the portrait") : t("Add a portrait")}</TooltipContent>
-              </Tooltip>
-              <Dialog open={studio} onOpenChange={setStudio}>
-                <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-                  <DialogTitle className="font-serif text-2xl font-bold">{t("Portrait")}</DialogTitle>
-                  <DialogDescription className="text-ink-soft">{t("How {name} shows everywhere: sidebar, sheet, party and map.", { name: c.name })}</DialogDescription>
-                  <PortraitStudio character={c} onChange={onChange} />
-                </DialogContent>
-              </Dialog>
-              <div className="min-w-0 flex-1 md:basis-[14rem]">
-                <div className="flex items-center gap-1">
-                  <input
-                    aria-label={t("Character name")}
-                    value={c.name}
-                    // As wide as the name, so the dice for a random name sit right after it.
-                    size={Math.max(6, c.name.length + 1)}
-                    onChange={(e) => update({ name: e.target.value || t("Unnamed") })}
-                    className={cx(
-                      "-ml-1 max-w-full min-w-0 text-ellipsis rounded-md border border-transparent bg-transparent px-1 font-serif font-bold tracking-tight text-rail-ink hover:border-rail-line focus:border-gold-rail focus:outline-none",
-                      "text-[min(1.25rem,5.4vw)] md:text-3xl",
-                    )}
-                  />
-                  {mode === "build" && !phone && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          aria-label={t("Random name")}
-                          className="no-print grid size-8 shrink-0 place-items-center rounded-md text-rail-soft hover:bg-rail-raised hover:text-gold-rail"
-                          onClick={() => update({ name: randomName() })}
-                        >
-                          <Dices className="size-4" aria-hidden />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>{t("Random name")}</TooltipContent>
-                    </Tooltip>
-                  )}
-                  {c.nickname.trim() && <span className="truncate font-serif text-lg text-gold-rail italic">“{c.nickname.trim()}”</span>}
-                </div>
-                <p className="text-sm text-rail-soft max-md:truncate max-md:text-xs">
-                  {/* One class says the level itself ("Wizard 3"); with more, the total comes first. */}
-                  {[level === 0 ? t("Not started") : c.classes.length > 1 && t("Level {n}", { n: level }), ...subtitle, campaign ? campaign.name : t(rules.name)].filter(Boolean).join(", ")}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:gap-1">
-                {/* Undo sits here in every mode (Play puts its own in), not floating over the page. */}
+                      <Dices className="size-4" aria-hidden />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("Random name")}</TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+            {c.nickname.trim() && <p className="font-serif text-lg leading-tight italic">“{c.nickname.trim()}”</p>}
+            <p className="mt-1 leading-snug max-md:line-clamp-2 max-md:text-sm">
+              {/* One class says the level itself ("Wizard 3"); with more, the total comes first. */}
+              {[level === 0 ? t("Not started") : c.classes.length > 1 && t("Level {n}", { n: level }), ...subtitle, campaign ? campaign.name : t(rules.name)].filter(Boolean).join(", ")}
+            </p>
+            {phone && (
+              <div className="mt-2 flex gap-2">
                 <div id={UNDO_SLOT} className="contents">
                   {(mode === "build" || mode === "sheet") && <UndoButton keys={mode === "sheet"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
                 </div>
-                {/* Phones: in the menu, so the name has room. */}
-                {!phone && (
-                  <Button
-                    variant={assistantOpen ? "gold" : "secondary"}
-                    className={cx(!assistantOpen && "border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line")}
-                    onClick={onToggleAssistant}
-                  >
-                    <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
-                  </Button>
-                )}
                 <DropdownMenu>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <DropdownMenuTrigger asChild>
-                        <Button
-                          aria-label={t("More actions")}
-                          className="px-2.5 border-rail-line bg-rail-raised text-rail-ink shadow-none hover:bg-rail-line hover:text-rail-ink dark:bg-rail-raised dark:hover:bg-rail-line"
-                        >
+                        <Button aria-label={t("More actions")} className={cx("size-9 px-0", ON_PANEL)}>
                           <Ellipsis />
                         </Button>
                       </DropdownMenuTrigger>
@@ -866,160 +835,269 @@ export function CharacterView({
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
-            </div>
-          </div>
-          <div className={cx("flex flex-wrap items-center gap-3 bg-sunken/50 px-4 py-2 md:px-5", phone && "hidden")}>
-            {!phone && modeTabs}
-            {todo.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("build");
-                  setStep(todo[0].section);
-                }}
-                className="ml-auto inline-flex h-9 items-center gap-2 rounded-full border border-gold/70 bg-gold-wash px-3.5 font-medium text-ink transition-[filter] hover:brightness-95"
-              >
-                <span aria-hidden className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-gold opacity-50 motion-reduce:hidden" />
-                  <span className="relative inline-flex size-2 rounded-full bg-gold" />
-                </span>
-                {tn(todo.length, "{n} choice to make", "{n} choices to make")}
-              </button>
             )}
           </div>
+          {phone && picture}
+          {!phone && (
+            <>
+              <nav aria-label={t("View")} className="mt-5">
+                {modeTabs}
+              </nav>
+              {todo.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("build");
+                    setStep(todo[0].section);
+                  }}
+                  className="mt-4 self-start rounded-md bg-gold-fill px-3 py-1.5 font-bold text-on-gold hover:brightness-95"
+                >
+                  {tn(todo.length, "{n} choice to make", "{n} choices to make")}
+                </button>
+              )}
+              <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
+                <div id={UNDO_SLOT} className="contents">
+                  {(mode === "build" || mode === "sheet") && <UndoButton keys={mode === "sheet"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
+                </div>
+                <Button className={ON_PANEL} aria-pressed={assistantOpen} aria-label={assistantOpen ? t("Hide assistant") : t("Ask the assistant")} onClick={onToggleAssistant}>
+                  {t("Assistant")}
+                </Button>
+                <DropdownMenu>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <DropdownMenuTrigger asChild>
+                        <Button aria-label={t("More actions")} className={cx("size-9 px-0", ON_PANEL)}>
+                          <Ellipsis />
+                        </Button>
+                      </DropdownMenuTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("More actions")}</TooltipContent>
+                  </Tooltip>
+                  <DropdownMenuContent align="end" className="w-56">
+                    {phone && (
+                      <DropdownMenuItem onSelect={onToggleAssistant}>
+                        <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
+                      </DropdownMenuItem>
+                    )}
+                    {phone && mode === "build" && (
+                      <DropdownMenuItem onSelect={() => update({ name: randomName() })}>
+                        <Dices /> {t("Random name")}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onSelect={onExport}>
+                      <Download /> {t("Export to a file")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setMode("sheet");
+                        setTimeout(() => window.print(), 300);
+                      }}
+                    >
+                      <Printer /> {t("Print the sheet")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() =>
+                        openFlag({
+                          kind: "character",
+                          ref: c.id,
+                          name: c.name,
+                          detail: [
+                            level > 0 ? t("Level {n}", { n: level }) : t("Not started"),
+                            ...subtitle,
+                            mode === "build" ? t("step: {step}", { step: visible.find((s) => s.id === current)?.title ?? "" }) : mode,
+                          ].join(", "),
+                          ruleset: c.ruleset,
+                          snapshot: c,
+                        })
+                      }
+                    >
+                      <Flag /> {t("Flag a problem")}
+                    </DropdownMenuItem>
+                    {otherEditions.length > 0 && onShowOtherEditions && (
+                      <DropdownMenuCheckboxItem checked={!!showOtherEditions} onCheckedChange={(on) => onShowOtherEditions(!!on)} onSelect={(e) => e.preventDefault()}>
+                        {t("Show content from other editions")}
+                      </DropdownMenuCheckboxItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+                      <Trash2 /> {t("Delete character")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </>
+          )}
         </header>
         {phone && (
           <nav
             aria-label={t("View")}
             // In Play the dice button sits at the bar's right end.
             className={cx(
-              "no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_-12px_rgb(0_0_0/0.25)] backdrop-blur",
-              mode === "play" && todo.length === 0 && "pr-[4.75rem]",
+              "no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ground px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]",
+              mode === "play" && todo.length === 0 && "pr-[4.25rem]",
             )}
           >
             {modeTabs}
           </nav>
         )}
-        {error && (
-          <Note tone="error" onDismiss={() => setError(null)}>
-            {error}
-          </Note>
-        )}
-        {mode === "notebook" ? (
-          <NotebookView character={c} campaign={campaign} registry={registry} onChange={onChange} />
-        ) : mode === "play" && todo.length > 0 ? (
-          <PlayGate
-            todo={todo}
-            sections={visible}
-            onGo={(id) => {
-              setMode("build");
-              setStep(id);
-            }}
-          />
-        ) : mode === "play" ? (
-          <>
-            <CombatBanner campaign={campaign} characterId={c.id} />
-            <ShownMapNotice campaign={campaign} characters={[c]} />
-            {!isFrozen(c) && <PartyStrip c={c} campaign={campaign} registry={registry} onChange={save} />}
-            {isFrozen(c) && (
-              <Note tone="warn">
-                <span className="flex flex-wrap items-center gap-3">
-                  {c.status === "dead" ? t("{name} died. Their sheet is kept as it was.", { name: c.name }) : t("{name} has retired. Their sheet is kept as it was.", { name: c.name })}
-                  <Button size="sm" onClick={() => onChange(setStatus(c, "active"))}>
-                    {t("Bring them back")}
-                  </Button>
-                </span>
-              </Note>
-            )}
-            <div inert={isFrozen(c)} className={cx("lg:min-h-0 lg:flex-1", isFrozen(c) && "pointer-events-none opacity-60")}>
-              <PlayView
-                character={c}
-                registry={registry}
-                onChange={save}
-                campaign={campaign}
-                onBuild={(to) => {
-                  setMode("build");
-                  setStep(to);
+        {/* Room at the bottom so the dice button never covers the last buttons. */}
+        <div
+          className={cx(
+            "flex min-w-0 flex-1 flex-col gap-4 px-4 pt-4 max-md:gap-3 md:px-6 md:pt-5 md:pb-5 print:p-0",
+            mode === "play" && todo.length === 0 ? "max-md:pb-24 md:max-lg:pb-24 lg:min-h-0" : "max-md:pb-24 md:min-h-0",
+          )}
+        >
+          {error && (
+            <Note tone="error" onDismiss={() => setError(null)}>
+              {error}
+            </Note>
+          )}
+          {mode === "notebook" ? (
+            <NotebookView character={c} campaign={campaign} registry={registry} onChange={onChange} />
+          ) : mode === "play" && todo.length > 0 ? (
+            <PlayGate
+              todo={todo}
+              sections={visible}
+              onGo={(id) => {
+                setMode("build");
+                setStep(id);
+              }}
+            />
+          ) : mode === "play" ? (
+            <>
+              <CombatBanner campaign={campaign} characterId={c.id} />
+              <ShownMapNotice campaign={campaign} characters={[c]} />
+              {!isFrozen(c) && <PartyStrip c={c} campaign={campaign} registry={registry} onChange={save} />}
+              {isFrozen(c) && (
+                <Note tone="warn">
+                  <span className="flex flex-wrap items-center gap-3">
+                    {c.status === "dead" ? t("{name} died. Their sheet is kept as it was.", { name: c.name }) : t("{name} has retired. Their sheet is kept as it was.", { name: c.name })}
+                    <Button size="sm" onClick={() => onChange(setStatus(c, "active"))}>
+                      {t("Bring them back")}
+                    </Button>
+                  </span>
+                </Note>
+              )}
+              <div inert={isFrozen(c)} className={cx("lg:min-h-0 lg:flex-1", isFrozen(c) && "pointer-events-none opacity-60")}>
+                <PlayView
+                  character={c}
+                  registry={registry}
+                  onChange={save}
+                  campaign={campaign}
+                  onBuild={(to) => {
+                    setMode("build");
+                    setStep(to);
+                  }}
+                />
+              </div>
+            </>
+          ) : mode === "sheet" ? (
+            // The sheet scrolls inside its own area below the banner.
+            <div className="relative md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 md:pb-20">
+              {finished && (
+                <Note tone="ok" className="mb-4">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <span className="min-w-0 flex-1 basis-52">{t("Your character is ready. You can still change anything in Build.")}</span>
+                    <Button size="sm" variant="primary" onClick={() => (setFinished(false), setMode("play"))}>
+                      {t("Go to Play")} <ChevronRight />
+                    </Button>
+                  </span>
+                </Note>
+              )}
+              <SheetView character={c} registry={registry} onChange={onChange} />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
+              {campaign && <CampaignNote campaign={campaign} level={level} registry={registry} />}
+              {/* Turned on from the ⋯ menu; while on, a reminder sits here with a way to turn it off. */}
+              {showOtherEditions && otherEditions.length > 0 && onShowOtherEditions && (
+                <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-3 py-1.5", showOtherEditions ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
+                  <Switch id="other-editions" checked onCheckedChange={onShowOtherEditions} />
+                  <label htmlFor="other-editions" className="min-w-0 flex-1 cursor-pointer">
+                    <span className="font-medium">{t("Show content from other editions")}</span>
+                    <span className={cx("block text-sm text-ink-soft", !showOtherEditions && "sr-only")}>
+                      {showOtherEditions
+                        ? campaign
+                          ? t("Lists now also show {editions}, grouped by edition. Your GM has to approve anything you take from them.", { editions: otherEditions.join(", ") })
+                          : t("Lists now also show {editions}, grouped by edition.", { editions: otherEditions.join(", ") })
+                        : t("Off by default so the editions don't get mixed up. It turns off again when you leave this character.")}
+                    </span>
+                  </label>
+                </div>
+              )}
+              {mixed.length > 0 && <MixNote mixed={mixed} campaign={campaign} characterId={c.id} />}
+              <BuildSteps
+                sections={visible}
+                todo={todo}
+                current={current}
+                onStep={setStep}
+                statusOf={statusOf}
+                onFinish={() => {
+                  setFinished(true);
+                  setMode("sheet");
                 }}
+                action={
+                  level === 0 && classes.length > 0 ? (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="gold" size="sm">
+                          <Zap /> {t("Quick build")}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent align="end" className="flex w-80 flex-col gap-3">
+                        <p className="text-sm text-ink-soft">
+                          {t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}
+                        </p>
+                        <SelectBox
+                          aria-label={t("Class for a quick start")}
+                          placeholder={t("Choose a class…")}
+                          value={quickClass}
+                          onValueChange={setQuickClass}
+                          options={classes.map((k) => ({ value: k.ref, label: txName(k) }))}
+                        />
+                        <Button variant="primary" disabled={!quickClass} onClick={() => run(() => quickStart(c, quickClass, registry))}>
+                          {t("Build me a ready character")}
+                        </Button>
+                      </PopoverContent>
+                    </Popover>
+                  ) : undefined
+                }
               />
             </div>
-          </>
-        ) : mode === "sheet" ? (
-          // The sheet scrolls inside its own area below the banner.
-          <div className="relative md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 md:pb-20">
-            {finished && (
-              <Note tone="ok" className="mb-4">
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span className="min-w-0 flex-1 basis-52">{t("Your character is ready. You can still change anything in Build.")}</span>
-                  <Button size="sm" variant="primary" onClick={() => (setFinished(false), setMode("play"))}>
-                    {t("Go to Play")} <ChevronRight />
-                  </Button>
-                </span>
-              </Note>
-            )}
-            <SheetView character={c} registry={registry} onChange={onChange} />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
-            {campaign && <CampaignNote campaign={campaign} level={level} registry={registry} />}
-            {/* Turned on from the ⋯ menu; while on, a reminder sits here with a way to turn it off. */}
-            {showOtherEditions && otherEditions.length > 0 && onShowOtherEditions && (
-              <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-3 py-1.5", showOtherEditions ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
-                <Switch id="other-editions" checked onCheckedChange={onShowOtherEditions} />
-                <label htmlFor="other-editions" className="min-w-0 flex-1 cursor-pointer">
-                  <span className="font-medium">{t("Show content from other editions")}</span>
-                  <span className={cx("block text-sm text-ink-soft", !showOtherEditions && "sr-only")}>
-                    {showOtherEditions
-                      ? campaign
-                        ? t("Lists now also show {editions}, grouped by edition. Your GM has to approve anything you take from them.", { editions: otherEditions.join(", ") })
-                        : t("Lists now also show {editions}, grouped by edition.", { editions: otherEditions.join(", ") })
-                      : t("Off by default so the editions don't get mixed up. It turns off again when you leave this character.")}
-                  </span>
-                </label>
-              </div>
-            )}
-            {mixed.length > 0 && <MixNote mixed={mixed} campaign={campaign} characterId={c.id} />}
-            <BuildSteps
-              sections={visible}
-              todo={todo}
-              current={current}
-              onStep={setStep}
-              statusOf={statusOf}
-              onFinish={() => {
-                setFinished(true);
-                setMode("sheet");
-              }}
-              action={
-                level === 0 && classes.length > 0 ? (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="gold" size="sm">
-                        <Zap /> {t("Quick build")}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent align="end" className="flex w-80 flex-col gap-3">
-                      <p className="text-sm text-ink-soft">
-                        {t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}
-                      </p>
-                      <SelectBox
-                        aria-label={t("Class for a quick start")}
-                        placeholder={t("Choose a class…")}
-                        value={quickClass}
-                        onValueChange={setQuickClass}
-                        options={classes.map((k) => ({ value: k.ref, label: txName(k) }))}
-                      />
-                      <Button variant="primary" disabled={!quickClass} onClick={() => run(() => quickStart(c, quickClass, registry))}>
-                        {t("Build me a ready character")}
-                      </Button>
-                    </PopoverContent>
-                  </Popover>
-                ) : undefined
-              }
-            />
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </WorldRefsProvider>
+  );
+}
+
+/** The character's name, large, to read and to change: it wraps instead of running out of the panel. */
+function NameBox({ name, onName }: { name: string; onName: (name: string) => void }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another name may need more lines, or fewer
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = "0";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    const size = new ResizeObserver(fit);
+    if (el.parentElement) size.observe(el.parentElement);
+    void document.fonts?.ready.then(fit);
+    return () => size.disconnect();
+  }, [name]);
+  return (
+    <textarea
+      ref={box}
+      rows={1}
+      aria-label={t("Character name")}
+      value={name}
+      onChange={(e) => onName(e.target.value.replace(/\n/g, " "))}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      className="-ml-0.5 block min-w-0 flex-1 resize-none overflow-hidden bg-transparent px-0.5 font-serif text-[1.75rem] leading-[1.08] font-bold text-current outline-none hover:underline hover:decoration-dotted hover:decoration-1 hover:underline-offset-4 focus:underline focus:decoration-1 focus:underline-offset-4 md:text-[2.1rem]"
+    />
   );
 }
 
@@ -1035,21 +1113,15 @@ interface StepSection {
   node: ReactNode;
 }
 
-/** A step's number, or a tick when it's done, or a lock while it can't be opened. */
+/** A step's mark: its number while it waits for a choice, a tick once it's done, and a hole in the cloth until it can be opened. */
 const stepMark = (st: string | undefined, open: boolean, n?: number) => (
-  <span
-    aria-hidden
-    className={cx(
-      "grid size-6 shrink-0 place-items-center rounded-full border-2 bg-surface text-xs font-bold",
-      st === "todo" ? "border-gold bg-gold-wash text-ink" : st === "done" ? "border-gold-fill bg-gold-fill text-rail" : "border-line-strong text-ink-soft",
-    )}
-  >
-    {st === "done" ? <Check className="size-3.5" strokeWidth={3} /> : !open ? <Lock className="size-3" /> : (n ?? <span className="size-1 rounded-full bg-ink-soft" />)}
+  <span aria-hidden className={cx("grid size-6 shrink-0 place-items-center rounded-md text-sm font-bold", st === "todo" && open && "bg-gold-fill text-on-gold")}>
+    {st === "todo" && open ? (n ?? "") : st === "done" ? <Check className="size-4.5 text-indigo" strokeWidth={3} /> : <span className="size-1 rounded-full bg-line-strong" />}
   </span>
 );
 
 /**
- * Build, one section at a time. The numbered steps on the left show what's left to decide (gold) and
+ * Build, one section at a time. The steps on the left show what's left to decide (gold) and
  * what's done; extras (equipment, adjustments, story) come after the steps.
  */
 function BuildSteps({
@@ -1084,15 +1156,13 @@ function BuildSteps({
   const frontier = order.findIndex((s) => statusOf(s.id) === "todo");
   const reachable = (id: SectionId) => frontier < 0 || order.findIndex((s) => s.id === id) <= frontier;
   const stepDone = statusOf(current) !== "todo";
-  const item = (s: StepSection, n?: number, last?: boolean) => {
+  const item = (s: StepSection, n?: number) => {
     const st = statusOf(s.id);
     const on = s.id === current;
     const open = reachable(s.id);
     const left = todo.filter((t) => t.section === s.id);
     return (
-      <li key={s.id} className="relative">
-        {/* The thread joining one step to the next: indigo once this step is done. */}
-        {n !== undefined && !last && <span aria-hidden className={cx("absolute top-9 bottom-[-0.6rem] left-[1.47rem] w-0.5 rounded-full", st === "done" ? "bg-gold-fill" : "thread-loose")} />}
+      <li key={s.id}>
         <button
           type="button"
           onClick={() => onStep(s.id)}
@@ -1119,16 +1189,16 @@ function BuildSteps({
   };
   return (
     // Desktop: the steps on the left and the step on the right both fit the window; only their insides scroll.
-    <div className="grid gap-4 md:min-h-0 md:flex-1 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
-      <nav aria-label={t("Build steps")} className="no-print max-lg:flex max-lg:flex-col-reverse max-lg:gap-1.5 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+    <div className="grid gap-4 md:min-h-0 md:flex-1 max-xl:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] xl:gap-6">
+      <nav aria-label={t("Build steps")} className="no-print max-xl:flex max-xl:flex-col-reverse max-xl:gap-1.5 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
         {/* Small screens: just a thin bar under the step button. */}
-        <div className="mb-3 px-1 max-lg:mb-0 lg:px-3">
-          <p className="text-sm font-medium max-lg:sr-only">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</p>
-          <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken max-lg:mt-0 max-lg:h-1 [&>div]:bg-gold-fill" />
+        <div className="mb-3 px-1 max-xl:mb-0 xl:px-3">
+          <p className="text-sm font-medium max-xl:sr-only">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</p>
+          <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken max-xl:mt-0 max-xl:h-1 [&>div]:bg-gold-fill" />
         </div>
         {/* Small screens: the current step, and a button to the full list. */}
         <PhoneMenu
-          className="lg:hidden"
+          className="xl:hidden"
           label={t("Build step")}
           all={t("All steps")}
           value={current}
@@ -1145,18 +1215,18 @@ function BuildSteps({
             };
           })}
         />
-        <ol className="hidden flex-col gap-1 lg:flex">
-          {steps.map((s, i) => item(s, i + 1, i === steps.length - 1))}
+        <ol className="hidden flex-col gap-1 xl:flex">
+          {steps.map((s, i) => item(s, i + 1))}
           {extras.length > 0 && <li className="mt-3 px-3 text-xs font-bold text-ink-soft">{t("Extras")}</li>}
           {extras.map((s) => item(s))}
         </ol>
       </nav>
       {sec && (
-        <section className="flex min-w-0 flex-col rounded-xl border border-line bg-surface md:min-h-0" aria-labelledby={`step-${sec.id}`}>
+        <section className="flex min-w-0 flex-col md:min-h-0" aria-labelledby={`step-${sec.id}`}>
           {/* Phones: the button above already names the step, so the header keeps only its buttons. */}
-          <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-line px-4 py-3 max-md:py-2 md:px-5", !action && !sec.extra && !sec.rules && "max-md:sr-only")}>
+          <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 pb-3 max-md:pb-2", !action && !sec.extra && !sec.rules && "max-md:sr-only")}>
             <div className="min-w-0 flex-1">
-              <h3 id={`step-${sec.id}`} className="font-serif text-2xl leading-tight font-bold max-md:sr-only">
+              <h3 id={`step-${sec.id}`} className="font-serif text-4xl leading-tight font-bold max-md:sr-only">
                 {sec.title}
               </h3>
               {sec.intro && <p className="text-sm text-ink-soft max-md:hidden">{sec.intro}</p>}
@@ -1170,9 +1240,9 @@ function BuildSteps({
             )}
           </header>
           {/* A step that fills it (a picker) doesn't scroll; a longer one does, here and nowhere inside. */}
-          <div className="relative px-4 py-4 max-md:px-3 max-md:py-3 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:px-5">{sec.node}</div>
+          <div className="relative bg-surface py-1 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto">{sec.node}</div>
           {/* At the end of the step; on phones it stays in reach just above the bottom bar. */}
-          <footer className="no-print flex items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-2.5 max-md:sticky max-md:bottom-[calc(var(--bottom-bar)+env(safe-area-inset-bottom))] max-md:z-20 max-md:px-3 max-md:py-2 md:px-5">
+          <footer className="no-print flex items-center gap-2 pt-3 max-md:bg-surface max-md:sticky max-md:bottom-[calc(var(--bottom-bar)+env(safe-area-inset-bottom))] max-md:z-20 max-md:py-2">
             {prev ? (
               <Button onClick={() => onStep(prev.id)} aria-label={t("Back: {step}", { step: prev.title })}>
                 <ChevronLeft /> <span className="max-sm:hidden">{t("Back")}</span>
@@ -1182,12 +1252,12 @@ function BuildSteps({
             )}
             {!stepDone && (
               // What's still missing here, where Next will appear.
-              <span className="ml-auto text-right text-sm text-ink-soft">
+              <p className="ml-auto text-right text-sm text-ink-soft">
                 {(() => {
                   const left = todo.filter((x) => x.section === current);
                   return left.length === 1 ? left[0].label : tn(left.length, "{n} thing to choose", "{n} things to choose");
                 })()}
-              </span>
+              </p>
             )}
             {stepDone && next && (
               <Button variant="primary" className="ml-auto min-w-0 shrink" onClick={() => onStep(next.id)}>

@@ -448,7 +448,7 @@ function Month({ day, onDay, bookings, polls }: { day: string; onDay: (day: stri
               onClick={() => go(d)}
               className={cx(
                 "flex h-10 flex-col items-center justify-center gap-0.5 rounded-md border border-transparent text-sm leading-none tabular-nums transition-colors hover:border-indigo/60",
-                d.getMonth() !== month && "text-ink-soft opacity-60",
+                d.getMonth() !== month && "text-ink-soft",
                 asked.has(key) && "bg-indigo-wash/70",
                 booked.has(key) && "bg-gold-fill/30 border-gold font-bold",
                 key === today && "font-bold text-indigo underline decoration-2 underline-offset-2",
@@ -557,7 +557,7 @@ function DateRow({ verdict: v, minutes, me, onAnswer, onBook }: { verdict: Verdi
         disabled={!me}
         onClick={() => vote(side)}
         className={cx(
-          "inline-flex h-8 min-w-11 items-center justify-center gap-1 rounded-full border px-2 text-sm font-medium tabular-nums",
+          "inline-flex h-8 min-w-11 items-center justify-center gap-1 rounded-md border px-2 text-sm font-medium tabular-nums",
           on ? (side === "up" ? "border-moss bg-moss-wash text-moss" : "border-madder bg-madder-wash text-madder") : "border-line text-ink-soft enabled:hover:border-indigo enabled:hover:text-ink",
         )}
       >
@@ -571,7 +571,7 @@ function DateRow({ verdict: v, minutes, me, onAnswer, onBook }: { verdict: Verdi
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className={cx("font-medium", !v.valid && "text-ink-soft line-through")}>{when}</span>
           {!v.valid && (
-            <span className="inline-flex h-5 items-center gap-1 rounded-full border border-madder/50 bg-madder-wash px-2 text-xs font-medium text-madder">
+            <span className="inline-flex h-5 items-center gap-1 rounded-md border border-madder/50 bg-madder-wash px-2 text-xs font-medium text-madder">
               <X aria-hidden className="size-3" strokeWidth={3} /> {t("Invalid")}
             </span>
           )}

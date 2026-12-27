@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { characterList } from "./menus";
 
 /** Fails the test on any error in the page: uncaught exceptions, console errors, CSP violations. */
 function watchErrors(page: Page) {
@@ -14,12 +15,15 @@ const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "
 
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
-  await expect(page.getByRole("heading", { name: "Start a character" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Make a character, one choice at a time." })).toBeVisible();
 });
 
 test("loads without errors, explains where data lives and recommends sync", async ({ page }) => {
   const errors = watchErrors(page);
   await page.reload();
+  // Nothing to lose yet, so nothing in the way of starting.
+  await expect(page.getByText("Your data stays in this browser")).toHaveCount(0);
+  await page.getByRole("button", { name: "New character" }).click();
   await expect(page.getByText("Your data stays in this browser")).toBeVisible();
   await page.getByRole("button", { name: "Set up sync" }).click();
   await expect(page.getByRole("heading", { name: "Sync between devices" })).toBeVisible();
@@ -36,7 +40,7 @@ test("creates a character and opens its views", async ({ page }) => {
   await expect(page.getByRole("tab", { name: /Sheet/ })).toHaveAttribute("aria-selected", "true");
   // It is saved: still there after a reload.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Start a character" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Make a character, one choice at a time." })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -126,8 +130,8 @@ test("undo stays clear of the dice tray when it opens", async ({ page }) => {
   const tray = await page.getByRole("region", { name: "Dice tray" }).boundingBox();
   const undo = await page.getByRole("button", { name: "Undo" }).boundingBox();
   expect(tray && undo).toBeTruthy();
-  // In the banner, not hidden behind the tray.
-  expect(undo!.y + undo!.height).toBeLessThanOrEqual(tray!.y + 1);
+  // On the character's panel, not hidden behind the tray.
+  expect(undo!.x + undo!.width).toBeLessThanOrEqual(tray!.x + 1);
 });
 
 test("undo survives a reload", async ({ page }) => {
@@ -165,7 +169,7 @@ for (const [name, subclassLevel] of [
 
 test("a quick build with the 2014 rules is ready to play", async ({ page }) => {
   const errors = watchErrors(page);
-  const rail = page.getByRole("complementary");
+  const rail = await characterList(page);
   await rail.getByRole("combobox").first().click();
   await page.getByRole("option", { name: /2014/ }).click();
   await rail.getByRole("button", { name: "New character" }).click();

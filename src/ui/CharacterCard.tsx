@@ -243,7 +243,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                           <span className="font-serif text-3xl leading-tight font-bold">{fmtMod(a.modifier)}</span>
                           <span className="text-xs text-ink-soft">{a.score}</span>
                           <span
-                            className={cx("mt-1 rounded-full px-2 py-0.5 text-xs", a.saveProficient ? "bg-indigo text-on-indigo" : "bg-sunken text-ink-soft")}
+                            className={cx("mt-1 rounded-md px-2 py-0.5 text-xs", a.saveProficient ? "bg-indigo text-on-indigo" : "bg-sunken text-ink-soft")}
                             title={a.saveProficient ? t("Proficient in this saving throw") : undefined}
                           >
                             {t("Save {bonus}", { bonus: fmtMod(a.save) })}

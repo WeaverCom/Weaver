@@ -535,7 +535,7 @@ export function SoundSection() {
               aria-pressed={s.id === scene?.id}
               onClick={() => setChosen(s.id)}
               className={cx(
-                "inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border px-3.5 text-sm font-medium",
+                "inline-flex min-h-9 max-w-full items-center gap-2 rounded-md border px-3.5 text-sm font-medium",
                 s.id === scene?.id ? "border-indigo bg-indigo-wash text-indigo" : "border-line text-ink-soft hover:border-indigo/60 hover:text-ink",
               )}
             >

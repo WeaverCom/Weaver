@@ -27,6 +27,8 @@
   if (accent) el.appAccent = accent;
   el.radius = one(a.radius, ["sharp", "normal", "round"], "normal");
   el.motion = one(a.motion, ["system", "reduce"], "system");
-  el.cloth = one(a.cloth, ["linen", "twill", "herringbone", "plain"], "linen");
-  el.stitches = one(a.stitches, ["on", "off"], "on");
+  // Saved before the redesign: the old look's own cloth and stitched edges start over.
+  var redesigned = Number(a.version) >= 2;
+  el.cloth = one(!redesigned && a.cloth === "linen" ? "" : a.cloth, ["linen", "twill", "herringbone", "plain"], "plain");
+  el.stitches = one(!redesigned && a.stitches === "on" ? "" : a.stitches, ["on", "off"], "off");
 })();

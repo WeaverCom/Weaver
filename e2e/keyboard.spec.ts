@@ -93,7 +93,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await expect(page.getByRole("heading", { name: "Start a character" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Make a character, one choice at a time." })).toBeVisible();
 });
 
 test("creates a character and levels it up with the keyboard", async ({ page }) => {
@@ -197,7 +197,7 @@ test("Tab goes past a message that pops up, both ways, and closing it gives focu
   // The message comes after everything else on the page, so the page's first control comes next.
   const close = page.getByRole("button", { name: "Close toast" });
   const last = page.getByRole("button", { name: "Mark as dead" });
-  const first = page.getByRole("button", { name: "Notifications" });
+  const first = page.getByRole("button", { name: "Characters", exact: true });
   await tabTo(page, close);
   // Past the end of the page focus may stop at the browser itself once, before it starts over.
   await tabTo(page, first, 2);

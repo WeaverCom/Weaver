@@ -25,6 +25,12 @@ describe("parseAppearance", () => {
     };
     expect(parseAppearance(JSON.stringify(a))).toEqual(a);
   });
+  it("starts the old look's own decorations over, once, and keeps what someone picked", () => {
+    const saved = { mode: "dark", cloth: "linen", stitches: "on", festive: "auto", embroidery: "off" };
+    expect(parseAppearance(JSON.stringify(saved))).toMatchObject({ mode: "dark", cloth: "plain", stitches: "off", festive: "off", embroidery: "off" });
+    expect(parseAppearance(JSON.stringify({ ...saved, version: 2 }))).toMatchObject({ cloth: "linen", stitches: "on", festive: "auto" });
+    expect(parseAppearance(JSON.stringify({ cloth: "twill", stitches: "off", festive: "halloween" }))).toMatchObject({ cloth: "twill", festive: "halloween" });
+  });
   it("ignores unknown values and broken JSON", () => {
     expect(
       parseAppearance(

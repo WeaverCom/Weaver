@@ -353,7 +353,7 @@ function AutoPart({ c, campaign, page, update, fixed }: { c: Character; campaign
             <li key={it.name}>
               <Popover>
                 <PopoverTrigger asChild>
-                  <button type="button" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-sm hover:border-indigo">
+                  <button type="button" className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1 text-sm hover:border-indigo">
                     <span className={cx("font-medium", it.status === "done" && "text-ink-soft line-through")}>{it.name}</span>
                     {it.status && it.status !== "open" && <Badge>{it.status === "done" ? t("done") : t("failed")}</Badge>}
                   </button>

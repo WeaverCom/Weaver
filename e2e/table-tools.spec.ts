@@ -1,6 +1,6 @@
 // The tools for the table: rolls and random tables, shops, the world's calendar, session zero, what the display
 // shows, how hard a fight is, the keepsake book, the pack finder and the test bench.
-import { pickPlace } from "./menus";
+import { pickPlace, openCharacter } from "./menus";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -267,10 +267,7 @@ test("the keepsake book prints the chapters that were picked", async ({ page }) 
   const portrait = `data:image/png;base64,${readFileSync(new URL("../public/icon-512.png", import.meta.url)).toString("base64")}`;
   await start(page, "player", {}, { appearance: { ...appearance, portrait } });
   await nav(page, "Characters").click();
-  await page
-    .getByRole("button", { name: /Aria Vell/ })
-    .first()
-    .click();
+  await openCharacter(page, /Aria Vell/);
   await page
     .getByRole("tab", { name: /Notebook/ })
     .first()

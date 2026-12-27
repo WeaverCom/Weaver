@@ -37,7 +37,7 @@ export function Taken({ name, title, onRemove }: { name: string; title?: string;
   return (
     <span title={title} className="inline-flex items-center gap-1 rounded-full border border-indigo bg-indigo-wash py-0.5 pr-1 pl-3 text-sm">
       {name}
-      <button type="button" aria-label={t("Remove {name}", { name })} onClick={onRemove} className="rounded-full px-1.5 leading-none text-ink-soft hover:bg-madder-wash hover:text-madder">
+      <button type="button" aria-label={t("Remove {name}", { name })} onClick={onRemove} className="rounded-md px-1.5 leading-none text-ink-soft hover:bg-madder-wash hover:text-madder">
         ×
       </button>
     </span>
@@ -145,7 +145,7 @@ export function Spells({ character: c, registry, onChange }: Props) {
             l.id,
             <span key={l.id} className="inline-flex items-center gap-1.5">
               {l.label}
-              <span className={cx("rounded-full px-1.5 text-xs font-medium", l.have < l.of ? "bg-gold-wash text-ink" : "text-ink-soft")}>
+              <span className={cx("rounded-md px-1.5 text-xs font-medium", l.have < l.of ? "bg-gold-wash text-ink" : "text-ink-soft")}>
                 {l.have}/{l.of}
               </span>
             </span>,
@@ -168,7 +168,7 @@ export function Spells({ character: c, registry, onChange }: Props) {
             return (
               <span
                 key={g.ref}
-                className="rounded-full border border-line bg-surface px-3 py-0.5 text-sm"
+                className="rounded-md border border-line bg-surface px-3 py-0.5 text-sm"
                 title={t("{kind}, from {source}", { kind: g.kind === "innate" ? t("Innate") : g.kind === "known" ? t("Known") : t("Always prepared"), source: g.source })}
               >
                 {def ? txName(def) : g.ref} <span className="text-ink-soft">· {g.source}</span>
@@ -245,7 +245,7 @@ function SpellPicker({ kind, heading = true, source: s, character: c, registry, 
             return (
               <span
                 key={g.ref}
-                className="rounded-full border border-line bg-surface px-3 py-0.5 text-sm"
+                className="rounded-md border border-line bg-surface px-3 py-0.5 text-sm"
                 title={t("{kind}, from {source}", { kind: g.kind === "innate" ? t("Innate") : g.kind === "known" ? t("Known") : t("Always prepared"), source: g.source })}
               >
                 {def ? txName(def) : g.ref} <span className="text-ink-soft">· {g.source}</span>

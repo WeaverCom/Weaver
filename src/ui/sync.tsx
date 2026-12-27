@@ -1,6 +1,6 @@
 /**
  * Sync between one person's devices, through a folder and/or their own Firebase: the controller App registers with (`registerSync`), the Settings section, and the small
- * status shown in the sidebar. See core/sync.ts for what syncs and how conflicts resolve.
+ * status shown in the menu. See core/sync.ts for what syncs and how conflicts resolve.
  */
 import { useState, useSyncExternalStore } from "react";
 import { Copy, FolderSync, KeyRound, RefreshCw, Unplug } from "lucide-react";
@@ -453,7 +453,7 @@ function LockedSync() {
   );
 }
 
-/** Sidebar: a quiet status, or a button when the browser needs permission again. */
+/** In the menu: a quiet status, or a button when the browser needs permission again. */
 export function SyncStatus() {
   const s = useSyncState();
   const f = s.folder;

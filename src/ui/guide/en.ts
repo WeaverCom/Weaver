@@ -80,7 +80,7 @@ const en: GuideText = {
       title: "All done",
       body: [
         { p: "Your party is connected. When a player builds or levels up a character, it appears in your **Party** tab within a few minutes. To see it right away, click **Sync now**." },
-        { p: "If something looks wrong, open **Help** in the left menu: it lists every message Weaver can show and what to do." },
+        { p: "If something looks wrong, open **Help** in the menu: it lists every message Weaver can show and what to do." },
       ],
     },
   ],
@@ -194,7 +194,7 @@ const en: GuideText = {
       title: "All done",
       body: [
         { p: "Your party is connected. When a player builds or levels up a character, it appears in your **Party** tab within a few minutes. To see it right away, click **Sync now**." },
-        { p: "If something looks wrong, open **Help** in the left menu: it lists every message Weaver can show and what to do." },
+        { p: "If something looks wrong, open **Help** in the menu: it lists every message Weaver can show and what to do." },
       ],
     },
   ],
@@ -274,13 +274,15 @@ const en: GuideText = {
         { p: "Weaver helps you make characters for 5th Edition fantasy games and play them. Everything is saved in this browser, on this computer." },
         {
           ol: [
-            "Click **New character** in the left menu.",
+            "Open **Characters** in the menu and click **New character** (later, it's under the arrow beside **Characters**).",
             "Follow the numbered steps. Each one explains your choices. Click **Next** when you're done with a step.",
             "When every step is done, the **Play** tab unlocks: it tracks hit points, spells and rests during a game.",
             "To print your sheet, open the **Sheet** tab, then **⋯ > Print the sheet**.",
           ],
         },
-        { warn: "Clearing your browser's data deletes your characters. Click **Export all** in the left menu now and then to save a backup file. Weaver reminds you from time to time." },
+        {
+          warn: "Clearing your browser's data deletes your characters. Now and then, open the arrow beside **Characters** (on a phone, **Menu**) and click **Export all** to save a backup file. Weaver reminds you from time to time.",
+        },
       ],
     },
     {

@@ -49,7 +49,7 @@ export interface Appearance {
   cloth: Cloth;
   /** The running stitch inside panels' edges. */
   stitches: Toggle;
-  /** The small cross-stitch picture beside each page's title. */
+  /** The stitched creatures on the first page, in the menu and on characters' panels. */
   embroidery: Toggle;
   festive: Festive;
   /** Whether festive scenes move (they never do with animations off). */
@@ -70,10 +70,10 @@ export const DEFAULT_APPEARANCE: Appearance = {
   accent: "",
   radius: "normal",
   motion: "system",
-  cloth: "linen",
-  stitches: "on",
+  cloth: "plain",
+  stitches: "off",
   embroidery: "on",
-  festive: "auto",
+  festive: "off",
   festiveMotion: "on",
 };
 export const DAY_LOOKS: DayLook[] = ["weaver", "latte"];
@@ -88,6 +88,12 @@ export const MOTIONS: Motion[] = ["system", "reduce"];
 export const CLOTHS: Cloth[] = ["linen", "twill", "herringbone", "plain"];
 const TOGGLES: Toggle[] = ["on", "off"];
 
+/**
+ * Saved with every choice since the redesign. Before it, a saved appearance also held the old look's own cloth, stitched
+ * edges and festivals, whether or not someone had picked them: those three start over, once.
+ */
+const REDESIGN = 2;
+
 const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 
 /** Reads a saved appearance, ignoring anything unknown (a hand-edited or newer value). */
@@ -100,6 +106,8 @@ export function parseAppearance(raw: string | null, oldMode: string | null = nul
   }
   const d = DEFAULT_APPEARANCE;
   // The previous version had one palette (weaver or catppuccin) plus a Catppuccin dark flavor.
+  const redesigned = Number(saved.version) >= REDESIGN;
+  const old = (value: unknown, was: string) => (!redesigned && value === was ? undefined : value);
   const catppuccin = saved.palette === "catppuccin";
   return {
     mode: pick(saved.mode ?? oldMode, ["system", "light", "dark"] as const, d.mode),
@@ -112,10 +120,10 @@ export function parseAppearance(raw: string | null, oldMode: string | null = nul
     accent: pick(saved.accent, APP_ACCENTS, d.accent),
     radius: pick(saved.radius, RADII, d.radius),
     motion: pick(saved.motion, MOTIONS, d.motion),
-    cloth: pick(saved.cloth, CLOTHS, d.cloth),
-    stitches: pick(saved.stitches, TOGGLES, d.stitches),
+    cloth: pick(old(saved.cloth, "linen"), CLOTHS, d.cloth),
+    stitches: pick(old(saved.stitches, "on"), TOGGLES, d.stitches),
     embroidery: pick(saved.embroidery, TOGGLES, d.embroidery),
-    festive: pick(saved.festive, ["auto", "off", ...FESTIVALS] as const, d.festive),
+    festive: pick(old(saved.festive, "auto"), ["auto", "off", ...FESTIVALS] as const, d.festive),
     festiveMotion: pick(saved.festiveMotion, TOGGLES, d.festiveMotion),
   };
 }
@@ -161,7 +169,7 @@ function apply() {
 export function setAppearance(patch: Partial<Appearance>) {
   current = { ...current, ...patch };
   try {
-    localStorage.setItem(KEY, JSON.stringify(current));
+    localStorage.setItem(KEY, JSON.stringify({ ...current, version: REDESIGN }));
     localStorage.removeItem(OLD_KEY);
   } catch {
     // Storage blocked: the choice still applies until the app closes.

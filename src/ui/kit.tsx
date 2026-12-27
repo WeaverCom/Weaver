@@ -22,6 +22,9 @@ export function Button({ variant = "secondary", size = "md", ...rest }: ButtonHT
   return <UIButton type="button" variant={VARIANTS[variant]} size={size === "md" ? "default" : size} {...rest} />;
 }
 
+/** A button standing on a character's panel: in the panel's own ink. */
+export const ON_PANEL = "border-current/45 bg-transparent text-current hover:border-current hover:bg-transparent hover:text-current";
+
 /** Class names for native inputs and textareas, matching the shadcn/ui fields. */
 export const inputClass =
   "w-full min-w-0 rounded-lg border border-input bg-card px-3 py-1.5 text-[0.95rem] text-ink shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive";
@@ -104,10 +107,24 @@ const TONES: Record<Tone, string> = {
 const TONE_ICONS: Record<Tone, typeof Info> = { info: Info, warn: TriangleAlert, error: CircleAlert, ok: CircleCheck };
 
 /** A notice. Errors say what happened and how to fix it. */
-export function Note({ tone = "info", title, children, onDismiss, className }: { tone?: Tone; title?: ReactNode; children?: ReactNode; onDismiss?: () => void; className?: string }) {
+export function Note({
+  tone = "info",
+  title,
+  children,
+  onDismiss,
+  className,
+  ...rest
+}: {
+  "data-notice"?: boolean;
+  tone?: Tone;
+  title?: ReactNode;
+  children?: ReactNode;
+  onDismiss?: () => void;
+  className?: string;
+}) {
   const Icon = TONE_ICONS[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("flex items-start gap-3 rounded-lg border px-3.5 py-2.5", TONES[tone], className)}>
+    <div {...rest} role={tone === "error" ? "alert" : "status"} className={cx("flex items-start gap-3 rounded-lg border px-3.5 py-2.5", TONES[tone], className)}>
       <Icon aria-hidden className="mt-[0.2rem] size-[1.05rem] shrink-0" />
       <div className="min-w-0 flex-1">
         {title && <p className="font-bold">{title}</p>}
@@ -131,7 +148,7 @@ const BADGES: Record<string, string> = {
 };
 export function Badge({ tone = "neutral", children, title }: { tone?: keyof typeof BADGES; children: ReactNode; title?: string }) {
   return (
-    <span title={title} className={cx("inline-flex h-5 items-center rounded-full border px-2 text-xs font-medium whitespace-nowrap", BADGES[tone])}>
+    <span title={title} className={cx("inline-flex h-5 items-center rounded-md border px-1.5 text-xs font-medium whitespace-nowrap", BADGES[tone])}>
       {children}
     </span>
   );
@@ -146,6 +163,7 @@ export function Tabs<T extends string>({
   className,
   stretch,
   scroll,
+  column,
 }: {
   value: T;
   options: [T, ReactNode][];
@@ -156,6 +174,8 @@ export function Tabs<T extends string>({
   stretch?: boolean;
   /** Phones too: one row that scrolls sideways, instead of wrapping onto more lines. */
   scroll?: boolean;
+  /** One under the other, large, in the ink of the panel they stand on. */
+  column?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
   /** Which sides have tabs hidden past the edge: that side fades, a hint that the row scrolls. */
@@ -208,16 +228,18 @@ export function Tabs<T extends string>({
     // Phones: the tabs wrap onto more lines, so none hides past the edge (`scroll` keeps one row instead). Wider screens: one row, which
     // scrolls sideways inside itself (with a fade on the hidden side) rather than widening the page.
     // `stretch` (the phone's bottom bar): equal buttons with the icon above a small label, so all fit.
-    <UITabs value={value} onValueChange={(v) => onChange(v as T)} className={cx("max-w-full min-w-0", stretch && "w-full", className)}>
+    <UITabs value={value} onValueChange={(v) => onChange(v as T)} orientation={column ? "vertical" : "horizontal"} className={cx("max-w-full min-w-0", stretch && "w-full", className)}>
       <TabsList
         ref={list}
         onScroll={measure}
         aria-label={label}
         className={cx(
-          "h-10 max-w-full justify-start overflow-x-auto border border-line bg-sunken/70 p-1 [scrollbar-width:none] group-data-horizontal/tabs:h-10",
-          stretch ? "w-full group-data-horizontal/tabs:h-auto" : !scroll && "max-sm:flex-wrap max-sm:overflow-visible max-sm:group-data-horizontal/tabs:h-auto",
-          !stretch && !scroll && "max-sm:[mask-image:none]",
-          fade,
+          column
+            ? "w-full items-start justify-start overflow-visible bg-transparent p-0 text-current"
+            : "h-10 max-w-full justify-start gap-x-5 overflow-x-auto bg-transparent p-0 [scrollbar-width:none] group-data-horizontal/tabs:h-10",
+          column ? "" : stretch ? "w-full gap-x-0 group-data-horizontal/tabs:h-auto" : !scroll && "max-sm:flex-wrap max-sm:overflow-visible max-sm:group-data-horizontal/tabs:h-auto",
+          !column && !stretch && !scroll && "max-sm:[mask-image:none]",
+          !column && fade,
         )}
       >
         {options.map(([v, text]) => (
@@ -227,8 +249,13 @@ export function Tabs<T extends string>({
             // A view switch, not tabs with panels: don't point screen readers at panels that don't exist.
             aria-controls={undefined}
             className={cx(
-              "h-full px-3.5 text-[0.95rem] text-ink-soft data-active:bg-card data-active:text-indigo after:rounded-full after:bg-gold-fill group-data-horizontal/tabs:after:inset-x-3 group-data-horizontal/tabs:after:bottom-0.5 data-active:after:opacity-100 dark:data-active:bg-card",
-              stretch ? "min-w-0 flex-1 flex-col gap-0.5 px-1 py-1.5 text-[min(0.75rem,3.1vw)] leading-tight [&_svg]:size-5" : cx("flex-none", !scroll && "max-sm:h-8"),
+              // Words, not buttons in a box: the chosen one is darker, heavier and underlined with a thread.
+              "border-0 bg-transparent px-0 text-ink-soft shadow-none! after:bg-current group-data-horizontal/tabs:after:bottom-0.5 hover:text-ink data-active:bg-transparent data-active:font-bold data-active:text-ink data-active:after:opacity-100 dark:data-active:bg-transparent dark:data-active:text-ink",
+              column
+                ? "h-9 flex-none text-lg text-current group-data-vertical/tabs:w-auto hover:text-current hover:underline hover:underline-offset-4 data-active:text-current data-active:no-underline group-data-vertical/tabs:after:inset-x-0 group-data-vertical/tabs:after:inset-y-auto group-data-vertical/tabs:after:right-0 group-data-vertical/tabs:after:bottom-0.5 group-data-vertical/tabs:after:h-0.5 group-data-vertical/tabs:after:w-auto dark:text-current dark:hover:text-current dark:data-active:text-current"
+                : stretch
+                  ? "h-11 min-w-0 flex-1 px-1 text-[min(1rem,4.2vw)] leading-tight"
+                  : cx("h-full flex-none text-[1.02rem]", !scroll && "max-sm:h-8"),
             )}
           >
             {text}
@@ -350,7 +377,7 @@ export function Chip({ on, className, ...rest }: ButtonHTMLAttributes<HTMLButton
       aria-pressed={on}
       {...rest}
       className={cx(
-        "inline-flex h-8 items-center gap-1 rounded-full border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex h-8 items-center gap-1 rounded-md border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
         on ? "border-indigo bg-indigo text-on-indigo shadow-xs" : "border-input bg-card hover:border-indigo/60 hover:bg-indigo-wash/60 hover:text-indigo",
         className,
       )}
@@ -362,7 +389,7 @@ export function Chip({ on, className, ...rest }: ButtonHTMLAttributes<HTMLButton
 export function Count({ have, of, noun }: { have: number; of: number; noun?: string }) {
   const left = have < of;
   return (
-    <span className={cx("rounded-full border px-2 py-px text-xs font-medium whitespace-nowrap", left ? "border-gold bg-gold-wash text-ink" : "border-line text-ink-soft")}>
+    <span className={cx("rounded-md px-1.5 py-px text-xs font-medium whitespace-nowrap", left ? "bg-gold-fill text-on-gold" : "text-ink-soft")}>
       {noun ? t("{have} of {of} {noun}", { have, of, noun }) : t("{have} of {of} chosen", { have, of })}
     </span>
   );
@@ -469,7 +496,7 @@ export function ChoiceCard({ title, lines, cta, recommended, onClick }: { title:
     >
       <span className="flex flex-wrap items-center gap-2 font-serif text-lg font-bold">
         {title}
-        {recommended && <span className="rounded-full bg-indigo px-2 py-0.5 font-sans text-xs font-medium text-on-indigo">{t("Recommended")}</span>}
+        {recommended && <span className="rounded-md bg-indigo px-2 py-0.5 font-sans text-xs font-medium text-on-indigo">{t("Recommended")}</span>}
       </span>
       <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
         {lines.map((l) => (

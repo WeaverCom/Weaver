@@ -142,9 +142,7 @@ export function Workshop({ packs, onChange, assistant }: Props) {
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
       <header className="selvedge">
         <div className="flex flex-wrap items-center gap-3">
-          <PageTitle emblem="hammer" className="flex-1">
-            {t("Workshop")}
-          </PageTitle>
+          <PageTitle className="flex-1">{t("Workshop")}</PageTitle>
           <Button onClick={() => setAssistantOpen(true)} title={t("The assistant can design packs and rulesets with you and propose them; you apply each change.")}>
             <Sparkles /> {t("Assistant")}
           </Button>

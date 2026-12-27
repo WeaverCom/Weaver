@@ -138,14 +138,14 @@ for (const [device, viewport] of [
             return fonts.length ? kept.filter((k) => !k).length : -1;
           });
         // Only once the whole page is there: until then it hasn't asked for all its fonts.
-        await expect(page.getByRole("heading", { name: "Start a character" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Make a character, one choice at a time." })).toBeVisible();
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         await expect.poll(missing).toBe(0);
         // The browser's offline switch doesn't reach the offline worker, so the site goes away too.
         state.down = true;
         await context.setOffline(true);
         await page.reload();
-        await expect(page.getByRole("heading", { name: "Start a character" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Make a character, one choice at a time." })).toBeVisible();
         await expect.poll(() => page.evaluate(() => [...document.fonts].filter((f) => f.status === "error").map((f) => f.family))).toEqual([]);
         // Checked moments ago: only the quiet line, no message.
         await expect(warning).toHaveCount(0);
@@ -194,6 +194,7 @@ test.describe("installing", () => {
   test("dismissed, it stays away", async ({ page }) => {
     await page.goto("./");
     await hint(page).getByRole("button", { name: "Dismiss" }).click();
+    await page.getByRole("button", { name: "New character" }).click();
     await expect(page.getByText("Your data stays in this browser")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Your data stays in this browser")).toBeVisible();

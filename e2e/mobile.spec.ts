@@ -64,7 +64,7 @@ async function reachable(page: Page, what: string) {
 test("main screens fit a phone", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await page.getByRole("heading", { name: "Start a character" }).waitFor();
+  await page.getByRole("heading", { name: "Make a character, one choice at a time." }).waitFor();
   await fits(page, "Welcome");
   await page.screenshot({ path: `${shots}/phone-welcome.png` });
 

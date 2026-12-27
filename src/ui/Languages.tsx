@@ -37,7 +37,7 @@ export function Languages({ character: c, registry, more = [], onChange }: Props
       {given.length > 0 && (
         <ul aria-label={t("Languages you know")} className="flex flex-wrap gap-1.5">
           {given.map((l) => (
-            <li key={l.name} className="rounded-full border border-line bg-surface px-3 py-0.5 text-sm">
+            <li key={l.name} className="rounded-md border border-line bg-surface px-3 py-0.5 text-sm">
               {languageName(registry, l.name)} <span className="text-ink-soft">· {l.sources.join(", ")}</span>
             </li>
           ))}

@@ -14,6 +14,21 @@ async function open(page: Page, menu: string) {
   await panel(page).evaluate((e) => Promise.allSettled(e.getAnimations({ subtree: true }).map((a) => a.finished)));
 }
 
+/** The list of your characters, with what makes, brings in and saves them: under an arrow on computers, in the menu on phones. */
+export async function characterList(page: Page) {
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    return page.getByRole("dialog", { name: "Menu" });
+  }
+  await page.getByRole("button", { name: "Your characters", exact: true }).click();
+  return page.getByRole("dialog", { name: "Your characters" });
+}
+
+/** Opens a character from that list. */
+export async function openCharacter(page: Page, name: RegExp) {
+  await (await characterList(page)).getByRole("button", { name }).first().click();
+}
+
 /** Picks a place by its whole text, or by a pattern in it. */
 export async function pickPlace(page: Page, menu: string, place: string | RegExp) {
   await open(page, menu);

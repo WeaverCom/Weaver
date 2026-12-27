@@ -290,7 +290,7 @@ export function CampaignsView(props: Props) {
       {joining && <JoinDialog campaigns={campaigns} text="" onSave={onSave} onJoined={setOpenId} onClose={() => setJoining(false)} />}
       <header className="selvedge flex flex-wrap items-end justify-between gap-3">
         <div>
-          <PageTitle emblem="tower">{t("Campaigns")}</PageTitle>
+          <PageTitle>{t("Campaigns")}</PageTitle>
         </div>
         {!none && (
           <div className="flex flex-wrap gap-2">
@@ -344,7 +344,7 @@ export function CampaignsView(props: Props) {
                       className="flex h-full w-full flex-col gap-2 stitched rounded-xl border border-line bg-surface p-5 text-left shadow-xs transition-colors hover:border-indigo hover:bg-indigo-wash/30"
                     >
                       <span className="flex items-center gap-2">
-                        <span className={cx("rounded-full px-2 py-0.5 text-xs font-medium", c.role === "dm" ? "bg-gold-wash text-ink" : "bg-indigo-wash text-indigo")}>
+                        <span className={cx("rounded-md px-2 py-0.5 text-xs font-medium", c.role === "dm" ? "bg-gold-wash text-ink" : "bg-indigo-wash text-indigo")}>
                           {c.role === "dm" ? t("GM") : t("Player")}
                         </span>
                         <span className="text-xs text-ink-soft">{rulesetShort(c.ruleset)}</span>
@@ -560,6 +560,7 @@ function CampaignPage({
             </div>
             <header className="flex flex-wrap items-start gap-3 max-md:items-center max-md:gap-2">
               <div className="min-w-[min(12rem,100%)] flex-1 md:min-w-[14rem]">
+                {dm && <h2 className="sr-only">{t("Campaign")}</h2>}
                 {dm ? (
                   <input
                     aria-label={t("Campaign name")}

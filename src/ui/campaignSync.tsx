@@ -425,7 +425,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
               />
             )}
           </div>
-          <p className="text-sm text-ink-soft">{t("Not now? You can still send files by hand. Help (left menu) explains both ways.")}</p>
+          <p className="text-sm text-ink-soft">{t("Not now? You can still send files by hand. Help explains both ways.")}</p>
         </section>
         {assistant}
       </>

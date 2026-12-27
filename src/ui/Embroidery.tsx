@@ -1,91 +1,15 @@
 /**
- * Small cross-stitch pictures, drawn stitch by stitch in the look's own thread colours: one beside each page's
- * title, and one for each festival in Settings. Decoration only: hidden from screen readers and
- * from print, and turned off in Settings > Decoration.
+ * Small cross-stitch pictures, drawn stitch by stitch in the look's own thread colours: one for each festival in
+ * Settings. Decoration only: hidden from screen readers. Also the pages' titles.
  */
 import { useMemo, type ReactNode } from "react";
 import type { Festival } from "../core/festivals";
 import { cx } from "./kit";
-import { useTheme } from "./theme";
 
-export type Emblem = "book" | "chest" | "tower" | "hammer" | "spool" | "lantern";
-export type Motif = Emblem | "pine" | "clock" | "redlantern" | "mask" | "egg" | "sun" | "pumpkin";
+export type Motif = "pine" | "clock" | "redlantern" | "mask" | "egg" | "sun" | "pumpkin";
 
 /** Threads: b the accent, g gold, r red, m green, o orange, i plain. A dot is bare cloth. */
 const PATTERNS: Record<Motif, string> = {
-  book: `
-bbbbbb.bbbbbb
-b....bbb....b
-b.gg.b.b.gg.b
-b....b.b....b
-b.gg.b.b.gg.b
-b....b.b....b
-b.gg.b.b.gg.b
-b....b.b....b
-bbbbbb.bbbbbb
-.....bbb.....`,
-  chest: `
-..ggggggggg..
-.gbbbgbgbbbg.
-gbbbbgbgbbbbg
-gbbbbgbgbbbbg
-ggggggggggggg
-gbbbbgrgbbbbg
-gbbbbgggbbbbg
-gbbbbbbbbbbbg
-gbbbbbbbbbbbg
-ggggggggggggg`,
-  tower: `
-......rrr....
-......rrr....
-......i......
-..bb.bbb.bb..
-..bb.bbb.bb..
-..bbbbbbbbb..
-...bbbbbbb...
-...bbgbgbb...
-...bbgbgbb...
-...bbbbbbb...
-...bbbgbbb...
-..bbbgggbbb..
-..bbbgggbbb..`,
-  hammer: `
-..bbbbbbb....
-.bbbbbbbbbb..
-.bbbbbbbbbbb.
-.bbbbbbbbbb..
-..bbbbbbb....
-....ggg......
-....ggg......
-....ggg......
-....ggg......
-....ggg......
-....rrr......
-....rrr......`,
-  spool: `
-..ggggggggg..
-...ggggggg...
-...rrrrrrr...
-...rrrrrrr...
-...rrrrrrr...
-...rrrrrrr...
-...rrrrrrrr..
-...rrrrrrr.r.
-...ggggggg.r.
-..ggggggggg.r
-...........r.`,
-  lantern: `
-.....ggg.....
-....g...g....
-....ggggg....
-...ggggggg...
-...b.....b...
-...b..r..b...
-...b.rgr.b...
-...b.rgr.b...
-...b..g..b...
-...ggggggg...
-..ggggggggg..`,
   pine: `
 ......g......
 .....ggg.....
@@ -207,13 +131,7 @@ export function CrossStitch({ motif, className }: { motif: Motif; className?: st
   );
 }
 
-/** A page's title, with its emblem stitched beside it. */
-export function PageTitle({ emblem, children, className }: { emblem: Emblem; children: ReactNode; className?: string }) {
-  const { appearance } = useTheme();
-  return (
-    <div className={cx("flex items-center gap-4", className)}>
-      <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-4xl">{children}</h2>
-      {appearance.embroidery === "on" && <CrossStitch motif={emblem} className="no-print pointer-events-none -my-2 h-8 md:h-10" />}
-    </div>
-  );
+/** A page's title. */
+export function PageTitle({ children, className }: { children: ReactNode; className?: string }) {
+  return <h2 className={cx("font-serif text-4xl leading-none font-bold md:text-[3.25rem]", className)}>{children}</h2>;
 }

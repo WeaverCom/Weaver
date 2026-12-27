@@ -92,7 +92,12 @@ export function DecorationSettings() {
             </>
           )}
         </Row>
-        <Row title={t("Embroidery")} hint={t("A small picture stitched beside each page's title.")} on={a.embroidery === "on"} onSwitch={(on) => set({ embroidery: on ? "on" : "off" })} />
+        <Row
+          title={t("Embroidery")}
+          hint={t("Stitched creatures on the first page and beside your characters.")}
+          on={a.embroidery === "on"}
+          onSwitch={(on) => set({ embroidery: on ? "on" : "off" })}
+        />
         <Row title={t("Stitched edges")} hint={t("A line of stitches inside the edge of each panel.")} on={a.stitches === "on"} onSwitch={(on) => set({ stitches: on ? "on" : "off" })} />
         <fieldset className="pt-4">
           <legend className="float-left font-medium">{t("Cloth")}</legend>
