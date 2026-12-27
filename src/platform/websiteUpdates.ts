@@ -11,6 +11,10 @@ import { noteWebsiteCheck } from "./updates";
 /** Coming back to the front checks at most this often. */
 const CHECK_EVERY_MS = 10 * 60 * 1000;
 
+/** A new version that didn't arrive whole is fetched again after this long, then twice as long, and so on. */
+const RETRY_AFTER_MS = 2000;
+const RETRIES = 5;
+
 let ready = false;
 const listeners = new Set<() => void>();
 
@@ -51,14 +55,13 @@ async function isWorkersBuild(worker: ServiceWorker): Promise<boolean> {
 
 async function register() {
   const container = navigator.serviceWorker;
-  // A new worker took over: a new version is out, unless this page was already loaded from it.
+  // A new worker is here: a new version is out, unless this page was already loaded from it.
+  const offer = async (worker: ServiceWorker) => {
+    ready = !(await isWorkersBuild(worker));
+    for (const l of listeners) l();
+  };
   container.addEventListener("controllerchange", () => {
-    const worker = container.controller;
-    if (!worker) return;
-    void isWorkersBuild(worker).then((current) => {
-      ready = !current;
-      for (const l of listeners) l();
-    });
+    if (container.controller) void offer(container.controller);
   });
   // sw.js exists only in the website build. Opened without internet, the worker from last time is used.
   const found = await fetch("sw.js", { method: "HEAD", cache: "no-store" }).catch(() => null);
@@ -81,6 +84,21 @@ async function register() {
   document.addEventListener("visibilitychange", checkIfDue);
   setInterval(checkIfDue, 60 * 60 * 1000);
   window.addEventListener("online", check);
+  let retries = 0;
+  registration.addEventListener("updatefound", () => {
+    const worker = registration.installing;
+    worker?.addEventListener("statechange", function changed() {
+      worker.removeEventListener("statechange", changed);
+      if (worker.state !== "redundant") {
+        retries = 0;
+        // Everything is downloaded. It should take over at once, but a browser may keep it waiting behind the old one.
+        void offer(worker);
+      } else if (retries < RETRIES) {
+        // One file that doesn't arrive and the browser drops the whole new version, without a word: look again soon.
+        setTimeout(check, RETRY_AFTER_MS * 2 ** retries++);
+      }
+    });
+  });
   // Opened after an update: lets the worker clear the older build's files. The answer doesn't matter here,
   // because a page can also be newer than the worker for a moment.
   if (container.controller) void isWorkersBuild(container.controller);

@@ -23,10 +23,11 @@ const nextCss = "assets/index-next.css";
 
 /** Serves the build; `deployed` switches to a later one, whose stylesheet has another name and the old one is gone. */
 function site() {
-  const state = { deployed: false, down: false };
+  const state = { deployed: false, down: false, errors: 0 };
   const server: Server = createServer((req, res) => {
     if (state.down) return void req.socket.destroy();
     const file = new URL(req.url!, "http://x").pathname.slice(1) || "index.html";
+    if (state.deployed && file === nextCss && state.errors-- > 0) return void res.writeHead(503).end();
     try {
       if (state.deployed && file === css) throw new Error("gone");
       let body: Buffer | string = read(state.deployed && file === nextCss ? css : file);
@@ -44,7 +45,7 @@ function site() {
 }
 
 /** Runs `use` with the site served, Weaver open on it and its offline worker ready. */
-async function withSite(page: Page, use: (state: { deployed: boolean; down: boolean }) => Promise<void>) {
+async function withSite(page: Page, use: (state: ReturnType<typeof site>["state"]) => Promise<void>) {
   const { state, server } = site();
   await new Promise<void>((done) => server.listen(0, "localhost", done));
   try {
@@ -84,6 +85,15 @@ for (const [device, viewport] of [
         await expect(page.locator(`link[href$="${nextCss}"]`)).toHaveCount(1);
         await expect.poll(caches).toEqual(["weaver-next"]);
         await expect(message).toHaveCount(0);
+      });
+    });
+
+    test("a download of the new version that breaks off is tried again", async ({ page }) => {
+      await withSite(page, async (state) => {
+        state.errors = 1;
+        state.deployed = true;
+        await page.evaluate(() => window.dispatchEvent(new Event("online")));
+        await expect(page.locator("[data-sonner-toast]").filter({ hasText: "A new version of Weaver is ready" })).toBeVisible({ timeout: 15_000 });
       });
     });
 
