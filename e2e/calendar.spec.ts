@@ -1,5 +1,5 @@
 // Finding a date for the next session: the GM (on a computer) asks, a player (on a phone) answers, by files.
-import { pickPlace } from "./menus";
+import { campaignSection, pickPlace } from "./menus";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -34,7 +34,7 @@ test("the GM asks, a player answers, and a date someone can't make is invalid bu
   await gm.getByRole("button", { name: "New campaign" }).first().click();
   await gm.getByRole("dialog").getByRole("textbox").first().fill("Table night");
   await gm.getByRole("button", { name: "Create" }).click();
-  const section = (name: string) => gm.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name }).click();
+  const section = (name: string) => campaignSection(gm, name);
   await section("Calendar");
   await shot(gm, "empty");
 
@@ -167,7 +167,8 @@ test("the GM asks, a player answers, and a date someone can't make is invalid bu
   await gm.getByRole("button", { name: "Create" }).click();
   await ask();
   await expect(cell(gm, "Sat, Jan 16, 6:00 PM")).toHaveAccessibleName(/session in Table night/);
-  await expect(gm.getByRole("list", { name: "On these days" })).toContainText("Table night");
+  // On the day itself, where there's room for its name.
+  await expect(gm.getByRole("main").getByText("Table night").first()).toBeVisible();
   await suggest(gm, "Fri, Jan 15", "7:00 PM");
   await cell(gm, "Thu, Jan 14, 6:00 PM").hover();
   await shot(gm, "other-campaign");

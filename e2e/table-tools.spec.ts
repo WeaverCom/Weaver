@@ -1,6 +1,6 @@
 // The tools for the table: rolls and random tables, shops, the world's calendar, session zero, what the display
 // shows, how hard a fight is, the keepsake book, the pack finder and the test bench.
-import { pickPlace, openCharacter } from "./menus";
+import { campaignSection, pickPlace, openCharacter } from "./menus";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -44,7 +44,7 @@ async function openCampaign(page: Page) {
     .first()
     .click();
 }
-const section = (page: Page, name: string) => page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name, exact: true }).click();
+const section = (page: Page, name: string) => campaignSection(page, name);
 
 test("the GM rolls in secret, and a table's result goes to the loot", async ({ page }) => {
   await start(page, "dm");

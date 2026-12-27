@@ -222,7 +222,7 @@ function OwnTable({ table, registry, onChange }: { table: CampaignTable; registr
         </p>
       )}
       {table.rows.length < MOST_ROWS && (
-        <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add from the compendium")}</span>}>
+        <Disclosure summary={<span className="text-sm font-bold">{t("Add from the compendium")}</span>}>
           <LookupPanel
             registry={registry}
             kinds={ROLLABLE}

@@ -301,7 +301,7 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
                 onClick={() => setSection(id)}
                 className={cx(
                   "rounded-lg border-l-[3px] px-3 py-2 text-left font-medium transition-colors",
-                  id === shown[0] ? "border-gold-fill bg-indigo-wash text-indigo" : "border-transparent hover:bg-sunken/70",
+                  id === shown[0] ? "border-ink font-bold" : "border-transparent text-ink-soft hover:text-ink",
                 )}
               >
                 {label}

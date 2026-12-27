@@ -60,6 +60,9 @@
   --dye-5: #c93400;
   --dye-6: #006a80;
   --on-dye: #ffffff;
+  /* Foes: black thread. */
+  --foe: #111118;
+  --on-foe: #ffffff;
   --madder: #d10f2b;
   --madder-wash: #ffe8eb;
   --moss: #00704a;
@@ -103,6 +106,8 @@
   --dye-4: #6a1fd0;
   --dye-5: #b03500;
   --dye-6: #006a80;
+  --foe: #04051a;
+  --on-foe: #f3f4ff;
   --madder: #ff8a97;
   --madder-wash: #461a35;
   --moss: #6fdcab;
@@ -216,6 +221,8 @@
   --dye-2: var(--madder);
   --dye-3: var(--moss);
   --on-dye: var(--on-indigo);
+  --foe: var(--ink);
+  --on-foe: var(--surface);
 }
 /* Latte's own green, peach and teal are too light under its base color. */
 :root[data-look="latte"] { --dye-3: #2f7a1f; --dye-4: #1e66f5; --dye-5: #b84a05; --dye-6: #117579; }
@@ -327,6 +334,9 @@
   --gold: var(--gold-rail);
   --ring: var(--on-banner);
 }
+/* Stitches in someone's colour on bare cloth; by night lighter, to stand out from it. */
+.sewn { color: var(--banner); }
+:root[data-theme="dark"][data-look="weaver"] .sewn { color: color-mix(in oklab, var(--banner) 55%, var(--ink)); }
 .panel :focus-visible { outline-color: var(--on-banner); }
 :root, [data-accent], [data-app-accent] { --banner: var(--indigo); --on-banner: var(--on-indigo); }
 /* By night Weaver's own blue is deep enough to stay a colour; the lighter one is for text and links. */
@@ -618,6 +628,11 @@
 }
 :root[data-stitches="off"] .stitched::after {
   display: none;
+}
+/* Without the hem, a page's own sections in Weaver's look lie straight on the cloth: no box around them. */
+:root[data-look="weaver"][data-stitches="off"]:not([data-festival]) main .stitched {
+  border-width: 0;
+  padding: 0;
 }
 
 /* Settings > Decoration: the cloths to choose from, a little stronger than on the page so they can be told apart. */

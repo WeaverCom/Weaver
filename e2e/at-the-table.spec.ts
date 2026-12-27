@@ -2,7 +2,7 @@
 // Play. And the GM's side of a fight: several foes at once, and what's asked of the players.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { pickPlace, openCharacter } from "./menus";
+import { campaignSection, pickPlace, openCharacter } from "./menus";
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
@@ -53,7 +53,7 @@ async function fight(page: Page) {
     .getByRole("button", { name: /Fixture campaign/ })
     .first()
     .click();
-  await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Combat", exact: true }).click();
+  await campaignSection(page, "Combat");
 }
 const foe = (id: string, name: string, initiative: number, more = {}) => ({
   id,
@@ -310,7 +310,7 @@ test("a player sells to a shop for its share of the price", async ({ page }) => 
     .getByRole("button", { name: /Fixture campaign/ })
     .first()
     .click();
-  await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Shops", exact: true }).click();
+  await campaignSection(page, "Shops");
   await page.getByRole("combobox", { name: "Sell something to The Copper Heron" }).click();
   await shot(page, "sell");
   await page.getByRole("option", { name: /^Shortbow/ }).click();
@@ -453,7 +453,7 @@ test("a character's numbers say everything in full, nothing ends in dots", async
     .getByRole("button", { name: /Fixture campaign/ })
     .first()
     .click();
-  await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Party", exact: true }).click();
+  await campaignSection(page, "Party");
   await page.getByRole("main").getByRole("button", { name: "Aria Vell", exact: true }).first().click();
   const card = page.getByRole("dialog");
   for (const size of [PC, PHONE]) {

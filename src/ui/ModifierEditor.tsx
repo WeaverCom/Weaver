@@ -62,7 +62,7 @@ export function ModifierEditor({ modifiers, onChange, hint }: Props) {
       {modifiers.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {modifiers.map((m, i) => (
-            <li key={i} className="inline-flex items-center gap-1 rounded-full border border-indigo bg-indigo-wash py-0.5 pr-1 pl-3 text-sm">
+            <li key={i} className="inline-flex items-center gap-1 rounded-md border border-indigo bg-indigo-wash py-0.5 pr-1 pl-3 text-sm">
               {describeModifier(m)}
               {m.note ? <span className="text-ink-soft">, {m.note}</span> : ""}
               <button

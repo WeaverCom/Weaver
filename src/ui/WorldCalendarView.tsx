@@ -262,7 +262,7 @@ function Calendar({ campaign: c, cal, entries, registry, onSave }: ViewProps & {
         </section>
       )}
       {dm && (
-        <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Months, days and moons")}</span>}>
+        <Disclosure summary={<span className="text-sm font-bold">{t("Months, days and moons")}</span>}>
           <Shape key={`${cal.months.length}`} cal={cal} day={day} onChange={set} />
           <Button
             size="sm"

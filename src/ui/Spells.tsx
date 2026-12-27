@@ -35,7 +35,7 @@ interface Props {
 /** Something chosen (a spell, a language) shown as a removable pill. */
 export function Taken({ name, title, onRemove }: { name: string; title?: string; onRemove: () => void }) {
   return (
-    <span title={title} className="inline-flex items-center gap-1 rounded-full border border-indigo bg-indigo-wash py-0.5 pr-1 pl-3 text-sm">
+    <span title={title} className="inline-flex items-center gap-1 rounded-md border border-indigo bg-indigo-wash py-0.5 pr-1 pl-3 text-sm">
       {name}
       <button type="button" aria-label={t("Remove {name}", { name })} onClick={onRemove} className="rounded-md px-1.5 leading-none text-ink-soft hover:bg-madder-wash hover:text-madder">
         ×

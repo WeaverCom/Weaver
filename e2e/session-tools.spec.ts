@@ -1,11 +1,12 @@
 // The GM's tools around a session: preparing it, rumours, secrets, standing, the road, downtime, and fights that change.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { campaignSection } from "./menus";
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
 const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${name}`) });
-const section = (page: Page, name: string) => page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name, exact: true }).click();
+const section = (page: Page, name: string) => campaignSection(page, name);
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true }).click();
 
 /** A picture at both sizes; nothing may widen the phone's page. */

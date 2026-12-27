@@ -89,7 +89,7 @@ function Sales({ campaign, shop }: { campaign: Campaign; shop: Shop }) {
   const sales = salesOf(campaign, shop.id);
   if (!sales.length) return null;
   return (
-    <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("What the party bought ({n})", { n: sales.length })}</span>}>
+    <Disclosure summary={<span className="text-sm font-bold">{t("What the party bought ({n})", { n: sales.length })}</span>}>
       <ul aria-label={t("What the party bought")} className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm">
         {sales.map(({ who, purchase: p }) => (
           <li key={p.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-1.5">
@@ -233,7 +233,7 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
               </li>
             ))}
           </ul>
-          <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Add an item from the compendium")}</span>}>
+          <Disclosure summary={<span className="text-sm font-bold">{t("Add an item from the compendium")}</span>}>
             <LookupPanel
               registry={registry}
               kinds={["item"]}

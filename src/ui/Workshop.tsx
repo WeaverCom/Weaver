@@ -1,4 +1,7 @@
 import { EntryForm } from "./SchemaForm";
+import { Creature } from "./Creature";
+import { FestiveScene } from "./festive/FestiveScene";
+import { campaignLook } from "./panels";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, rebase, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
@@ -150,7 +153,7 @@ export function Workshop({ packs, onChange, assistant }: Props) {
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
-        <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
+        <section className="flex flex-col gap-3">
           {authored.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-ink-soft">{t("Your packs:")}</span>
@@ -187,7 +190,13 @@ export function Workshop({ packs, onChange, assistant }: Props) {
         {current ? (
           <UndoablePackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} rulesets={rulesets} />
         ) : (
-          <p className="text-ink-soft">{authored.length ? t("Choose one of your packs above.") : t("Write a name above to start your first pack, or make a ruleset.")}</p>
+          <div {...campaignLook({ id: "workshop" })} className="panel relative isolate flex min-h-64 flex-1 flex-col p-6 md:p-8">
+            <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
+            <Creature name="eagle" className="min-h-32 w-full flex-1" />
+            <p className="mt-6 font-serif text-2xl leading-tight font-bold md:text-3xl">
+              {authored.length ? t("Choose one of your packs above.") : t("Write a name above to start your first pack, or make a ruleset.")}
+            </p>
+          </div>
         )}
       </div>
     </div>

@@ -4,7 +4,7 @@
  */
 import { MentionArea } from "./mentions";
 import { useState } from "react";
-import { Play, Plus, Save as SaveIcon, Swords, Trash2 } from "lucide-react";
+import { Play, Plus, Save as SaveIcon, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Campaign, Encounter } from "../core/campaign";
 import { totalLevel, type Character } from "../core/character";
@@ -87,11 +87,9 @@ export function PreparedFights({ campaign: c, registry, system, onSave }: { camp
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-line p-3">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-          <Swords className="size-4 text-ink-soft" /> {t("Prepared fights")}
-        </span>
+        <span className="font-bold">{t("Prepared fights")}</span>
         <span className="text-xs text-ink-soft">{t("Only you see them.")}</span>
         <span className="flex-1" />
         {tracked > 0 && (
@@ -121,7 +119,7 @@ export function PreparedFights({ campaign: c, registry, system, onSave }: { camp
       {c.encounters.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {c.encounters.map((e) => (
-            <li key={e.id} className="inline-flex items-center overflow-hidden rounded-full border border-line bg-surface">
+            <li key={e.id} className="inline-flex items-center overflow-hidden rounded-md border border-line bg-surface">
               <button type="button" className="px-3 py-1 text-sm hover:bg-sunken" onClick={() => setEditing(e.id)} title={t("Change {name}", { name: e.name })}>
                 <span className="font-medium">{e.name}</span> <span className="text-ink-soft">· {tn(foes(e), "{n} foe", "{n} foes")}</span>{" "}
                 <DifficultyLine short encounter={e} party={c.party} registry={registry} />
@@ -242,7 +240,7 @@ function EncounterEditor({
       </div>
 
       {e.members.length > 0 && (
-        <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Tactic cards")}</span>}>
+        <Disclosure summary={<span className="text-sm font-bold">{t("Tactic cards")}</span>}>
           <ul className="flex flex-col gap-4 pt-1">
             {[...new Map(e.members.map((m) => [tacticKey(m), m])).values()].map((m) => (
               <li key={m.id} className="flex flex-col gap-1.5">
@@ -256,7 +254,7 @@ function EncounterEditor({
 
       <Disclosure
         summary={
-          <span className="text-sm font-medium text-indigo">
+          <span className="text-sm font-bold">
             {t("As the fight goes on")}
             {later > 0 && ` (${later})`}
           </span>

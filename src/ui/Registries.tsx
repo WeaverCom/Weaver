@@ -177,7 +177,7 @@ export function Registries({ packs, onChange }: Props) {
           )}
         </Paged>
       )}
-      <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Other pack lists")}</span>}>
+      <Disclosure summary={<span className="text-sm font-bold">{t("Other pack lists")}</span>}>
         <div className="mt-2 flex flex-col gap-2">
           <p className="max-w-[72ch] text-sm text-ink-soft">{t("Anyone can publish a list of packs. Add its address and it's searched too.")}</p>
           {urls.length > 0 && (

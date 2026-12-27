@@ -1170,13 +1170,13 @@ function BuildSteps({
           title={open ? undefined : t("Finish the steps before this one first")}
           aria-current={on ? "step" : undefined}
           className={cx(
-            "relative flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-            on ? "bg-indigo-wash" : open && "hover:bg-sunken/70",
+            "relative flex w-full items-start gap-3 border-l-[3px] px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+            on ? "border-ink" : cx("border-transparent", open && "hover:bg-sunken/70"),
           )}
         >
           <span className="mt-0.5">{stepMark(st, open, n)}</span>
           <span className="min-w-0">
-            <span className={cx("block font-medium", on && "text-indigo")}>{s.title}</span>
+            <span className={cx("block", on ? "font-bold" : "font-medium")}>{s.title}</span>
             {left.length > 0 ? (
               <span className="block text-xs text-ink-soft">{left.length === 1 ? left[0].label : tn(left.length, "{n} thing to choose", "{n} things to choose")}</span>
             ) : (
@@ -1198,7 +1198,7 @@ function BuildSteps({
         </div>
         {/* Small screens: the current step, and a button to the full list. */}
         <PhoneMenu
-          className="xl:hidden"
+          className="border-b-0 xl:hidden"
           label={t("Build step")}
           all={t("All steps")}
           value={current}

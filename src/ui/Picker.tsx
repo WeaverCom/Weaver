@@ -55,7 +55,7 @@ const byName = (x: IndexedEntity, y: IndexedEntity) => x.name.localeCompare(y.na
 /** "All the rules": the complete entry, folded away so the overview stays short. */
 function FullRules({ e, registry }: { e: IndexedEntity; registry: ContentRegistry }) {
   return (
-    <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("All the rules for {name}", { name: txName(e) })}</span>}>
+    <Disclosure summary={<span className="text-sm font-bold">{t("All the rules for {name}", { name: txName(e) })}</span>}>
       <EntityDetail e={e} registry={registry} compact />
     </Disclosure>
   );

@@ -46,3 +46,13 @@ export async function placesOf(page: Page, menu: string, look?: () => Promise<vo
   await expect(panel(page)).toHaveCount(0);
   return names;
 }
+
+/** Opens a campaign's section on a computer: a word on the page, or one under "More". */
+export async function campaignSection(page: Page, name: string) {
+  const nav = page.getByRole("navigation", { name: "Campaign sections" });
+  const word = nav.getByRole("button", { name, exact: true });
+  await expect(nav).toBeVisible();
+  if (await word.count()) return word.click();
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name }).click();
+}

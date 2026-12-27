@@ -5,6 +5,7 @@
  * Players see names and order, never monsters' numbers.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Dices, EllipsisVertical, Eye, EyeOff, Hourglass, Pin, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { ABILITIES, ABILITY_NAMES } from "../core/abilities";
@@ -49,6 +50,7 @@ import { FighterSheet } from "./FighterSheet";
 import { UseDots } from "./foeUses";
 import { Badge, Button, cx, Disclosure, inputClass, SelectBox } from "./kit";
 import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
+import { fighterLook, HpLine, TurnPanel } from "./panels";
 import { TacticLine } from "./Tactics";
 
 /** How a fighter did on the last save: what damage halves for. */
@@ -58,7 +60,20 @@ interface SaveMark {
 }
 type Saves = { ability: Ability; dc: number; marks: Record<string, SaveMark>; askId?: string };
 
-export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign: Campaign; own: ReadonlySet<string>; registry: ContentRegistry; onSave: (c: Campaign) => void }) {
+export function CombatTracker({
+  campaign: c,
+  own,
+  registry,
+  onSave,
+  beside,
+}: {
+  campaign: Campaign;
+  own: ReadonlySet<string>;
+  registry: ContentRegistry;
+  onSave: (c: Campaign) => void;
+  /** Where the panel of whoever's turn it is goes; null: a band above the list. */
+  beside: HTMLElement | null | undefined;
+}) {
   const [picked, setPicked] = useState<string[]>([]);
   const [amount, setAmount] = useState("");
   const [saves, setSaves] = useState<Saves | null>(null);
@@ -176,22 +191,34 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
     return () => setLiveSync(false);
   }, [live]);
 
+  const waitingOn = (x: Combatant) => {
+    const p = member(x);
+    return !!p && c.asks.some((a) => a.to.includes(p.id) && answerOf(a, p) === undefined && (a.kind === "damage" || a.kind === "heal"));
+  };
+
+  const turnPanel = () => {
+    if (!active || !now) return null;
+    const p = member(now);
+    const s = stats(now);
+    const cls = p?.classes.map((cl) => `${registry.get(cl.classRef) ? txName(registry.get(cl.classRef)!) : ""} ${cl.level}`.trim()).join(" / ");
+    return (
+      <TurnPanel
+        wide={!!beside}
+        name={now.name}
+        {...fighterLook(now, p, registry)}
+        about={[cls, s.ac !== undefined && `${t("AC")} ${s.ac}`].filter(Boolean).join(", ")}
+        hp={s.hp === undefined ? undefined : { current: s.hp, max: s.hpMax }}
+        waiting={waitingOn(now)}
+        round={combat!.round}
+        onNext={() => onSave(nextTurn(c))}
+        onEnd={() => setEnding(true)}
+      />
+    );
+  };
+
   const header = (
-    <div
-      className={cx(
-        "flex flex-wrap items-center gap-2 max-md:[&>button]:flex-1",
-        // The turn stays at hand while the list scrolls under it.
-        active && "max-md:sticky max-md:top-[3.25rem] max-md:z-20 max-md:-mx-1 max-md:border-b max-md:border-line max-md:bg-surface max-md:px-1 max-md:py-2",
-      )}
-    >
-      {active ? (
-        <>
-          <span className="font-serif text-2xl font-bold max-md:text-xl">{t("Round {n}", { n: combat!.round })}</span>
-          <Button variant="primary" onClick={() => onSave(nextTurn(c))}>
-            {t("Next turn")}
-          </Button>
-        </>
-      ) : (
+    <div className="flex flex-wrap items-center gap-2 empty:hidden max-md:[&>button]:flex-1">
+      {!active && (
         <Button variant="primary" disabled={!order.length} onClick={() => onSave(startCombat(c))}>
           {t("Start the fight")}
         </Button>
@@ -206,13 +233,6 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
           <Plus /> {t("Add the party")}
         </Button>
       )}
-      {!system && active && <AskParty campaign={c} own={own} registry={registry} onSave={onSave} className="max-md:hidden" />}
-      {active && (
-        <Button variant="quiet" className="whitespace-nowrap max-md:flex-none md:ml-auto" aria-label={t("End the fight")} onClick={() => setEnding(true)}>
-          <span className="max-md:hidden">{t("End the fight")}</span>
-          <span className="md:hidden">{t("End")}</span>
-        </Button>
-      )}
     </div>
   );
 
@@ -220,16 +240,17 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
     const isNow = now?.id === x.id;
     const s = stats(x);
     const mark = markOf(x);
-    const waiting = x.characterId ? c.asks.filter((a) => a.to.includes(x.characterId!) && member(x) && answerOf(a, member(x)!) === undefined && (a.kind === "damage" || a.kind === "heal")) : [];
+    const waiting = waitingOn(x);
+    const { look } = fighterLook(x, member(x), registry);
     const def = isNow ? creature(x) : undefined;
     const uses = foeUses(def);
     return (
       <li
         key={x.id}
         className={cx(
-          "group/fighter relative flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border px-2.5 py-1.5 max-md:gap-x-2 max-md:px-2",
-          isNow ? "border-indigo bg-indigo-wash/40" : "border-line",
-          picked.includes(x.id) && "ring-2 ring-gold",
+          "group/fighter relative flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line max-md:gap-x-2 max-md:py-2",
+          isNow ? "py-4" : "py-3",
+          picked.includes(x.id) && "bg-gold-wash shadow-[-0.5rem_0_0_var(--gold-wash),0.5rem_0_0_var(--gold-wash)]",
           (s.hp === 0 || x.hidden) && "opacity-60",
         )}
       >
@@ -239,7 +260,12 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
           aria-label={t("Initiative of {name}", { name: x.name })}
           title={t("Initiative")}
           placeholder="–"
-          className={cx(inputClass, "w-12 max-md:w-10 [appearance:textfield] px-1 py-1 text-center font-bold [&::-webkit-inner-spin-button]:hidden")}
+          // A number in the margin, until it's pointed at.
+          className={cx(
+            inputClass,
+            "w-11 [appearance:textfield] border-transparent bg-transparent px-1 py-1 text-center text-lg placeholder:text-ink-soft hover:border-input max-md:w-10 [&::-webkit-inner-spin-button]:hidden",
+            isNow ? "font-bold" : "text-ink-soft",
+          )}
           value={x.initiative ?? ""}
           onChange={(e) => onSave(updateCombatant(c, x.id, { initiative: e.target.value === "" ? undefined : Math.max(-20, Math.min(60, Math.round(Number(e.target.value) || 0))) }))}
         />
@@ -248,7 +274,7 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
             type="button"
             onClick={() => setSheet({ id: x.id, tab: "actions" })}
             title={t("What {name} can do", { name: x.name })}
-            className="text-left font-serif text-lg font-bold [overflow-wrap:anywhere] hover:text-indigo hover:underline"
+            className={cx("text-left font-serif font-bold [overflow-wrap:anywhere] underline-offset-4 hover:underline", isNow ? "text-3xl leading-tight max-md:text-2xl" : "text-xl")}
           >
             {x.name}
           </button>
@@ -263,15 +289,15 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
             const rule = findCondition(name);
             const end = x.conditionEnds[name];
             return (
-              <span key={name} className="inline-flex items-center rounded-full border border-line bg-sunken text-xs">
-                <button type="button" disabled={!rule} title={rule && t("Read the rules")} className="rounded-l-full py-0.5 pl-2 enabled:hover:text-indigo" onClick={() => rule && setReading(rule)}>
+              <span key={name} className="inline-flex items-center rounded-md bg-sunken text-sm">
+                <button type="button" disabled={!rule} title={rule && t("Read the rules")} className="rounded-l-md py-0.5 pl-2 enabled:hover:text-indigo" onClick={() => rule && setReading(rule)}>
                   {rule ? txName(rule) : name}
                   {end ? `, ${t("until round {n}", { n: end })}` : ""}
                 </button>
                 <button
                   type="button"
                   aria-label={t("Remove {condition} from {name}", { condition: name, name: x.name })}
-                  className="rounded-r-full py-1 pr-1.5 pl-1 text-ink-soft hover:text-ink"
+                  className="rounded-r-md py-1 pr-1.5 pl-1 text-ink-soft hover:text-ink"
                   onClick={() =>
                     onSave(
                       setConditions(
@@ -299,7 +325,7 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
           )}
         </span>
         {/* Phones: the armour class over the hit points, so a fighter keeps to one line. */}
-        <span className="flex items-center gap-2.5 max-md:flex-col max-md:items-end max-md:gap-0">
+        <span className="flex items-center gap-3 max-md:flex-col max-md:items-end max-md:gap-0">
           {s.ac !== undefined && (
             <span className="text-sm whitespace-nowrap text-ink-soft max-md:px-1 max-md:text-xs">
               {t("AC")} {s.ac}
@@ -308,21 +334,22 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
           {s.hp !== undefined && (
             <button
               type="button"
+              {...look}
               aria-label={t("Hit points of {name}: {hp} of {max}", { name: x.name, hp: s.hp, max: s.hpMax ?? s.hp })}
               title={t("Change its hit points")}
               onClick={() => {
                 setPicked([x.id]);
                 setTimeout(() => amountRef.current?.focus());
               }}
-              className="flex w-24 flex-col gap-0.5 rounded-md px-1 text-right hover:bg-sunken max-md:w-[4.5rem]"
+              className="flex items-center gap-4 px-1 hover:bg-sunken max-md:flex-col max-md:items-end max-md:gap-1"
             >
-              <span className="flex items-center justify-end gap-1 leading-none">
-                {waiting.length > 0 && <Hourglass role="img" aria-label={t("waiting for the player")} className="size-3 text-gold" />}
-                <strong className="font-serif text-lg leading-none">{s.hp}</strong>
-                <span className="text-sm text-ink-soft">/ {s.hpMax}</span>
+              <span className="flex max-md:order-last md:w-40 xl:w-56">
+                <HpLine current={s.hp} max={s.hpMax ?? s.hp} className="[--stitch:0.32rem] md:[--stitch:0.5rem] xl:[--stitch:0.7rem]" />
               </span>
-              <span aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-sunken">
-                <span className={cx("block h-full rounded-full", s.hp * 2 > (s.hpMax ?? 1) ? "bg-moss" : "bg-madder")} style={{ width: `${s.hpMax ? Math.min(100, (s.hp / s.hpMax) * 100) : 0}%` }} />
+              <span className="flex min-w-20 items-baseline justify-end gap-1 leading-none max-md:min-w-0">
+                {waiting && <Hourglass role="img" aria-label={t("waiting for the player")} className="size-3 self-center text-gold" />}
+                <strong className="text-lg leading-none">{s.hp}</strong>
+                <span className="text-ink-soft">/ {s.hpMax}</span>
               </span>
             </button>
           )}
@@ -347,7 +374,7 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
     <div
       role="group"
       aria-label={t("Selected fighters")}
-      className="sticky bottom-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-gold bg-card p-2 shadow-lg max-md:bottom-[calc(var(--bottom-bar,0px)+4.25rem)] max-md:gap-1.5"
+      className="sticky bottom-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border-2 border-ink bg-card p-2 max-md:bottom-[calc(var(--bottom-bar,0px)+4.25rem)] max-md:gap-1.5"
     >
       <span className="min-w-0 truncate px-1 text-sm font-semibold max-md:sr-only">{chosen.length === 1 ? chosen[0].name : t("{n} selected", { n: chosen.length })}</span>
       <input
@@ -417,12 +444,14 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
 
   return (
     <div className="flex flex-col gap-3">
+      {beside ? createPortal(turnPanel(), beside) : beside === null && active && <div className="-mx-4 max-md:sticky max-md:top-[3.25rem] max-md:z-20 md:-mx-6">{turnPanel()}</div>}
       {header}
       {!active && order.length > 0 && <p className="text-xs text-ink-soft">{t("Players see the fight once you start it.")}</p>}
       {combat && <RoundNews combat={combat} />}
       {active && <AskResults campaign={c} onSave={onSave} />}
-      {order.length > 0 && <ol className="flex flex-col gap-1.5">{order.map(fighter)}</ol>}
+      {order.length > 0 && <ol className="flex flex-col">{order.map(fighter)}</ol>}
       {bar}
+      {!system && active && <AskParty campaign={c} own={own} registry={registry} onSave={onSave} className="self-start max-md:hidden" />}
       <AddToFight key={active ? "going" : "before"} open={!active} campaign={c} registry={registry} onSave={onSave} onRead={setReading} />
       {active && missing.length > 0 && (
         <Button className="self-start" onClick={() => onSave(missing.reduce((next, p) => addCombatant(next, partyCombatant(p, system, registry)), c))}>
@@ -432,7 +461,7 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
       {combat && order.length > 0 && (
         <Disclosure
           summary={
-            <span className="font-medium text-indigo">
+            <span className="font-bold">
               {t("As the fight goes on")}
               {combat.events?.length ? ` (${combat.events.length})` : ""}
             </span>
@@ -583,16 +612,11 @@ function AddToFight({
           {c.pinned.map((ref) => {
             const e = registry.get(ref);
             return e ? (
-              <span key={ref} className="inline-flex items-center rounded-full border border-line bg-sunken text-sm">
-                <button type="button" className="rounded-l-full px-2.5 py-0.5 hover:text-indigo" onClick={() => onRead(e)}>
+              <span key={ref} className="inline-flex items-center rounded-md bg-sunken text-sm">
+                <button type="button" className="rounded-l-md px-2.5 py-0.5 hover:text-indigo" onClick={() => onRead(e)}>
                   {txName(e)}
                 </button>
-                <button
-                  type="button"
-                  aria-label={t("Unpin {name}", { name: e.name })}
-                  className="rounded-r-full px-1.5 py-0.5 text-ink-soft hover:text-ink"
-                  onClick={() => onSave(togglePinned(c, ref))}
-                >
+                <button type="button" aria-label={t("Unpin {name}", { name: e.name })} className="rounded-r-md px-1.5 py-0.5 text-ink-soft hover:text-ink" onClick={() => onSave(togglePinned(c, ref))}>
                   <X className="size-3" />
                 </button>
               </span>
@@ -600,7 +624,7 @@ function AddToFight({
           })}
         </div>
       )}
-      <Disclosure open={open} summary={<span className="font-medium text-indigo">{t("Add fighters, look up rules")}</span>}>
+      <Disclosure open={open} summary={<span className="font-bold">{t("Add fighters, look up rules")}</span>}>
         <div className="flex flex-col gap-3">
           <form
             className="flex flex-wrap items-center gap-2"

@@ -113,7 +113,7 @@ export function TagsInput({ tags, known, onChange }: { tags: string[]; known: st
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
       {tags.map((tag) => (
-        <span key={tag} className="inline-flex items-center gap-0.5 rounded-full bg-sunken py-0.5 pr-1 pl-2 text-xs">
+        <span key={tag} className="inline-flex items-center gap-0.5 rounded-md bg-sunken py-0.5 pr-1 pl-2 text-xs">
           #{tag}
           <button type="button" aria-label={t("Remove tag {tag}", { tag })} onClick={() => onChange(tags.filter((x) => x !== tag))} className="rounded-full p-0.5 text-ink-soft hover:text-ink">
             <X className="size-3" />

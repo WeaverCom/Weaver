@@ -87,7 +87,7 @@ export function RumoursPage({ campaign: c, onSave }: { campaign: Campaign; onSav
         )}
       </Paged>
       {told.length > 0 && (
-        <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("Already told ({n})", { n: told.length })}</span>}>
+        <Disclosure summary={<span className="text-sm font-bold">{t("Already told ({n})", { n: told.length })}</span>}>
           <ul className="flex flex-col gap-1.5">
             {told.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2">

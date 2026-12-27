@@ -1,6 +1,7 @@
 // The world while the players are away (schemes, weather, what changed), and the tactic cards of foes.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { campaignSection } from "./menus";
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
@@ -30,7 +31,7 @@ async function start(page: Page, section: string, campaign: Record<string, unkno
     .getByRole("button", { name: /Fixture campaign/ })
     .first()
     .click();
-  await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: section, exact: true }).click();
+  await campaignSection(page, section);
 }
 
 test("days pass: a scheme moves on, the weather changes, and the GM reads what happened", async ({ page }) => {

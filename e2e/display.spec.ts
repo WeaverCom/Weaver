@@ -21,6 +21,7 @@ test("the table display follows the GM: the campaign's name, then whose turn it 
   await expect(tv.getByRole("button", { name: "Share with players" })).toHaveCount(0);
 
   // The GM starts a fight: the TV shows the round and who's acting, without being touched.
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Combat$/ }).click();
   await page.getByRole("textbox", { name: "Search the compendium" }).fill("Goblin Warrior");
   await page

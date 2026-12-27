@@ -20,7 +20,7 @@ type Save = (c: Campaign) => void;
 type Go = (section: "handouts" | "combat" | "sessions", page?: string) => void;
 
 const Part = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => (
-  <section aria-label={title} className="flex min-w-0 flex-col gap-2 rounded-lg border border-line p-3">
+  <section aria-label={title} className="flex min-w-0 flex-col gap-2 border-t border-line pt-3">
     <div className="flex flex-wrap items-center gap-2">
       <h4 className="mr-auto font-serif text-xl font-bold">{title}</h4>
       {action}
