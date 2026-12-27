@@ -1,2 +1,0 @@
-- **Share a picture** shows the character: their portrait in its frame, held by two of their creature, with ability scores, hit points, armor, skills, weapons and spells.
-- Portraits are large on the characters page, on the character's panel and beside a fight.

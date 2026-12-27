@@ -1,1 +1,0 @@
-- A page with all your characters, each in their own colour, with a large **New character** button. Open it with **All characters** on any character. On wide screens the button is in the top bar too.

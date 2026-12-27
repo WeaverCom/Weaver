@@ -5,6 +5,32 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-27
+
+### Added
+- A button on the character's panel changes its colour: ready-made ones, or any other. Words in a colour you pick yourself are now made darker or lighter where they would be hard to read.
+- A page with all your characters, each in their own colour, with a large **New character** button. Open it with **All characters** on any character. On wide screens the button is in the top bar too.
+- The first page says what Weaver holds, and each part opens where it's at work in the sample campaign: villains who scheme between sessions, rumours, foes with tactics, and secrets only one player reads.
+- The sample campaign, "The Drowned Bell", has a calendar, a villain halfway through a plan, a rumour that is only half true, and someone only one of the characters can see.
+- The GM hears of every deal: what a player buys or sells, for how much, and what they give each other. A price in the player's favour shows the usual one next to it, so a crown bought for a copper doesn't go unseen. Coins and items a player adds by hand are told too. Settings > Notifications turns these off.
+- The campaign's overview lists deals and changes: purchases, sales, trades, coins and items changed by hand, levels, experience, ability scores and adjustments. The GM's own Weaver works them out by comparing the characters it receives, so a player's can't leave anything out. Characters now note what they sold (character format 14) and campaigns keep the GM's list (campaign format 11; 12 with the display's new choices). Weaver 0.5.0 still reads both from other players.
+
+### Changed
+- The table display can show the party's characters side by side, each with their picture filling the space, and whoever acts standing out. When a map, a handout or anything else fills the screen in a fight, whoever acts is seen at the top right.
+- In a fight, the display no longer shows a map from elsewhere, such as the world's: only the one the fight happens on, unless the GM picks **Map**.
+- What the display shows can be changed on the display itself, from its corner. Entries the party doesn't know yet aren't offered there.
+- Hit points are a ball of yarn with two threads that cross each other, instead of a row of stitches: green, then gold at half, then red at a quarter. In Play, pull the thread to change them. It is the same in the party's list, in fights and on the table display.
+- Less to read while building a character and running a campaign: one short line for each step, "How this works" opens beside the title, and long explanations across the app say the same in fewer words.
+- The lock screen has the new look, a button to show what you type, and fewer words.
+- **Share a picture** shows the character: their portrait in its frame, held by two of their creature, with ability scores, hit points, armor, skills, weapons and spells.
+- Portraits are large on the characters page, on the character's panel and beside a fight. New ones are saved larger, so they stay sharp on a TV.
+
+### Fixed
+- The button that deletes or erases something, in the question asked first, is red again.
+- On phones, the names of the foes in a prepared fight have room to be read.
+- In a campaign that locks characters, a step no longer locks the moment its last choice is made. It stays open until you go on to the next step, so after changing to an ability score method the campaign allows you can still give out the scores. The GM's Weaver accepts those changes too (character format 15; Weaver 0.5.0 still reads it).
+- In the world's relations, two ties between the same entries are drawn apart, so their words no longer lie on each other. The arrows stop at the edge of the entry instead of under it.
+
 ## [0.5.0] - 2026-12-27
 
 ### Added

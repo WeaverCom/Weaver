@@ -1,1 +1,0 @@
-- The lock screen has the new look, a button to show what you type, and fewer words.
