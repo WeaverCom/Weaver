@@ -229,7 +229,7 @@ export function effectText(e: SystemEffect, sys: Pick<SystemEntry, "stats" | "de
       ? `×${v} ${name}`
       : e.op === "set"
         ? `${name} = ${v}`
-        : e.op === "atLeast"
+        : e.op === "minimum"
           ? t("{name} at least {value}", { name, value: v })
           : e.op === "atMost"
             ? t("{name} at most {value}", { name, value: v })

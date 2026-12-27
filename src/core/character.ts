@@ -63,7 +63,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
-  current: 12,
+  current: 13,
   steps: [
     {
       to: 2,
@@ -155,6 +155,8 @@ export const CHARACTER_RECORD = defineFormat({
       // As with languages: a character already in play isn't sent back to building until it next levels up.
       up: (c: Old) => (c.masteries ? c : { ...c, masteries: { picks: [], optional: (c.classes ?? []).length > 0 } }),
     },
+    // Nothing to change: what's saved means the same.
+    { to: 13, what: "Effects on ability scores and critical hits, worth a level or an ability's modifier", up: (c: Old) => c },
   ],
 });
 

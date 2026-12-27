@@ -1,9 +1,9 @@
 {
  "manifest": {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "srd-5-1",
   "name": "System Reference Document 5.1 (2014 rules)",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "The free 5th Edition (2014 rules) content: 12 classes with one subclass each, 9 races with subraces, a background, feats, the SRD spell list, items, conditions, creatures, and the rules glossary (actions, skills, senses).",
   "authors": [
    "SRD 5.1 (see the attribution)",
@@ -59,31 +59,34 @@
        "target": "damage",
        "value": 2,
        "when": {
-        "attack": "melee"
+        "attack": "melee",
+        "ability": "str"
        },
        "minLevel": 1,
        "maxLevel": 8,
-       "note": "Rage (Strength attacks)"
+       "note": "Rage"
       },
       {
        "target": "damage",
        "value": 3,
        "when": {
-        "attack": "melee"
+        "attack": "melee",
+        "ability": "str"
        },
        "minLevel": 9,
        "maxLevel": 15,
-       "note": "Rage (Strength attacks)"
+       "note": "Rage"
       },
       {
        "target": "damage",
        "value": 4,
        "when": {
-        "attack": "melee"
+        "attack": "melee",
+        "ability": "str"
        },
        "minLevel": 16,
        "maxLevel": 20,
-       "note": "Rage (Strength attacks)"
+       "note": "Rage"
       }
      ],
      "toggle": true
@@ -140,7 +143,10 @@
       {
        "target": "speed",
        "value": 10,
-       "note": "Fast Movement (not in heavy armor)"
+       "note": "Fast Movement",
+       "when": {
+        "armor": "not-heavy"
+       }
       }
      ]
     },
@@ -232,7 +238,20 @@
      "level": 20,
      "name": "Primal Champion",
      "description": "At 20th level, you embody the power of the wilds. Your Strength and Constitution scores increase by 4. Your maximum for those scores is now 24.",
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "score",
+       "ability": "str",
+       "value": 4,
+       "max": 24
+      },
+      {
+       "target": "score",
+       "ability": "con",
+       "value": 4,
+       "max": 24
+      }
+     ]
     }
    ],
    "optionalFeatureProgression": [],
@@ -453,7 +472,12 @@
      "level": 2,
      "name": "Jack of All Trades",
      "description": "Starting at 2nd level, you can add half your proficiency bonus, rounded down, to any ability check you make that doesn't already include your proficiency bonus.",
-     "modifiers": []
+     "modifiers": [],
+     "halfProficiency": {
+      "abilities": [],
+      "roundUp": false,
+      "initiative": true
+     }
     },
     {
      "level": 2,
@@ -2070,7 +2094,49 @@
      "level": 1,
      "name": "Martial Arts",
      "description": "Your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are shortswords and any simple melee weapons that don't have the two-handed or heavy property.\nYou gain the following benefits while you are unarmed or wielding only monk weapons and you aren't wearing armor or wielding a shield.\n- You can use Dexterity instead of Strength for the attack and damage rolls of your unarmed strikes and monk weapons.\n- You can roll a d4 in place of the normal damage of your unarmed strike or monk weapon. This die changes as you gain monk levels, as shown in the Martial Arts column of the Monk table.\n- When you use the Attack action with an unarmed strike or a monk weapon on your turn, you can make one unarmed strike as a bonus action. For example, if you take the Attack action and attack with a quarterstaff, you can also make an unarmed strike as a bonus action, assuming you haven't already taken a bonus action this turn.\nCertain monasteries use specialized forms of the monk weapons. For example, you might use a club that is two lengths of wood connected by a short chain (called a nunchaku) or a sickle with a shorter, straighter blade (called a kama).",
-     "modifiers": []
+     "modifiers": [],
+     "weaponStyle": {
+      "die": [
+       4,
+       4,
+       4,
+       4,
+       6,
+       6,
+       6,
+       6,
+       6,
+       6,
+       8,
+       8,
+       8,
+       8,
+       8,
+       8,
+       10,
+       10,
+       10,
+       10
+      ],
+      "ability": "dex",
+      "unarmed": true,
+      "weapons": [
+       {
+        "name": "Shortsword",
+        "with": [],
+        "without": []
+       },
+       {
+        "category": "simple",
+        "kind": "melee",
+        "with": [],
+        "without": [
+         "Two-Handed",
+         "Heavy"
+        ]
+       }
+      ]
+     }
     },
     {
      "level": 2,
@@ -2253,7 +2319,20 @@
      "level": 14,
      "name": "Diamond Soul",
      "description": "Beginning at 14th level, your mastery of ki grants you proficiency in all saving throws.\nAdditionally, whenever you make a saving throw and fail, you can spend 1 ki point to reroll it and take the second result.",
-     "modifiers": []
+     "modifiers": [],
+     "proficiencies": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "saves": [
+       "str",
+       "dex",
+       "con",
+       "int",
+       "wis",
+       "cha"
+      ]
+     }
     },
     {
      "level": 15,
@@ -2554,7 +2633,16 @@
      "level": 6,
      "name": "Aura of Protection",
      "description": "Starting at 6th level, whenever you or a friendly creature within 10 feet of you must make a saving throw, the creature gains a bonus to the saving throw equal to your Charisma modifier (with a minimum bonus of +1). You must be conscious to grant this bonus.\nAt 18th level, the range of this aura increases to 30 feet.",
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "save",
+       "value": {
+        "ability": "cha",
+        "min": 1
+       },
+       "note": "Aura of Protection"
+      }
+     ]
     },
     {
      "level": 7,
@@ -3353,7 +3441,29 @@
      "level": 1,
      "name": "Sneak Attack",
      "description": "Beginning at 1st level, you know how to strike subtly and exploit a foe's distraction. Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack if you have advantage on the attack roll. The attack must use a finesse or a ranged weapon.\nYou don't need advantage on the attack roll if another enemy of the target is within 5 feet of it, that enemy isn't incapacitated, and you don't have disadvantage on the attack roll.\nThe amount of the extra damage increases as you gain levels in this class, as shown in the Sneak Attack column of the Rogue table.",
-     "modifiers": []
+     "modifiers": [],
+     "dice": [
+      "1d6",
+      "1d6",
+      "2d6",
+      "2d6",
+      "3d6",
+      "3d6",
+      "4d6",
+      "4d6",
+      "5d6",
+      "5d6",
+      "6d6",
+      "6d6",
+      "7d6",
+      "7d6",
+      "8d6",
+      "8d6",
+      "9d6",
+      "9d6",
+      "10d6",
+      "10d6"
+     ]
     },
     {
      "level": 1,
@@ -3448,7 +3558,15 @@
      "level": 15,
      "name": "Slippery Mind",
      "description": "By 15th level, you have acquired greater mental strength. You gain proficiency in Wisdom saving throws.",
-     "modifiers": []
+     "modifiers": [],
+     "proficiencies": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "saves": [
+       "wis"
+      ]
+     }
     },
     {
      "level": 16,
@@ -4301,28 +4419,44 @@
      "count": 1,
      "spellLevel": 6,
      "listRef": "warlock",
-     "source": "Mystic Arcanum (6th level)"
+     "source": "Mystic Arcanum (6th level)",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 13,
      "count": 1,
      "spellLevel": 7,
      "listRef": "warlock",
-     "source": "Mystic Arcanum (6th level)"
+     "source": "Mystic Arcanum (6th level)",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 15,
      "count": 1,
      "spellLevel": 8,
      "listRef": "warlock",
-     "source": "Mystic Arcanum (6th level)"
+     "source": "Mystic Arcanum (6th level)",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 17,
      "count": 1,
      "spellLevel": 9,
      "listRef": "warlock",
-     "source": "Mystic Arcanum (6th level)"
+     "source": "Mystic Arcanum (6th level)",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     }
    ],
    "startingEquipment": [
@@ -5327,13 +5461,27 @@
      "level": 3,
      "name": "Improved Critical",
      "description": "Beginning when you choose this archetype at 3rd level, your weapon attacks score a critical hit on a roll of 19 or 20.",
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "critical",
+       "value": 1
+      }
+     ]
     },
     {
      "level": 7,
      "name": "Remarkable Athlete",
      "description": "Starting at 7th level, you can add half your proficiency bonus (round up) to any Strength, Dexterity, or Constitution check you make that doesn't already use your proficiency bonus.\nIn addition, when you make a running long jump, the distance you can cover increases by a number of feet equal to your Strength modifier.",
-     "modifiers": []
+     "modifiers": [],
+     "halfProficiency": {
+      "abilities": [
+       "str",
+       "dex",
+       "con"
+      ],
+      "roundUp": true,
+      "initiative": true
+     }
     },
     {
      "level": 10,
@@ -5345,7 +5493,12 @@
      "level": 15,
      "name": "Superior Critical",
      "description": "Starting at 15th level, your weapon attacks score a critical hit on a roll of 18-20.",
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "critical",
+       "value": 2
+      }
+     ]
     },
     {
      "level": 18,
@@ -5787,7 +5940,12 @@
       ],
       "allowsShield": true
      },
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "hp",
+       "value": "level"
+      }
+     ]
     },
     {
      "level": 6,
@@ -6580,14 +6738,22 @@
      "spells": [
       "hellish-rebuke"
      ],
-     "kind": "innate"
+     "kind": "innate",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 5,
      "spells": [
       "darkness"
      ],
-     "kind": "innate"
+     "kind": "innate",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     }
    ],
    "abilityBonuses": {
@@ -16992,7 +17158,14 @@
    "attunement": true,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "con",
+     "value": 19,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-amulet-of-proof-against-detection-and-location",
@@ -17423,7 +17596,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 27,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-dwarvenkind",
@@ -17436,7 +17616,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "con",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-belt-of-fire-giant-strength",
@@ -17449,7 +17636,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 25,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-frost-giant-strength",
@@ -17462,7 +17656,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 23,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-hill-giant-strength",
@@ -17475,7 +17676,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 21,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-stone-giant-strength",
@@ -17488,7 +17696,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 23,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-storm-giant-strength",
@@ -17501,7 +17716,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 29,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-bit-and-bridle",
@@ -19359,7 +19581,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 19,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-gem-of-brightness",
@@ -19651,7 +19880,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "int",
+     "value": 19,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-healers-kit",
@@ -20012,7 +20248,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "dex",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-awareness",
@@ -20038,7 +20281,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "con",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-greater-absorption",
@@ -20064,7 +20314,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "wis",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-intellect",
@@ -20077,7 +20334,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "int",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-leadership",
@@ -20090,7 +20354,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "cha",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-mastery",
@@ -20160,7 +20431,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-sustenance",

@@ -1,4 +1,5 @@
 import { abilityModifier, type Character, type HpMethod } from "../core/character";
+import { abilityScores } from "../core/modifiers";
 import { campaignHpMethods, type Campaign } from "../core/campaign";
 import { averageRoll, hitPoints } from "../core/hp";
 import type { ContentRegistry } from "../core/registry";
@@ -54,7 +55,7 @@ export function HitPoints({ character: c, registry, onChange, campaign }: Props)
           .map((s, si) => {
             // The first class's level 1 is always the maximum, so its rolls start at level 2.
             const firstLevel = si === 0 && c.classes[0]?.classRef === s.classRef ? 2 : 1;
-            const con = abilityModifier(c.abilityScores.con);
+            const con = abilityModifier(abilityScores(c, registry).con);
             return (
               <div key={s.classRef} className="flex flex-col gap-2">
                 <p className="text-sm font-medium">{tn(s.count, "{class}: {n} roll of a d{die}", "{class}: {n} rolls of a d{die}", { class: s.className, die: s.die })}</p>

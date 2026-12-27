@@ -6,6 +6,7 @@
 import { ABILITY_NAMES } from "./abilities";
 import type { Character } from "./character";
 import { armorBurden } from "./encumbrance";
+import { untrainedArmor } from "./proficiencies";
 import type { ContentRegistry } from "./registry";
 import type { Ability } from "./schema";
 
@@ -67,5 +68,12 @@ export function rollHints(c: Character, reg: ContentRegistry, about: RollAbout):
     const hint = def && hintIn(def.description, about, ref === tired ? c.play.exhaustion : 0);
     return hint ? [{ ref, ...hint }] : [];
   });
-  return [...worn, ...felt];
+  // Without the training for what they wear: disadvantage on whatever takes Strength or Dexterity.
+  const clumsy: RollHint[] =
+    about.kind === "attack" || about.ability === "str" || about.ability === "dex"
+      ? untrainedArmor(c, reg)
+          .filter((a) => a.spoils)
+          .map((a) => ({ ref: a.ref, mode: "disadvantage" }))
+      : [];
+  return [...worn, ...clumsy, ...felt];
 }

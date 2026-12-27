@@ -10,7 +10,7 @@ import { nameFromRef } from "./registry";
 import { abilityModifier, proficiencyBonus, totalLevel, type Character } from "./character";
 import type { ContentRegistry } from "./registry";
 import type { Ability, GrantedSpells, Spellcasting } from "./schema";
-import { collectModifiers, modifierTotal } from "./modifiers";
+import { abilityScores, collectModifiers, modifierTotal } from "./modifiers";
 
 /** Slots per spell level (1-9) for caster level 1-20. */
 export const FULL_CASTER_SLOTS: number[][] = [
@@ -91,8 +91,9 @@ export interface CastingSource {
 export function castingSources(c: Character, reg: ContentRegistry): CastingSource[] {
   const pb = proficiencyBonus(totalLevel(c));
   const mods = collectModifiers(c, reg);
-  const dcBonus = modifierTotal(mods, "spell-dc", {}, c).total;
-  const attackBonus = modifierTotal(mods, "spell-attack", {}, c).total;
+  const scores = abilityScores(c, reg);
+  const dcBonus = modifierTotal(mods, "spell-dc", {}).total;
+  const attackBonus = modifierTotal(mods, "spell-attack", {}).total;
   const out: CastingSource[] = [];
   for (const cl of c.classes) {
     const cls = reg.getKind(cl.classRef, "class");
@@ -104,7 +105,7 @@ export function castingSources(c: Character, reg: ContentRegistry): CastingSourc
     for (const [ref, name, casting] of pairs) {
       if (!casting || !ref) continue;
       const i = cl.level - 1;
-      const mod = abilityModifier(c.abilityScores[casting.ability]);
+      const mod = abilityModifier(scores[casting.ability]);
       // 2014 prepared casters: ability modifier + level (or half level), minimum 1, once they can cast.
       const canCast = casting.progression === "pact" || slotsForCasterLevel(casterLevel(casting.progression, cl.level)).length > 0;
       const prepared = casting.preparedFormula ? (canCast ? Math.max(1, mod + Math.floor(cl.level / casting.preparedFormula.levelDivisor)) : 0) : (casting.prepared[i] ?? 0);
@@ -272,6 +273,10 @@ export interface GrantedSpell {
   ref: string;
   kind: GrantedSpells["kind"];
   source: string;
+  /** The class's level, or the character's: what a table of uses goes by. */
+  level: number;
+  /** Casts that spend no slot. */
+  uses?: GrantedSpells["uses"];
 }
 
 /** Spells given by classes, subclasses, species/lineage and feats at the current level. They don't count against limits. */
@@ -281,7 +286,8 @@ export function grantedSpells(c: Character, reg: ContentRegistry): GrantedSpell[
   const add = (list: GrantedSpells[], atLevel: number, packId: string, source: string, variant?: string) => {
     for (const g of list) {
       if (g.level > atLevel || (g.variant && g.variant !== variant)) continue;
-      for (const ref of g.spells) out.push({ ref: resolveSpellRef(qualifySpell(ref, packId), reg) ?? qualifySpell(ref, packId), kind: g.kind, source });
+      for (const ref of g.spells)
+        out.push({ ref: resolveSpellRef(qualifySpell(ref, packId), reg) ?? qualifySpell(ref, packId), kind: g.kind, source, level: atLevel, ...(g.uses ? { uses: g.uses } : {}) });
     }
   };
   for (const cl of c.classes) {
@@ -302,9 +308,18 @@ export function grantedSpells(c: Character, reg: ContentRegistry): GrantedSpell[
   return out.filter((g, i) => out.findIndex((x) => x.ref === g.ref) === i && reg.getKind(g.ref, "spell"));
 }
 
+/** Spells that can be cast a number of times without a slot: a lineage's, Hunter's Mark, a Mystic Arcanum. */
+export function freeCasts(c: Character, reg: ContentRegistry): (Pick<GrantedSpell, "ref" | "source" | "level"> & { uses: NonNullable<GrantedSpells["uses"]> })[] {
+  const given = grantedSpells(c, reg).flatMap((g) => (g.uses ? [{ ...g, uses: g.uses }] : []));
+  const picked = spellChoiceSlots(c, reg).flatMap((s) => (s.uses ? s.chosen.map((ref) => ({ ref, source: s.source, level: s.classLevel, uses: s.uses! })) : []));
+  return [...given, ...picked].filter((x, i, all) => !!reg.getKind(x.ref, "spell")?.level && all.findIndex((y) => y.ref === x.ref) === i);
+}
+
 export interface SpellChoiceSlot {
   id: string;
   source: string;
+  classLevel: number;
+  uses?: GrantedSpells["uses"];
   spellLevel: number;
   count: number;
   listRef: string;
@@ -323,6 +338,8 @@ export function spellChoiceSlots(c: Character, reg: ContentRegistry): SpellChoic
         out.push({
           id,
           source: ch.source,
+          classLevel: cl.level,
+          ...(ch.uses ? { uses: ch.uses } : {}),
           spellLevel: ch.spellLevel,
           count: ch.count,
           listRef: resolveClassRef(ch.listRef ?? cl.classRef, src.packId, reg),

@@ -16,6 +16,8 @@ const TARGETS: [ModifierTarget, string][] = [
   ["spell-dc", msg("Spell save DC")],
   ["spell-attack", msg("Spell attacks")],
   ["hp", msg("Max HP")],
+  ["score", msg("Ability score")],
+  ["critical", msg("Critical hits")],
 ];
 
 interface Props {
@@ -31,15 +33,21 @@ export function ModifierEditor({ modifiers, onChange, hint }: Props) {
   const [value, setValue] = useState("1");
   const [useProficiency, setUseProficiency] = useState(false);
   const [attack, setAttack] = useState<"" | "melee" | "ranged">("");
-  const [armor, setArmor] = useState<"" | "worn" | "none">("");
+  const [armor, setArmor] = useState<"" | "worn" | "none" | "not-heavy">("");
   const [ability, setAbility] = useState("");
   const [skill, setSkill] = useState("");
+  const [atLeast, setAtLeast] = useState(false);
+  const [byLevel, setByLevel] = useState(false);
   const [note, setNote] = useState("");
+
+  const proficiencyFits = target !== "score" && target !== "critical" && target !== "hp";
+  const critFrom = Math.max(2, Math.min(19, parseInt(value, 10) || 19));
 
   function add() {
     const m: Modifier = {
       target,
-      value: useProficiency ? "proficiency" : Math.max(-30, Math.min(30, parseInt(value, 10) || 0)),
+      value: target === "critical" ? 20 - critFrom : target === "hp" && byLevel ? "level" : proficiencyFits && useProficiency ? "proficiency" : Math.max(-30, Math.min(30, parseInt(value, 10) || 0)),
+      ...(target === "score" ? { ability: (ability || "str") as Modifier["ability"], ...(atLeast ? { op: "minimum" as const } : {}) } : {}),
       ...(attack || armor ? { when: { ...(attack ? { attack } : {}), ...(armor ? { armor } : {}) } } : {}),
       ...(target === "save" && ability ? { ability: ability as Modifier["ability"] } : {}),
       ...(target === "skill" && skill ? { skill } : {}),
@@ -75,14 +83,49 @@ export function ModifierEditor({ modifiers, onChange, hint }: Props) {
           className="w-auto"
           aria-label={t("Modifier applies to")}
           value={target}
-          onValueChange={(v) => setTarget(v as ModifierTarget)}
+          onValueChange={(v) => {
+            setTarget(v as ModifierTarget);
+            if (v === "critical") setValue("19");
+          }}
           options={TARGETS.map(([target, label]) => ({ value: target, label: t(label) }))}
         />
-        {!useProficiency && <input aria-label={t("Modifier value")} type="number" className={cx(inputClass, "w-20")} value={value} onChange={(e) => setValue(e.target.value)} />}
-        <label className="flex items-center gap-1.5 text-sm">
-          <input type="checkbox" className="size-4" checked={useProficiency} onChange={(e) => setUseProficiency(e.target.checked)} />
-          {t("Use proficiency bonus")}
-        </label>
+        {target === "score" && (
+          <>
+            <SelectBox
+              className="w-auto"
+              aria-label={t("Which ability")}
+              value={ability || "str"}
+              onValueChange={setAbility}
+              options={ABILITIES.map((a) => ({ value: a, label: t(ABILITY_NAMES[a]) }))}
+            />
+            <SelectBox
+              className="w-auto"
+              aria-label={t("How it changes")}
+              value={atLeast ? "minimum" : "add"}
+              onValueChange={(v) => setAtLeast(v === "minimum")}
+              options={[
+                { value: "add", label: t("Add") },
+                { value: "minimum", label: t("At least") },
+              ]}
+            />
+          </>
+        )}
+        {target === "critical" && <span className="text-sm">{t("From a roll of")}</span>}
+        {(!useProficiency || !proficiencyFits) && !(target === "hp" && byLevel) && (
+          <input aria-label={t("Modifier value")} type="number" className={cx(inputClass, "w-20")} value={value} onChange={(e) => setValue(e.target.value)} />
+        )}
+        {proficiencyFits && (
+          <label className="flex items-center gap-1.5 text-sm">
+            <input type="checkbox" className="size-4" checked={useProficiency} onChange={(e) => setUseProficiency(e.target.checked)} />
+            {t("Use proficiency bonus")}
+          </label>
+        )}
+        {target === "hp" && (
+          <label className="flex items-center gap-1.5 text-sm">
+            <input type="checkbox" className="size-4" checked={byLevel} onChange={(e) => setByLevel(e.target.checked)} />
+            {t("1 for each level")}
+          </label>
+        )}
         {target === "save" && (
           <SelectBox
             className="w-auto"
@@ -114,7 +157,7 @@ export function ModifierEditor({ modifiers, onChange, hint }: Props) {
             ]}
           />
         )}
-        {target === "ac" && (
+        {(target === "ac" || target === "speed") && (
           <SelectBox
             className="w-auto"
             aria-label={t("Only when")}
@@ -124,6 +167,7 @@ export function ModifierEditor({ modifiers, onChange, hint }: Props) {
               { value: "", label: t("Always") },
               { value: "worn", label: t("Wearing armor") },
               { value: "none", label: t("Not wearing armor") },
+              { value: "not-heavy", label: t("Not wearing heavy armor") },
             ]}
           />
         )}

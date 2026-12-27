@@ -130,15 +130,19 @@ Rules code never checks for a specific class, feat or item. Packs (and the playe
 
 | Building block | Where it lives | Example | Read by |
 |---|---|---|---|
-| `modifiers: [{ target, value, when?, ability?, skill? }]` | features, traits, feats, optional features, items, inventory entries, `custom.modifiers` | Ring of Protection `{ac +1}`, `{save +1}`; Archery `{attack +2, when: {attack: "ranged"}}`; Alert `{initiative, value: "proficiency"}` | `src/core/modifiers.ts` → AC, saves, initiative, speed, skills, attacks, damage, spell DC/attack, HP |
+| `modifiers: [{ target, value, op?, max?, when?, ability?, skill? }]` | features, traits, feats, optional features, items, inventory entries, `custom.modifiers` | Ring of Protection `{ac +1}`, `{save +1}`; Archery `{attack +2, when: {attack: "ranged"}}`; Alert `{initiative, value: "proficiency"}`; Aura of Protection `{save, value: {ability: "cha", min: 1}}`; Amulet of Health `{score, ability: "con", value: 19, op: "minimum"}`; Improved Critical `{critical, value: 1}` | `src/core/modifiers.ts` → ability scores, AC, saves, initiative, speed, skills, attacks, critical hits, damage, spell DC/attack, HP |
+| `proficiencies: { armor, weapons, tools, saves? }` | features, traits, feats | Slippery Mind `{saves: ["wis", "cha"]}` | the sheet, attacks, saves |
+| `weaponStyle: { die, ability, unarmed, weapons }` | features | Martial Arts: a die for each level, Dexterity, simple melee weapons | attacks, while no armor or shield is worn |
+| `halfProficiency: { abilities, roundUp, initiative }` | features | Jack of All Trades | skills, initiative |
+| `dice` | features | Sneak Attack, for each level | roll buttons in Play |
 | `acFormula` | features | Unarmored Defense `10 + DEX + CON` | AC options |
 | `armor` / `weapon` | items | Chain Mail `{heavy, 16}`, Longbow `{martial, ranged, 1d8 piercing, 150/600}` | AC, attacks |
 | `weapon.ammo`, `armor.strength`, `armor.stealthDisadvantage` | items | Longbow `Arrow`; Plate Armor `15`, `true` | ammunition in Play; speed; Stealth rolls and the sheet |
 | `masteries: { count, kind? }` | features, feats | Weapon Mastery `{count: 2, kind: "melee"}`, or a count for each level | the "Weapon mastery" step in Build; attacks |
 | `levelGrants: [{ level, grants }]` | classes, subclasses | Bard `{2: expertise 2}`, `{9: expertise 2}` | skill Expertise limit, extra skill pick slots |
 | `grants` | feats | Skilled `{skills: 3}` | skill pick slots |
-| `grantedSpells: [{ level, spells, kind, variant? }]` | classes, subclasses, species, feats | Life Domain spells; Drow lineage spells | "always available" spells (don't count against limits) |
-| `spellChoices: [{ level, count, spellLevel, listRef }]` | classes, subclasses | Mystic Arcanum `11: one level-6 Warlock spell`, ... | extra spell pick slots |
+| `grantedSpells: [{ level, spells, kind, variant?, uses? }]` | classes, subclasses, species, feats | Life Domain spells; Drow lineage spells; Hunter's Mark with `uses`, its casts without a slot | "always available" spells (don't count against limits) |
+| `spellChoices: [{ level, count, spellLevel, listRef, uses? }]` | classes, subclasses | Mystic Arcanum `11: one level-6 Warlock spell`, ... | extra spell pick slots |
 | `optionalFeatureProgression`, `featSlots`, `spellcasting`, `skillChoices` | classes, subclasses | invocations per level, ASI levels, casting tables | option/feat/spell/skill pickers |
 
 Converters fill these from data where it exists and from rules text where it doesn't (e.g. "Expertise in two of your skill proficiencies", "Choose one level 6 Warlock spell ... levels 13 (level 7 spell)"), so imported content works the same as the core. `scripts/srd-overlay.json` fixes the few things the SRD only states in prose. Item attack/damage modifiers apply only to that item; item modifiers apply while equipped and, if the item needs it, attuned.
@@ -183,7 +187,7 @@ Weapon proficiency is matched against proficiency **text**, so "Martial weapons"
 
 `src/core/rulesets.ts`. A pack declares `manifest.ruleset` (any id) and optionally `compatibleWith`; each character has one ruleset and only sees packs that fit it (one content registry per ruleset). Edition differences are flags on a ruleset definition (e.g. `abilityIncreases: "background" | "species"`), plus data in packs (caster type `half` vs `half-floor`, `preparedFormula`, species `abilityBonuses`, feat slots...). Known: `5e-2024` (core: SRD 5.2) and `5e-2014` (core: SRD 5.1). Unknown ids (a future revision, a homebrew system) work with the newest rules as defaults; adding a revision = one definition + its core pack.
 
-The the community data format converters take an edition (`2024` prefers 2024 entries and skips reprints; `2014` prefers classic entries and reads the `srd` flag), so the 2014 core, 2024 core and user imports of either edition all go through the same tested code.
+The community data format converters take an edition (`2024` prefers 2024 entries and skips reprints; `2014` prefers classic entries and reads the `srd` flag), so the 2014 core, 2024 core and user imports of either edition all go through the same tested code.
 
 ## Roadmap
 

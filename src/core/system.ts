@@ -121,12 +121,12 @@ function haveVars(c: Character, reg: ContentRegistry | undefined): Record<string
 }
 
 type Op = AppliedEffect["op"];
-const OPS: Op[] = ["add", "multiply", "set", "atLeast", "atMost"];
+const OPS: Op[] = ["add", "multiply", "set", "minimum", "atMost"];
 function applyOp(op: Op, x: number, v: number): number {
   if (op === "add") return x + v;
   if (op === "multiply") return Math.floor(x * v);
   if (op === "set") return v;
-  return op === "atLeast" ? Math.max(x, v) : Math.min(x, v);
+  return op === "minimum" ? Math.max(x, v) : Math.min(x, v);
 }
 
 /**

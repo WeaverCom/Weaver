@@ -9,11 +9,13 @@ import { abilityModifier, proficiencyBonus, totalLevel, type Character } from ".
 import { hitPoints } from "./hp";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import type { Resource } from "./schema";
-import { spellSlots } from "./spellcasting";
+import { freeCasts, spellSlots } from "./spellcasting";
 import { withEvents, type NewEvent } from "./activity";
 import { setStatus } from "./progress";
-import { inventoryItem } from "./modifiers";
+import { abilityScores, inventoryItem } from "./modifiers";
 import { itemByName, takeOut } from "./equipment";
+import { t } from "../i18n";
+import { txName } from "../i18n/content";
 
 export interface ResourceState {
   id: string;
@@ -27,12 +29,15 @@ export interface ResourceState {
   die?: number;
 }
 
-function maxOf(r: Resource, level: number, c: Character): number {
+function maxOf(r: Pick<Resource, "max">, level: number, c: Character, reg: ContentRegistry): number {
   if (typeof r.max === "number") return r.max;
   if (r.max === "proficiency") return proficiencyBonus(totalLevel(c));
   if (Array.isArray(r.max)) return r.max[Math.min(20, Math.max(1, level)) - 1] ?? 0;
-  return Math.max(r.max.min, abilityModifier(c.abilityScores[r.max.ability]));
+  return Math.max(r.max.min, abilityModifier(abilityScores(c, reg)[r.max.ability]));
 }
+
+/** The counter of a spell's casts that spend no slot. */
+export const freeCastId = (spellRef: string) => `free-cast:${spellRef}`;
 
 /** Source ref of the player's own resources (Customize > Your own limited uses). */
 export const CUSTOM_SOURCE = "custom";
@@ -41,7 +46,7 @@ export function resources(c: Character, reg: ContentRegistry): ResourceState[] {
   const out: ResourceState[] = [];
   const level = totalLevel(c);
   const push = (sourceRef: string, source: string, r: Resource, lvl: number) => {
-    const max = maxOf(r, lvl, c);
+    const max = maxOf(r, lvl, c, reg);
     if (max <= 0) return;
     const id = `${sourceRef}#${r.name}`;
     if (out.some((x) => x.id === id)) return;
@@ -70,6 +75,12 @@ export function resources(c: Character, reg: ContentRegistry): ResourceState[] {
     for (const t of [...species.traits.filter((x) => !replaced.has(x.name)), ...(variant?.traits ?? [])]) {
       if (t.resource && traitLevel(t) <= level) push(species.ref, species.name, t.resource, level);
     }
+  }
+  for (const g of freeCasts(c, reg)) {
+    const max = maxOf(g.uses, g.level, c, reg);
+    const id = freeCastId(g.ref);
+    if (max > 0)
+      out.push({ id, name: t("{spell}, no slot", { spell: txName(reg.get(g.ref)!) }), source: g.source, max, used: Math.min(max, c.play.resourcesUsed[id] ?? 0), recharge: g.uses.recharge });
   }
   for (const r of c.custom.resources) push(CUSTOM_SOURCE, "Custom", r, level);
   // Charges of carried items (a wand's charges): the item's own count, or the one the player gave it.
@@ -294,7 +305,7 @@ export function spendHitDie(c: Character, classRef: string, roll: number, reg: C
   const hd = hitDice(c, reg).find((h) => h.classRef === classRef);
   if (!hd || hd.used >= hd.max) return c;
   const before = currentHp(c, reg).current;
-  const healed = heal(c, Math.max(0, roll + abilityModifier(c.abilityScores.con)), reg, { quiet: true });
+  const healed = heal(c, Math.max(0, roll + abilityModifier(abilityScores(c, reg).con)), reg, { quiet: true });
   const after = currentHp(healed, reg).current;
   return touch(
     healed,

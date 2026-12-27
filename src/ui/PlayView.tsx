@@ -52,6 +52,7 @@ import { nextRound, startRounds, stopRounds } from "../core/durations";
 import { addCompanion, hurtCompanion, removeCompanion, updateCompanion } from "../core/companions";
 import { setStatus } from "../core/progress";
 import { characterSpells, TIMING_LABELS, timingOfText, turnOptions, type PlaySpell, type Timing, type TurnOption } from "../core/turn";
+import { untrainedArmor, untrainedText } from "../core/proficiencies";
 import { describeModifier } from "../core/modifiers";
 import { Switch } from "@/components/ui/switch";
 import { togglePin } from "../core/layout";
@@ -243,6 +244,7 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
     setLiveSync(true);
     return () => setLiveSync(false);
   }, [live]);
+  const untrained = untrainedText(untrainedArmor(c, registry));
   const [resting, setResting] = useState<string | null>(null);
   const finishShortRest = () => {
     const asked = asks.find((a) => a.id === resting);
@@ -357,6 +359,7 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
           }}
           onDrop={(a) => onChange(turnDown(c, a))}
         />
+        {untrained && <p className="rounded-md border border-gold/60 bg-gold-wash px-3 py-2 text-sm">{untrained}</p>}
         {partsArr.visible.some((p) => p.id === "vitals") && <Vitals c={c} registry={registry} onChange={onChange} />}
         {partsArr.visible.some((p) => p.id === "pinned") && <PinnedBar c={c} registry={registry} onChange={onChange} />}
       </div>
@@ -667,6 +670,16 @@ const TIMING_HINTS: Record<Timing, string> = {
 };
 const TIMING_RULES: Record<Timing, string | undefined> = { action: "Action", bonus: "Bonus Action", reaction: "Reaction", other: undefined, passive: undefined };
 
+/** The dice a feature adds (Sneak Attack): once as they are, and doubled for a critical hit. */
+function FeatureDice({ name, dice }: { name: string; dice: string }) {
+  return (
+    <div className="mt-1 flex flex-wrap gap-1.5">
+      <RollButton label={t("Roll {dice}", { dice })} onRoll={() => rollDice(name, dice)} />
+      <RollButton label={t("Critical hit")} onRoll={() => rollDice(name, dice, true)} />
+    </div>
+  );
+}
+
 function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character; registry: ContentRegistry; onChange: (c: Character) => void }) {
   const kindLabel = { spell: t("Spell"), attack: t("Attack"), basic: t("Basic"), feature: t("Feature") }[o.kind];
   // Shown in the interface language when a translation exists; the option itself keeps the pack's words.
@@ -699,6 +712,7 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
               const f = parseDice(o.attack!.damage);
               rollTest(t("{name}: attack", { name: o.name }), o.attack!.bonus, {
                 about: { kind: "attack" },
+                critFrom: o.attack!.critFrom,
                 ...(f ? { critDamage: { label: t("{name}: critical damage", { name: o.name }), formula: f } } : {}),
               });
             }}
@@ -715,6 +729,7 @@ function OptionCard({ o, c, registry, onChange }: { o: TurnOption; c: Character;
           {o.ammo?.length === 0 && <span className="self-center text-xs text-madder">{t("No ammunition left")}</span>}
         </div>
       )}
+      {o.dice && <FeatureDice name={shown.name} dice={o.dice} />}
       {o.spell && (
         <div className="mt-1.5">
           <SpellControls sp={o.spell} c={c} registry={registry} onChange={onChange} />
@@ -1123,6 +1138,7 @@ function FeaturesTab({ c, registry, onChange }: TabProps) {
                       <span className="text-xs text-ink-soft">{f.source}</span>
                     </div>
                     {f.description && <Clamp className="mt-1" text={shown.description} lines={2} />}
+                    {f.dice && <FeatureDice name={shown.name} dice={f.dice} />}
                     {r && (
                       <div className="mt-1.5">
                         <Uses r={r} c={c} registry={registry} onChange={onChange} />

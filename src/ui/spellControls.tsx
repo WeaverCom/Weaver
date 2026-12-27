@@ -4,7 +4,7 @@ import { Dices } from "lucide-react";
 import type { Character } from "../core/character";
 import { withEvents } from "../core/activity";
 import { trackSpell } from "../core/durations";
-import { setPlay, togglePactSlot, toggleSlot } from "../core/play";
+import { freeCastId, resources, setPlay, togglePactSlot, toggleSlot } from "../core/play";
 import { proficiencyBonus, totalLevel } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import { spellSlots } from "../core/spellcasting";
@@ -47,7 +47,7 @@ export function RollButton({ label, onRoll }: { label: string; onRoll: () => voi
   );
 }
 
-type How = { slot: number } | { pact: true } | { ritual: true } | { free: true };
+type How = { slot: number } | { pact: true } | { ritual: true } | { free: true } | { uses: string };
 
 /** The character after casting: the slot spent, concentration moved, its duration tracked. Undefined when the player thinks better of it. */
 async function castSpell(c: Character, registry: ContentRegistry, sp: PlaySpell, how: How): Promise<Character | undefined> {
@@ -65,6 +65,7 @@ async function castSpell(c: Character, registry: ContentRegistry, sp: PlaySpell,
   let next = c;
   if ("slot" in how) next = toggleSlot(next, how.slot, true, registry, { quiet: true });
   if ("pact" in how) next = togglePactSlot(next, true, registry, { quiet: true });
+  if ("uses" in how) next = setPlay(next, { resourcesUsed: { ...next.play.resourcesUsed, [how.uses]: (next.play.resourcesUsed[how.uses] ?? 0) + 1 } });
   const left = "slot" in how ? (slots[how.slot - 1] ?? 0) - (next.play.slotsUsed[how.slot - 1] ?? 0) : (pact?.count ?? 0) - next.play.pactSlotsUsed;
   next = withEvents(next, [
     {
@@ -83,7 +84,10 @@ export function SpellControls({ sp, c, registry, onChange }: { sp: PlaySpell; c:
   const { slots, pact } = spellSlots(c, registry);
   const def = sp.def;
   const name = tx(def).name;
+  // Casts it gets without a slot (a lineage's spells) go first: they cost nothing else.
+  const free = resources(c, registry).find((r) => r.id === freeCastId(sp.ref) && r.used < r.max);
   const ways = [
+    ...(free ? [{ id: "free", level: def.level, how: { uses: free.id } as How }] : []),
     ...slots.flatMap((max, i) => (i + 1 >= def.level && max > (c.play.slotsUsed[i] ?? 0) ? [{ id: String(i + 1), level: i + 1, how: { slot: i + 1 } as How }] : [])),
     ...(pact && pact.level >= def.level && pact.count > c.play.pactSlotsUsed ? [{ id: "pact", level: pact.level, how: { pact: true } as How }] : []),
   ];
@@ -97,6 +101,8 @@ export function SpellControls({ sp, c, registry, onChange }: { sp: PlaySpell; c:
     if (next) onChange(next);
   };
   const effect = roll.effect;
+  const wayName = (w: (typeof ways)[number]) =>
+    w.id === "free" ? t("No slot, {n} left", { n: free!.max - free!.used }) : w.id === "pact" ? t("Pact slot, level {n}", { n: w.level }) : t("Level {n} slot", { n: w.level });
   return (
     <div className="flex flex-col gap-2">
       {(roll.attack || roll.save || effect) && (
@@ -144,12 +150,12 @@ export function SpellControls({ sp, c, registry, onChange }: { sp: PlaySpell; c:
                   type="button"
                   role="radio"
                   aria-checked={w === way}
-                  aria-label={w.id === "pact" ? t("Pact slot, level {n}", { n: w.level }) : t("Level {n} slot", { n: w.level })}
-                  title={w.id === "pact" ? t("Pact slot, level {n}", { n: w.level }) : t("Level {n} slot", { n: w.level })}
+                  aria-label={wayName(w)}
+                  title={wayName(w)}
                   onClick={() => setPicked(w.id)}
                   className={cx("min-w-7 rounded-md px-1.5 py-0.5 text-sm font-semibold max-md:min-w-8 max-md:py-1", w === way ? "bg-card text-indigo shadow-xs" : "text-ink-soft hover:text-ink")}
                 >
-                  {w.id === "pact" ? t("Pact") : w.level}
+                  {w.id === "free" ? t("No slot") : w.id === "pact" ? t("Pact") : w.level}
                 </button>
               ))}
             </span>

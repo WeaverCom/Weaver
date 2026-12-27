@@ -9,6 +9,7 @@
  * "in the same pack".
  */
 import { z } from "zod";
+import { addRuleNumbers } from "./formats/ruleNumbers";
 import { defineFormat, NEWER, upgrade } from "./versions";
 
 /**
@@ -18,7 +19,7 @@ import { defineFormat, NEWER, upgrade } from "./versions";
 export const PACK_FORMAT = defineFormat({
   kind: "pack",
   field: "manifest.schemaVersion",
-  current: 3,
+  current: 4,
   steps: [
     {
       to: 2,
@@ -29,6 +30,11 @@ export const PACK_FORMAT = defineFormat({
       to: 3,
       what: "Weapon masteries a feature or feat gives (masteries); the ammunition a weapon uses (weapon.ammo); the Strength armor needs and whether it spoils Stealth (armor.strength, armor.stealthDisadvantage); what a mastery property does (rules of category mastery)",
       up: (p) => p,
+    },
+    {
+      to: 4,
+      what: "Effects on ability scores and critical hits, worth a level or an ability's modifier; saving throws, weapon dice, half proficiency and dice from features; casts that spend no slot",
+      up: (p) => (Array.isArray(p.content) ? { ...p, content: addRuleNumbers(structuredClone(p.content)) } : p),
     },
   ],
 });
@@ -59,20 +65,35 @@ const Text = z.string().max(20_000);
  * feats, options, items (while equipped, and attuned if required), and the player's custom list.
  * Examples: Ring of Protection {ac +1}, {save +1}; Archery {attack +2 when ranged}; Alert {initiative +proficiency}.
  */
-export const ModifierTarget = z.enum(["ac", "initiative", "speed", "save", "skill", "attack", "damage", "spell-dc", "spell-attack", "hp"]);
+export const ModifierTarget = z.enum(["ac", "initiative", "speed", "save", "skill", "attack", "damage", "spell-dc", "spell-attack", "hp", "score", "critical"]);
 export type ModifierTarget = z.infer<typeof ModifierTarget>;
 export const Modifier = z.object({
+  /** "score" changes an ability score (give `ability`). "critical" is how far below 20 a critical hit starts: 1 = 19-20. */
   target: ModifierTarget,
-  /** A number, or "proficiency" for the proficiency bonus. */
-  value: z.union([z.number().int().min(-30).max(30), z.literal("proficiency")]),
+  /**
+   * A number, "proficiency" for the proficiency bonus, "level" for the level (the class's, on its features), or an
+   * ability's modifier (Aura of Protection: `{ ability: "cha", min: 1 }`).
+   */
+  value: z.union([
+    z.number().int().min(-30).max(30),
+    z.literal("proficiency"),
+    z.literal("level"),
+    z.object({ ability: z.enum(["str", "dex", "con", "int", "wis", "cha"]), min: z.number().int().min(-5).max(10).default(0) }),
+  ]),
+  /** For "score": "minimum" raises the score to the value (Amulet of Health). Unset: it's added. */
+  op: z.enum(["add", "minimum"]).optional(),
+  /** For "score": what adding can't take the score past ("to a maximum of 20"). */
+  max: z.number().int().min(1).max(30).optional(),
   /** Conditions. Unset = always. */
   when: z
     .object({
       attack: z.enum(["melee", "ranged"]).optional(),
-      armor: z.enum(["worn", "none"]).optional(),
+      armor: z.enum(["worn", "none", "not-heavy"]).optional(),
+      /** For "attack" and "damage": only attacks made with this ability (Rage: Strength). */
+      ability: z.enum(["str", "dex", "con", "int", "wis", "cha"]).optional(),
     })
     .optional(),
-  /** For "save": only this ability's save. For "skill": only this skill. Unset = all. */
+  /** For "save": only this ability's save. For "score": the ability. For "skill": only this skill. Unset = all. */
   ability: z.enum(["str", "dex", "con", "int", "wis", "cha"]).optional(),
   skill: z.string().max(60).optional(),
   note: z.string().max(200).optional(),
@@ -91,6 +112,17 @@ export const Grants = z.object({
 });
 export type Grants = z.infer<typeof Grants>;
 
+/** How many uses: a number, a 20-entry table by level, an ability modifier ({ability, min}), or "proficiency". */
+const UseCount = z.union([
+  z.number().int().min(0).max(100),
+  z.array(z.number().int().min(0).max(100)).length(20),
+  z.object({ ability: z.enum(["str", "dex", "con", "int", "wis", "cha"]), min: z.number().int().min(0).max(10).default(1) }),
+  z.literal("proficiency"),
+]);
+
+/** Casts of each spell that spend no slot. */
+const FreeCasts = z.object({ max: UseCount, recharge: z.enum(["short", "long"]) });
+
 /**
  * Spells a source gives without using the normal picks: always-prepared domain/oath spells,
  * lineage spells. `level` is the class level (class/subclass) or character level (species/feat).
@@ -101,6 +133,7 @@ export const GrantedSpells = z.object({
   kind: z.enum(["prepared", "known", "innate"]),
   /** Species only: the lineage/variant id this applies to. */
   variant: z.string().max(120).optional(),
+  uses: FreeCasts.optional(),
 });
 export type GrantedSpells = z.infer<typeof GrantedSpells>;
 
@@ -113,6 +146,7 @@ export const SpellChoice = z.object({
   listRef: z.string().max(120).optional(),
   /** Feature name, for display ("Mystic Arcanum"). */
   source: z.string().max(200),
+  uses: FreeCasts.optional(),
 });
 export type SpellChoice = z.infer<typeof SpellChoice>;
 
@@ -125,16 +159,10 @@ export const LevelGrant = z.object({
 
 /**
  * A limited-use resource (Rage, Bardic Inspiration, Breath Weapon uses...).
- * `max`: a number, a 20-entry table by level, an ability modifier ({ability, min}), or "proficiency".
  */
 export const Resource = z.object({
   name: z.string().min(1).max(200),
-  max: z.union([
-    z.number().int().min(0).max(100),
-    z.array(z.number().int().min(0).max(100)).length(20),
-    z.object({ ability: z.enum(["str", "dex", "con", "int", "wis", "cha"]), min: z.number().int().min(0).max(10).default(1) }),
-    z.literal("proficiency"),
-  ]),
+  max: UseCount,
   recharge: z.enum(["short", "long", "none"]),
   /** Some resources come back partly on a Short Rest (2024 Rage: one use). */
   shortRestRegain: z.number().int().min(1).max(100).optional(),
@@ -154,11 +182,49 @@ export const AcFormula = z.object({
 });
 export type AcFormula = z.infer<typeof AcFormula>;
 
+/**
+ * A way of fighting that changes some weapons (Martial Arts): a die that can take the place of their damage, and an
+ * ability that can take the place of Strength. It counts while no armor and no shield are worn.
+ */
+export const WeaponStyle = z.object({
+  /** The die's size by class level. */
+  die: z.array(z.number().int().min(2).max(20)).length(20),
+  ability: Ability,
+  unarmed: z.boolean().default(true),
+  /** The weapons it's for: any that fits one of these. */
+  weapons: z
+    .array(
+      z.object({
+        name: z.string().max(100).optional(),
+        category: z.enum(["simple", "martial"]).optional(),
+        kind: z.enum(["melee", "ranged"]).optional(),
+        /** Properties it must have, and mustn't. */
+        with: z.array(z.string().max(60)).max(10).default([]),
+        without: z.array(z.string().max(60)).max(10).default([]),
+      }),
+    )
+    .max(20)
+    .default([]),
+});
+export type WeaponStyle = z.infer<typeof WeaponStyle>;
+
+/** Half the proficiency bonus on checks that don't use it (Jack of All Trades). */
+export const HalfProficiency = z.object({
+  /** Only checks with these abilities. Empty: all. */
+  abilities: z.array(Ability).max(6).default([]),
+  roundUp: z.boolean().default(false),
+  /** Initiative counts as one of those checks. */
+  initiative: z.boolean().default(false),
+});
+export type HalfProficiency = z.infer<typeof HalfProficiency>;
+
 /** Armor, weapon and tool proficiencies a feature, trait or feat gives (Bonus Proficiencies, Moderately Armored...). */
 export const ProficiencyGrant = z.object({
   armor: z.array(z.string().max(100)).default([]),
   weapons: z.array(z.string().max(100)).default([]),
   tools: z.array(z.string().max(100)).default([]),
+  /** Saving throws. */
+  saves: z.array(Ability).max(6).optional(),
 });
 export type ProficiencyGrant = z.infer<typeof ProficiencyGrant>;
 
@@ -195,6 +261,18 @@ export const Feature = z.object({
   proficiencies: ProficiencyGrant.optional(),
   languages: LanguageGrant.optional(),
   masteries: MasteryGrant.optional(),
+  weaponStyle: WeaponStyle.optional(),
+  halfProficiency: HalfProficiency.optional(),
+  /** Dice it rolls, by class level ("1d6", "2d6"…: Sneak Attack). Play gets a button for them. */
+  dice: z
+    .array(
+      z
+        .string()
+        .max(20)
+        .regex(/^(?:\d{1,3}d\d{1,3})?$/, "must be dice like 2d6, or empty"),
+    )
+    .length(20)
+    .optional(),
   /** A state the player switches on and off in Play (Rage): its modifiers apply only while it's on. */
   toggle: z.boolean().optional(),
 });
@@ -456,7 +534,7 @@ export type SystemUse = z.infer<typeof SystemUse>;
 export const SystemEffect = z.object({
   target: z.string().regex(/^(stat|derived|track|roll|rank|pick):[a-z][a-z0-9_]*$/, "must look like stat:might, derived:defense, track:health, roll:attack, rank:climb or pick:spells"),
   /** Adds the value (the default), multiplies by it, replaces the number, or keeps it at least or at most that. In that order. */
-  op: z.enum(["add", "multiply", "set", "atLeast", "atMost"]).optional(),
+  op: z.enum(["add", "multiply", "set", "minimum", "atMost"]).optional(),
   value: z.string().min(1).max(200),
   when: z.string().max(200).optional(),
   note: z.string().max(200).optional(),

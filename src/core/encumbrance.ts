@@ -5,6 +5,7 @@
  * feet and gives disadvantage on checks, attacks and some saves; "standard" only tracks the limit (STR x 15).
  */
 import type { Character } from "./character";
+import { abilityScores } from "./modifiers";
 import type { ContentRegistry } from "./registry";
 
 export type LoadLevel = "light" | "encumbered" | "heavy" | "over";
@@ -56,7 +57,7 @@ export function carryReport(c: Character, reg: ContentRegistry): CarryReport {
     .filter((l) => l.weight > 0);
   const coins = Object.values(c.coins).reduce((n, v) => n + v, 0) / 50;
   const carried = Math.round((lines.reduce((n, l) => n + l.weight, 0) + coins) * 10) / 10;
-  const str = c.abilityScores.str;
+  const str = abilityScores(c, reg).str;
   const capacity = str * 15 * (largerBuild(c, reg) ? 2 : 1);
   const base = str * (largerBuild(c, reg) ? 2 : 1);
   let level: LoadLevel = "light";
@@ -91,7 +92,7 @@ export function armorBurden(c: Character, reg: ContentRegistry): ArmorBurden | u
     if (!def?.armor || def.armor.type === "shield") continue;
     const species = c.speciesRef ? reg.getKind(c.speciesRef, "species") : undefined;
     // The variant carrying rule goes by weight instead of the armor's own Strength number.
-    const slow = !!def.armor.strength && c.abilityScores.str < def.armor.strength && c.encumbrance !== "variant" && !species?.traits.some((t) => ARMOR_NO_SLOWER.test(t.description));
+    const slow = !!def.armor.strength && abilityScores(c, reg).str < def.armor.strength && c.encumbrance !== "variant" && !species?.traits.some((t) => ARMOR_NO_SLOWER.test(t.description));
     return { ref: def.ref, name: e.name || def.name, ...(slow ? { needs: def.armor.strength } : {}), speedPenalty: slow ? 10 : 0, stealth: !!def.armor.stealthDisadvantage };
   }
   return undefined;

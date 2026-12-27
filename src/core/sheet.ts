@@ -11,13 +11,13 @@ import { abilityModifier, proficiencyBonus, totalLevel, type Character } from ".
 import { featSlots } from "./feats";
 import { hitPoints } from "./hp";
 import type { ContentRegistry } from "./registry";
-import type { Ability, AcFormula, ModifierTarget } from "./schema";
+import type { Ability, AcFormula, Feature, ModifierTarget } from "./schema";
 import type { IndexedEntity } from "./registry";
-import { collectModifiers, inventoryItem, modifierTotal, type ModifierContext } from "./modifiers";
+import { abilityScores, collectModifiers, inventoryItem, modifierTotal, type ModifierContext } from "./modifiers";
 import { attacks, type Attack } from "./attacks";
 import { armorBurden } from "./encumbrance";
-import { grantedProficiencies, weaponProficiencies } from "./proficiencies";
-import { passivePerception, skillRows, type SkillRow } from "./skills";
+import { armorProficiencies, grantedProficiencies, untrainedArmor, type Untrained, weaponProficiencies } from "./proficiencies";
+import { halfProficiency, passivePerception, skillRows, type SkillRow } from "./skills";
 import { castingSources, chosenSpells, grantedSpells, spellChoiceSlots, spellSlots, type CastingSource, type SpellSlots } from "./spellcasting";
 import { t } from "../i18n";
 import { tx, txName } from "../i18n/content";
@@ -33,6 +33,8 @@ export interface SheetFeature {
   /** The pack entry, when the feature is one (a feat, a class option). */
   ref?: string;
   description: string;
+  /** Dice it rolls at the character's level (Sneak Attack). */
+  dice?: string;
   /** Where it comes from, e.g. "Bard 2", "Elf", "Custom". */
   source: string;
 }
@@ -70,6 +72,8 @@ export interface SheetModel {
     maxHp: number;
     ac: number;
     acSource: string;
+    /** Worn without the training for it. */
+    untrained: Untrained[];
     /** Unarmored formulas the player may pick from (best one is used by default). */
     acOptions: AcOption[];
     initiative: number;
@@ -104,6 +108,12 @@ const named = (reg: ContentRegistry, ref: string): Named => {
   return e ? { name: e.name, ref: e.ref } : { name: nameFromRef(ref) };
 };
 
+/** The dice a feature rolls at a class level (Sneak Attack). */
+const diceAt = (f: Feature, level: number) => {
+  const dice = f.dice?.[Math.min(20, level) - 1];
+  return dice ? { dice } : {};
+};
+
 /** Every feature/trait the character has, grouped by where it comes from. */
 export function featureGroups(c: Character, reg: ContentRegistry): SheetFeatureGroup[] {
   const groups: SheetFeatureGroup[] = [];
@@ -114,7 +124,7 @@ export function featureGroups(c: Character, reg: ContentRegistry): SheetFeatureG
       groups.push({
         id: `class:${cls.ref}`,
         title: t("{name} features", { name: txName(cls) }),
-        items: cls.features.filter((f) => f.level <= cl.level).map((f) => ({ name: f.name, description: f.description, source: `${txName(cls)} ${f.level}` })),
+        items: cls.features.filter((f) => f.level <= cl.level).map((f) => ({ name: f.name, description: f.description, source: `${txName(cls)} ${f.level}`, ...diceAt(f, cl.level) })),
       });
     }
     const sub = cl.subclassRef ? reg.getKind(cl.subclassRef, "subclass") : undefined;
@@ -122,7 +132,7 @@ export function featureGroups(c: Character, reg: ContentRegistry): SheetFeatureG
       groups.push({
         id: `subclass:${sub.ref}`,
         title: t("{name} features", { name: txName(sub) }),
-        items: sub.features.filter((f) => f.level <= cl.level).map((f) => ({ name: f.name, description: f.description, source: `${txName(sub)} ${f.level}` })),
+        items: sub.features.filter((f) => f.level <= cl.level).map((f) => ({ name: f.name, description: f.description, source: `${txName(sub)} ${f.level}`, ...diceAt(f, cl.level) })),
       });
     }
   }
@@ -199,9 +209,12 @@ export function wornArmor(c: Character, reg: ContentRegistry) {
 }
 
 export function armorClass(c: Character, reg: ContentRegistry): { value: number; source: string; options: AcOption[] } {
-  const mod = (a: Ability) => abilityModifier(c.abilityScores[a]);
+  const scores = abilityScores(c, reg);
+  const mod = (a: Ability) => abilityModifier(scores[a]);
   const dex = mod("dex");
-  const { armor, shield: shieldItem } = wornArmor(c, reg);
+  const { armor, shield: held } = wornArmor(c, reg);
+  // A shield without the training for it gives nothing, where the rules say so.
+  const shieldItem = untrainedArmor(c, reg).some((u) => !u.spoils) ? undefined : held;
   const shield = shieldItem ? shieldItem.armor.base + shieldItem.armor.bonus : 0;
 
   const formulas = acFormulas(c, reg);
@@ -227,7 +240,7 @@ export function armorClass(c: Character, reg: ContentRegistry): { value: number;
     const shieldCounts = best.id === "unarmored" || formulas.find((f) => f.id === best.id)?.formula.allowsShield;
     source = `${best.label}${shieldItem && shieldCounts ? ` + ${shieldItem.name}` : ""}`;
   }
-  const extra = modifierTotal(collectModifiers(c, reg), "ac", { armorWorn: !!armor }, c);
+  const extra = modifierTotal(collectModifiers(c, reg), "ac", { armorWorn: !!armor });
   for (const p of extra.parts) source += ` ${p.value >= 0 ? "+" : ""}${p.value} ${p.source}`;
   return { value: value + extra.total, source, options };
 }
@@ -238,16 +251,17 @@ export function deriveSheet(c: Character, reg: ContentRegistry): SheetModel {
   const start = c.classes[0] ? reg.getKind(c.classes[0].classRef, "class") : undefined;
   const species = c.speciesRef ? reg.getKind(c.speciesRef, "species") : undefined;
   const bg = c.backgroundRef ? reg.getKind(c.backgroundRef, "background") : undefined;
-  const saveProfs = new Set<Ability>([...(start?.savingThrows ?? []), ...c.custom.proficiencies.saves]);
   const ac = armorClass(c, reg);
   const mods = collectModifiers(c, reg);
-  const armorWorn = !!wornArmor(c, reg).armor;
-  const total = (target: ModifierTarget, ctx: ModifierContext = {}) => modifierTotal(mods, target, { armorWorn, ...ctx }, c).total;
+  const worn = wornArmor(c, reg).armor;
+  const scores = abilityScores(c, reg);
+  const total = (target: ModifierTarget, ctx: ModifierContext = {}) => modifierTotal(mods, target, { armorWorn: !!worn, heavyArmor: worn?.armor.type === "heavy", ...ctx }).total;
   const granted = grantedProficiencies(c, reg);
+  const saveProfs = new Set<Ability>([...(start?.savingThrows ?? []), ...granted.saves, ...c.custom.proficiencies.saves]);
   const burden = armorBurden(c, reg);
   const noisy = burden?.stealth ? burden.name : undefined;
   const proficiencies = {
-    armor: uniq([...(start?.proficiencies.armor ?? []), ...granted.armor, ...c.custom.proficiencies.armor]),
+    armor: armorProficiencies(c, reg),
     weapons: weaponProficiencies(c, reg),
     tools: uniq([...(start?.proficiencies.tools ?? []), ...(bg?.toolProficiencies ?? []), ...granted.tools, ...c.custom.proficiencies.tools]),
     languages: knownLanguages(c, reg).map((l) => l.name),
@@ -273,16 +287,17 @@ export function deriveSheet(c: Character, reg: ContentRegistry): SheetModel {
       },
     },
     abilities: ABILITIES.map((a) => {
-      const modifier = abilityModifier(c.abilityScores[a]);
+      const modifier = abilityModifier(scores[a]);
       const prof = saveProfs.has(a);
-      return { ability: a, name: ABILITY_NAMES[a], score: c.abilityScores[a], modifier, saveProficient: prof, save: modifier + (prof ? pb : 0) + total("save", { ability: a }) };
+      return { ability: a, name: ABILITY_NAMES[a], score: scores[a], modifier, saveProficient: prof, save: modifier + (prof ? pb : 0) + total("save", { ability: a }) };
     }),
     combat: {
       maxHp: hitPoints(c, reg).max,
       ac: ac.value,
       acSource: ac.source,
+      untrained: untrainedArmor(c, reg),
       acOptions: ac.options,
-      initiative: abilityModifier(c.abilityScores.dex) + total("initiative"),
+      initiative: abilityModifier(scores.dex) + halfProficiency(c, reg, "dex", true) + total("initiative"),
       speed: (species?.speed ?? 30) + total("speed"),
       hitDice: c.classes.map((cl) => `${cl.level}d${reg.getKind(cl.classRef, "class")?.hitDie ?? 8}`),
       passivePerception: passivePerception(c, reg),

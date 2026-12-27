@@ -188,3 +188,25 @@ describe("records from a newer Weaver", () => {
     expect(() => parsePackJson(new TextEncoder().encode(pack))).toThrow(/newer version/);
   });
 });
+
+describe("packs from before effects could say these numbers (step 4)", () => {
+  it("get them from their words, and keep what they already said", () => {
+    const pack = Pack.parse({
+      manifest: { schemaVersion: 3, id: "embers", name: "Embers", version: "1.0.0", license: "CC0-1.0", ruleset: "5e-2024" },
+      content: [
+        { kind: "item", id: "ember-band", name: "Ember Band", description: "While wearing this band, your Intelligence is 19 while you wear this band.", itemType: "ring" },
+        {
+          kind: "subclass",
+          id: "ember-blade",
+          name: "Ember Blade",
+          classRef: "srd-5-2:fighter",
+          features: [{ level: 3, name: "Keen", description: "Your weapon attacks score a critical hit on a roll of 19 or 20." }],
+        },
+      ],
+    });
+    expect(pack.manifest.schemaVersion).toBe(4);
+    const [item, sub] = pack.content;
+    expect(item.kind === "item" && item.modifiers).toEqual([{ target: "score", ability: "int", value: 19, op: "minimum" }]);
+    expect(sub.kind === "subclass" && sub.features[0].modifiers).toEqual([{ target: "critical", value: 1 }]);
+  });
+});

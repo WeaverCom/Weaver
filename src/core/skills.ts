@@ -5,9 +5,9 @@
  * (multiclassing, GM) and skill modifiers. Nothing here knows a specific class or feat.
  */
 import { abilityModifier, proficiencyBonus, totalLevel, type Character } from "./character";
-import { collectModifiers, modifierTotal } from "./modifiers";
+import { abilityScores, collectModifiers, modifierTotal } from "./modifiers";
 import type { ContentRegistry } from "./registry";
-import { SKILL_NAMES, SKILLS, type Grants, type Skill, type SkillChoice } from "./schema";
+import { SKILL_NAMES, SKILLS, type Ability, type Grants, type Skill, type SkillChoice } from "./schema";
 import { t, tn } from "../i18n";
 
 /** "class", "species", "other", or "grant:<id>" for a pick some grant gives. */
@@ -96,15 +96,21 @@ function fixedSkills(c: Character, reg: ContentRegistry): Map<Skill, string[]> {
   return out;
 }
 
-/** Half proficiency on unproficient checks, if any class has Jack of All Trades by now. */
-function hasJackOfAllTrades(c: Character, reg: ContentRegistry): boolean {
-  return c.classes.some((cl) => reg.getKind(cl.classRef, "class")?.features.some((f) => f.name === "Jack of All Trades" && f.level <= cl.level));
+/** The part of the proficiency bonus that goes on checks without proficiency (Jack of All Trades, Remarkable Athlete). */
+export function halfProficiency(c: Character, reg: ContentRegistry, ability: Ability, initiative = false): number {
+  const pb = proficiencyBonus(totalLevel(c));
+  const from = c.classes.flatMap((cl) =>
+    [reg.getKind(cl.classRef, "class"), cl.subclassRef ? reg.getKind(cl.subclassRef, "subclass") : undefined].flatMap((src) =>
+      (src?.features ?? []).flatMap((f) => (f.halfProficiency && f.level <= cl.level ? [f.halfProficiency] : [])),
+    ),
+  );
+  return Math.max(0, ...from.filter((h) => (!h.abilities.length || h.abilities.includes(ability)) && (!initiative || h.initiative)).map((h) => (h.roundUp ? Math.ceil(pb / 2) : Math.floor(pb / 2))));
 }
 
 export function skillRows(c: Character, reg: ContentRegistry): SkillRow[] {
   const pb = proficiencyBonus(totalLevel(c));
   const fixed = fixedSkills(c, reg);
-  const jack = hasJackOfAllTrades(c, reg);
+  const scores = abilityScores(c, reg);
   const grantLabels = new Map(skillSlots(c, reg).map((s) => [s.source, s.label]));
   const label = (source: string) => (({ class: "class choice", species: "species choice", other: "other" }) as Record<string, string>)[source] ?? grantLabels.get(source) ?? source;
   const mods = collectModifiers(c, reg);
@@ -113,9 +119,9 @@ export function skillRows(c: Character, reg: ContentRegistry): SkillRow[] {
     const proficient = sources.length > 0;
     const expertise = proficient && c.skills.expertise.includes(skill);
     const ability = SKILLS[skill];
-    const bonus = expertise ? pb * 2 : proficient ? pb : jack && c.classes.length ? Math.floor(pb / 2) : 0;
-    const extra = modifierTotal(mods, "skill", { skill }, c).total;
-    return { skill, ability, proficient, expertise, sources, modifier: abilityModifier(c.abilityScores[ability]) + bonus + extra };
+    const bonus = expertise ? pb * 2 : proficient ? pb : halfProficiency(c, reg, ability);
+    const extra = modifierTotal(mods, "skill", { skill }).total;
+    return { skill, ability, proficient, expertise, sources, modifier: abilityModifier(scores[ability]) + bonus + extra };
   });
 }
 

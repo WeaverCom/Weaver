@@ -105,7 +105,9 @@ export interface TurnOption {
   regain?: ResourceState;
   spell?: PlaySpell;
   /** Attack bonus and damage, for weapon attacks (lets Play roll them). */
-  attack?: { bonus: number; damage: string };
+  attack?: { bonus: number; damage: string; critFrom?: number };
+  /** Dice a feature rolls (Sneak Attack). */
+  dice?: string;
   /** What the weapon shoots, as carried; empty when there's none left. */
   ammo?: Ammo[];
   /** Spell slots this option gives back (Arcane Recovery). */
@@ -147,7 +149,7 @@ export function turnOptions(c: Character, reg: ContentRegistry): TurnOption[] {
       source: t("Attack action"),
       description: [a.notes.join(". "), mastery && `**${mastery.name}.** ${mastery.description}`].filter(Boolean).join("\n\n"),
       facts: t("{bonus} to hit, {damage}", { bonus: `${a.attackBonus >= 0 ? "+" : ""}${a.attackBonus}`, damage: a.damage }),
-      attack: { bonus: a.attackBonus, damage: a.damage },
+      attack: { bonus: a.attackBonus, damage: a.damage, ...(a.critFrom ? { critFrom: a.critFrom } : {}) },
       ...(ammo ? { ammo } : {}),
     });
   }
@@ -162,10 +164,12 @@ export function turnOptions(c: Character, reg: ContentRegistry): TurnOption[] {
       out.push({
         key: `feature:${g.id}:${f.name}`,
         name: f.name,
-        timing: (regain || recover) && timing === "passive" ? "other" : timing,
+        // Sneak Attack and its like join an attack: listed, so their dice are at hand.
+        timing: (regain || recover || f.dice) && timing === "passive" ? "other" : timing,
         kind: "feature",
         source: f.source,
         description: f.description,
+        ...(f.dice ? { dice: f.dice } : {}),
         resource: regain ? undefined : resourceFor(f.name, f.description, res),
         ...(regain ? { regain } : {}),
         ...(recover ? { recover } : {}),
