@@ -84,7 +84,7 @@ import { getLocale, msg, t, tn } from "@/i18n";
 import { nextBooking } from "../core/schedule";
 import { Creature, creatureOf } from "./Creature";
 import { BAND_TITLE, campaignLook, fighterLook, PageHeader, PartyPanel, SOLID_ON_PANEL } from "./panels";
-import { campaignNews } from "../core/notifications";
+import { campaignNews, dealNews } from "../core/notifications";
 import { notify } from "./notifications";
 import { CampaignConnectionNote } from "./CampaignConnection";
 import { sampleCampaign } from "./sampleCampaign";
@@ -682,6 +682,7 @@ function CampaignPage({
                     onOpenCharacter={onOpenCharacter}
                     onUpdateCharacter={onUpdateCharacter}
                     beside={spot}
+                    start={page.id === "deals" ? "deals" : undefined}
                   />
                 )}
                 {section === "calendar" && (
@@ -867,7 +868,10 @@ function Overview({
   onOpenCharacter,
   onUpdateCharacter,
   beside,
+  start,
 }: {
+  /** What a notification leads to. */
+  start?: "deals";
   campaign: Campaign;
   mine: Character[];
   registry: ContentRegistry;
@@ -966,10 +970,10 @@ function Overview({
       {dm && (
         <section className="flex flex-col gap-2">
           <h3 className="font-serif text-xl font-bold">{t("At the table")}</h3>
-          <ActivityFeed party={c.party} registry={registry} onOpenCharacter={setPeek} />
+          <ActivityFeed party={c.party} registry={registry} ledger={c.ledger} start={start} onOpenCharacter={setPeek} />
         </section>
       )}
-      <CharacterCard character={c.party.find((p) => p.id === peek) ?? null} registry={registry} onClose={() => setPeek(null)} />
+      <CharacterCard character={c.party.find((p) => p.id === peek) ?? null} registry={registry} ledger={c.ledger} onClose={() => setPeek(null)} />
     </div>
   );
 }
@@ -1095,6 +1099,8 @@ function Party({
     );
     for (const k of r.kept) toast.warning(t("{name} changed choices you locked ({what}). Weaver kept your copy of those.", { name: k.name, what: lockedSectionNames(k.sections) }));
     if (r.added || r.updated) onSave(r.campaign);
+    const own = characters.filter((x) => x.campaignId === c.id);
+    void notify(dealNews(c, r.campaign, own, registry));
     const parts = [
       r.added && tn(r.added, "{n} added", "{n} added"),
       r.updated && tn(r.updated, "{n} updated", "{n} updated"),
@@ -1314,7 +1320,7 @@ function Party({
       <LevelReview campaign={c} onSave={onSave} />
       <PartyCheck campaign={c} registry={registry} />
       <PartyRoles campaign={c} onSave={onSave} />
-      <CharacterCard character={member ?? null} registry={registry} onClose={() => setOpen(null)} />
+      <CharacterCard character={member ?? null} registry={registry} ledger={c.ledger} onClose={() => setOpen(null)} />
     </div>
   );
 }

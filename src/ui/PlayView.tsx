@@ -186,7 +186,7 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
   const latest = useRef(c);
   latest.current = c;
   /** What Play looked like before each change, newest last, for Undo (kept for this browser tab). */
-  type Step = { play: Character["play"]; log: Character["log"]; carried?: { before: Pick<Character, "inventory" | "coins">; after: string } };
+  type Step = { play: Character["play"]; log: Character["log"]; carried?: { before: Pick<Character, "inventory" | "coins"> & Partial<Pick<Character, "sales">>; after: string } };
   const history = useRef<{ id: string; steps: Step[] }>({ id: c.id, steps: loadUndo<Step>("play", c.id) });
   if (history.current.id !== c.id) history.current = { id: c.id, steps: loadUndo<Step>("play", c.id) };
   const [depth, setDepth] = useState(history.current.steps.length);
@@ -206,7 +206,7 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
       const moved = before.inventory !== out.inventory && before.party.outbox === out.party.outbox && carriedKey(before) !== carriedKey(out);
       if (moved || JSON.stringify(before.play) !== JSON.stringify(out.play)) {
         const h = history.current;
-        const carried = moved ? { before: { inventory: before.inventory, coins: before.coins }, after: carriedKey(out) } : undefined;
+        const carried = moved ? { before: { inventory: before.inventory, coins: before.coins, sales: before.sales }, after: carriedKey(out) } : undefined;
         h.steps = [...h.steps.slice(-24), { play: before.play, log: before.log, ...(carried ? { carried } : {}) }];
         setDepth(h.steps.length);
         saveUndo("play", h.id, h.steps);

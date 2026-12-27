@@ -325,6 +325,9 @@ const es: GuideText = {
             ],
           },
         },
+        {
+          p: "Con el grupo conectado, te enteras de cada trato de tus jugadores: lo que compraron, vendieron o se dieron entre ellos, y el precio habitual cuando pagaron menos. La lista está en **Resumen > Tratos y cambios**, con las monedas y los objetos cambiados a mano.",
+        },
       ],
     },
     {

@@ -53,6 +53,7 @@ for (const [ruleset, pack, cls, name] of [
 characters[0] = {
   ...characters[0],
   purchases: [{ id: "buy-1", shopId: "shop-1", item: "shelf-1", name: "Rope", quantity: 1, paidCp: 100, at: AT }],
+  sales: [{ id: "sale-1", shopId: "shop-1", name: "Old boots", quantity: 1, gotCp: 40, at: AT }],
   asked: [{ id: "ask-1", result: 14 }],
   limits: [{ id: "limit-1", text: "Spiders", kind: "line" }],
   masteries: { picks: [{ weapon: "Dagger", source: "feat:sample" }], optional: false },
@@ -129,6 +130,7 @@ const campaign = fixed({
   secrets: [{ id: "secret-1", title: "Who rang it", entryId: "bell-1", solved: false, clues: [{ id: "clue-1", text: "Wet footprints", entryId: "bell-1", state: "found" }] }],
   journey: { from: "Mill", to: "Coast", toId: "bell-1", days: 3, chance: 20, table: "table-1", log: [{ date: day, weather: "Rain", met: [{ table: "Weather", text: "Rain", quantity: 1, gp: 0 }] }] },
   downtime: { id: "free-1", days: 5, start: day, activities: ["Craft"], done: true, results: [{ characterId: characters[0].id, text: "A fine bow.", gp: 3 }] },
+  ledger: [{ id: "buy-1", at: AT, characterId: characters[0].id, kind: "bought", name: "Rope", quantity: 1, cp: 50, usualCp: 80, place: "The Copper Heron" }],
   encounters: [
     {
       id: "fight-1",

@@ -4,10 +4,11 @@
  * Kept on this device with the rest of their data (sealed when Weaver has a password).
  */
 import { useId, useSyncExternalStore } from "react";
-import { Bell, CalendarDays, Gift, ScrollText, UserRound } from "lucide-react";
+import { Bell, CalendarDays, Coins, Gift, ScrollText, UserRound } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import { EMPTY_BOX, receive, topicOf, type Box, type News, type Topic } from "../core/notifications";
+import { priceText } from "../core/shops";
 import { db } from "../storage/db";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -17,7 +18,7 @@ import { getLocale, msg, t, tn } from "@/i18n";
 
 /** `table`: the GM's messages about what players do in Play. `outside`: also through the browser. */
 export type Preference = Topic | "table" | "outside";
-const DEFAULTS: Record<Preference, boolean> = { sessions: true, story: true, requests: true, table: true, outside: false };
+const DEFAULTS: Record<Preference, boolean> = { sessions: true, story: true, requests: true, deals: true, table: true, outside: false };
 const PREFERENCES_KEY = "weaver.notifications";
 
 function readPreferences(): Record<Preference, boolean> {
@@ -91,7 +92,9 @@ export async function notify(news: News[]) {
     toast(tn(fresh.length, "{n} new notification", "{n} new notifications"), { id: "news", action: { label: t("See"), onClick: () => openPanel(true) } });
     return;
   }
-  for (const n of fresh) toast(headline(n), { id: n.id, description: n.campaign, duration: 8000, action: { label: t("Open"), onClick: () => openOne(n) } });
+  // The last one lies on top: a price that needs a look.
+  for (const n of [...fresh].sort((a, b) => Number(!!usually(a)) - Number(!!usually(b))))
+    (usually(n) ? toast.warning : toast)(headline(n), { id: n.id, description: usually(n) || n.campaign, duration: 8000, action: { label: t("Open"), onClick: () => openOne(n) } });
 }
 
 /** A campaign that's gone takes its notifications along. */
@@ -104,7 +107,9 @@ const canTellOutside = () => !isTauri() && "Notification" in window;
 async function tellOutside(fresh: News[]) {
   if (!wants("outside") || !canTellOutside() || Notification.permission !== "granted") return;
   const [title, body] =
-    fresh.length > 2 ? [t("Weaver"), tn(fresh.length, "{n} new notification", "{n} new notifications")] : [headline(fresh[0]), fresh.map((n, i) => (i ? headline(n) : n.campaign)).join("\n")];
+    fresh.length > 2
+      ? [t("Weaver"), tn(fresh.length, "{n} new notification", "{n} new notifications")]
+      : [headline(fresh[0]), fresh.map((n, i) => (i ? headline(n) : usually(n) || n.campaign)).join("\n")];
   const options = { body, tag: "weaver", icon: "favicon.png" };
   try {
     const shown = new Notification(title, options);
@@ -161,10 +166,23 @@ export function headline(n: News): string {
       return t("{who} wants to use {what}", { who, what });
     case "device":
       return t("{who} asks to join", { who });
+    case "bought":
+      return t("{who} bought {what} for {price}", { who, what, price: price(n.cp) });
+    case "sold":
+      return t("{who} sold {what} for {price}", { who, what, price: price(n.cp) });
+    case "gave":
+      return t("{who} gave {what} to {to}", { who, what: what || price(n.cp), to: n.to ?? "?" });
+    case "coins":
+      return t("{who} added {price} by hand", { who, price: price(n.cp) });
+    case "items":
+      return t("{who} added {what} by hand", { who, what });
   }
 }
+const price = (cp = 0) => priceText(cp, getLocale()) || t("nothing");
+/** For a deal in the player's favour: what it goes for. */
+const usually = (n: News) => (n.usualCp === undefined ? "" : t("Usual price: {price}", { price: price(n.usualCp) }));
 
-const ICONS: Record<Topic, typeof Bell> = { sessions: CalendarDays, story: ScrollText, requests: UserRound };
+const ICONS: Record<Topic, typeof Bell> = { sessions: CalendarDays, story: ScrollText, requests: UserRound, deals: Coins };
 
 /** The bell, with how many are new, and the list it opens. */
 export function NotificationBell({ side = "bottom", className }: { side?: "bottom" | "right"; className?: string }) {
@@ -192,6 +210,8 @@ export function NotificationBell({ side = "bottom", className }: { side?: "botto
         align="start"
         aria-label={t("Notifications")} // Over any message: on phones they share the top of the screen.
         className="z-[1000000000] w-96 gap-0 p-0"
+        // What a notification opened may have taken the focus: giving it back to the bell would scroll away from it.
+        onCloseAutoFocus={(e) => document.activeElement?.closest("main") && e.preventDefault()}
       >
         <div className="flex min-h-11 items-center justify-between gap-2 border-b border-line px-4 py-1">
           <h2 className="font-serif text-lg font-bold">{t("Notifications")}</h2>
@@ -223,6 +243,7 @@ export function NotificationBell({ side = "bottom", className }: { side?: "botto
                     <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-soft" />
                     <span className="min-w-0 flex-1">
                       <span className={cx("block break-words", !n.read && "font-semibold")}>{headline(n)}</span>
+                      {usually(n) && <span className="block text-sm font-medium text-madder">{usually(n)}</span>}
                       <span className="flex justify-between gap-3 text-xs text-ink-soft">
                         <span className="truncate">{n.campaign}</span>
                         <time dateTime={n.at} className="shrink-0">
@@ -245,6 +266,7 @@ const ROWS: [Preference, string, string][] = [
   ["sessions", msg("Sessions"), msg("Dates to agree on, scheduled sessions, and a reminder a day and an hour before.")],
   ["story", msg("Handouts, gifts and party messages"), msg("What your GM and the party send you.")],
   ["requests", msg("Requests from players"), msg("For GMs: who joins, and what waits for your decision.")],
+  ["deals", msg("Deals and money"), msg("For GMs: what players buy, sell and give each other, and coins or items they add by hand.")],
   ["table", msg("What players do in Play"), msg("For GMs: messages about spells, hit points and rests as they happen.")],
 ];
 

@@ -7,6 +7,8 @@ import { z } from "zod";
 import { handoutsFor, type Campaign } from "./campaign";
 import type { Character } from "./character";
 import { customItems, customItemKey, mixStatus } from "./mixing";
+import { itemName, offPrice, usualCp } from "./ledger";
+import type { ContentRegistry } from "./registry";
 import { asksFor } from "./asks";
 import { planFor } from "./downtime";
 import { levelRequests } from "./progress";
@@ -33,6 +35,11 @@ export const NEWS_KINDS = [
   "item",
   "mix",
   "device",
+  "bought",
+  "sold",
+  "gave",
+  "coins",
+  "items",
 ] as const;
 export type NewsKind = (typeof NEWS_KINDS)[number];
 
@@ -51,6 +58,11 @@ export const News = z.object({
   start: z.string().optional(),
   /** A level, or an amount of gold. */
   n: z.number().optional(),
+  /** Deals, in copper: what was paid or received, and the usual price when this one is in the player's favour. */
+  cp: z.number().optional(),
+  usualCp: z.number().optional(),
+  /** Who got it. */
+  to: z.string().optional(),
 });
 export type News = z.infer<typeof News>;
 
@@ -59,6 +71,7 @@ export const TOPICS = {
   sessions: ["ask", "booked", "moved", "cancelled", "soon", "answered"],
   story: ["handout", "gift", "offer", "downtime", "results", "call"],
   requests: ["joined", "level", "item", "mix", "device"],
+  deals: ["bought", "sold", "gave", "coins", "items"],
 } as const satisfies Record<string, readonly NewsKind[]>;
 export type Topic = keyof typeof TOPICS;
 export const topicOf = (kind: NewsKind): Topic => (Object.keys(TOPICS) as Topic[]).find((k) => (TOPICS[k] as readonly NewsKind[]).includes(kind))!;
@@ -66,8 +79,8 @@ export const topicOf = (kind: NewsKind): Topic => (Object.keys(TOPICS) as Topic[
 const about = (c: Campaign, kind: NewsKind, key: string, more: Partial<News> = {}): News => ({ id: `${kind}:${key}`, kind, at: new Date().toISOString(), campaignId: c.id, campaign: c.name, ...more });
 
 /** What's new for this person in a campaign that just arrived. `mine` are their characters in it. */
-export function campaignNews(old: Campaign, next: Campaign, mine: readonly Character[], now = Date.now()): News[] {
-  return next.role === "dm" ? gmNews(old, next, new Set(mine.map((m) => m.id))) : playerNews(old, next, mine, now);
+export function campaignNews(old: Campaign, next: Campaign, mine: readonly Character[], now = Date.now(), reg?: ContentRegistry): News[] {
+  return next.role === "dm" ? [...gmNews(old, next, new Set(mine.map((m) => m.id))), ...dealNews(old, next, mine, reg)] : playerNews(old, next, mine, now);
 }
 
 function playerNews(old: Campaign, next: Campaign, mine: readonly Character[], now: number): News[] {
@@ -134,6 +147,31 @@ function gmNews(old: Campaign, next: Campaign, own: ReadonlySet<string>): News[]
   return out;
 }
 
+/**
+ * Deals the players made, and coins or items they added by hand. Every one is told, whatever the price: the GM sees
+ * at once when it isn't the shelf's.
+ */
+export function dealNews(old: Campaign, next: Campaign, mine: readonly Character[], reg?: ContentRegistry): News[] {
+  const before = new Map(old.ledger.map((e) => [e.id, e]));
+  return next.ledger.flatMap((e): News[] => {
+    const who = next.party.find((m) => m.id === e.characterId);
+    const was = before.get(e.id);
+    if (!who || e.undone || mine.some((m) => m.id === e.characterId)) return [];
+    const name = itemName(e, reg);
+    const what = name && (e.quantity ?? 1) > 1 ? `${name} × ${e.quantity}` : name;
+    const about_ = { who: who.name, ...(what ? { what } : {}), ...(e.cp === undefined ? {} : { cp: e.cp }) };
+    if (e.kind === "bought" || e.kind === "sold" || e.kind === "gave")
+      return was ? [] : [about(next, e.kind, e.id, { ...about_, ...(offPrice(e, reg) ? { usualCp: usualCp(e, reg) } : {}), ...(e.to ? { to: e.to } : {}) })];
+    // Spending coins or using things up is everyday play. An edit that went on growing is told again, with its total.
+    const n = e.kind === "coins" ? (e.cp ?? 0) : e.kind === "items" ? (e.quantity ?? 0) : 0;
+    const had = e.kind === "coins" ? (was?.cp ?? 0) : (was?.quantity ?? 0);
+    if (n <= 0 || n <= had) return [];
+    // Something the player wrote in already waits for the GM's decision ("item").
+    if (e.kind === "items" && !e.ref && customItems(who).some((x) => x.name === e.name)) return [];
+    return [about(next, e.kind as "coins" | "items", `${e.id}:${n}`, about_)];
+  });
+}
+
 const HOUR = 3_600_000;
 /** Reminds of the next session a day before and an hour before. */
 export function reminders(campaigns: readonly Campaign[], now = Date.now()): News[] {
@@ -161,8 +199,10 @@ export function receive(box: Box, news: readonly News[]): { box: Box; fresh: New
   if (!fresh.length) return { box, fresh };
   // An hour before the session, yesterday's reminder is of no use; a moved session replaces its old date.
   const stale = (x: News) => fresh.some((n) => x.start && n.start && n.campaignId === x.campaignId && x.id.split(":")[1] === n.id.split(":")[1] && (n.kind === x.kind || n.start !== x.start));
+  // An edit by hand that grew takes the place of its smaller self.
+  const grown = (x: News) => (x.kind === "coins" || x.kind === "items") && fresh.some((n) => n.kind === x.kind && x.id.split(":")[1] === n.id.split(":")[1]);
   return {
-    box: { items: [...fresh.map((n) => ({ ...n, read: false })).reverse(), ...box.items.filter((x) => !stale(x))].slice(0, KEEP), told: [...told].slice(-1000) },
+    box: { items: [...fresh.map((n) => ({ ...n, read: false })).reverse(), ...box.items.filter((x) => !stale(x) && !grown(x))].slice(0, KEEP), told: [...told].slice(-1000) },
     fresh,
   };
 }

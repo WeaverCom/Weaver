@@ -18,9 +18,9 @@ async function start(page: Page, role: "dm" | "player", campaign: Record<string,
   const backup = JSON.parse(read("../src/core/fixtures/formats/latest-backup.json"));
   const [c] = backup.campaigns;
   // The sample file has some of everything: these tests start without.
-  for (const k of ["tables", "shops", "worldCalendar", "rolls", "zero"]) delete c[k];
+  for (const k of ["tables", "shops", "worldCalendar", "rolls", "zero", "ledger"]) delete c[k];
   delete c.rules.haggling;
-  const aria = { ...backup.characters[0], limits: [], purchases: [], ...hero, ...(role === "player" ? { campaignId: c.id } : {}) };
+  const aria = { ...backup.characters[0], limits: [], purchases: [], sales: [], ...hero, ...(role === "player" ? { campaignId: c.id } : {}) };
   backup.characters = role === "player" ? [aria] : [];
   backup.campaigns = [{ ...c, role, party: role === "dm" ? [aria] : [], ...campaign }];
   backup.packs = [{ pack: JSON.parse(STARTERS), sha256: "0".repeat(64), enabled: true, source: "imported", importedAt: AT }];
@@ -157,6 +157,50 @@ test("only the GM gives discounts, when they choose to, and sees what was paid",
   await discounts.getByRole("button", { name: "Remove Aria Vell: 25% off Rope" }).click();
   await expect(discounts.getByText("25% off")).toHaveCount(0);
 });
+
+for (const [device, viewport] of [
+  ["computer", { width: 1280, height: 800 }],
+  ["phone", { width: 360, height: 740 }],
+] as const)
+  test(`the GM hears of a crown bought for a copper, on a ${device}`, async ({ page }) => {
+    const crown = { id: "i1", name: "Crown", priceCp: 100_000_000 };
+    await start(page, "dm", { shops: [{ id: "s1", name: "The Copper Heron", open: true, items: [crown] }] });
+    await openCampaign(page);
+    await section(page, "Party");
+    await page.setViewportSize(viewport);
+    const aria = JSON.parse(read("../src/core/fixtures/formats/latest-backup.json")).characters[0];
+    const bought = {
+      ...aria,
+      limits: [],
+      sales: [],
+      purchases: [{ id: "p1", shopId: "s1", item: "i1", name: "Crown", quantity: 1, paidCp: 1, at: "2026-12-02T10:00:00.000Z" }],
+      inventory: [...aria.inventory, { id: "crown", name: "Crown" }],
+      coins: { ...aria.coins, gp: aria.coins.gp + 499, sp: 9, cp: 9 },
+      updatedAt: "2026-12-02T10:00:00.000Z",
+    };
+    const files = { format: "weaver.characters", version: 1, characters: [bought], packs: [] };
+    await page
+      .locator('main input[type="file"]')
+      .first()
+      .setInputFiles({ name: "aria.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(files)) });
+    const toast = page.locator("[data-sonner-toast]");
+    await expect(toast.filter({ hasText: "Aria Vell bought Crown for 1 cp" })).toContainText("Usual price: 1,000,000 gp");
+    await expect(toast.filter({ hasText: "Aria Vell added 500 gp by hand" })).toBeVisible();
+    await shot(page, `deal-toast-${device}`);
+
+    const bell = page.getByRole("button", { name: /^Notifications, 2 new/ });
+    await bell.click();
+    const panel = page.getByRole("dialog", { name: "Notifications" });
+    await shot(page, `deal-bell-${device}`);
+    await panel.getByRole("button", { name: /bought Crown/ }).click();
+    await expect(page.getByRole("tab", { name: "Deals and changes" })).toHaveAttribute("aria-selected", "true");
+    const line = page.getByRole("main").getByRole("listitem").filter({ hasText: "Bought Crown for 1 cp at The Copper Heron" });
+    await expect(panel).toHaveCount(0);
+    await expect(line).toBeInViewport();
+    await expect(line).toContainText("Usual price: 1,000,000 gp");
+    await shot(page, `deal-list-${device}`);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  });
 
 test("a player pays the price the GM's discount leaves, and can't type another", async ({ page }) => {
   const backup = JSON.parse(read("../src/core/fixtures/formats/latest-backup.json"));

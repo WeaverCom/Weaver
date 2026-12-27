@@ -2,15 +2,18 @@
  * Showing what happened at the table (core/activity.ts): one sentence per event in the reader's
  * language, a pop-up when it happens, and the GM's live feed of the whole party.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Activity } from "lucide-react";
 import type { ActivityEvent } from "../core/activity";
 import type { Character } from "../core/character";
+import type { LedgerEntry } from "../core/gmRecords";
+import { itemName, offPrice, usualCp } from "../core/ledger";
 import type { ContentRegistry } from "../core/registry";
+import { priceText } from "../core/shops";
 import { txName } from "@/i18n/content";
 import { getLocale, t } from "@/i18n";
-import { cx, Paged } from "./kit";
+import { cx, Paged, Tabs } from "./kit";
 import { wants } from "./notifications";
 
 /** The event's subject in the reader's packs when the ref resolves, else the name the player saw. */
@@ -91,41 +94,124 @@ export function ago(iso: string): string {
   return rtf.format(Math.round(s / 86400), "day");
 }
 
-/** The GM's view of the whole party's actions, newest first. */
-export function ActivityFeed({ party, registry, limit = 40, onOpenCharacter }: { party: Character[]; registry: ContentRegistry; limit?: number; onOpenCharacter?: (id: string) => void }) {
-  const rows = useMemo(
-    () =>
-      party
-        .flatMap((c) => c.log.map((e) => ({ c, e })))
-        .sort((a, b) => b.e.at.localeCompare(a.e.at))
-        .slice(0, limit),
-    [party, limit],
-  );
-  if (!rows.length) return <p className="text-sm text-ink-soft">{t("Nothing yet. When your players use Play (spells, abilities, hit points, rests, rolls), it shows up here.")}</p>;
+const price = (cp = 0) => priceText(Math.abs(cp), getLocale()) || t("nothing");
+
+/** A line of the GM's ledger, to read after a name. */
+function describeChange(e: LedgerEntry, reg: ContentRegistry): string {
+  const def = !e.name && e.ref ? reg.get(e.ref) : undefined;
+  const name = def ? txName(def) : itemName(e, reg);
+  const count = Math.abs(e.quantity ?? 1);
+  const what = count > 1 ? `${name} × ${count}` : name;
+  const cp = e.cp ?? 0;
+  switch (e.kind) {
+    case "bought":
+      return e.place ? t("Bought {what} for {price} at {place}", { what, price: price(cp), place: e.place }) : t("Bought {what} for {price}", { what, price: price(cp) });
+    case "sold":
+      return e.place ? t("Sold {what} for {price} to {place}", { what, price: price(cp), place: e.place }) : t("Sold {what} for {price}", { what, price: price(cp) });
+    case "gave":
+      return t("Gave {what} to {to}", { what: what || price(cp), to: e.to ?? "?" });
+    case "coins":
+      return cp > 0 ? t("Added {price} by hand", { price: price(cp) }) : t("Took {price} out of the purse", { price: price(cp) });
+    case "items":
+      return (e.quantity ?? 0) > 0 ? t("Added {what} by hand", { what }) : t("No longer carries {what}", { what });
+    case "level":
+      return t("Went from level {from} to {now}", { from: e.from ?? 0, now: e.now ?? 0 });
+    case "xp":
+      return t("Went from {from} to {now} XP", { from: e.from ?? 0, now: e.now ?? 0 });
+    case "abilities":
+      return t("Changed their ability scores");
+    case "adjustments":
+      return t("Changed their adjustments");
+  }
+}
+
+interface Row {
+  id: string;
+  c: Character;
+  at: string;
+  text: string;
+  /** Beside the text, in red: something the GM should look at. */
+  alert?: string;
+  hurt?: boolean;
+}
+
+/** The GM's view of the whole party's actions, newest first. `ledger`: also their deals and what they changed by hand. */
+export function ActivityFeed({
+  party,
+  registry,
+  ledger = [],
+  start,
+  limit = 40,
+  onOpenCharacter,
+}: {
+  party: Character[];
+  registry: ContentRegistry;
+  ledger?: LedgerEntry[];
+  /** Opens on the deals and changes, in view. */
+  start?: "deals";
+  limit?: number;
+  onOpenCharacter?: (id: string) => void;
+}) {
+  const [show, setShow] = useState<"all" | "deals">(start ?? "all");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!start) return;
+    box.current?.focus({ preventScroll: true });
+    box.current?.scrollIntoView({ block: "center" });
+  }, [start]);
+  const rows = useMemo(() => {
+    const deals = ledger.flatMap((e): Row[] => {
+      const c = party.find((m) => m.id === e.characterId);
+      if (!c) return [];
+      const alert = e.undone ? t("Taken back") : offPrice(e, registry) ? t("Usual price: {price}", { price: price(usualCp(e, registry)) }) : undefined;
+      return [{ id: e.id, c, at: e.at, text: describeChange(e, registry), alert }];
+    });
+    const played = show === "deals" ? [] : party.flatMap((c) => c.log.map((e): Row => ({ id: e.id, c, at: e.at, text: describe(e, registry), hurt: e.kind === "damage" || e.kind === "death-save" })));
+    return [...deals, ...played].sort((a, b) => b.at.localeCompare(a.at)).slice(0, show === "deals" ? ledger.length : limit);
+  }, [party, ledger, registry, show, limit]);
   return (
-    <Paged items={rows} size={10}>
-      {(shown) => (
-        <ol className="flex flex-col rounded-lg border border-line bg-surface">
-          {shown.map(({ c, e }) => (
-            <li
-              key={`${c.id}-${e.id}`}
-              className={cx("flex flex-wrap items-baseline gap-x-2 border-b border-line px-3 py-1.5 text-sm last:border-0", (e.kind === "damage" || e.kind === "death-save") && "bg-madder/5")}
-            >
-              {onOpenCharacter ? (
-                <button type="button" className="font-semibold hover:text-indigo hover:underline" onClick={() => onOpenCharacter(c.id)}>
-                  {c.name}
-                </button>
-              ) : (
-                <span className="font-semibold">{c.name}</span>
-              )}
-              <span className="min-w-[min(8rem,100%)] flex-1">{describe(e, registry)}</span>
-              <time dateTime={e.at} title={new Date(e.at).toLocaleString()} className="text-xs text-ink-soft">
-                {ago(e.at)}
-              </time>
-            </li>
-          ))}
-        </ol>
+    <div ref={box} tabIndex={-1} className="flex flex-col gap-2 outline-none">
+      {(ledger.length > 0 || start) && (
+        <Tabs
+          label={t("What to show")}
+          value={show}
+          onChange={setShow}
+          options={[
+            ["all", t("Everything")],
+            ["deals", t("Deals and changes")],
+          ]}
+        />
       )}
-    </Paged>
+      {rows.length ? (
+        <Paged items={rows} size={10} pageKey={show}>
+          {(shown) => (
+            <ol className="flex flex-col rounded-lg border border-line bg-surface">
+              {shown.map(({ id, c, at, text, alert, hurt }) => (
+                <li key={`${c.id}-${id}`} className={cx("flex flex-wrap items-baseline gap-x-2 border-b border-line px-3 py-1.5 text-sm last:border-0", hurt && "bg-madder/5")}>
+                  {onOpenCharacter ? (
+                    <button type="button" className="font-semibold hover:text-indigo hover:underline" onClick={() => onOpenCharacter(c.id)}>
+                      {c.name}
+                    </button>
+                  ) : (
+                    <span className="font-semibold">{c.name}</span>
+                  )}
+                  <span className="min-w-[min(8rem,100%)] flex-1">
+                    {text}
+                    {alert && <strong className="ml-2 font-semibold text-madder">{alert}</strong>}
+                  </span>
+                  <time dateTime={at} title={new Date(at).toLocaleString()} className="text-xs text-ink-soft">
+                    {ago(at)}
+                  </time>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Paged>
+      ) : (
+        <p className="text-sm text-ink-soft">
+          {show === "deals" ? t("No deals or changes yet.") : t("Nothing yet. When your players use Play (spells, abilities, hit points, rests, rolls), it shows up here.")}
+        </p>
+      )}
+    </div>
   );
 }

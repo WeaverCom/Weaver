@@ -5,7 +5,7 @@
  * last one at the same moment both get it: the GM sees more sold than there was.
  */
 import type { Campaign, PartyBoard, Shop, ShopDeal, ShopItem } from "./campaign";
-import type { Character, Purchase } from "./character";
+import type { Character, Purchase, Sale } from "./character";
 import { itemByName, takeOut, type Coins } from "./equipment";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 
@@ -115,16 +115,18 @@ export function offerFor(shop: Pick<Shop, "buys">, entry: Character["inventory"]
 }
 
 /** Sells some of a carried item for a price each: what a shop offers, or what was agreed with someone. Undefined when there aren't that many. */
-export function sellFor(ch: Character, entryId: string, quantity: number, eachCp: number, now = new Date().toISOString()): Character | undefined {
+export function sellFor(ch: Character, entryId: string, quantity: number, eachCp: number, shopId?: string, now = new Date().toISOString()): Character | undefined {
   const entry = ch.inventory.find((e) => e.id === entryId);
   if (!entry || quantity < 1 || quantity > entry.quantity) return undefined;
-  let owed = Math.max(0, Math.floor(eachCp)) * quantity;
+  const gotCp = Math.max(0, Math.floor(eachCp)) * quantity;
+  let owed = gotCp;
   const coins = { ...ch.coins };
   for (const [k, v] of VALUE.filter(([coin]) => coin !== "pp" && coin !== "ep")) {
     coins[k] += Math.floor(owed / v);
     owed %= v;
   }
-  return { ...ch, coins, inventory: takeOut(ch.inventory, entryId, quantity), updatedAt: now };
+  const sale: Sale = { id: crypto.randomUUID(), ...(shopId ? { shopId } : {}), ...(entry.ref ? { ref: entry.ref } : {}), name: entry.name, quantity, gotCp, at: now };
+  return { ...ch, coins, inventory: takeOut(ch.inventory, entryId, quantity), sales: [...ch.sales, sale].slice(-200), updatedAt: now };
 }
 
 const saveShops = (c: Campaign, shops: Shop[]): Campaign => ({ ...c, shops, updatedAt: new Date().toISOString() });
