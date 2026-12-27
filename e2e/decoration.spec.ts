@@ -70,6 +70,8 @@ test("on a phone the festive scene holds together while the page scrolls and the
     localStorage.setItem("weaver.webNoticeSeen", "1");
     localStorage.setItem("weaver.installHint", "dismissed");
   });
+  // Tall enough for the whole first page.
+  await page.setViewportSize({ width: 360, height: 900 });
   await page.goto("./");
   const canvas = (part: string) => page.locator(`[data-scene=${part}] canvas`);
   /** How much of a part of the scene is painted. */
@@ -83,7 +85,8 @@ test("on a phone the festive scene holds together while the page scrolls and the
   // A short page, with no words near its end: the land is there all the same, at the bottom of the screen.
   await expect.poll(() => painted("land")).toBeGreaterThan(0.3);
   const box = (await canvas("land").boundingBox())!;
-  expect(Math.round(box.y + box.height)).toBe(640);
+  expect(Math.round(box.y + box.height)).toBe(900);
+  await page.setViewportSize({ width: 360, height: 640 });
 
   const go = async (name: RegExp) => {
     await page.getByRole("button", { name: "Open menu" }).click();

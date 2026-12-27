@@ -68,7 +68,7 @@ const pt: GuideText = {
         {
           ol: [
             "Abre o Weaver no Chrome ou no Edge.",
-            "Vai a **Campanhas**, clica em **Abrir ficheiro de campanha…** e escolhe o seu ficheiro.",
+            "Vai a **Campanhas**, clica em **Entrar com um ficheiro…** e escolhe o seu ficheiro.",
             "Clica em **Escolher a pasta…** e seleciona a pasta partilhada no computador.",
             "Clica em **Nova personagem nesta campanha**. Já está.",
           ],
@@ -174,21 +174,20 @@ const pt: GuideText = {
       ],
     },
     {
-      title: "Envie o ficheiro de campanha aos jogadores",
+      title: "Convide os jogadores",
       body: [
-        { p: "Os jogadores precisam de um pequeno ficheiro seu. Ele diz ao Weaver deles qual é a campanha e como lá chegar." },
-        { action: "share-file" },
-        { p: "Envie esse ficheiro a cada jogador como quiser. Depois cada jogador:" },
+        { p: "Os jogadores entram com um link. Mostre-lhes o código para lerem com a câmara do telemóvel, ou envie o link." },
+        { action: "invite" },
+        { p: "Depois cada jogador:" },
         {
           ol: [
-            "Abre o Weaver em qualquer navegador.",
-            "Vai a **Campanhas**, clica em **Abrir ficheiro de campanha…** e escolhe o seu ficheiro.",
+            "Abre o link, em qualquer navegador.",
             "Escreve o nome e clica em **Pedir para entrar**.",
             "Espera por si. Na página da campanha aparece uma caixa amarela **Dispositivos a pedir para entrar** com o nome dele: clique em **Aprovar**.",
             "Depois disso, clica em **Nova personagem nesta campanha**.",
           ],
         },
-        { tip: "Aprove só nomes que reconhece. Se outra pessoa recebeu o ficheiro, clique em **Recusar** e ela não vê nada." },
+        { tip: "Aprove só nomes que reconhece. Se outra pessoa recebeu o link, clique em **Recusar** e ela não vê nada." },
       ],
     },
     {
@@ -294,7 +293,7 @@ const pt: GuideText = {
             head: ["Se é…", "Faça isto"],
             rows: [
               ["O Mestre", "**Campanhas > Nova campanha**. Em **Regras**, escolha os livros permitidos, o nível inicial e as regras da casa. Depois ligue o grupo (abaixo) ou envie ficheiros à mão."],
-              ["Jogador", "**Campanhas > Abrir ficheiro de campanha…** com o ficheiro que o Mestre enviou. Depois **Nova personagem nesta campanha**: só vê o que o Mestre permitiu."],
+              ["Jogador", "O link que o Mestre enviou, ou **Campanhas > Entrar com um ficheiro…**. Depois **Nova personagem nesta campanha**: só vê o que o Mestre permitiu."],
             ],
           },
         },

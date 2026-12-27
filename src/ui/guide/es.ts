@@ -68,7 +68,7 @@ const es: GuideText = {
         {
           ol: [
             "Abre Weaver en Chrome o Edge.",
-            "Va a **Campañas**, hace clic en **Abrir archivo de campaña…** y elige tu archivo.",
+            "Va a **Campañas**, hace clic en **Unirse con un archivo…** y elige tu archivo.",
             "Hace clic en **Elegir la carpeta…** y selecciona la carpeta compartida en su ordenador.",
             "Hace clic en **Nuevo personaje en esta campaña**. Listo.",
           ],
@@ -176,21 +176,20 @@ const es: GuideText = {
       ],
     },
     {
-      title: "Envía el archivo de campaña a tus jugadores",
+      title: "Invita a tus jugadores",
       body: [
-        { p: "Tus jugadores necesitan un pequeño archivo tuyo. Le dice a su Weaver cuál es tu campaña y cómo llegar a ella." },
-        { action: "share-file" },
-        { p: "Envía ese archivo a cada jugador como prefieras. Luego cada jugador:" },
+        { p: "Tus jugadores se unen con un enlace. Muéstrales el código para que lo lean con la cámara del móvil, o envíales el enlace." },
+        { action: "invite" },
+        { p: "Luego cada jugador:" },
         {
           ol: [
-            "Abre Weaver en cualquier navegador.",
-            "Va a **Campañas**, hace clic en **Abrir archivo de campaña…** y elige tu archivo.",
+            "Abre el enlace, en cualquier navegador.",
             "Escribe su nombre y hace clic en **Pedir unirse**.",
             "Te espera. En tu página de campaña aparece un cuadro amarillo **Dispositivos que piden unirse** con su nombre: haz clic en **Aprobar**.",
             "Después, hace clic en **Nuevo personaje en esta campaña**.",
           ],
         },
-        { tip: "Aprueba solo nombres que reconozcas. Si otra persona consiguió el archivo, haz clic en **Rechazar** y no verá nada." },
+        { tip: "Aprueba solo nombres que reconozcas. Si otra persona consiguió el enlace, haz clic en **Rechazar** y no verá nada." },
       ],
     },
     {
@@ -300,7 +299,7 @@ const es: GuideText = {
             head: ["Si eres…", "Haz esto"],
             rows: [
               ["El GM", "**Campañas > Nueva campaña**. En **Reglas**, elige los libros permitidos, el nivel inicial y las reglas de la casa. Luego conecta tu grupo (abajo) o envía archivos a mano."],
-              ["Jugador", "**Campañas > Abrir archivo de campaña…** con el archivo que te envió tu GM. Luego **Nuevo personaje en esta campaña**: solo verás lo que tu GM permitió."],
+              ["Jugador", "El enlace que te envió tu GM, o **Campañas > Unirse con un archivo…**. Luego **Nuevo personaje en esta campaña**: solo verás lo que tu GM permitió."],
             ],
           },
         },

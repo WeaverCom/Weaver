@@ -103,7 +103,7 @@ export function applyKnownRules<T extends object>(entities: T[], isWeapon: (name
 
 /**
  * Corrections to SRD core data where the upstream database (5e-bits) disagrees with the SRD 5.2 / 5.1 text.
- * Checked against the the community data format class tables; the build runs this after conversion.
+ * Checked against the community data format class tables; the build runs this after conversion.
  */
 export function applyCoreFixes<T extends object>(entities: T[], edition: "2014" | "2024"): T[] {
   const byName = (kind: string, name: string) => (entities as Raw[]).find((e) => e.kind === kind && e.name === name);
