@@ -1,1 +1,0 @@
-- Pressing Undo until nothing was left to undo could open another tab by itself.
