@@ -1222,7 +1222,7 @@ function BuildSteps({
         </ol>
       </nav>
       {sec && (
-        <section className="flex min-w-0 flex-col bg-surface md:min-h-0" aria-labelledby={`step-${sec.id}`}>
+        <section className="flex min-w-0 flex-col md:min-h-0" aria-labelledby={`step-${sec.id}`}>
           {/* Phones: the button above already names the step, so the header keeps only its buttons. */}
           <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 pb-3 max-md:pb-2", !action && !sec.extra && !sec.rules && "max-md:sr-only")}>
             <div className="min-w-0 flex-1">
@@ -1240,9 +1240,9 @@ function BuildSteps({
             )}
           </header>
           {/* A step that fills it (a picker) doesn't scroll; a longer one does, here and nowhere inside. */}
-          <div className="relative py-1 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto">{sec.node}</div>
+          <div className="relative bg-surface py-1 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto">{sec.node}</div>
           {/* At the end of the step; on phones it stays in reach just above the bottom bar. */}
-          <footer className="no-print flex items-center gap-2 bg-surface pt-3 max-md:sticky max-md:bottom-[calc(var(--bottom-bar)+env(safe-area-inset-bottom))] max-md:z-20 max-md:py-2">
+          <footer className="no-print flex items-center gap-2 pt-3 max-md:bg-surface max-md:sticky max-md:bottom-[calc(var(--bottom-bar)+env(safe-area-inset-bottom))] max-md:z-20 max-md:py-2">
             {prev ? (
               <Button onClick={() => onStep(prev.id)} aria-label={t("Back: {step}", { step: prev.title })}>
                 <ChevronLeft /> <span className="max-sm:hidden">{t("Back")}</span>
@@ -1252,12 +1252,12 @@ function BuildSteps({
             )}
             {!stepDone && (
               // What's still missing here, where Next will appear.
-              <span className="ml-auto text-right text-sm text-ink-soft">
+              <p className="ml-auto text-right text-sm text-ink-soft">
                 {(() => {
                   const left = todo.filter((x) => x.section === current);
                   return left.length === 1 ? left[0].label : tn(left.length, "{n} thing to choose", "{n} things to choose");
                 })()}
-              </span>
+              </p>
             )}
             {stepDone && next && (
               <Button variant="primary" className="ml-auto min-w-0 shrink" onClick={() => onStep(next.id)}>

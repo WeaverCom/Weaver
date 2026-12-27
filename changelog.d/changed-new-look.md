@@ -6,3 +6,4 @@
   portrait takes the creature's place.
 - Hit points in Play are counted in stitches: press one to set them.
 - Festival decorations, the cloth behind the page and stitched edges start turned off; they are in Settings, Decoration.
+- On festival days, what blows across the window now passes behind the page instead of in front of it.

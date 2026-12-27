@@ -19,8 +19,11 @@ test("festival days decorate Weaver by themselves once turned on", async ({ page
   await expect(page.locator("[data-scene]")).toHaveCount(0);
   await festive(page).click();
   await expect(page.locator("html")).toHaveAttribute("data-festival", "christmas");
-  // The page and the gusts in front each have their scene, and none is in the way of a click.
-  for (const on of ["page", "front"]) await expect(page.locator(`[data-scene=${on}]`).last()).toHaveCSS("pointer-events", "none");
+  // The page and the gusts each have their scene: behind everything else, and never in the way of a click.
+  for (const on of ["page", "gust"]) {
+    await expect(page.locator(`[data-scene=${on}]`).last()).toHaveCSS("pointer-events", "none");
+    await expect(page.locator(`[data-scene=${on}]`).last()).toHaveCSS("z-index", "-10");
+  }
   const painted = () =>
     page.locator("[data-scene=page] canvas").evaluate((c: HTMLCanvasElement) => {
       const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
@@ -31,7 +34,7 @@ test("festival days decorate Weaver by themselves once turned on", async ({ page
   await expect.poll(painted).toBeGreaterThan(0.05);
   // Holding still: the same picture a while later, and nothing blows across.
   await page.getByRole("switch", { name: "Let them move" }).click();
-  await expect(page.locator("[data-scene=front]")).toHaveCount(0);
+  await expect(page.locator("[data-scene=gust]")).toHaveCount(0);
   await page.waitForTimeout(1500);
   const picture = () => page.locator("[data-scene=page] canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL());
   const before = await picture();

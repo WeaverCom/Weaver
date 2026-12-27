@@ -43,6 +43,10 @@ function Stitches({
     const rows = chart.trim().split("\n");
     const [n, m] = [rows[0].length, rows.length];
     const stitches = rows.flatMap((row, y) => [...row].flatMap((s, x) => (s === "#" ? [[x, y] as const] : [])));
+    // Solid cloth under the stitches, row by row, small gaps between them included.
+    const cloth = rows.flatMap((row, y) => [...row.matchAll(/#+(?:\.{1,4}#+)*/g)].map((run) => [run.index, y, run[0].length] as const));
+    // So that colours read back are today's, not those of a transition's start.
+    canvas.style.setProperty("transition", "none", "important");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const small = window.matchMedia("(max-width: 48rem)");
     let [w, h, pitch, left, top] = [0, 0, 0, 0, 0];
@@ -59,7 +63,13 @@ function Stitches({
       const ratio = canvas.width / w;
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       g.clearRect(0, 0, w, h);
-      g.strokeStyle = getComputedStyle(canvas).color;
+      const { color, caretColor } = getComputedStyle(canvas);
+      // A festival's scene passes behind the picture, not through it.
+      if (document.documentElement.dataset.festival) {
+        g.fillStyle = caretColor;
+        for (const [i, j, length] of cloth) g.fillRect(left + (i - 0.5) * pitch, top + (j - 0.5) * pitch, (length + 1) * pitch, 2 * pitch);
+      }
+      g.strokeStyle = color;
       g.lineCap = "square";
       const sizes: Path2D[] = [];
       for (const [i, j] of stitches) {
@@ -160,7 +170,7 @@ function Stitches({
       document.removeEventListener("visibilitychange", wake);
     };
   }, [chart, phase, foot, off]);
-  return <canvas ref={ref} aria-hidden data-stitched={name} className={cx("no-print pointer-events-none block", className)} />;
+  return <canvas ref={ref} aria-hidden data-stitched={name} className={cx("no-print pointer-events-none block caret-(--behind)", className)} />;
 }
 
 /** A creature, as large as `className` makes its space. Settings > Decoration can leave them out. */

@@ -831,9 +831,9 @@ export default function App() {
   return (
     <TooltipProvider key={locale} delayDuration={300}>
       <div className="print-flat relative min-h-screen max-md:overflow-x-clip md:grid md:h-screen md:grid-rows-[auto_minmax(0,1fr)] md:overflow-hidden">
-        {/* Festival days: a scene behind the page, and now and then a gust across it. */}
+        {/* Festival days: a scene and its gusts, both behind everything else on the page. */}
         <PageScene className="inset-x-0 top-14 bottom-0 -z-10" />
-        <FestiveScene on="front" className="fixed inset-x-0 top-0 z-20 h-lvh" />
+        <FestiveScene on="gust" className="fixed inset-x-0 top-13 -z-10 h-lvh md:top-14 md:bottom-0 md:h-auto" />
         {/* Small screens: a top bar, with everything else in a menu. */}
         <header className="no-print sticky top-0 z-30 flex h-13 items-center gap-1 bg-ground pr-2 pl-4 md:hidden">
           <h1 className={cx("font-serif text-2xl font-bold", first && "sr-only")}>{t("Weaver")}</h1>

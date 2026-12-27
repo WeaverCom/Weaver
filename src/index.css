@@ -318,7 +318,10 @@
 /*
  * A character's panel: the accent as a whole area of colour, with everything on it in the ink that reads on that colour.
  */
+/* The cloth a stitched picture lies on. */
+:root { --behind: var(--ground); }
 .panel {
+  --behind: var(--banner);
   background: var(--banner);
   color: var(--on-banner);
   --gold: var(--gold-rail);
