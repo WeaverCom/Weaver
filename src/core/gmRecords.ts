@@ -114,3 +114,45 @@ export const FightEvent = z.object({
   text: z.string().min(1).max(500),
 });
 export type FightEvent = z.infer<typeof FightEvent>;
+
+export const LEDGER_KINDS = [
+  // Deals
+  "bought",
+  "sold",
+  "gave",
+  // Changed outside any deal
+  "coins",
+  "items",
+  "level",
+  "xp",
+  "abilities",
+  "adjustments",
+] as const;
+
+/** Something that changed on a player's character: a deal, or an edit by hand (core/ledger.ts). */
+export const LedgerEntry = z.object({
+  id: z.string().min(1).max(200),
+  at: z.string().max(40),
+  characterId: Id,
+  kind: z.enum(LEDGER_KINDS),
+  ref: z.string().max(300).optional(),
+  name: z.string().max(200).optional(),
+  /** How many; below zero for items that went. */
+  quantity: z.number().int().optional(),
+  /** In copper: what was paid or received, or by how much the purse changed. */
+  cp: z.number().int().optional(),
+  /** What it costs this character on the shelf, in copper. */
+  usualCp: z.number().int().min(0).optional(),
+  /** Sales: how much of an item's price the buyer usually gives, in %. */
+  share: z.number().int().min(0).max(100).optional(),
+  /** The shop. */
+  place: z.string().max(200).optional(),
+  /** Who got it. */
+  to: z.string().max(200).optional(),
+  /** Level and experience: before and after. */
+  from: z.number().optional(),
+  now: z.number().optional(),
+  /** The player took the sale back. */
+  undone: z.boolean().optional(),
+});
+export type LedgerEntry = z.infer<typeof LedgerEntry>;

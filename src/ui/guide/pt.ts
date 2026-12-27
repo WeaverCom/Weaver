@@ -323,6 +323,9 @@ const pt: GuideText = {
             ],
           },
         },
+        {
+          p: "Com o grupo ligado, o GM é avisado de cada negócio dos jogadores: o que compraram, venderam ou deram uns aos outros, e o preço habitual quando pagaram menos. A lista fica em **Resumo > Negócios e mudanças**, com as moedas e os objetos mudados à mão.",
+        },
       ],
     },
     {

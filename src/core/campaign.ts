@@ -17,7 +17,8 @@ import { AbilityMethod, scoresWithFeats } from "./abilities";
 import { Character, HpMethod, Limit, Offer, totalLevel } from "./character";
 import { ContentRule } from "./contentRules";
 import { Ruleset, TableRow } from "./schema";
-import { Downtime, FightEvent, Journey, Prep, Rumour, Secret, Standing } from "./gmRecords";
+import { Downtime, FightEvent, Journey, LedgerEntry, Prep, Rumour, Secret, Standing } from "./gmRecords";
+import { withChanges } from "./ledger";
 import { shopForPlayers } from "./standing";
 import { sharedCalendar, WorldCalendar, WorldDate } from "./worldCalendar";
 import { partyRolls } from "./rollLog";
@@ -295,7 +296,7 @@ export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
   oldest: "readableFrom",
-  current: 10,
+  current: 11,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
@@ -319,6 +320,8 @@ export const CAMPAIGN_RECORD = defineFormat({
     { to: 9, what: "Kinds of language characters may also start with (rules.startingLanguages)", up: (c) => c },
     // Nothing to change: players type the price that was agreed, and no shop has discounts at first.
     { to: 10, what: "Who lowers prices in shops (rules.haggling), and the discounts the GM gives (shops.deals)", up: (c) => c },
+    // Nothing to change: the GM's device writes it from now on. Players never get it.
+    { to: 11, what: "The GM's ledger: deals and changes on the players' characters (ledger)", up: (c) => c, older: true },
   ],
 });
 
@@ -451,6 +454,7 @@ const NOTHING_OF_THE_GM = {
   standings: [],
   secrets: [],
   journey: undefined,
+  ledger: [],
 };
 
 const CampaignShape = z.object({
@@ -541,6 +545,8 @@ const CampaignShape = z.object({
   standings: z.array(Standing).max(200).default([]),
   secrets: z.array(Secret).max(300).default([]),
   journey: Journey.optional(),
+  /** GM only: what players bought, sold, gave and changed by hand (core/ledger.ts), newest last. */
+  ledger: z.array(LedgerEntry).max(1_000).default([]),
   /** Free days for the characters (core/downtime.ts). Players get the results once they're over. */
   downtime: Downtime.optional(),
   /** GM only. */
@@ -606,6 +612,7 @@ export function mergeParty(
   again = false,
 ): { campaign: Campaign; added: number; updated: number; skipped: number; kept: LockKept[] } {
   const party = [...c.party];
+  let ledger = c.ledger;
   let added = 0;
   let updated = 0;
   let skipped = 0;
@@ -623,11 +630,13 @@ export function mergeParty(
         copy = keepLocked(old, copy, broken);
         kept.push({ id: ch.id, name: ch.name, sections: broken });
       }
+      // The same copy read again only brings what this Weaver has learned to read: nothing changed on it.
+      if (ch.updatedAt > old.updatedAt) ledger = withChanges({ ...c, party, ledger }, old, copy);
       party[i] = copy;
       updated++;
     } else skipped++;
   }
-  return { campaign: added || updated ? touch({ ...c, party }) : c, added, updated, skipped, kept };
+  return { campaign: added || updated ? touch({ ...c, party, ledger }) : c, added, updated, skipped, kept };
 }
 
 /** The file players import: the rules only, never the party or the GM's session notes. */

@@ -64,7 +64,7 @@ export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
   oldest: "readableFrom",
-  current: 13,
+  current: 14,
   steps: [
     {
       to: 2,
@@ -158,6 +158,8 @@ export const CHARACTER_RECORD = defineFormat({
     },
     // Nothing to change: what's saved means the same.
     { to: 13, what: "Effects on ability scores and critical hits, worth a level or an ability's modifier", up: (c: Old) => c },
+    // Nothing to change: none noted yet.
+    { to: 14, what: "What it sold, and for how much (sales)", up: (c: Old) => c, older: true },
   ],
 });
 
@@ -212,6 +214,19 @@ export const Purchase = z.object({
   at: z.string().max(40),
 });
 export type Purchase = z.infer<typeof Purchase>;
+
+/** Something sold, to one of the campaign's shops or to anyone else. */
+export const Sale = z.object({
+  id: z.string().max(100),
+  /** Unset: not to a shop. */
+  shopId: z.string().max(100).optional(),
+  ref: z.string().max(300).optional(),
+  name: z.string().max(200).default(""),
+  quantity: z.number().int().min(1).max(1_000_000),
+  gotCp: z.number().int().min(0),
+  at: z.string().max(40),
+});
+export type Sale = z.infer<typeof Sale>;
 
 /** A familiar, mount, summon or wild-shape form the character brings along. */
 export const Companion = z.object({
@@ -325,6 +340,8 @@ export const Character = z.preprocess(
       .default([]),
     /** Bought in the campaign's shops, so their shelves empty for everyone. */
     purchases: z.array(Purchase).max(2_000).default([]),
+    /** What it sold, newest last, for the GM's ledger (core/ledger.ts). */
+    sales: z.array(Sale).max(500).default([]),
     /** Session zero: limits its player told the GM about in private. Only the GM's device gets them. */
     limits: z.array(Limit).max(50).default([]),
     /** What it does in the campaign's free days, by downtime id (core/downtime.ts), newest last. */

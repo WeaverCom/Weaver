@@ -4,7 +4,7 @@
   "mode": "co-dm",
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 10,
+    "v": 11,
     "readableFrom": 10,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
@@ -42,7 +42,7 @@
     },
     "party": [
       {
-        "v": 13,
+        "v": 14,
         "readableFrom": 13,
         "id": "00000000-0000-4000-8000-000000000001",
         "name": "Aria Vell",
@@ -97,6 +97,16 @@
             "name": "Rope",
             "quantity": 1,
             "paidCp": 100,
+            "at": "2026-12-01T10:00:00.000Z"
+          }
+        ],
+        "sales": [
+          {
+            "id": "sale-1",
+            "shopId": "shop-1",
+            "name": "Old boots",
+            "quantity": 1,
+            "gotCp": 40,
             "at": "2026-12-01T10:00:00.000Z"
           }
         ],
@@ -716,6 +726,19 @@
             "state": "found"
           }
         ]
+      }
+    ],
+    "ledger": [
+      {
+        "id": "buy-1",
+        "at": "2026-12-01T10:00:00.000Z",
+        "characterId": "00000000-0000-4000-8000-000000000001",
+        "kind": "bought",
+        "name": "Rope",
+        "quantity": 1,
+        "cp": 50,
+        "usualCp": 80,
+        "place": "The Copper Heron"
       }
     ],
     "display": {

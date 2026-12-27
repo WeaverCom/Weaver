@@ -155,7 +155,7 @@ interface Ally {
   name: string;
 }
 /** Where something carried goes. A sale without a shop is to anyone else. The player types the price agreed, unless it's `fixed`. */
-export type PartWith = { give: Ally } | { sell?: Pick<Shop, "name" | "buys">; fixed?: boolean } | "drop";
+export type PartWith = { give: Ally } | { sell?: Pick<Shop, "id" | "name" | "buys">; fixed?: boolean } | "drop";
 
 /** Asks how many (and for how much), then hands it over. */
 export function PartWithDialog({
@@ -188,7 +188,7 @@ export function PartWithDialog({
       onChange(send(c, { to: give.id, kind: "item", itemId: e.id, quantity: n, itemName: inventoryItem(e, registry).name }));
       toast(t("Sent. It arrives once your GM's Weaver syncs."));
     } else if (selling) {
-      const next = sellFor(c, e.id, n, each);
+      const next = sellFor(c, e.id, n, each, shop?.id);
       if (next) onChange(next);
     } else onChange({ ...c, inventory: takeOut(c.inventory, e.id, n), updatedAt: new Date().toISOString() });
     onClose();

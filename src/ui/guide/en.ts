@@ -321,6 +321,9 @@ const en: GuideText = {
             ],
           },
         },
+        {
+          p: "Once connected, you hear of every deal your players make: what they bought, sold or gave each other, and the usual price when they paid less. **Overview > Deals and changes** keeps the list, with coins and items changed by hand.",
+        },
       ],
     },
     {

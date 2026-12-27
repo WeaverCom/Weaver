@@ -6,6 +6,7 @@ import type { Campaign, Shop, ShopItem } from "../core/campaign";
 import type { Character } from "../core/character";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { addDeal, addShop, buy, leftOnShelf, offerFor, priceFor, priceText, purseCp, removeShop, salesOf, shelfItem, soldCounts, updateShop } from "../core/shops";
+import { offPrice } from "../core/ledger";
 import { priceShare } from "../core/standing";
 import { ask } from "./confirm";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -88,6 +89,7 @@ function Discounts({ campaign: c, shop, onChange }: { campaign: Campaign; shop: 
 function Sales({ campaign, shop }: { campaign: Campaign; shop: Shop }) {
   const sales = salesOf(campaign, shop.id);
   if (!sales.length) return null;
+  const low = (id: string) => campaign.ledger.find((e) => e.id === id && offPrice(e));
   return (
     <Disclosure summary={<span className="text-sm font-bold">{t("What the party bought ({n})", { n: sales.length })}</span>}>
       <ul aria-label={t("What the party bought")} className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm">
@@ -97,6 +99,7 @@ function Sales({ campaign, shop }: { campaign: Campaign; shop: Shop }) {
               {who}: {p.quantity} × {p.name}
             </span>
             <span>{priceText(p.paidCp, getLocale()) || t("Free")}</span>
+            {low(p.id) && <span className="font-medium text-madder">{t("Usual price: {price}", { price: priceText(low(p.id)?.usualCp ?? 0, getLocale()) })}</span>}
             <span className="text-ink-soft">{new Date(p.at).toLocaleDateString(getLocale(), { day: "numeric", month: "short" })}</span>
           </li>
         ))}

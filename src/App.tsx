@@ -225,7 +225,7 @@ export default function App() {
             const old = (await db.listCampaigns()).find((x) => x.id === camp.id);
             if (old) {
               const mine = (await db.listCharacters()).filter((x) => x.campaignId === camp.id);
-              void notify(campaignNews(old, camp, mine));
+              void notify(campaignNews(old, camp, mine, Date.now(), registryForRef.current(camp.ruleset)));
             }
             if (camp.role === "dm") {
               const news = camp.party.flatMap((m) => {
@@ -293,7 +293,19 @@ export default function App() {
       requests.current++;
       setCampaignTarget({
         id: n.campaignId,
-        section: topic === "sessions" ? "calendar" : n.kind === "handout" ? "handouts" : n.kind === "downtime" || n.kind === "results" ? "overview" : n.kind === "device" ? "connection" : "party",
+        ...(topic === "deals" ? { page: "deals" } : {}),
+        section:
+          topic === "deals"
+            ? "overview"
+            : topic === "sessions"
+              ? "calendar"
+              : n.kind === "handout"
+                ? "handouts"
+                : n.kind === "downtime" || n.kind === "results"
+                  ? "overview"
+                  : n.kind === "device"
+                    ? "connection"
+                    : "party",
         at: requests.current,
       });
       setTab("campaigns");

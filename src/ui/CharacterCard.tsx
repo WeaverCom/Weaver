@@ -10,6 +10,7 @@
 import { nameFromRef } from "../core/registry";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Activity, ArrowLeft, Backpack, BookOpen, Feather, ScrollText, Swords, WandSparkles } from "lucide-react";
+import type { LedgerEntry } from "../core/gmRecords";
 import { ActivityFeed } from "./activity";
 import type { Character } from "../core/character";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
@@ -125,7 +126,19 @@ function EntryPopup({ entry, registry, back, onClose }: { entry: IndexedEntity |
   );
 }
 
-export function CharacterCard({ character, registry, onClose, note }: { character: Character | null; registry: ContentRegistry; onClose: () => void; note?: string }) {
+export function CharacterCard({
+  character,
+  registry,
+  onClose,
+  note,
+  ledger = [],
+}: {
+  character: Character | null;
+  registry: ContentRegistry;
+  ledger?: LedgerEntry[];
+  onClose: () => void;
+  note?: string;
+}) {
   const sheet = useMemo<SheetModel | undefined>(() => {
     if (!character) return undefined;
     try {
@@ -491,7 +504,7 @@ export function CharacterCard({ character, registry, onClose, note }: { characte
                     </div>
                   )}
 
-                  {shownView === "activity" && <ActivityFeed party={[character]} registry={registry} limit={60} />}
+                  {shownView === "activity" && <ActivityFeed party={[character]} registry={registry} limit={60} ledger={ledger.filter((e) => e.characterId === character.id)} />}
 
                   {shownView === "story" && (
                     <div className="flex flex-col gap-4">
