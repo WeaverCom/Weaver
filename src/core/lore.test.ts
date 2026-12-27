@@ -22,7 +22,7 @@ import {
   type LoreEntry,
   type RevealContext,
 } from "./lore";
-import { layoutGraph } from "./graphLayout";
+import { drawTies, layoutGraph } from "./graphLayout";
 import { campaignFile, newCampaign, parseCampaignFile } from "./campaign";
 
 const [npc] = starterTypes([{ name: "Person", icon: "user", fields: ["Role", "Secret"] }]);
@@ -186,6 +186,33 @@ describe("places inside places, and relations", () => {
     const dist = (x: string, y: string) => Math.hypot(one[x].x - one[y].x, one[x].y - one[y].y);
     expect(dist("a", "b")).toBeLessThan(dist("a", "c"));
     for (const p of Object.values(one)) expect(p.x).toBeGreaterThanOrEqual(0);
+  });
+
+  it("ties between the same two entries are drawn apart, whichever way they point and lie", () => {
+    const ties = [
+      { id: "1", from: "a", to: "b", label: "keeps an office in" },
+      { id: "2", from: "b", to: "a", label: "is watched by" },
+      { id: "3", from: "a", to: "b", label: "inside" },
+    ];
+    for (const at of [
+      { x: 300, y: 0 },
+      { x: 0, y: 200 },
+      { x: 200, y: 150 },
+      { x: -200, y: 150 },
+    ]) {
+      const drawn = drawTies(ties, [
+        { id: "a", name: "Vincent", at: { x: 0, y: 0 } },
+        { id: "b", name: "The Alley", at },
+      ]);
+      expect(new Set(Object.values(drawn).map((d) => d.path)).size).toBe(3);
+      for (const p of ties)
+        for (const q of ties) {
+          if (p.id >= q.id) continue;
+          const [one, two] = [drawn[p.id].label, drawn[q.id].label];
+          const beside = Math.abs(one.x - two.x) >= (p.label.length + q.label.length) * 3.6;
+          expect(beside || Math.abs(one.y - two.y) >= 18, `${p.label} / ${q.label} at ${at.x},${at.y}`).toBe(true);
+        }
+    }
   });
 });
 

@@ -1,0 +1,1 @@
+- In the world's relations, two ties between the same entries are drawn apart, so their words no longer lie on each other. The arrows stop at the edge of the entry instead of under it.
