@@ -1,2 +1,0 @@
-- The button that deletes or erases something, in the question asked first, is red again.
-- On phones, the names of the foes in a prepared fight have room to be read.

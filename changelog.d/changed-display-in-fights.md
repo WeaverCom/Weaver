@@ -1,3 +1,0 @@
-- The table display can show the party's characters side by side, each with their picture filling the space, and whoever acts standing out. When a map, a handout or anything else fills the screen in a fight, whoever acts is seen at the top right.
-- In a fight, the display no longer shows a map from elsewhere, such as the world's: only the one the fight happens on, unless the GM picks **Map**.
-- What the display shows can be changed on the display itself, from its corner. Entries the party doesn't know yet aren't offered there.

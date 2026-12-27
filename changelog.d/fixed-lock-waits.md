@@ -1,1 +1,0 @@
-- In a campaign that locks characters, a step no longer locks the moment its last choice is made. It stays open until you go on to the next step, so after changing to an ability score method the campaign allows you can still give out the scores. The GM's Weaver accepts those changes too (character format 15; Weaver 0.5.0 still reads it).

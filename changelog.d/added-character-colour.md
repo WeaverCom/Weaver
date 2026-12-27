@@ -1,1 +1,0 @@
-- A button on the character's panel changes its colour: ready-made ones, or any other. Words in a colour you pick yourself are now made darker or lighter where they would be hard to read.
