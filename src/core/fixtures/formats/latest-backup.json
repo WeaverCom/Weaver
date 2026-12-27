@@ -747,7 +747,7 @@
   ],
   "campaigns": [
     {
-      "v": 11,
+      "v": 12,
       "readableFrom": 10,
       "id": "fixture0-campaign",
       "name": "Fixture campaign",

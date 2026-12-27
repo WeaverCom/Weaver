@@ -338,7 +338,13 @@
 .sewn { color: var(--banner); }
 :root[data-theme="dark"][data-look="weaver"] .sewn { color: color-mix(in oklab, var(--banner) 55%, var(--ink)); }
 .panel :focus-visible { outline-color: var(--on-banner); }
+/* Words over a picture that is darkened under them: the same in every look, by day and by night. */
+.on-shade { color: #ffffff; --surface: #17151f; --line-strong: rgb(255 255 255 / 0.5); --moss: #6fdcab; --hurt: #ffd75e; --madder: #ff8a97; }
+/* The gold that reads on a page, for the strips of cloth on a panel. */
+:root { --hurt: var(--gold); }
 :root, [data-accent], [data-app-accent] { --banner: var(--indigo); --on-banner: var(--on-indigo); }
+[data-accent="custom"] { --banner: var(--picked); --on-banner: var(--on-picked); --indigo: var(--picked-light); --on-indigo: #ffffff; --indigo-wash: color-mix(in oklab, var(--picked) 14%, var(--surface)); }
+:root[data-theme="dark"] [data-accent="custom"] { --indigo: var(--picked-dark); --on-indigo: #000000; }
 /* By night Weaver's own blue is deep enough to stay a colour; the lighter one is for text and links. */
 :root[data-theme="dark"][data-look="weaver"]:not([data-app-accent]) { --banner: var(--rail); --on-banner: var(--rail-ink); }
 /* Gold on the rail uses the rail's own gold (bright on the dark rail of the light theme). */

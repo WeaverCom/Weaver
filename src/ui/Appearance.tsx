@@ -40,7 +40,7 @@ export function PortraitPicker({ character: c, onChange: set }: { character: Cha
               if (!f) return;
               try {
                 // A new picture starts from the middle again.
-                set({ portrait: await shrinkImage(f, 512, 0.85), crop: undefined });
+                set({ portrait: await shrinkImage(f, 800, 0.82), crop: undefined });
               } catch {
                 toast.error(t("Couldn't read that picture."));
               }

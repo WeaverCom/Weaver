@@ -7,7 +7,8 @@ import { t } from "@/i18n";
 import { savePicture } from "../../platform/files";
 import { Button, Tabs } from "../kit";
 import type { Look } from "../panels";
-import { drawPoster, type Poster, type Size, SIZES } from "./poster";
+import { frameOf, Portrait } from "../Portrait";
+import { drawPoster, type Poster, type Size, SIZES, SPILL } from "./poster";
 
 export function SharePicture({ open, onClose, poster, look }: { open: boolean; onClose: () => void; poster: Poster; look: Look }) {
   return (
@@ -21,17 +22,31 @@ export function SharePicture({ open, onClose, poster, look }: { open: boolean; o
   );
 }
 
+/** The frame's drawing as a picture of its own, with room around it for what stands out. */
+function drawing(from: HTMLElement | null, { portrait }: Poster): string | undefined {
+  const svg = from?.querySelector("svg")?.cloneNode(true) as SVGSVGElement | undefined;
+  if (!svg || !portrait) return undefined;
+  const [w, h] = frameOf(portrait.frame).box ?? [100, 100];
+  const [vw, vh] = [w * (1 + 2 * SPILL), h * (1 + 2 * SPILL)];
+  svg.setAttribute("viewBox", `${-w * SPILL} ${-h * SPILL} ${vw} ${vh}`);
+  svg.setAttribute("width", String(vw * 8));
+  svg.setAttribute("height", String(vh * 8));
+  return new XMLSerializer().serializeToString(svg);
+}
+
 function Maker({ poster, look }: { poster: Poster; look: Look }) {
   const [size, setSize] = useState<Size>("post");
   const canvas = useRef<HTMLCanvasElement>(null);
   const cloth = useRef<HTMLDivElement>(null);
+  /** The portrait as React draws it, for its frame. */
+  const frame = useRef<HTMLDivElement>(null);
   const key = JSON.stringify(poster);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is the poster
   useEffect(() => {
     if (!canvas.current || !cloth.current) return;
     // The colours are the panel's own, worked out by the browser.
     const { backgroundColor, color } = getComputedStyle(cloth.current);
-    void drawPoster(canvas.current, poster, size, { cloth: backgroundColor, thread: color });
+    void drawPoster(canvas.current, poster, size, { cloth: backgroundColor, thread: color }, drawing(frame.current, poster));
   }, [key, size]);
 
   const file = async () => {
@@ -71,6 +86,11 @@ function Maker({ poster, look }: { poster: Poster; look: Look }) {
           ["story", t("Story")],
         ]}
       />
+      {poster.portrait && (
+        <div ref={frame} hidden>
+          <Portrait look={poster.portrait} />
+        </div>
+      )}
       <div ref={cloth} {...look} className="panel mx-auto max-w-full transition-none!">
         <canvas
           ref={canvas}

@@ -296,7 +296,7 @@ export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
   oldest: "readableFrom",
-  current: 11,
+  current: 12,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
@@ -322,6 +322,8 @@ export const CAMPAIGN_RECORD = defineFormat({
     { to: 10, what: "Who lowers prices in shops (rules.haggling), and the discounts the GM gives (shops.deals)", up: (c) => c },
     // Nothing to change: the GM's device writes it from now on. Players never get it.
     { to: 11, what: "The GM's ledger: deals and changes on the players' characters (ledger)", up: (c) => c, older: true },
+    // Nothing to change: the display follows the game as before. Players never get it.
+    { to: 12, what: "The party's characters, or a map in any fight, on the table display (display.scene)", up: (c) => c, older: true },
   ],
 });
 
@@ -383,6 +385,8 @@ export const DisplayChoice = z.object({
   /** Countdown: when it ends, and what it's for. */
   until: z.string().max(40).optional(),
   label: z.string().max(120).default(""),
+  /** While following the game ("auto"): always the party's characters, or the map the players are being shown, also in a fight elsewhere. */
+  scene: z.enum(["party", "map"]).optional(),
 });
 export type DisplayChoice = z.infer<typeof DisplayChoice>;
 

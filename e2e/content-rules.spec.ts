@@ -146,6 +146,8 @@ test("a page with every character, and a way to make another", async ({ page }) 
     [360, 740, "Cole"],
   ] as const) {
     await page.setViewportSize({ width, height });
+    // While the window changes size, the phone's and the computer's stand on the page together for a moment.
+    await expect(page.getByRole("button", { name: "All characters" })).toHaveCount(1);
     await page.getByRole("button", { name: "All characters" }).click();
     await expect(page.getByRole("heading", { name: "Characters" }).last()).toBeVisible();
     await page.getByRole("main").getByRole("button", { name: "New character" }).click();
@@ -155,6 +157,15 @@ test("a page with every character, and a way to make another", async ({ page }) 
   }
   await page.getByRole("button", { name: "All characters" }).click();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
-  await page.getByRole("main").getByRole("button", { name: /^Ada/ }).click();
+  const ada = page.getByRole("main").getByRole("button", { name: /^Ada/ });
+  await ada.click();
   await expect(name).toHaveValue("Ada");
+
+  // The colour is one press away, and the character's tile has it too.
+  await page.getByRole("button", { name: "Change the colour" }).click();
+  await page.getByRole("radio", { name: "Pink" }).click();
+  await expect(page.getByRole("radio", { name: "Pink" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "All characters" }).click();
+  await expect(ada).toHaveCSS("background-color", "rgb(179, 22, 110)");
 });

@@ -1,12 +1,13 @@
 /**
  * Display mode: what the GM puts on a TV (or any second screen) for the table. Only what players may see:
- * the map the GM is showing, whose turn it is in a fight, and the party. It follows the GM's changes live,
- * from the window it was opened from. Nothing here can be edited.
+ * whose turn it is in a fight, the map it happens on (or, outside one, the map the GM is showing), and the party. It follows the GM's changes live,
+ * from the window it was opened from. All that can be changed here is what it shows.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, X } from "lucide-react";
-import { type Campaign, type DisplayChoice, sharedCampaign } from "../core/campaign";
+import { type Campaign, DisplayChoice, sharedCampaign } from "../core/campaign";
 import { currentCombatant, turnOrder } from "../core/campaignTools";
+import type { Character } from "../core/character";
 import { playerView } from "../core/lore";
 import { plainMentions } from "../core/mentions";
 import { currentHp } from "../core/play";
@@ -15,11 +16,14 @@ import { rollFeed } from "../core/rollLog";
 import { Button, cx } from "./kit";
 import { MentionText } from "./mentions";
 import { rollerName } from "./Rolls";
-import { partyFace } from "./Portrait";
+import { partyFace, PortraitPicture, type PortraitLook } from "./Portrait";
 import type { CreatureName } from "./charts";
 import { Creature, creatureOf } from "./Creature";
+import { DisplayMenu } from "./DisplayControls";
+import { HpYarn } from "./HpYarn";
+import { Likeness } from "./Likeness";
 import { FestiveScene } from "./festive/FestiveScene";
-import { campaignLook, fighterLook, HpLine } from "./panels";
+import { campaignLook, characterLook, fighterLook } from "./panels";
 import { MapView } from "./world/MapView";
 import { revealContext } from "../core/worldSearch";
 import { useWakeLock } from "./wakeLock";
@@ -54,7 +58,39 @@ export function useCampaignChanges(id: string, onChange: () => void) {
   }, [id, onChange]);
 }
 
-export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Campaign; registry: ContentRegistry; onClose?: () => void }) {
+/** Asks the GM's window to change what the display shows: it holds the campaign, so only it may save the rest. */
+export function askToShow(id: string, display: DisplayChoice) {
+  const ch = channel();
+  ch?.postMessage({ show: id, display });
+  ch?.close();
+}
+/** Runs `onAsk` when a display window asks to show something else. */
+export function useDisplayAsks(onAsk: (id: string, display: DisplayChoice) => void) {
+  const latest = useRef(onAsk);
+  latest.current = onAsk;
+  useEffect(() => {
+    const ch = channel();
+    if (!ch) return;
+    ch.onmessage = (e) => {
+      const asked = DisplayChoice.safeParse(e.data?.display);
+      if (typeof e.data?.show === "string" && asked.success) latest.current(e.data.show, asked.data);
+    };
+    return () => ch.close();
+  }, []);
+}
+
+export function DisplayScreen({
+  campaign: c,
+  registry,
+  onShow,
+  onClose,
+}: {
+  campaign: Campaign;
+  registry: ContentRegistry;
+  /** Lets what it shows be picked here too (the GM's own window). */
+  onShow?: (display: DisplayChoice) => void;
+  onClose?: () => void;
+}) {
   useWakeLock();
   const [full, setFull] = useState(false);
   useEffect(() => {
@@ -67,8 +103,11 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
   const lore = playerView(shared.lore, revealContext(c, c.party));
   // Picked by the GM (a handout, a picture…); on "auto", the map being shown.
   const pick = c.display.show === "auto" ? undefined : c.display;
-  const shown = !pick && c.showing && lore.entries.find((e) => e.id === c.showing?.entryId && e.image);
   const combat = shared.combat?.active ? shared.combat : undefined;
+  // In a fight only the map it happens on helps: the world's makes way for whoever acts, unless the GM asks for it.
+  const useful = !combat || combat.mapId === c.showing?.entryId || c.display.scene === "map";
+  const lineup = !pick && c.display.scene === "party" && c.party.length > 0;
+  const shown = !pick && !lineup && useful && c.showing && lore.entries.find((e) => e.id === c.showing?.entryId && e.image);
   const now = currentCombatant(combat);
   const order = combat ? turnOrder(combat) : [];
   const acting =
@@ -78,14 +117,18 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
       c.party.find((p) => p.id === now.characterId),
       registry,
     );
+  /** What fills the screen isn't whoever acts. */
+  const elsewhere = !!(shown || pick || (lineup && !c.party.some((ch) => ch.id === now?.characterId)));
   const next = combat ? [1, 2].map((k) => order[(combat.turn + k) % order.length]).filter((x) => x && x.id !== now?.id) : [];
 
+  const quiet = cx("px-2", !shown && "text-current hover:bg-current/15 hover:text-current");
   const controls = (
     <>
+      {onShow && <DisplayMenu campaign={c} onShow={onShow} known={new Set(lore.entries.map((e) => e.id))} className={quiet} />}
       <Button
         size="sm"
         variant="quiet"
-        className={cx("px-2", !shown && "text-current hover:bg-current/15 hover:text-current")}
+        className={quiet}
         aria-label={full ? t("Leave full screen") : t("Full screen")}
         title={full ? t("Leave full screen") : t("Full screen")}
         onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
@@ -93,7 +136,7 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
         {full ? <Minimize2 /> : <Maximize2 />}
       </Button>
       {onClose && (
-        <Button size="sm" variant="quiet" className={cx("px-2", !shown && "text-current hover:bg-current/15 hover:text-current")} aria-label={t("Close")} title={t("Close")} onClick={onClose}>
+        <Button size="sm" variant="quiet" className={quiet} aria-label={t("Close")} title={t("Close")} onClick={onClose}>
           <X />
         </Button>
       )}
@@ -107,16 +150,23 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
       {!shown && <div className="absolute top-2 right-2 z-20 flex gap-1 p-1 opacity-50 transition-opacity hover:opacity-100 focus-within:opacity-100">{controls}</div>}
 
       {combat && now && (
-        <header className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-8 pt-6 pb-2 pr-28">
-          <span className="font-serif text-4xl font-bold">{t("Round {n}", { n: combat.round })}</span>
-          {(shown || pick) && <span className="font-serif text-5xl font-bold">{now.name}</span>}
-          {next.length > 0 && <span className="ml-auto text-2xl">{t("Next: {name}", { name: next.map((x) => x.name).join(", ") })}</span>}
+        <header className="flex shrink-0 items-center gap-x-8 px-8 pt-5 pb-3 pr-40">
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-6 gap-y-1">
+            <span className="font-serif text-4xl font-bold">{t("Round {n}", { n: combat.round })}</span>
+            {elsewhere && <span className="font-serif text-5xl font-bold">{now.name}</span>}
+            {next.length > 0 && <span className="ml-auto text-2xl">{t("Next: {name}", { name: next.map((x) => x.name).join(", ") })}</span>}
+          </div>
+          {/* Something else fills the screen: whoever acts is seen here. */}
+          {elsewhere && acting && <Likeness key={now.id} portrait={acting.portrait} creature={acting.creature} className="h-[min(11rem,22vh)] w-[min(13rem,20vw)] shrink-0" />}
         </header>
       )}
 
-      <main className={cx("relative min-h-0 flex-1 [--world-map-h:100%]", shown && "text-ink")}>
+      {/* Made anew after a map: its ink must not reach what is sewn next. */}
+      <main key={shown ? "map" : "cloth"} className={cx("relative min-h-0 flex-1 [--world-map-h:100%]", shown && "text-ink")}>
         {pick ? (
           <Picked campaign={c} pick={pick} names={new Set(lore.entries.map((e) => e.id))} />
+        ) : lineup ? (
+          <Lineup party={c.party} registry={registry} now={now?.characterId} top={!now} />
         ) : shown ? (
           <MapView
             key={`${shown.id}:${c.showing?.since}`}
@@ -130,18 +180,18 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
           />
         ) : (
           // Nothing to show but the game itself: who acts, or the campaign.
-          <Sewn title={now?.name ?? c.name} creature={acting?.creature ?? creatureOf(c)} hint={now ? undefined : t("Show a map from the World to put it here.")} />
+          <Sewn title={now?.name ?? c.name} portrait={acting?.portrait} creature={acting?.creature ?? creatureOf(c)} hint={now ? undefined : t("Show a map from the World to put it here.")} />
         )}
       </main>
 
-      {c.party.length > 0 && (
+      {c.party.length > 0 && !lineup && (
         <footer className="flex justify-center gap-10 overflow-x-auto px-8 pt-3 pb-6 [scrollbar-width:none]">
           {c.party.map((ch) => {
             const hp = currentHp(ch, registry);
             return (
               <div key={ch.id} aria-current={now?.characterId === ch.id || undefined} className="shrink-0 border-t-4 border-transparent pt-2 aria-current:border-current">
                 <p className="font-serif text-2xl font-bold whitespace-nowrap">{ch.name}</p>
-                <HpLine onPanel current={hp.current} max={hp.max} className="my-1 [--stitch:0.8rem]" />
+                <HpYarn onPanel current={hp.current} max={hp.max} className="my-1.5 w-56" />
                 <p className="text-lg">
                   {hp.current} / {hp.max}
                 </p>
@@ -151,6 +201,49 @@ export function DisplayScreen({ campaign: c, registry, onClose }: { campaign: Ca
         </footer>
       )}
     </div>
+  );
+}
+
+/** Everyone in the party side by side, each filling their place with their picture; whoever acts stands out. */
+function Lineup({ party, registry, now, top }: { party: Character[]; registry: ContentRegistry; now?: string /** Nothing stands over it but the corner's buttons. */; top?: boolean }) {
+  return (
+    <ul aria-label={t("Party")} className={cx("flex size-full gap-3 px-8 pb-8", top ? "pt-14" : "pt-2")}>
+      {party.map((ch) => {
+        const hp = currentHp(ch, registry);
+        const on = ch.id === now;
+        return (
+          <li
+            key={ch.id}
+            {...characterLook(ch, registry)}
+            aria-current={on || undefined}
+            className={cx(
+              "panel relative isolate flex min-w-0 basis-0 flex-col justify-end overflow-hidden outline-[var(--on-banner)] transition-[flex-grow] duration-500 [container-type:inline-size]",
+              on ? "grow-[1.7] outline-6" : "grow",
+            )}
+          >
+            {ch.appearance.portrait ? (
+              <PortraitPicture look={ch.appearance} className="-z-20" />
+            ) : (
+              <Creature name={creatureOf(ch)} className="absolute inset-x-5 top-5 -z-20 h-[62%] w-[calc(100%-2.5rem)]" />
+            )}
+            <div className="on-shade relative px-6 pt-28 pb-6">
+              {/* The picture blurs and darkens under the words, little by little. */}
+              <span
+                aria-hidden
+                className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 via-black/65 via-60% to-transparent backdrop-blur-lg [mask-image:linear-gradient(to_top,black_65%,transparent)]"
+              />
+              <p className="line-clamp-3 font-serif text-[clamp(1.6rem,12cqw,3.6rem)] leading-[1.08] font-bold [overflow-wrap:anywhere] [text-shadow:0_2px_12px_rgb(0_0_0/0.6)]">{ch.name}</p>
+              <HpYarn current={hp.current} max={hp.max} className="mt-4" />
+              <p className="mt-2 text-3xl">
+                <b className="text-4xl">{hp.current}</b> / {hp.max}
+              </p>
+            </div>
+            {/* Their colour, also under a picture. */}
+            <span aria-hidden className="h-2.5 shrink-0 bg-[var(--banner)]" />
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -220,12 +313,12 @@ function Picked({ campaign: c, pick, names }: { campaign: Campaign; pick: Displa
   return <Countdown key={pick.until} until={pick.until} label={pick.label} />;
 }
 
-/** A creature as large as the screen allows, over a name. */
-function Sewn({ title, creature, hint }: { title: string; creature: CreatureName; hint?: string }) {
+/** Someone, or a creature, as large as the screen allows, over a name. */
+function Sewn({ title, creature, portrait, hint }: { title: string; creature: CreatureName; portrait?: PortraitLook; hint?: string }) {
   return (
     <div className="flex size-full flex-col items-center gap-4 px-8 pb-4 text-center">
       <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-      <Creature key={title} name={creature} className="min-h-0 w-full flex-1" />
+      <Likeness key={title} portrait={portrait} creature={creature} className="min-h-0 w-full flex-1" />
       <h1 className="font-serif text-[min(6.5rem,9vw)] leading-none font-bold">{title}</h1>
       {hint && <p className="text-2xl">{hint}</p>}
     </div>

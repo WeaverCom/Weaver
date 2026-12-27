@@ -73,11 +73,13 @@ import { CoinPurse, StartingEquipment } from "./StartingEquipment";
 import { PlayView } from "./PlayView";
 import { tx, txName } from "@/i18n/content";
 import { useMedia } from "@/hooks/use-media";
-import { currentHp } from "../core/play";
 import { Creature, creatureOf } from "./Creature";
+import { AccentButton } from "./AccentPicker";
+import { Likeness } from "./Likeness";
 import { BAND_TITLE, characterLook } from "./panels";
+import { characterPoster } from "./share/characterPoster";
 import { SharePicture } from "./share/SharePicture";
-import { Portrait } from "./Portrait";
+
 import { dyeOf, Sigil } from "./Sigil";
 import { useTheme } from "./theme";
 import type { ChoiceSection } from "../core/choices";
@@ -691,7 +693,6 @@ export function CharacterView({
     />
   );
   const setName = (name: string) => update({ name: name || t("Unnamed") });
-  const hpMax = sharing && level > 0 ? currentHp(c, registry).max : 0;
   /** The picture is also the way to change it. */
   const picture = (
     <button
@@ -699,11 +700,11 @@ export function CharacterView({
       aria-label={c.appearance.portrait ? t("Change the portrait") : t("Add a portrait")}
       title={c.appearance.portrait ? t("Change the portrait") : t("Add a portrait")}
       onClick={() => setStudio(true)}
-      className={cx("group relative rounded-md", phone ? "size-28 shrink-0 self-center" : "h-52 max-h-[30vh] w-full")}
+      className={cx("group relative rounded-md", phone ? "size-[min(8rem,36vw)] shrink-0 self-center" : "h-52 max-h-[30vh] w-full")}
     >
       {c.appearance.portrait ? (
         <span className="absolute inset-0 grid place-items-center">
-          <Portrait look={c.appearance} size={phone ? "lg" : "xl"} />
+          <Likeness portrait={c.appearance} creature={creatureOf(c)} className="size-full" />
         </span>
       ) : appearance.embroidery === "on" ? (
         <Creature name={creatureOf(c)} className="absolute inset-0 size-full" />
@@ -735,16 +736,19 @@ export function CharacterView({
           <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
           {!phone && <h2 className="sr-only">{t("Character")}</h2>}
           {!phone && (
-            <button type="button" onClick={onAll} className="mb-3 flex items-center gap-1 self-start text-sm underline-offset-4 hover:underline">
-              <ChevronLeft aria-hidden className="size-4 shrink-0" /> {t("All characters")}
-            </button>
+            <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
+              <button type="button" onClick={onAll} className="flex items-center gap-1 text-sm underline-offset-4 hover:underline">
+                <ChevronLeft aria-hidden className="size-4 shrink-0" /> {t("All characters")}
+              </button>
+              <AccentButton character={c} own={dyeOf(c, registry)} onChange={onChange} />
+            </div>
           )}
           {!phone && picture}
           <SharePicture
             open={sharing}
             onClose={() => setSharing(false)}
             look={characterLook(c, registry)}
-            poster={{ creature: creatureOf(c), title: c.name, line: subtitle.join(", "), stitches: hpMax || undefined }}
+            poster={sharing ? characterPoster(c, registry, subtitle.join(", ")) : { creature: creatureOf(c), title: c.name }}
           />
           <Dialog open={studio} onOpenChange={setStudio}>
             <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
@@ -778,7 +782,8 @@ export function CharacterView({
               {[level === 0 ? t("Not started") : c.classes.length > 1 && t("Level {n}", { n: level }), ...subtitle, campaign ? campaign.name : t(rules.name)].filter(Boolean).join(", ")}
             </p>
             {phone && (
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
+                <AccentButton character={c} own={dyeOf(c, registry)} onChange={onChange} />
                 <div id={UNDO_SLOT} className="contents">
                   {(mode === "build" || mode === "sheet") && <UndoButton keys={mode === "sheet"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
                 </div>

@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Check, Eye, EyeOff, LayoutPanelLeft, Minimize2, Pencil, Pipette, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutPanelLeft, Minimize2, Pencil, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Character } from "../core/character";
-import { ACCENTS, arranged, inkOn, isArranged, isCustomAccent, movePart, prefsOf, renamePart, resetScreen, setAccent, setAllCompact, toggleCompact, toggleHidden, type Part } from "../core/layout";
+import { arranged, isArranged, movePart, prefsOf, renamePart, resetScreen, setAccent, setAllCompact, toggleCompact, toggleHidden, type Part } from "../core/layout";
+import { AccentPicker } from "./AccentPicker";
 import { Button, cx, inputClass } from "./kit";
+import { useRulesRegistry } from "./rules";
+import { dyeFor, dyeOf } from "./Sigil";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { t } from "@/i18n";
 
@@ -146,11 +149,12 @@ export interface CustomizeGroup {
  */
 export function Customize({ character: c, groups, onChange, look = true }: { character: Character; groups: CustomizeGroup[]; onChange: (c: Character) => void; look?: boolean }) {
   const [open, setOpen] = useState(false);
+  const registry = useRulesRegistry();
+  const own = registry ? dyeOf(c, registry) : dyeFor(c.id);
   const tabs = [...groups.map((g) => ({ id: g.id, label: g.label })), ...(look ? [{ id: "__look", label: t("Look") }] : [])];
   const [tab, setTab] = useState(tabs[0]?.id ?? "");
   const group = groups.find((g) => g.id === tab);
   const any = groups.some((g) => isArranged(c, g.screen)) || !!c.accent;
-  const custom = isCustomAccent(c.accent);
   const allCompact = groups.every((g) => g.parts.every((p) => prefsOf(c, g.screen).compact.includes(p.id)));
   return (
     <>
@@ -186,38 +190,7 @@ export function Customize({ character: c, groups, onChange, look = true }: { cha
             <div className="flex flex-col gap-4">
               <div>
                 <p className="mb-1.5 text-sm font-medium">{t("Accent colour")}</p>
-                <div role="radiogroup" aria-label={t("Accent colour")} className="flex flex-wrap gap-2">
-                  {ACCENTS.map(([id, name]) => (
-                    <button
-                      key={id || "default"}
-                      type="button"
-                      role="radio"
-                      aria-checked={c.accent === id}
-                      aria-label={t(name)}
-                      title={t(name)}
-                      data-accent={id || undefined}
-                      onClick={() => onChange(setAccent(c, id))}
-                      className={cx("grid size-9 place-items-center rounded-full border-2", c.accent === id ? "border-ink" : "border-line")}
-                      style={{ background: id ? "var(--indigo)" : "var(--indigo-wash)" }}
-                    >
-                      {c.accent === id && <Check className="size-4" style={{ color: id ? "var(--on-indigo)" : "var(--ink)" }} />}
-                    </button>
-                  ))}
-                  <label
-                    title={t("Any colour")}
-                    className={cx("relative grid size-9 cursor-pointer place-items-center rounded-full border-2 focus-within:ring-2 focus-within:ring-ring", custom ? "border-ink" : "border-line")}
-                    style={{ background: custom ? c.accent : "conic-gradient(#d94c4c, #d9b44c, #4cd97a, #4cb4d9, #8a4cd9, #d94c4c)" }}
-                  >
-                    <input
-                      type="color"
-                      className="absolute inset-0 size-full cursor-pointer opacity-0"
-                      aria-label={t("Any colour")}
-                      value={custom ? c.accent : "#1735ff"}
-                      onChange={(e) => onChange(setAccent(c, e.target.value))}
-                    />
-                    {custom ? <Check className="size-4" style={{ color: inkOn(c.accent) }} /> : <Pipette className="size-4 text-white drop-shadow" aria-hidden />}
-                  </label>
-                </div>
+                <AccentPicker character={c} own={own} onChange={onChange} />
               </div>
               <label className="flex items-center gap-2 text-sm">
                 <input

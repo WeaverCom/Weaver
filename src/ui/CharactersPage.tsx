@@ -5,10 +5,10 @@ import type { ContentRegistry } from "../core/registry";
 import type { RulesetDef } from "../core/rulesets";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { t } from "@/i18n";
-import { Creature, creatureOf } from "./Creature";
+import { creatureOf } from "./Creature";
 import { Button, cx, ON_PANEL, SelectBox } from "./kit";
+import { Likeness } from "./Likeness";
 import { characterLook, PageHeader, SOLID_ON_PANEL } from "./panels";
-import { Portrait } from "./Portrait";
 
 interface Props {
   characters: Character[];
@@ -72,17 +72,15 @@ export function CharactersPage({ characters, registryOf, lineOf, onOpen, ruleset
         }}
       />
       {/* Below the title, only the list scrolls; the page itself stays put. */}
-      <ul className="border-t border-line md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(16rem,45%),1fr))] content-start gap-4 max-md:gap-3 md:min-h-0 md:flex-1 md:overflow-y-auto md:pb-2">
         {characters.map((c) => (
-          <li key={c.id} className="border-b border-line">
-            <button type="button" onClick={() => onOpen(c.id)} className="group/character flex w-full items-center gap-6 py-4 text-left max-md:gap-4">
-              <span {...characterLook(c, registryOf(c))} className="panel grid h-28 w-36 shrink-0 place-items-center p-2.5 max-md:h-20 max-md:w-20 max-md:p-1.5">
-                {c.appearance.portrait ? <Portrait look={c.appearance} size="md" /> : <Creature name={creatureOf(c)} className="size-full" />}
+          <li key={c.id} className="min-w-0">
+            <button type="button" {...characterLook(c, registryOf(c))} onClick={() => onOpen(c.id)} className="panel group/character flex size-full flex-col p-5 text-left max-md:p-3">
+              <Likeness portrait={c.appearance} creature={creatureOf(c)} className="h-56 w-full shrink-0 max-md:h-32" />
+              <span className="mt-4 line-clamp-3 font-serif text-[1.7rem] leading-tight font-bold underline-offset-4 [overflow-wrap:anywhere] group-hover/character:underline max-md:mt-3 max-md:text-xl">
+                {c.name}
               </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-serif text-3xl leading-tight font-bold underline-offset-4 [overflow-wrap:anywhere] group-hover/character:underline max-md:text-2xl">{c.name}</span>
-                <span className="text-ink-soft">{lineOf(c)}</span>
-              </span>
+              <span className="mt-1 leading-snug max-md:text-sm">{lineOf(c)}</span>
             </button>
           </li>
         ))}

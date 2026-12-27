@@ -1,4 +1,4 @@
-import { announceCampaign, DisplayScreen, displayedCampaign, useCampaignChanges } from "./ui/DisplayScreen";
+import { announceCampaign, askToShow, DisplayScreen, displayedCampaign, useCampaignChanges, useDisplayAsks } from "./ui/DisplayScreen";
 import type { NewerRecord } from "./core/sync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
@@ -47,7 +47,7 @@ import { InviteHost } from "./ui/Invite";
 import { newEvents } from "./core/activity";
 import { offeredTo } from "./core/contentRules";
 import { mixedEntries, mixStatus, openSections } from "./core/mixing";
-import { campaignAbilityMethods, campaignAllowsPack, mergeParty, type Campaign } from "./core/campaign";
+import { campaignAbilityMethods, campaignAllowsPack, mergeParty, type Campaign, DisplayChoice } from "./core/campaign";
 import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
@@ -495,6 +495,25 @@ export default function App() {
     scheduleCampaignSync();
   }
 
+  // A display asks to show something else. With Weaver open twice, only the window with the latest campaign answers.
+  const campaignsNow = useRef(campaigns);
+  campaignsNow.current = campaigns;
+  useDisplayAsks(async (id, display) => {
+    if (displayId) return;
+    const saved = (await db.listCampaigns()).find((x) => x.id === id);
+    const mine = campaignsNow.current.find((x) => x.id === id);
+    if (mine && mine.role === "dm" && (!saved || mine.updatedAt >= saved.updatedAt)) await saveCampaign({ ...mine, display, updatedAt: new Date().toISOString() });
+  });
+  const showOnDisplay = async (id: string, display: DisplayChoice) => {
+    askToShow(id, display);
+    await new Promise((done) => setTimeout(done, 800));
+    const saved = (await db.listCampaigns()).find((x) => x.id === id);
+    if (!saved || JSON.stringify(DisplayChoice.parse(saved.display)) === JSON.stringify(DisplayChoice.parse(display))) return;
+    // Nobody answered: the GM's window is closed, so this one saves it.
+    await db.saveCampaign({ ...saved, display, updatedAt: new Date().toISOString() });
+    reloadDisplayed();
+  };
+
   async function deleteCampaign(id: string) {
     await db.deleteCampaign(id);
     void forgetNotifications(id);
@@ -751,7 +770,15 @@ export default function App() {
     );
   if (displayId && !startupError) {
     const shown = campaigns.find((x) => x.id === displayId);
-    if (shown) return <DisplayScreen campaign={shown} registry={campaignViewRegistry(shown)} onClose={() => window.close()} />;
+    if (shown)
+      return (
+        <DisplayScreen
+          campaign={shown}
+          registry={campaignViewRegistry(shown)}
+          onShow={shown.role === "dm" ? (display) => void showOnDisplay(shown.id, display) : undefined}
+          onClose={() => window.close()}
+        />
+      );
   }
   if (startupError)
     return (

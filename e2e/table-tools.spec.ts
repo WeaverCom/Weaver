@@ -303,6 +303,60 @@ test("the display shows what the GM picks, and a prepared fight says how hard it
   await shot(page, "difficulty");
 });
 
+test("in a fight elsewhere the map makes way for whoever acts, and the party can fill the screen", async ({ page }) => {
+  const [hero] = JSON.parse(read("../src/core/fixtures/formats/latest-backup.json")).characters;
+  const image = `data:image/png;base64,${(await page.screenshot()).toString("base64")}`;
+  await start(page, "dm", {
+    lore: { types: [{ id: "place", name: "Place" }], entries: [{ id: "coast", typeId: "place", name: "The coast", image, reveal: { mode: "everyone" } }] },
+    showing: { entryId: "coast", since: AT },
+    combat: { active: true, round: 1, turn: 0, combatants: [{ id: "x1", name: hero.name, characterId: hero.id, initiative: 12 }] },
+  });
+  await openCampaign(page);
+  await page.getByRole("button", { name: "Display for the table" }).click();
+  const [tv] = await Promise.all([page.waitForEvent("popup"), page.getByRole("button", { name: "Open the display" }).click()]);
+  await tv.setViewportSize({ width: 1920, height: 1080 });
+  await expect(tv.getByRole("heading", { name: hero.name })).toBeVisible();
+  const map = tv.getByRole("combobox", { name: "Map", exact: true });
+  await expect(map).toHaveCount(0);
+
+  const menu = page.getByRole("group", { name: "What it shows" });
+  // It may still be open, or close by itself as the windows change places: start from closed.
+  const openMenu = async () => {
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await page.getByRole("button", { name: "Display for the table" }).click();
+  };
+  const choose = async (name: string) => {
+    await page.bringToFront();
+    await openMenu();
+    await menu.getByRole("button", { name, exact: true }).click();
+  };
+  await choose("Characters");
+  await expect(tv.getByRole("list", { name: "Party" }).getByRole("listitem")).toHaveCount(1);
+  await expect(tv.getByRole("list", { name: "Party" }).locator("[aria-current]")).toContainText(hero.name);
+  await tv.screenshot({ path: "e2e-screenshots/display-party.png" });
+  await choose("Map");
+  await expect(map).toBeVisible();
+  await choose("Follow the game");
+  await expect(map).toHaveCount(0);
+
+  // The display changes it too, through the GM's window and, once that one is closed, by itself.
+  const here = tv.getByRole("group", { name: "What it shows" });
+  await tv.bringToFront();
+  await tv.getByRole("button", { name: "What it shows" }).click();
+  await here.getByRole("button", { name: "Characters", exact: true }).click();
+  await expect(tv.getByRole("list", { name: "Party" }).getByRole("listitem")).toHaveCount(1);
+  await page.bringToFront();
+  await openMenu();
+  await expect(menu.getByRole("button", { name: "Characters", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.close();
+  await here.getByRole("button", { name: "Latest rolls" }).click();
+  await expect(tv.getByRole("list", { name: "Party" })).toHaveCount(0);
+  await tv.reload();
+  await expect(tv.getByText("Round 1")).toBeVisible();
+  await expect(tv.getByRole("list", { name: "Party" })).toHaveCount(0);
+});
+
 test("the keepsake book prints the chapters that were picked", async ({ page }) => {
   await page.addInitScript(() => {
     window.print = () => document.body.setAttribute("data-printed", document.querySelector(".classic-sheet")?.textContent ?? "");

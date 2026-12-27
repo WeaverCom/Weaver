@@ -97,23 +97,45 @@ export const setAccent = (c: Character, accent: string): Character => ({
 
 /** Text colour that reads on a background colour: black or white, by relative luminance (WCAG). */
 export function inkOn(hex: string): "#000000" | "#ffffff" {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const lum = luminance(hex);
   // Contrast with white is 1.05/(L+0.05), with black (L+0.05)/0.05: pick the larger.
   return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? "#ffffff" : "#000000";
 }
 
+const mix = (hex: string, to: number, share: number) =>
+  `#${[1, 3, 5]
+    .map((i) =>
+      Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - share) + to * share)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** The colour, made darker or lighter until words in it read on light or on dark pages. */
+export function readable(hex: string, on: "light" | "dark"): string {
+  for (let share = 0; share < 1; share += 0.05) {
+    const c = mix(hex, on === "light" ? 0 : 255, share);
+    // A little more than 4.5 on white, as pages aren't quite white; on the night's blue, enough for all its shades.
+    if (on === "light" ? 1.05 / (luminance(c) + 0.05) >= 5 : (luminance(c) + 0.05) / 0.05 >= 9) return c;
+  }
+  return on === "light" ? "#000000" : "#ffffff";
+}
+
 /**
  * Attributes for an element showing a character's screens in its accent: a named accent is a data attribute
- * index.css colours; a custom colour also carries its colours as CSS variables.
+ * index.css colours; a custom colour also carries its colours as CSS variables
+ * (as picked for areas, and in shades that read as words on light and dark pages).
  */
 export function accentProps(accent: string): { "data-accent"?: string; style?: Record<string, string> } {
   if (!accent) return {};
   if (!isCustomAccent(accent)) return { "data-accent": accent };
-  return { "data-accent": "custom", style: { "--indigo": accent, "--indigo-wash": `color-mix(in oklab, ${accent} 14%, var(--surface))`, "--on-indigo": inkOn(accent) } };
+  return { "data-accent": "custom", style: { "--picked": accent, "--on-picked": inkOn(accent), "--picked-light": readable(accent, "light"), "--picked-dark": readable(accent, "dark") } };
 }
 
 /** Pins (or unpins) something at the top of Play. */

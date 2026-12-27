@@ -477,7 +477,7 @@ describe("compendium and campaign, both ways", () => {
   });
 });
 
-import { accentProps, arranged, isArranged, movePart, renamePart, resetScreen, toggleCompact, toggleHidden, visibleParts } from "./layout";
+import { accentProps, arranged, isArranged, movePart, readable, renamePart, resetScreen, toggleCompact, toggleHidden, visibleParts } from "./layout";
 
 describe("arranging screens", () => {
   const parts = [
@@ -521,8 +521,12 @@ describe("arranging screens", () => {
     expect(setAccent(c, "red; background:url(x)").accent).toBe("");
     expect(accentProps("")).toEqual({});
     expect(accentProps("moss")).toEqual({ "data-accent": "moss" });
-    expect(accentProps("#ffff00").style?.["--on-indigo"]).toBe("#000000");
-    expect(accentProps("#1e2246").style?.["--on-indigo"]).toBe("#ffffff");
+    expect(accentProps("#ffff00").style).toMatchObject({ "--picked": "#ffff00", "--on-picked": "#000000", "--picked-dark": "#ffff00" });
+    expect(accentProps("#1e2246").style).toMatchObject({ "--on-picked": "#ffffff", "--picked-light": "#1e2246" });
+    // Words in yellow don't read on a white page, nor in dark blue at night.
+    expect(accentProps("#ffff00").style?.["--picked-light"]).not.toBe("#ffff00");
+    expect(accentProps("#1e2246").style?.["--picked-dark"]).not.toBe("#1e2246");
+    expect(readable("#808080", "light")).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
 
