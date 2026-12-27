@@ -79,3 +79,82 @@ for (const [device, viewport] of [
     await expect(main.getByText("Barbarian", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(main.getByText("Bard", { exact: true })).toHaveCount(0);
   });
+
+for (const [device, viewport] of [
+  ["computer", { width: 1280, height: 800 }],
+  ["phone", { width: 360, height: 740 }],
+] as const)
+  test(`a locked character keeps a step open until the player goes on (${device})`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+    await page.goto("./");
+    await page.getByRole("button", { name: "New character" }).last().click();
+    await page.getByRole("button", { name: "Quick build" }).click();
+    await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+    await page.getByRole("option", { name: /^Fighter/ }).click();
+    await page.getByRole("button", { name: "Build me a ready character" }).click();
+
+    // A campaign that locks characters and doesn't allow the way this one's scores were made.
+    await nav(page, /^Campaigns/);
+    await page.getByRole("button", { name: "New campaign" }).first().click();
+    await page.getByRole("dialog").getByRole("textbox").first().fill("Strict table");
+    await page.getByRole("button", { name: "Create" }).click();
+    await section(page, "Party");
+    await page.getByRole("combobox", { name: "Add one of your characters" }).click();
+    await page.getByRole("option").first().click();
+    await section(page, "Rules");
+    await page.getByRole("checkbox", { name: /^Lock finished characters/ }).check();
+    await page.getByRole("checkbox", { name: "Standard array" }).uncheck();
+
+    await nav(page, /^Characters/);
+    const step = (name: string) =>
+      viewport.width < 768 ? pickPlace(page, "Build step", new RegExp(name)) : page.getByRole("navigation", { name: "Build steps" }).getByRole("button", { name }).click();
+    await step("Ability scores");
+    const locked = page.getByText("Locked by your GM");
+    await expect(locked).toHaveCount(0);
+    await page
+      .getByRole("tab", { name: "Rolled or manual" })
+      .or(page.getByRole("button", { name: "Rolled or manual" }))
+      .first()
+      .click();
+    const strength = page.getByRole("spinbutton", { name: "Strength base score" });
+    await expect(page.getByText("Locks when you go on")).toBeVisible();
+    await strength.fill("17");
+    // Going elsewhere and coming back doesn't close it either.
+    await step("Background");
+    await expect(locked).toBeVisible();
+    await step("Ability scores");
+    await expect(locked).toHaveCount(0);
+    await strength.fill("16");
+    await page.screenshot({ path: `e2e-screenshots/lock-waits-${device}.png` });
+    await page.getByRole("button", { name: "Next: Class" }).click();
+    await step("Ability scores");
+    await expect(locked).toBeVisible();
+    await expect(strength).toHaveValue("16");
+    await page.screenshot({ path: `e2e-screenshots/lock-closed-${device}.png` });
+  });
+
+test("a page with every character, and a way to make another", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  await page.goto("./");
+  await page.getByRole("button", { name: "New character" }).last().click();
+  const name = page.getByRole("textbox", { name: "Character name" });
+  await name.fill("Ada");
+  await name.press("Tab");
+  for (const [width, height, hero] of [
+    [1280, 800, "Bryn"],
+    [360, 740, "Cole"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole("button", { name: "All characters" }).click();
+    await expect(page.getByRole("heading", { name: "Characters" }).last()).toBeVisible();
+    await page.getByRole("main").getByRole("button", { name: "New character" }).click();
+    await expect(name).toHaveValue("New hero");
+    await name.fill(hero);
+    await name.press("Tab");
+  }
+  await page.getByRole("button", { name: "All characters" }).click();
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("main").getByRole("button", { name: /^Ada/ }).click();
+  await expect(name).toHaveValue("Ada");
+});

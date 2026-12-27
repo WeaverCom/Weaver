@@ -46,7 +46,7 @@ export function Arrange({
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-serif text-2xl">{title ?? t("Arrange this screen")}</DialogTitle>
-            <DialogDescription>{t("Move things, rename them, hide what you don't use, and make some compact. It applies to this character only, whatever the rules you play with.")}</DialogDescription>
+            <DialogDescription>{t("Move, rename or hide things. For this character only.")}</DialogDescription>
           </DialogHeader>
           <PartRows c={c} screen={screen} parts={parts} onChange={onChange} compactable={compactable} />
           <DialogFooter>

@@ -57,11 +57,11 @@ export function Customize({ character: c, registry, onChange }: Props) {
         )}
       </Group>
 
-      <Group title={t("Bonuses and penalties")} hint={t("Blessings, curses, house rules: anything that changes a number. They work exactly like bonuses from packs.")}>
+      <Group title={t("Bonuses and penalties")} hint={t("Blessings, curses, house rules: anything that changes a number.")}>
         <ModifierEditor modifiers={c.custom.modifiers} onChange={(modifiers) => setCustom({ modifiers })} />
       </Group>
 
-      <Group title={t("Your own features")} hint={t("Homebrew abilities or GM rewards. They appear on the sheet with your other features.")}>
+      <Group title={t("Your own features")} hint={t("Homebrew abilities or GM rewards.")}>
         <CustomFeatures features={c.custom.features} onChange={(features) => setCustom({ features })} />
       </Group>
 

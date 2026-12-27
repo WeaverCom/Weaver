@@ -38,6 +38,7 @@ export const BAND_TITLE = "text-[1.75rem] md:text-[2.1rem]";
 
 /** The colour and creature of each page that isn't someone's. */
 const PAGES = {
+  characters: { look: dyed("var(--dye-2)"), creature: "griffin" },
   campaigns: { look: dyed("var(--dye-1)"), creature: "dragon" },
   compendium: { look: dyed("var(--dye-5)"), creature: "lion" },
   packs: { look: dyed("var(--dye-4)"), creature: "bird" },

@@ -57,9 +57,9 @@ const METHODS: [AbilityMethod, string][] = [
 ];
 
 const METHOD_HELP: Record<AbilityMethod, string> = {
-  "point-buy": msg("Every score starts at 8 and you spend {budget} points to raise them, up to 15. Higher scores cost more points."),
-  "standard-array": msg("Assign the fixed set {array}, one value per ability. Picking a value that's already used swaps the two."),
-  manual: msg("Type the scores you rolled (for example 4d6, drop the lowest) or the ones your table agreed on, from 3 to 18."),
+  "point-buy": msg("Spend {budget} points to raise scores from 8 up to 15."),
+  "standard-array": msg("Give each ability one of these: {array}."),
+  manual: msg("Type the scores you rolled, from 3 to 18."),
 };
 
 /** The modifier, animated when it changes so the effect of a choice is visible: the old value rolls out, the new one in. */
@@ -157,11 +157,8 @@ export function AbilityBuilder({ gen, backgroundAbilities, featIncreases = {}, s
           </div>
         )}
       </div>
-      {notAllowed && <Note tone="warn">{t("Your campaign doesn't use this method. Pick one of the others.")}</Note>}
-      <p className="max-w-[68ch] text-sm text-ink-soft">
-        {t(METHOD_HELP[gen.method], { budget: POINT_BUY_BUDGET, array: STANDARD_ARRAY.join(", ") })}
-        {backgroundAbilities.length > 0 && ` ${t("Your background then adds +2 to one ability and +1 to another, or +1 to all three.")}`}
-      </p>
+      {notAllowed && <Note tone="warn">{t("Your campaign doesn't use this method: pick another.")}</Note>}
+      <p className="max-w-[68ch] text-sm text-ink-soft">{t(METHOD_HELP[gen.method], { budget: POINT_BUY_BUDGET, array: STANDARD_ARRAY.join(", ") })}</p>
 
       {/* One row per ability: base (and how it's set), bonuses, then the score and its modifier. */}
       <div className="overflow-hidden rounded-lg border border-line bg-surface">

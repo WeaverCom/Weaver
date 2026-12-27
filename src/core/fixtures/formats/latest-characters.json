@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 14,
+      "v": 15,
       "readableFrom": 13,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
@@ -71,6 +71,9 @@
           "gotCp": 40,
           "at": "2026-12-01T10:00:00.000Z"
         }
+      ],
+      "unfinished": [
+        "abilities"
       ],
       "limits": [
         {
@@ -410,7 +413,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 14,
+      "v": 15,
       "readableFrom": 13,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
@@ -454,6 +457,7 @@
       "asked": [],
       "purchases": [],
       "sales": [],
+      "unfinished": [],
       "limits": [],
       "downtime": [],
       "sys": {

@@ -18,9 +18,9 @@ interface Props {
 
 export const HP_METHOD_NAMES: Record<HpMethod, string> = { average: msg("Fixed average"), rolled: msg("Roll each level"), max: msg("Full hit die") };
 const HP_METHOD_HINTS: Record<HpMethod, string> = {
-  average: msg("Each level after the first adds the die's average, rounded up. Steady and predictable."),
-  rolled: msg("Each level after the first adds a roll of your hit die. Type your roll or use the roll button. Empty rolls count as the average."),
-  max: msg("House rule: each level after the first adds the full hit die. Tougher characters; ask your GM first."),
+  average: msg("Each new level adds the die's average, rounded up."),
+  rolled: msg("Each new level adds a roll of your hit die. Empty rolls count as the average."),
+  max: msg("House rule: each new level adds the full hit die."),
 };
 
 export function HitPoints({ character: c, registry, onChange, campaign }: Props) {

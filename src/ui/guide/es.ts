@@ -278,7 +278,7 @@ const es: GuideText = {
         { p: "Weaver te ayuda a crear y jugar personajes para juegos de fantasía de 5.ª edición. Todo se guarda en este navegador, en este ordenador." },
         {
           ol: [
-            "Abre **Personajes** en el menú y haz clic en **Nuevo personaje** (después, está en la flecha junto a **Personajes**).",
+            "Abre **Personajes** en el menú y haz clic en **Nuevo personaje**. En **Todos los personajes** están todos los que has creado.",
             "Sigue los pasos numerados. Cada uno explica tus opciones. Haz clic en **Siguiente** al terminar un paso.",
             "Cuando todos los pasos estén hechos, se desbloquea la pestaña **Jugar**: lleva la cuenta de puntos de golpe, conjuros y descansos durante la partida.",
             "Para imprimir tu hoja, abre la pestaña **Hoja** y luego **⋯ > Imprimir la hoja**.",
@@ -286,7 +286,7 @@ const es: GuideText = {
           ],
         },
         {
-          warn: "Borrar los datos del navegador elimina tus personajes. De vez en cuando, abre la flecha junto a **Personajes** (en el móvil, **Menú**) y haz clic en **Exportar todos** para guardar una copia. Weaver te lo irá recordando.",
+          warn: "Borrar los datos del navegador elimina tus personajes. De vez en cuando, abre **Todos los personajes** y elige **⋯ > Exportar todos** para guardar una copia. Weaver te lo irá recordando.",
         },
       ],
     },

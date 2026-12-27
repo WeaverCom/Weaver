@@ -24,7 +24,7 @@ function startingText(c: Character, registry: ContentRegistry, more: readonly st
   const added = more.filter((k) => !kinds.own.includes(k));
   const own = t("{ruleset}: {kinds} languages.", { kinds: list(kinds.own.map(categoryName)), ruleset: t(rulesetDef(c.ruleset).name) });
   if (added.length) return `${own} ${t("Your campaign also allows: {kinds}.", { kinds: list(added.map(categoryName)) })}`;
-  return kinds.others.length ? `${own} ${t("Others come from features and places, or if your GM allows them.")}` : own;
+  return kinds.others.length ? `${own} ${t("Others come from features, or your GM.")}` : own;
 }
 
 /** The languages a character knows and where each comes from, and the choices its rules, species, background, class and feats give. */

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Eraser, SendHorizontal, Square, X } from "lucide-react";
-import { totalLevel, type Character } from "../core/character";
-import { LOCKED_SECTIONS, lockedSections, type Campaign } from "../core/campaign";
-import { choicesToMake } from "../core/mixing";
+import type { Character } from "../core/character";
+import { LOCKED_SECTIONS, type Campaign } from "../core/campaign";
+import { lockedNow } from "../core/mixing";
 import { isFrozen, levelUpAllowed } from "../core/progress";
 import type { ContentRegistry } from "../core/registry";
 import type { Pack } from "../core/schema";
@@ -85,8 +85,7 @@ export function AssistantPanel({
     const blocked = (p: Proposal) => {
       const c = characterRef.current;
       const k = campaignRef.current;
-      const open = choicesToMake(c, registry, k).map((x) => x.section);
-      const locked: ReadonlySet<string> = isFrozen(c) ? new Set<string>(LOCKED_SECTIONS) : lockedSections(k, c.id, totalLevel(c), open);
+      const locked: ReadonlySet<string> = isFrozen(c) ? new Set<string>(LOCKED_SECTIONS) : lockedNow(c, registry, k);
       return campaignBlock(p, locked, levelUpAllowed(k, c));
     };
     return {

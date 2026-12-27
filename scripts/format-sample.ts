@@ -54,6 +54,7 @@ characters[0] = {
   ...characters[0],
   purchases: [{ id: "buy-1", shopId: "shop-1", item: "shelf-1", name: "Rope", quantity: 1, paidCp: 100, at: AT }],
   sales: [{ id: "sale-1", shopId: "shop-1", name: "Old boots", quantity: 1, gotCp: 40, at: AT }],
+  unfinished: ["abilities"],
   asked: [{ id: "ask-1", result: 14 }],
   limits: [{ id: "limit-1", text: "Spiders", kind: "line" }],
   masteries: { picks: [{ weapon: "Dagger", source: "feat:sample" }], optional: false },

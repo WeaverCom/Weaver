@@ -24,7 +24,7 @@ import { findSystem, tableSummary } from "../core/system";
 import { acceptTransfer } from "../core/handover";
 import { partyRecap } from "../core/recap";
 import { isFrozen } from "../core/progress";
-import { choicesToMake } from "../core/mixing";
+import { openSections } from "../core/mixing";
 import { HandoverPanel, MyPublicKey } from "./Handover";
 import { InviteButton, JoinDialog } from "./Invite";
 import { creatureToCombatant, creatureToNpc } from "../core/bridge";
@@ -999,8 +999,8 @@ function PlayerCharacters({
     <div className="flex flex-col gap-3">
       <p className="max-w-[68ch] text-ink-soft">
         {c.link
-          ? t("Characters in this campaign only see the books and options your GM allowed. Your GM sees them as you build and level up.")
-          : t("Characters in this campaign only see the books and options your GM allowed. When you're done, export the character and send the file to your GM.")}
+          ? t("Characters here see only what your GM allowed. Your GM sees them as you build.")
+          : t("Characters here see only what your GM allowed. When you're done, export yours and send it to your GM.")}
       </p>
       {mine.length > 0 && (
         <ul className="flex flex-col gap-1">
@@ -1074,8 +1074,6 @@ function Party({
     [c.party, registry],
   );
   const own = characters.filter((x) => x.ruleset === c.ruleset && !c.party.some((m) => m.id === x.id));
-  /** Steps where a party member still has a choice open: the lock leaves those open. */
-  const openSections = (ch: Character) => choicesToMake(ch, registry, c).map((x) => x.section);
 
   async function addFiles(list: FileList) {
     const incoming: Character[] = [];
@@ -1095,7 +1093,7 @@ function Party({
     const r = mergeParty(
       c,
       incoming.filter((x) => x.ruleset === c.ruleset),
-      openSections,
+      (ch) => openSections(ch, registry, c),
     );
     for (const k of r.kept) toast.warning(t("{name} changed choices you locked ({what}). Weaver kept your copy of those.", { name: k.name, what: lockedSectionNames(k.sections) }));
     if (r.added || r.updated) onSave(r.campaign);
@@ -1521,18 +1519,14 @@ function Rules({ campaign: c, packs, registry, onSave }: { campaign: Campaign; p
         <input type="checkbox" className="mt-1 size-4" checked={r.lockCharacters} onChange={(e) => set({ lockCharacters: e.target.checked })} />
         <span>
           <span className="font-medium">{t("Lock finished characters")}</span>
-          <span className="block text-sm text-ink-soft max-md:hidden">
-            {t(
-              "Off by default. Players can't change decisions already made (species, background, class, feats, skills, expertise, hit points). A new level opens only its own choices. Slots, hit points, rests and items stay free.",
-            )}
-          </span>
+          <span className="block text-sm text-ink-soft max-md:hidden">{t("Players can't change what they already chose. A new level opens only its own choices, and play stays free.")}</span>
         </span>
       </label>
       <label className="flex max-w-[68ch] items-start gap-3">
         <input type="checkbox" className="mt-1 size-4" checked={r.approveLevelUps} onChange={(e) => set({ approveLevelUps: e.target.checked })} />
         <span>
           <span className="font-medium">{t("I approve every level-up")}</span>
-          <span className="block text-sm text-ink-soft max-md:hidden">{t("Off by default. Players ask from their sheet and can only take the level once you approve it.")}</span>
+          <span className="block text-sm text-ink-soft max-md:hidden">{t("Players ask from their sheet, and level up once you say yes.")}</span>
         </span>
       </label>
       <Field label={t("How the table levels up")} className="max-w-xs">

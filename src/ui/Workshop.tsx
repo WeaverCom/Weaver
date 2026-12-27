@@ -525,7 +525,7 @@ function PackEditor({
 
       <section className={card}>
         <h3 className="font-serif text-xl font-bold">{t("Entries ({n})", { n: listed.length })}</h3>
-        <p className="text-sm text-ink-soft">{t("Start from a template, or copy an existing entry and change it. Your own packs and free packs can be copied; private packs can't.")}</p>
+        <p className="text-sm text-ink-soft">{t("Start from a template, or copy an entry and change it. Private packs can't be copied.")}</p>
         <div className="flex flex-wrap gap-2">
           <SelectBox
             className="w-auto"

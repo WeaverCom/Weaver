@@ -35,6 +35,7 @@ import { FlagHost, openFlags, useFlags } from "./ui/flags";
 import { CampaignsView, HelpView, PacksView, preloadScreens, ScreenLoader, SettingsView, Workshop } from "./ui/screens";
 import { isSyncSetUp, namesOf, registerSync, scheduleSync, SyncStatus, useSyncState } from "./ui/sync";
 import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
+import { CharactersPage } from "./ui/CharactersPage";
 import { useInstallHint } from "./ui/InstallApp";
 import { CampaignConnectionHost } from "./ui/CampaignConnection";
 import { registerCampaignSync, scheduleCampaignSync } from "./ui/campaignSync";
@@ -45,13 +46,13 @@ import type { CampaignTarget } from "./ui/CampaignsView";
 import { InviteHost } from "./ui/Invite";
 import { newEvents } from "./core/activity";
 import { offeredTo } from "./core/contentRules";
-import { choicesToMake, mixedEntries, mixStatus } from "./core/mixing";
+import { mixedEntries, mixStatus, openSections } from "./core/mixing";
 import { campaignAbilityMethods, campaignAllowsPack, mergeParty, type Campaign } from "./core/campaign";
 import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
 import { SoundButton } from "./ui/sound/SoundSection";
-import { ChevronDown, Loader2, RefreshCw, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, Loader2, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useMedia } from "@/hooks/use-media";
 import { isTauri } from "@tauri-apps/api/core";
@@ -261,7 +262,7 @@ export default function App() {
             setCampaigns((cs) => (cs.some((x) => x.id === camp.id) ? cs.map((x) => (x.id === camp.id ? camp : x)) : [...cs, camp]));
             scheduleSync();
           },
-          openSections: (camp, ch) => choicesToMake(ch, fullRegistryRef.current ?? registryForRef.current(camp.ruleset), camp).map((x) => x.section),
+          openSections: (camp, ch) => openSections(ch, fullRegistryRef.current ?? registryForRef.current(camp.ruleset), camp),
         });
       } catch (e) {
         console.error("Weaver failed to start", e);
@@ -423,6 +424,8 @@ export default function App() {
   const [newRuleset, setNewRuleset] = useState(DEFAULT_RULESET);
   const [compendiumRuleset, setCompendiumRuleset] = useState(DEFAULT_RULESET);
 
+  /** The page with every character, instead of the one that's open. */
+  const [listing, setListing] = useState(false);
   const selected = characters.find((c) => c.id === selectedId) ?? null;
 
   // Most recently opened first; characters never opened here fall back to their last edit.
@@ -461,7 +464,7 @@ export default function App() {
     // party when it's put in the campaign), without waiting for a sync.
     const own = campaigns.find((x) => x.id === c.campaignId && x.role === "dm");
     if (own) {
-      const merged = mergeParty(own, [c], (ch) => choicesToMake(ch, fullRegistryRef.current ?? registryForRef.current(own.ruleset), own).map((x) => x.section)).campaign;
+      const merged = mergeParty(own, [c], (ch) => openSections(ch, fullRegistryRef.current ?? registryForRef.current(own.ruleset), own)).campaign;
       if (merged !== own) {
         setCampaigns((cs) => cs.map((x) => (x.id === merged.id ? merged : x)));
         await db.saveCampaign(merged);
@@ -609,6 +612,7 @@ export default function App() {
     await saveCharacter(c);
     setSelectedId(c.id);
     setPeopleOpen(false);
+    setListing(false);
     setTab("character");
   }
 
@@ -722,6 +726,8 @@ export default function App() {
     return `${lvl ? (cls ? t("Level {n} {classes}", { n: lvl, classes: cls }) : t("Level {n}", { n: lvl })) : t("Not started")}, ${where}`;
   };
   const goTo = (t: Tab) => {
+    // "Characters" goes back to the one that's open; from there, to all of them.
+    setListing(t === "character" && tab === "character");
     setCampaignTarget(undefined);
     setStartRuleset(false);
     setTab(t);
@@ -731,6 +737,7 @@ export default function App() {
   const openCharacter = (id: string) => {
     setSelectedId(id);
     goTo("character");
+    setListing(false);
   };
 
   if (loading)
@@ -841,8 +848,9 @@ export default function App() {
   );
   /** Nothing made yet: the first page, which is only a title, a creature and where to start. */
   const first = tab === "character" && !selected;
+  const list = listing && !!selected;
 
-  const showAssistant = tab === "character" && !!selected && assistantOpen;
+  const showAssistant = tab === "character" && !!selected && !list && assistantOpen;
   return (
     <TooltipProvider key={locale} delayDuration={300}>
       <div className="print-flat relative min-h-screen max-md:overflow-x-clip md:grid md:h-screen md:grid-rows-[auto_minmax(0,1fr)] md:overflow-hidden">
@@ -861,6 +869,12 @@ export default function App() {
                 </button>
               ))}
             </span>
+          ) : tab === "character" && !list ? (
+            <h2 className="ml-2 min-w-0 flex-1">
+              <button type="button" aria-label={t("All characters")} onClick={() => setListing(true)} className="flex h-10 max-w-full items-center gap-0.5 text-ink-soft">
+                <ChevronLeft aria-hidden className="size-4 shrink-0" /> <span className="truncate">{t("Characters")}</span>
+              </button>
+            </h2>
           ) : (
             <h2 className="ml-2 min-w-0 flex-1 truncate text-ink-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
           )}
@@ -943,6 +957,11 @@ export default function App() {
             ))}
           </nav>
           <span className="ml-auto flex shrink-0 items-center gap-x-3">
+            {tab === "character" && !first && !list && (
+              <Button variant="primary" className="max-xl:hidden" onClick={() => createCharacter()}>
+                {t("New character")}
+              </Button>
+            )}
             {roomy && <SyncStatus />}
             {roomy && <UpdateNotice onOpenSettings={openUpdates} />}
             <button type="button" onClick={() => setSearchOpen(true)} title={t("Search rules and more")} className="flex h-9 items-center gap-2 rounded-md px-1.5 text-ink-soft hover:text-ink">
@@ -1014,7 +1033,20 @@ export default function App() {
                 </div>
               )}
               {tab === "character" &&
-                (selected ? (
+                (list ? (
+                  <CharactersPage
+                    characters={byRecent}
+                    registryOf={(c) => fullRegistry ?? registryFor(c.ruleset)}
+                    lineOf={characterLabel}
+                    onOpen={openCharacter}
+                    rulesets={rulesets}
+                    ruleset={newRuleset}
+                    onRuleset={setNewRuleset}
+                    onNew={() => createCharacter()}
+                    onImport={onImportFile}
+                    onExportAll={() => exportFile(characters)}
+                  />
+                ) : selected ? (
                   <CharacterScreen
                     key={selected.id}
                     character={selected}
@@ -1025,6 +1057,7 @@ export default function App() {
                     onChange={saveCharacter}
                     onDelete={() => deleteCharacter(selected.id)}
                     onExport={() => exportFile([selected])}
+                    onAll={() => setListing(true)}
                     assistantOpen={assistantOpen}
                     onToggleAssistant={() => setAssistantOpen((o) => !o)}
                     campaign={campaignOf(selected)}
@@ -1128,8 +1161,14 @@ export default function App() {
       <CampaignConnectionHost campaigns={campaigns} />
       <FilePasswordHost />
       <FlagHost />
-      {/* On phones, under the top bar: over it, a message would cover the menu and search until it fades. */}
-      <Toaster position={roomy ? "bottom-right" : "top-center"} offset={roomy ? undefined : { top: "3.75rem" }} mobileOffset={{ top: "3.75rem" }} richColors={false} closeButton />
+      {/* On phones, under the top bar: over it, a message would cover the menu and search until it fades. On computers, above the row a step of Build ends with ("Next"). */}
+      <Toaster
+        position={roomy ? "bottom-right" : "top-center"}
+        offset={roomy ? (tab === "character" ? { bottom: "4.75rem" } : undefined) : { top: "3.75rem" }}
+        mobileOffset={{ top: "3.75rem" }}
+        richColors={false}
+        closeButton
+      />
     </TooltipProvider>
   );
 }

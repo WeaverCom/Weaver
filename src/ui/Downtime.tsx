@@ -105,7 +105,7 @@ function GiveDays({ campaign: c, onSave }: { campaign: Campaign; onSave: (c: Cam
         if (n && activities.length) onSave(openDowntime(c, n, activities));
       }}
     >
-      <p className="text-ink-soft">{t("Give the characters some free days. Each player says on their own device what theirs does, and reads how it went once those days pass in the world.")}</p>
+      <p className="text-ink-soft">{t("Give the characters free days. Each player says what theirs does, and reads later how it went.")}</p>
       <Field label={t("Free days")}>
         <input type="number" min={1} max={10000} className={cx(inputClass, "w-28")} value={days} onChange={(e) => setDays(e.target.value)} />
       </Field>

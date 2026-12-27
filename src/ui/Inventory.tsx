@@ -84,9 +84,7 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                 style={{ width: `${Math.min(100, (carry.carried / carry.capacity) * 100)}%` }}
               />
             </div>
-            <p className="text-xs text-ink-soft">
-              {t("Items weigh what their entries say, coins weigh 50 to the pound, and items kept in a Bag of Holding or carried by a companion weigh nothing on you.")}
-            </p>
+            <p className="text-xs text-ink-soft">{t("50 coins weigh a pound. What's in a Bag of Holding or with a companion weighs nothing on you.")}</p>
           </>
         )}
       </div>
@@ -205,7 +203,7 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
                       <ModifierEditor
                         modifiers={e.modifiers}
                         onChange={(modifiers) => update(e.id, { modifiers })}
-                        hint={t("For example, a +1 Longsword: +1 to attack rolls and +1 to damage. Attack and damage bonuses on an item only apply to that item.")}
+                        hint={t("A +1 Longsword gives +1 to attack rolls and +1 to damage, with that sword only.")}
                       />
                     </div>
                   </div>

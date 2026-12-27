@@ -6,7 +6,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
-import { cx, Disclosure, RulesText } from "./kit";
+import { cx, RulesText } from "./kit";
 import { t } from "@/i18n";
 
 const RulesContext = createContext<ContentRegistry | null>(null);
@@ -64,28 +64,26 @@ export function Term({ children, rule, className }: { children: ReactNode; rule?
   );
 }
 
-/** "How this works" under a section: the packs' own rule text for one or more glossary entries. */
-export function RuleNote({ names, label = t("Read the rules") }: { names: string[]; label?: string }) {
+/** "How this works" beside a section's title: opens the packs' own rule text for one or more glossary entries. */
+export function RuleNote({ names, label, className }: { names: string[]; label: string; className?: string }) {
   const lookup = useRuleLookup();
   const entries = names.map(lookup).filter((e): e is IndexedEntity => !!e);
   if (entries.length === 0) return null;
   return (
-    <Disclosure
-      className="mb-3 text-sm"
-      summary={
-        <span className="font-medium text-indigo">
-          {label}: {entries.map((e) => e.name).join(", ")}
-        </span>
-      }
-    >
-      <div className="flex max-w-[72ch] flex-col gap-3">
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className={cx("text-sm font-medium whitespace-nowrap text-indigo underline-offset-4 hover:underline", className)}>
+          {label}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" aria-label={label} className="max-h-[60dvh] w-[26rem] gap-3 overflow-y-auto p-4">
         {entries.map((e) => (
           <div key={e.ref}>
-            <p className="font-serif font-bold">{e.name}</p>
+            <p className="font-serif text-base font-bold">{e.name}</p>
             <RulesText className="text-sm">{e.description}</RulesText>
           </div>
         ))}
-      </div>
-    </Disclosure>
+      </PopoverContent>
+    </Popover>
   );
 }

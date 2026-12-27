@@ -64,7 +64,7 @@ export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
   oldest: "readableFrom",
-  current: 14,
+  current: 15,
   steps: [
     {
       to: 2,
@@ -160,6 +160,8 @@ export const CHARACTER_RECORD = defineFormat({
     { to: 13, what: "Effects on ability scores and critical hits, worth a level or an ability's modifier", up: (c: Old) => c },
     // Nothing to change: none noted yet.
     { to: 14, what: "What it sold, and for how much (sales)", up: (c: Old) => c, older: true },
+    // Nothing to change: no step is being worked on.
+    { to: 15, what: "Steps a locked character is still working on (unfinished)", up: (c: Old) => c, older: true },
   ],
 });
 
@@ -342,6 +344,8 @@ export const Character = z.preprocess(
     purchases: z.array(Purchase).max(2_000).default([]),
     /** What it sold, newest last, for the GM's ledger (core/ledger.ts). */
     sales: z.array(Sale).max(500).default([]),
+    /** In a campaign that locks characters: steps with every choice made that the player hasn't said they're done with (Next). They stay open until then. */
+    unfinished: z.array(z.string().max(40)).max(20).default([]),
     /** Session zero: limits its player told the GM about in private. Only the GM's device gets them. */
     limits: z.array(Limit).max(50).default([]),
     /** What it does in the campaign's free days, by downtime id (core/downtime.ts), newest last. */
