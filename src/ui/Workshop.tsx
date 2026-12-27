@@ -32,6 +32,8 @@ interface Props {
   onChange: (packs: StoredPack[]) => void;
   /** The assistant's provider settings (it's optional; absent until a key is set). */
   assistant?: ProviderSettings;
+  /** Opens on making a ruleset. */
+  startRuleset?: boolean;
 }
 
 const LICENSES = ["CC-BY-4.0", "CC-BY-SA-4.0", "CC0-1.0", "MIT", msg("All rights reserved")];
@@ -93,7 +95,7 @@ function LicenseInput({ value, onSave }: { value: string; onSave: (v: string) =>
 }
 
 /** Create and edit your own packs. Entries are edited as JSON with live schema checks and a preview. */
-export function Workshop({ packs, onChange, assistant }: Props) {
+export function Workshop({ packs, onChange, assistant, startRuleset }: Props) {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const emptyRegistry = useMemo(() => ContentRegistry.from([]), []);
   const authored = packs.filter((p) => p.source === "authored");
@@ -123,7 +125,7 @@ export function Workshop({ packs, onChange, assistant }: Props) {
     await db.savePack(stored);
   }
 
-  const [makingRuleset, setMakingRuleset] = useState(false);
+  const [makingRuleset, setMakingRuleset] = useState(!!startRuleset);
 
   async function createRuleset(pack: Pack) {
     await save(pack);

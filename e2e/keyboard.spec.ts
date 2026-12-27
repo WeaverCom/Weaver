@@ -93,7 +93,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await expect(page.getByRole("heading", { name: "Make a character, one choice at a time." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The whole table, one thread." })).toBeVisible();
 });
 
 test("creates a character and levels it up with the keyboard", async ({ page }) => {

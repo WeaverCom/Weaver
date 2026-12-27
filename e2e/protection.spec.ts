@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /** Every value stored in one of Weaver's IndexedDB stores, as JSON text. */
@@ -88,6 +89,16 @@ test("the recovery code opens Weaver when the password is forgotten, and asks fo
   const code = await protect(page, "lantern copper wolf meadow");
   expect(code).toMatch(/^([A-Z0-9]{5}-){4}[A-Z0-9]{5}$/);
   await page.reload();
+  // At rest: the wait for the stitches' entrance would only slow this down.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [device, size] of Object.entries({ computer: { width: 1280, height: 800 }, laptop: { width: 1024, height: 640 }, phone: { width: 360, height: 740 } })) {
+    await page.setViewportSize(size);
+    await page.screenshot({ path: `e2e-screenshots/lock-${device}.png` });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), device).toBeLessThanOrEqual(0);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("button", { name: /Forgot your password/ }).click();
   await page.getByLabel(/^Recovery code/).fill(code.toLowerCase());
   await page.getByRole("button", { name: "Unlock" }).click();

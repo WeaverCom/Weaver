@@ -66,6 +66,7 @@ export function CombatTracker({
   registry,
   onSave,
   beside,
+  tactics,
 }: {
   campaign: Campaign;
   own: ReadonlySet<string>;
@@ -73,6 +74,8 @@ export function CombatTracker({
   onSave: (c: Campaign) => void;
   /** Where the panel of whoever's turn it is goes; null: a band above the list. */
   beside: HTMLElement | null | undefined;
+  /** Opens on how the foes of the first prepared fight will fight. */
+  tactics?: boolean;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [amount, setAmount] = useState("");
@@ -470,7 +473,7 @@ export function CombatTracker({
           <EventsEditor from={combat.round} events={combat.events ?? []} onChange={(events) => onSave({ ...c, combat: { ...combat, events } })} />
         </Disclosure>
       )}
-      <PreparedFights campaign={c} registry={registry} system={system} onSave={onSave} />
+      <PreparedFights campaign={c} registry={registry} system={system} onSave={onSave} tactics={tactics} />
 
       <EndFight
         open={ending}

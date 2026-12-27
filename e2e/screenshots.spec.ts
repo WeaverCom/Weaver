@@ -11,7 +11,7 @@ for (const scheme of ["dark", "light"] as const) {
     await page.clock.setFixedTime(new Date("2027-03-10T12:00:00"));
     await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
     await page.goto("./");
-    await page.getByRole("heading", { name: "Make a character, one choice at a time." }).waitFor();
+    await page.getByRole("heading", { name: "The whole table, one thread." }).waitFor();
     await page.screenshot({ path: `${shots}/${scheme}-welcome.png` });
     await page.getByRole("button", { name: "New character" }).last().click();
     await page.waitForTimeout(300);

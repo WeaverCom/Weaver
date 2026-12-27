@@ -15,7 +15,7 @@ const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "
 
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
-  await expect(page.getByRole("heading", { name: "Make a character, one choice at a time." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The whole table, one thread." })).toBeVisible();
 });
 
 test("loads without errors, explains where data lives and recommends sync", async ({ page }) => {
@@ -40,7 +40,7 @@ test("creates a character and opens its views", async ({ page }) => {
   await expect(page.getByRole("tab", { name: /Sheet/ })).toHaveAttribute("aria-selected", "true");
   // It is saved: still there after a reload.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Make a character, one choice at a time." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "The whole table, one thread." })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

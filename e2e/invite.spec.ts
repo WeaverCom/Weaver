@@ -39,7 +39,7 @@ for (const [device, viewport] of [
 
     test("the first screen leads GMs, players and the curious to where they start", async ({ page }) => {
       const ways = page.getByRole("list", { name: "Other ways to start" });
-      await expect(ways.getByRole("button")).toHaveCount(3);
+      await expect(ways.getByRole("button")).toHaveCount(2);
       await page.screenshot({ path: `e2e-screenshots/first-screen-${device}.png` });
       await fits(page);
       await ways.getByRole("button", { name: /I'm running a game/ }).click();
@@ -53,8 +53,31 @@ for (const [device, viewport] of [
       await expect(dialog.getByRole("button", { name: "Ask to join" })).toBeDisabled();
     });
 
+    test("each thing the first screen names opens where it's at work", async ({ page }) => {
+      const look = async (name: string) => {
+        await page.goto("./");
+        await page.getByRole("link", { name }).click();
+      };
+      await look("villains who scheme");
+      await expect(page.getByRole("region", { name: "Schemes" }).getByText("Wake what sleeps below")).toBeVisible();
+      await look("rumours");
+      await expect(page.getByRole("list", { name: "Not told yet" }).getByRole("listitem")).toHaveCount(3);
+      await look("foes with tactics");
+      await expect(page.getByRole("dialog").getByRole("list", { name: "Tactics of Cultist" })).toBeVisible();
+      await look("secrets for one");
+      await expect(page.getByRole("textbox", { name: "Name", exact: true }).first()).toHaveValue("The girl on the pier");
+      await look("game systems");
+      await expect(page.getByRole("dialog", { name: "New ruleset" })).toBeVisible();
+      // One sample campaign, however many ways in.
+      await page.goto("./");
+      await page.getByRole("link", { name: "Heroes" }).click();
+      await page.getByRole("button", { name: "All campaigns" }).click();
+      await expect(page.getByText("The Drowned Bell")).toHaveCount(1);
+    });
+
     test("a player opens the GM's link and asks to join", async ({ page, browser, baseURL }) => {
-      await page.getByRole("button", { name: /Just looking/ }).click();
+      await page.getByRole("link", { name: "Heroes" }).click();
+      await page.getByRole("navigation", { name: "Campaign sections" }).getByRole("button", { name: "Overview" }).click();
       await expect(page.getByRole("textbox", { name: "Campaign name" })).toHaveValue("The Drowned Bell");
       await page.screenshot({ path: `e2e-screenshots/sample-campaign-${device}.png` });
       await fits(page);
