@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Minus, Plus, Scan } from "lucide-react";
 import type { EntryType, LoreEntry } from "../../core/lore";
-import { graphSize, layoutGraph, type Point } from "../../core/graphLayout";
+import { drawTies, graphSize, layoutGraph, type Point } from "../../core/graphLayout";
 import { Switch } from "@/components/ui/switch";
 import { Button, cx, inputClass } from "../kit";
 import { colorValue, entryButtonStyle, iconOf } from "./icons";
@@ -96,6 +96,11 @@ export function RelationGraph({
     [nodeKey, edgeKey],
   );
   const pos = (id: string): Point => moved[id] ?? base[id] ?? { x: SIZE / 2, y: SIZE / 2 };
+  const isHot = (l: { from: string; to: string }) => l.from === selected || l.to === selected;
+  const drawn = drawTies(
+    [...links, ...inside.map((l) => ({ id: `n-${l.to}`, from: l.to, to: l.from, label: t("inside") }))],
+    nodes.map((n) => ({ id: n.id, name: n.name || t("Untitled"), at: pos(n.id) })),
+  );
   const { fit } = pz;
   /** Zooms to where the nodes are (the layout rarely fills its whole square). */
   const fitNodes = useCallback(() => {
@@ -188,55 +193,26 @@ export function RelationGraph({
                     markerEnd="url(#weaver-arrow)"
                   />
                 )}
-                {inside.map((l) => {
-                  // Drawn from what's inside to what holds it, labelled, so "Loja is inside Reg" reads at a glance.
-                  const child = pos(l.to);
-                  const parent = pos(l.from);
-                  const d = Math.max(1, Math.hypot(parent.x - child.x, parent.y - child.y));
-                  const end = { x: parent.x - ((parent.x - child.x) / d) * 26, y: parent.y - ((parent.y - child.y) / d) * 26 };
-                  return (
-                    <g key={`n-${l.to}`}>
-                      <line x1={child.x} y1={child.y} x2={end.x} y2={end.y} className="stroke-line-strong" strokeWidth={1.5} strokeDasharray="5 5" markerEnd="url(#weaver-arrow-in)" />
-                      <text
-                        x={(child.x + parent.x) / 2}
-                        y={(child.y + parent.y) / 2 - 5}
-                        textAnchor="middle"
-                        className="fill-ink-soft text-[12px] italic"
-                        paintOrder="stroke"
-                        stroke="var(--sunken)"
-                        strokeWidth={4}
-                      >
-                        {t("inside")}
+                {/* From what's inside to what holds it, labelled, so "Loja is inside Reg" reads at a glance. */}
+                {inside.map((l) => (
+                  <path key={`n-${l.to}`} d={drawn[`n-${l.to}`]?.path} fill="none" className="stroke-line-strong" strokeWidth={1.5} strokeDasharray="5 5" markerEnd="url(#weaver-arrow-in)" />
+                ))}
+                {links.map((l) => (
+                  <path key={l.id} d={drawn[l.id]?.path} fill="none" className={isHot(l) ? "stroke-indigo" : "stroke-ink-soft"} strokeWidth={isHot(l) ? 2.5 : 1.5} markerEnd="url(#weaver-arrow)" />
+                ))}
+                {/* Every word over every line. */}
+                {[
+                  ...inside.map((l) => ({ id: `n-${l.to}`, label: t("inside"), look: "fill-ink-soft text-[12px] italic" })),
+                  ...links.map((l) => ({ id: l.id, label: l.label, look: cx("fill-ink text-[13px]", isHot(l) && "font-semibold") })),
+                ].map(
+                  (l) =>
+                    l.label &&
+                    drawn[l.id] && (
+                      <text key={l.id} x={drawn[l.id].label.x} y={drawn[l.id].label.y + 4} textAnchor="middle" className={l.look} paintOrder="stroke" stroke="var(--sunken)" strokeWidth={4}>
+                        {l.label}
                       </text>
-                    </g>
-                  );
-                })}
-                {links.map((l) => {
-                  const a = pos(l.from);
-                  const b = pos(l.to);
-                  const d = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-                  // Stop the arrow short of the node it points at.
-                  const end = { x: b.x - ((b.x - a.x) / d) * 26, y: b.y - ((b.y - a.y) / d) * 26 };
-                  const hot = l.from === selected || l.to === selected;
-                  return (
-                    <g key={l.id}>
-                      <line x1={a.x} y1={a.y} x2={end.x} y2={end.y} className={hot ? "stroke-indigo" : "stroke-ink-soft"} strokeWidth={hot ? 2.5 : 1.5} markerEnd="url(#weaver-arrow)" />
-                      {l.label && (
-                        <text
-                          x={(a.x + b.x) / 2}
-                          y={(a.y + b.y) / 2 - 5}
-                          textAnchor="middle"
-                          className={cx("fill-ink text-[13px]", hot && "font-semibold")}
-                          paintOrder="stroke"
-                          stroke="var(--sunken)"
-                          strokeWidth={4}
-                        >
-                          {l.label}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
+                    ),
+                )}
               </svg>
               {nodes.map((e) => {
                 const p = pos(e.id);
