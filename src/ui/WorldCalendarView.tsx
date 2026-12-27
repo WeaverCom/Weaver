@@ -8,21 +8,7 @@ import type { Campaign } from "../core/campaign";
 import type { LoreEntry } from "../core/lore";
 import { passTime, weatherOn } from "../core/livingWorld";
 import type { ContentRegistry } from "../core/registry";
-import {
-  dayNumber,
-  eventsOn,
-  fit,
-  moonPhase,
-  newWorldCalendar,
-  type Phase,
-  sameDay,
-  timeline,
-  type WorldCalendar,
-  type WorldDate,
-  worldDateText,
-  type WorldEvent,
-  weekdayIndex,
-} from "../core/worldCalendar";
+import { dayNumber, eventsOn, fit, moonPhase, type Phase, sameDay, timeline, type WorldCalendar, type WorldDate, worldDateText, type WorldEvent, weekdayIndex } from "../core/worldCalendar";
 import { ask } from "./confirm";
 import { rollDie } from "./dice";
 import { PassTime } from "./LivingWorld";
@@ -30,12 +16,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Switch } from "@/components/ui/switch";
 import { Badge, Button, cx, Disclosure, Field, inputClass, Paged, SelectBox } from "./kit";
 import { MentionArea, MentionText } from "./mentions";
+import { startingCalendar } from "./startingCalendar";
 import { FindBox } from "./world/FindBox";
-import { getLocale, msg, t } from "@/i18n";
+import { msg, t } from "@/i18n";
 
 const PHASE_NAMES: Record<Phase, string> = { full: msg("full"), waning: msg("waning"), new: msg("new"), waxing: msg("waxing") };
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
-const capital = (s: string) => s.charAt(0).toLocaleUpperCase(getLocale()) + s.slice(1);
 
 /** A date in the world: day, month, year. */
 export function WorldDateInput({ cal, value, onChange }: { cal: WorldCalendar; value: WorldDate; onChange: (d: WorldDate) => void }) {
@@ -74,12 +59,7 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
 
 /** The first calendar: two shapes to start from. */
 export function StartCalendar({ campaign: c, onSave }: { campaign: Campaign; onSave: (c: Campaign) => void }) {
-  const start = (kind: "even" | "ordinary") => {
-    const month = (n: number) => (kind === "even" ? t("Month {n}", { n: ROMAN[n - 1] }) : capital(new Date(2023, n - 1, 1).toLocaleDateString(getLocale(), { month: "long" })));
-    // 2 January 2023 was a Monday.
-    const day = (n: number) => (kind === "even" ? t("Day {n}", { n: ROMAN[n - 1] }) : capital(new Date(2023, 0, 1 + n).toLocaleDateString(getLocale(), { weekday: "long" })));
-    onSave({ ...c, worldCalendar: newWorldCalendar(kind, month, day, t("Moon")) });
-  };
+  const start = (kind: "even" | "ordinary") => onSave({ ...c, worldCalendar: startingCalendar(kind) });
   return (
     <div className="flex flex-col items-start gap-3">
       <p className="max-w-[60ch] text-ink-soft">{t("Give your world a date: months, moons and holidays of its own, and a timeline of what happened. You can rename everything afterwards.")}</p>

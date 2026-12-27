@@ -10,6 +10,7 @@ import { quickStart } from "../core/quickstart";
 import type { ContentRegistry } from "../core/registry";
 import { DEFAULT_RULESET, rulesetDef } from "../core/rulesets";
 import { t } from "@/i18n";
+import { startingCalendar } from "./startingCalendar";
 import { suggestedTypes } from "./world/kinds";
 
 const id = () => crypto.randomUUID();
@@ -83,6 +84,33 @@ export function sampleCampaign(registryFor: (c: Campaign) => ContentRegistry): C
     const name = ["Isla Fenn", "Corvin Ash", "Pip Underbridge", "Sister Oriel"][i];
     return [{ ...quickStart(newCharacter(name, base.ruleset), ref, reg), name, campaignId: base.id }];
   });
+  // Only the rogue knows her: what one player is told and the others aren't.
+  const girl = entry(
+    t("NPCs"),
+    t("The girl on the pier"),
+    [
+      t("Barefoot, always at the far end, waving. The others say the pier is empty."),
+      village.name,
+      t("Someone to walk her home."),
+      t("Never answers the question you asked."),
+      t("She is the last reeve's daughter. She was on the boat."),
+    ],
+    { reveal: party.length ? { mode: "characters", ids: [(party[2] ?? party[0]).id] } : { mode: "hidden" } },
+  );
+  // The bell went three nights ago; the Choir is halfway through its plan.
+  const day = (n: number) => ({ year: 312, month: 11, day: n });
+  const steps = [
+    t("The bell of Harrowmere is gone"),
+    t("Strangers in wet robes ask for the bell's clapper"),
+    t("@[Tobin Reed] walks into the sea"),
+    t("A bell rings under the water, and something answers"),
+  ];
+  const scheme = { id: id(), name: t("Wake what sleeps below"), entryId: choir.id, steps, done: 2, every: 3, chance: 75, last: day(13) };
+  const worldCalendar = {
+    ...startingCalendar("ordinary"),
+    today: day(14),
+    events: [11, 13].map((n, i) => ({ id: id(), date: day(n), title: steps[i], schemeId: scheme.id, entryId: choir.id })),
+  };
   const shelf = (item: string, priceCp: number, stock?: number) => {
     const def = reg.getKind(`${core}:${item}`, "item");
     return def ? [{ id: id(), ref: def.ref, name: def.name, notes: "", priceCp, ...(stock ? { stock } : {}) }] : [];
@@ -96,7 +124,7 @@ export function sampleCampaign(registryFor: (c: Campaign) => ContentRegistry): C
   return Campaign.parse({
     ...base,
     description: t("Fog, cold water and a village that has lost its voice. A short adventure for four new characters."),
-    lore: { types, entries: [village, inn, tower, maren, tobin, choir, quest], flags: [] },
+    lore: { types, entries: [village, inn, tower, girl, maren, tobin, choir, quest], flags: [] },
     party,
     shops: [
       {
@@ -121,9 +149,12 @@ export function sampleCampaign(registryFor: (c: Campaign) => ContentRegistry): C
       },
     ],
     rumours: [
-      { id: id(), text: t("The fog has been thicker since the bell went."), truth: "true" },
-      { id: id(), text: t("The last reeve sold it for passage south."), truth: "false" },
+      { id: id(), text: t("The fog has been thicker since the bell went."), truth: "true", date: day(13) },
+      { id: id(), text: t("The last reeve's crew came home. Someone heard them singing under the pier."), truth: "partly", date: day(13) },
+      { id: id(), text: t("The last reeve sold it for passage south."), truth: "false", date: day(13) },
     ],
+    worldCalendar,
+    living: { schemes: [scheme], since: day(10) },
     tables: [
       {
         id: id(),

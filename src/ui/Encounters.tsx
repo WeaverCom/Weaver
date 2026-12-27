@@ -63,8 +63,21 @@ export function DifficultyLine({ encounter: e, party, registry, short }: { encou
 const foes = (e: Encounter) => e.members.reduce((n, m) => n + m.count, 0);
 
 /** The row of prepared fights above the tracker. */
-export function PreparedFights({ campaign: c, registry, system, onSave }: { campaign: Campaign; registry: ContentRegistry; system: ReturnType<typeof findSystem>; onSave: Save }) {
-  const [editing, setEditing] = useState<string | null>(null);
+export function PreparedFights({
+  campaign: c,
+  registry,
+  system,
+  onSave,
+  tactics,
+}: {
+  campaign: Campaign;
+  registry: ContentRegistry;
+  system: ReturnType<typeof findSystem>;
+  onSave: Save;
+  /** Opens the first one, at its tactic cards. */
+  tactics?: boolean;
+}) {
+  const [editing, setEditing] = useState<string | null>((tactics && c.encounters[0]?.id) || null);
   const current = c.encounters.find((e) => e.id === editing);
   const tracked = (c.combat?.combatants ?? []).filter((x) => !x.characterId).length;
 
@@ -140,7 +153,9 @@ export function PreparedFights({ campaign: c, registry, system, onSave }: { camp
       )}
       <Dialog open={!!current} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
-          {current && <EncounterEditor key={current.id} campaign={c} encounter={current} registry={registry} onSave={onSave} onLoad={() => load(current)} onClose={() => setEditing(null)} />}
+          {current && (
+            <EncounterEditor key={current.id} tactics={tactics} campaign={c} encounter={current} registry={registry} onSave={onSave} onLoad={() => load(current)} onClose={() => setEditing(null)} />
+          )}
         </DialogContent>
       </Dialog>
     </div>
@@ -154,6 +169,7 @@ function EncounterEditor({
   onSave,
   onLoad,
   onClose,
+  tactics,
 }: {
   campaign: Campaign;
   encounter: Encounter;
@@ -161,7 +177,9 @@ function EncounterEditor({
   onSave: Save;
   onLoad: () => void;
   onClose: () => void;
+  tactics?: boolean;
 }) {
+  const [showTactics, setShowTactics] = useState(!!tactics);
   const [name, setName] = useState("");
   const set = (patch: Partial<Omit<Encounter, "id">>) => onSave(updateEncounter(c, e.id, patch));
   const setMember = (id: string, patch: Partial<Encounter["members"][number]>) => set({ members: e.members.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
@@ -189,11 +207,11 @@ function EncounterEditor({
         {e.members.length ? (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-ink-soft">
+              <tr className="text-left align-bottom text-xs text-ink-soft">
                 <th className="pb-1 font-medium">{t("Foe")}</th>
-                <th className="w-16 pb-1 font-medium">{t("How many")}</th>
-                <th className="w-20 pb-1 font-medium">{t("HP")}</th>
-                <th className="w-16 pb-1 font-medium">{t("AC")}</th>
+                <th className="w-16 pb-1 max-md:w-13 font-medium">{t("How many")}</th>
+                <th className="w-20 pb-1 max-md:w-13 font-medium">{t("HP")}</th>
+                <th className="w-16 pb-1 max-md:w-13 font-medium">{t("AC")}</th>
                 <th className="w-8" />
               </tr>
             </thead>
@@ -201,7 +219,7 @@ function EncounterEditor({
               {e.members.map((m) => (
                 <tr key={m.id}>
                   <td className="py-0.5 pr-1.5">
-                    <input aria-label={t("Name")} className={cx(inputClass, "h-8")} value={m.name} onChange={(ev) => setMember(m.id, { name: ev.target.value || m.name })} />
+                    <input aria-label={t("Name")} className={cx(inputClass, "h-8 max-md:px-2")} value={m.name} onChange={(ev) => setMember(m.id, { name: ev.target.value || m.name })} />
                   </td>
                   <td className="py-0.5 pr-1.5">
                     <input
@@ -209,16 +227,31 @@ function EncounterEditor({
                       min={1}
                       max={50}
                       aria-label={t("How many")}
-                      className={cx(inputClass, "h-8")}
+                      className={cx(inputClass, "h-8 max-md:px-1.5")}
                       value={m.count}
                       onChange={(ev) => setMember(m.id, { count: Math.min(50, Math.max(1, Math.round(Number(ev.target.value) || 1))) })}
                     />
                   </td>
                   <td className="py-0.5 pr-1.5">
-                    <input type="number" min={0} aria-label={t("HP")} className={cx(inputClass, "h-8")} value={m.hpMax ?? ""} onChange={(ev) => setMember(m.id, { hpMax: num(ev.target.value) })} />
+                    <input
+                      type="number"
+                      min={0}
+                      aria-label={t("HP")}
+                      className={cx(inputClass, "h-8 max-md:px-1.5")}
+                      value={m.hpMax ?? ""}
+                      onChange={(ev) => setMember(m.id, { hpMax: num(ev.target.value) })}
+                    />
                   </td>
                   <td className="py-0.5 pr-1.5">
-                    <input type="number" min={0} max={40} aria-label={t("AC")} className={cx(inputClass, "h-8")} value={m.ac ?? ""} onChange={(ev) => setMember(m.id, { ac: num(ev.target.value) })} />
+                    <input
+                      type="number"
+                      min={0}
+                      max={40}
+                      aria-label={t("AC")}
+                      className={cx(inputClass, "h-8 max-md:px-1.5")}
+                      value={m.ac ?? ""}
+                      onChange={(ev) => setMember(m.id, { ac: num(ev.target.value) })}
+                    />
                   </td>
                   <td>
                     <button
@@ -240,7 +273,7 @@ function EncounterEditor({
       </div>
 
       {e.members.length > 0 && (
-        <Disclosure summary={<span className="text-sm font-bold">{t("Tactic cards")}</span>}>
+        <Disclosure open={showTactics} onToggle={setShowTactics} summary={<span className="text-sm font-bold">{t("Tactic cards")}</span>}>
           <ul className="flex flex-col gap-4 pt-1">
             {[...new Map(e.members.map((m) => [tacticKey(m), m])).values()].map((m) => (
               <li key={m.id} className="flex flex-col gap-1.5">

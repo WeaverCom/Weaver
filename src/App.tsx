@@ -273,6 +273,8 @@ export default function App() {
   }, []);
 
   const [campaignTarget, setCampaignTarget] = useState<CampaignTarget>();
+  /** The Workshop opens on making a ruleset. */
+  const [startRuleset, setStartRuleset] = useState(false);
   const requests = useRef(0);
   const goToCampaigns = (target: Omit<CampaignTarget, "at">) => {
     requests.current++;
@@ -709,6 +711,7 @@ export default function App() {
   };
   const goTo = (t: Tab) => {
     setCampaignTarget(undefined);
+    setStartRuleset(false);
     setTab(t);
     setMenuOpen(false);
     setPeopleOpen(false);
@@ -1024,8 +1027,12 @@ export default function App() {
                     others={[
                       [t("I'm running a game"), () => goToCampaigns({ create: true })],
                       [t("I'm joining a game"), () => goToCampaigns({ join: true })],
-                      [t("Just looking"), () => goToCampaigns({ sample: true })],
                     ]}
+                    onLook={(place) => {
+                      if (place !== "ruleset") return goToCampaigns({ sample: true, ...place });
+                      setStartRuleset(true);
+                      setTab("workshop");
+                    }}
                   >
                     {installHint}
                   </FirstPage>
@@ -1054,7 +1061,7 @@ export default function App() {
               )}
               <ScreenLoader key={tab}>
                 {tab === "packs" && <PacksView packs={packs} onChange={updatePacks} />}
-                {tab === "workshop" && <Workshop packs={packs} onChange={updatePacks} assistant={assistant} />}
+                {tab === "workshop" && <Workshop packs={packs} onChange={updatePacks} assistant={assistant} startRuleset={startRuleset} />}
                 {tab === "help" && <HelpView />}
                 {tab === "campaigns" && (
                   <CampaignsView

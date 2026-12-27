@@ -1,0 +1,2 @@
+- The first page says what Weaver holds, and each part opens where it's at work in the sample campaign: villains who scheme between sessions, rumours, foes with tactics, and secrets only one player reads.
+- The sample campaign, "The Drowned Bell", has a calendar, a villain halfway through a plan, a rumour that is only half true, and someone only one of the characters can see.

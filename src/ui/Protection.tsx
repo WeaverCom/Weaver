@@ -5,7 +5,7 @@
  * off. See storage/protection.ts.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { Copy, Download, KeyRound, Lock, LockOpen, ShieldCheck } from "lucide-react";
+import { Copy, Download, Eye, EyeOff, KeyRound, Lock, LockOpen, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { MIN_PASSWORD, newRecoveryCode, WrongPassword } from "../core/vault";
 import {
@@ -26,6 +26,8 @@ import { WeakPassword, type Strength } from "../core/passwordStrength";
 import { StrengthMeter, useStrength } from "./Strength";
 import { Button, cx, Field, inputClass, Note } from "./kit";
 import { ask, AskHost } from "./confirm";
+import { SOLID_ON_PANEL } from "./panels";
+import { StitchedPage } from "./StitchedPage";
 import { t } from "@/i18n";
 
 const failText = (e: unknown) =>
@@ -101,7 +103,7 @@ function LockScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [forgot, setForgot] = useState(false);
-  const [lostCode, setLostCode] = useState(false);
+  const [shown, setShown] = useState(false);
   async function submit(e: { preventDefault: () => void }) {
     e.preventDefault();
     setBusy(true);
@@ -115,79 +117,91 @@ function LockScreen() {
       setBusy(false);
     }
   }
+  const say = forgot ? t("Recovery code") : t("Password");
   return (
-    <main className="grid min-h-dvh place-items-center bg-background p-4">
-      <form onSubmit={submit} className="stitched flex w-full max-w-sm flex-col gap-4 rounded-xl border border-line bg-surface p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Lock aria-hidden className="size-6 text-indigo" />
-          <h1 className="font-serif text-2xl font-bold">{t("Weaver is locked")}</h1>
-        </div>
-        {forgot ? (
-          <Field label={t("Recovery code")} hint={t("The code Weaver showed you when you turned protection on: five groups of five letters and numbers.")}>
+    // The first page turned around: white thread on blue, with a griffin on guard, as they guard gold.
+    <main className="panel isolate flex min-h-dvh flex-col max-md:pt-6">
+      <StitchedPage creature="griffin">
+        <h1 className="mb-5 font-serif text-3xl leading-tight font-bold md:text-[2.5rem] [@media(max-height:46rem)]:mb-3">{t("Weaver is locked")}</h1>
+        <form onSubmit={submit} className="flex w-full flex-col gap-2 md:max-w-sm">
+          <label htmlFor="lock-secret" className="font-bold">
+            {say}
+          </label>
+          <div className="flex">
             <input
+              key={say}
+              id="lock-secret"
               autoFocus
-              key="code"
-              autoComplete="off"
+              type={forgot || shown ? "text" : "password"}
+              autoComplete={forgot ? "off" : "current-password"}
+              autoCapitalize="none"
               spellCheck={false}
-              className={cx(inputClass, "font-mono uppercase")}
+              className={cx(inputClass, "h-13 flex-1 border-transparent text-lg focus-visible:ring-ring/60", forgot && "font-mono text-base uppercase")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               aria-invalid={!!error}
+              aria-describedby={error ? "lock-error" : forgot ? "lock-hint" : undefined}
             />
-          </Field>
-        ) : (
-          <Field label={t("Password")}>
-            <input
-              autoFocus
-              key="password"
-              type="password"
-              autoComplete="current-password"
-              className={inputClass}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={!!error}
-            />
-          </Field>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-madder">
-            {error}
-          </p>
-        )}
-        <Button type="submit" variant="primary" disabled={!password || busy}>
-          {busy ? t("Opening…") : t("Unlock")}
-        </Button>
-        <button
-          type="button"
-          className="self-start text-sm text-ink-soft hover:text-indigo hover:underline"
-          onClick={() => {
-            setForgot(!forgot);
-            setPassword("");
-            setError(null);
-          }}
-        >
-          {forgot ? t("Use your password instead") : t("Forgot your password? Use your recovery code")}
-        </button>
-        {forgot && (
-          <button type="button" className="self-start text-sm text-ink-soft hover:text-indigo hover:underline" onClick={() => setLostCode(!lostCode)}>
-            {t("Lost the code too?")}
-          </button>
-        )}
-        {forgot && lostCode && (
-          <Note tone="warn">
-            <span className="flex flex-col gap-2">
-              {t(
-                "Without the password or the code, nobody can open your data, not even Weaver's makers. A backup saved before you turned protection on still opens as it is. Or start over on this device: that erases everything Weaver keeps here (characters, campaigns, packs). Backups and other devices aren't touched.",
-              )}
-              <Button size="sm" variant="danger" className="self-start" onClick={() => void eraseEverything()}>
-                {t("Erase and start over")}
-              </Button>
-            </span>
-          </Note>
-        )}
-      </form>
+            {!forgot && (
+              <button
+                type="button"
+                aria-pressed={shown}
+                aria-label={t("Show what I type")}
+                title={t("Show what I type")}
+                className="grid h-13 w-13 shrink-0 place-items-center"
+                onClick={() => setShown(!shown)}
+              >
+                {shown ? <EyeOff aria-hidden className="size-6" /> : <Eye aria-hidden className="size-6" />}
+              </button>
+            )}
+          </div>
+          {error ? (
+            <p id="lock-error" role="alert" className="font-bold">
+              {error}
+            </p>
+          ) : (
+            forgot && <p id="lock-hint">{t("Five groups of five letters and numbers, from when you turned protection on.")}</p>
+          )}
+          <Button type="submit" size="lg" className={cx("mt-2 h-13 self-start px-7 text-lg font-bold max-md:h-13 max-md:w-full", SOLID_ON_PANEL)} disabled={!password || busy}>
+            {busy ? t("Opening…") : t("Unlock")}
+          </Button>
+          <div className="mt-1 flex flex-wrap gap-x-6">
+            <button
+              type="button"
+              className={LINK}
+              onClick={() => {
+                setForgot(!forgot);
+                setPassword("");
+                setError(null);
+              }}
+            >
+              {forgot ? t("Use your password instead") : t("Forgot your password?")}
+            </button>
+            {forgot && (
+              <button type="button" className={LINK} onClick={() => void startOver()}>
+                {t("Lost the code too?")}
+              </button>
+            )}
+          </div>
+        </form>
+      </StitchedPage>
     </main>
   );
+}
+
+const LINK = "py-2 text-left font-bold underline-offset-4 hover:underline";
+
+/** Neither the password nor the code: what's left to do, and starting over from nothing. */
+async function startOver() {
+  const go = await ask({
+    title: t("Lost the code too?"),
+    body: t(
+      "Without the password or the code, nobody can open your data, not even Weaver's makers. A backup saved before you turned protection on still opens as it is. Or start over on this device: that erases everything Weaver keeps here (characters, campaigns, packs). Backups and other devices aren't touched.",
+    ),
+    action: t("Erase and start over"),
+    danger: true,
+  });
+  if (go) await eraseEverything();
 }
 
 /** Deletes every Weaver database on this device, after asking twice. */

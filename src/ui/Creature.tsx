@@ -25,6 +25,7 @@ function Stitches({
   className,
   phase = 0.9,
   foot,
+  dye,
 }: {
   chart: string;
   name: string;
@@ -32,6 +33,8 @@ function Stitches({
   phase?: number;
   /** Stand on the bottom of the space instead of floating in its middle. */
   foot?: boolean;
+  /** Names the colour around it when that can change: also a still picture is then sewn anew. */
+  dye?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { appearance } = useTheme();
@@ -144,6 +147,14 @@ function Stitches({
     // Another palette or accent: the same stitches in the new thread.
     const palette = new MutationObserver(draw);
     palette.observe(document.documentElement, { attributes: true });
+    // The colour around it takes a moment to change.
+    let dyed = 0;
+    const redye = new MutationObserver(() => {
+      window.clearTimeout(dyed);
+      dyed = window.setTimeout(draw, 250);
+      draw();
+    });
+    redye.observe(canvas, { attributeFilter: ["data-dye"] });
     const calm = () => {
       if (still.matches) sewn = 1;
       draw();
@@ -162,6 +173,8 @@ function Stitches({
       size.disconnect();
       seen.disconnect();
       palette.disconnect();
+      redye.disconnect();
+      window.clearTimeout(dyed);
       still.removeEventListener("change", calm);
       window.removeEventListener("pointermove", point);
       window.removeEventListener("pointerdown", point);
@@ -170,17 +183,17 @@ function Stitches({
       document.removeEventListener("visibilitychange", wake);
     };
   }, [chart, phase, foot, off]);
-  return <canvas ref={ref} aria-hidden data-stitched={name} className={cx("no-print pointer-events-none block caret-(--behind)", className)} />;
+  return <canvas ref={ref} aria-hidden data-stitched={name} data-dye={dye} className={cx("no-print pointer-events-none block caret-(--behind)", className)} />;
 }
 
 /** A creature, as large as `className` makes its space. Settings > Decoration can leave them out. */
-export function Creature({ name, className, foot }: { name: CreatureName; className?: string; foot?: boolean }) {
+export function Creature({ name, className, foot, dye }: { name: CreatureName; className?: string; foot?: boolean; dye?: string }) {
   const { appearance } = useTheme();
   if (appearance.embroidery === "off") return null;
-  return <Stitches chart={CREATURES[name]} name={name} className={className} foot={foot} />;
+  return <Stitches chart={CREATURES[name]} name={name} className={className} foot={foot} dye={dye} />;
 }
 
 /** "Weaver", sewn. The heading it stands for is written beside it for screen readers. */
-export function SewnTitle({ coarse, className }: { coarse?: boolean; className?: string }) {
-  return <Stitches chart={coarse ? WORDS.coarse : WORDS.fine} name="title" className={className} phase={2.2} />;
+export function SewnTitle({ coarse, className, dye }: { coarse?: boolean; className?: string; dye?: string }) {
+  return <Stitches chart={coarse ? WORDS.coarse : WORDS.fine} name="title" className={className} phase={2.2} dye={dye} />;
 }

@@ -117,12 +117,14 @@ interface Props {
 export interface CampaignTarget {
   id?: string;
   section?: Section;
+  /** The page to open inside that section. */
+  page?: string;
   /** A world entry to open there. */
   entry?: string;
   /** Instead of a campaign: start a new one, or join one with a link. */
   create?: boolean;
   join?: boolean;
-  /** Or make the one to look around in. */
+  /** Or make the one to look around in, and open it at `section`. */
   sample?: boolean;
   at: number;
 }
@@ -178,7 +180,11 @@ export function CampaignsView(props: Props) {
     const c = sampleCampaign(props.registryFor);
     const old = campaigns.find((x) => x.role === "dm" && x.name === c.name);
     if (!old) await onSave(c);
-    setOpenId((old ?? c).id);
+    const { id, lore } = old ?? c;
+    // In its world, what only one of the characters knows.
+    const whispered = lore.entries.find((e) => e.reveal.mode === "characters")?.id;
+    if (start?.sample) setEntry({ ...start, id, ...(start.section === "world" ? { entry: whispered } : {}) });
+    setOpenId(id);
     sampling.current = false;
   }
 
@@ -467,7 +473,7 @@ function CampaignPage({
   const dm = c.role === "dm";
   const [section, setSection] = useState<Section>((start?.id === c.id && start.section) || "overview");
   /** The page to open inside the section, when a link names one. */
-  const [page, setPage] = useState<{ id?: string; n: number }>({ n: 0 });
+  const [page, setPage] = useState<{ id?: string; n: number }>({ id: start?.id === c.id ? start.page : undefined, n: 0 });
   const go = (to: Section, at?: string) => {
     setSection(to);
     setPage((p) => ({ id: at, n: p.n + 1 }));
@@ -680,6 +686,8 @@ function CampaignPage({
                 )}
                 {section === "calendar" && (
                   <SubPages
+                    key={page.n}
+                    start={page.id}
                     label={t("Which calendar")}
                     pages={[
                       { id: "play", name: t("When we play"), page: <CalendarSection campaign={c} campaigns={campaigns} mine={mine} onSave={save} onUpdateCharacter={onUpdateCharacter} /> },
@@ -733,6 +741,8 @@ function CampaignPage({
                 {section === "handouts" &&
                   (dm ? (
                     <SubPages
+                      key={page.n}
+                      start={page.id}
                       label={t("Handouts & quests")}
                       pages={[
                         { id: "handouts", name: t("Handouts"), page: <HandoutsEditor campaign={c} registry={registry} onSave={save} /> },
@@ -764,7 +774,7 @@ function CampaignPage({
                   ) : (
                     <RollsSection campaign={c} mine={mine} registry={registry} onSave={save} />
                   ))}
-                {section === "combat" && dm && <CombatTracker campaign={c} own={new Set(mine.map((x) => x.id))} registry={registry} onSave={save} beside={spot} />}
+                {section === "combat" && dm && <CombatTracker campaign={c} own={new Set(mine.map((x) => x.id))} registry={registry} onSave={save} beside={spot} tactics={page.id === "tactics"} />}
                 {section === "sound" && dm && <SoundSection />}
                 {section === "rules" && (
                   <SubPages
