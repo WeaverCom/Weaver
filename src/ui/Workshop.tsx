@@ -1,7 +1,6 @@
 import { EntryForm } from "./SchemaForm";
 import { Creature } from "./Creature";
 import { FestiveScene } from "./festive/FestiveScene";
-import { campaignLook } from "./panels";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { authoringOf, bumpVersion, freeId, KIND_LABELS, newManifest, rebase, template, validateEntity, validatePack } from "../core/authoring";
 import { ContentRegistry, type IndexedEntity } from "../core/registry";
@@ -18,10 +17,10 @@ import { db, type StoredPack } from "../storage/db";
 import { EntityDetail } from "./EntityDetail";
 import { backgroundGivesNothing } from "../core/character";
 import { TestBench } from "./TestBench";
-import { Button, cx, Field, inputClass, Note, SelectBox, usePaged, Paged } from "./kit";
+import { Button, cx, Field, inputClass, Note, ON_PANEL, SelectBox, usePaged, Paged } from "./kit";
 import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
-import { PageTitle } from "./Embroidery";
+import { pageLook, PageHeader } from "./panels";
 import { tr } from "@/i18n/rich";
 import { SystemDesigner, useSystemCtx } from "./SystemDesigner";
 import { useAutosave } from "./useAutosave";
@@ -143,14 +142,13 @@ export function Workshop({ packs, onChange, assistant }: Props) {
 
   return (
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
-      <header className="selvedge">
-        <div className="flex flex-wrap items-center gap-3">
-          <PageTitle className="flex-1">{t("Workshop")}</PageTitle>
-          <Button onClick={() => setAssistantOpen(true)} title={t("The assistant can design packs and rulesets with you and propose them; you apply each change.")}>
+      <PageHeader page="workshop" title={t("Workshop")}>
+        {(band) => (
+          <Button className={cx(band && ON_PANEL)} onClick={() => setAssistantOpen(true)} title={t("The assistant can design packs and rulesets with you and propose them; you apply each change.")}>
             <Sparkles /> {t("Assistant")}
           </Button>
-        </div>
-      </header>
+        )}
+      </PageHeader>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
         <section className="flex flex-col gap-3">
@@ -190,9 +188,9 @@ export function Workshop({ packs, onChange, assistant }: Props) {
         {current ? (
           <UndoablePackEditor key={current.pack.manifest.id} stored={current} packs={packs} onSave={save} rulesets={rulesets} />
         ) : (
-          <div {...campaignLook({ id: "workshop" })} className="panel relative isolate flex min-h-64 flex-1 flex-col p-6 md:p-8">
+          <div {...pageLook("workshop").look} className="panel relative max-lg:hidden isolate flex min-h-64 flex-1 flex-col p-6 md:p-8">
             <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-            <Creature name="eagle" className="min-h-32 w-full flex-1" />
+            <Creature name={pageLook("workshop").creature} className="min-h-32 w-full flex-1" />
             <p className="mt-6 font-serif text-2xl leading-tight font-bold md:text-3xl">
               {authored.length ? t("Choose one of your packs above.") : t("Write a name above to start your first pack, or make a ruleset.")}
             </p>

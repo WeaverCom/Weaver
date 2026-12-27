@@ -2,6 +2,7 @@
  * Campaigns page: make or join a campaign, set its rules, see the party at a glance and keep session
  * notes. See core/campaign.ts for the model and what the shared campaign file contains.
  */
+import { NameBox } from "./NameBox";
 import { PhoneBar } from "./PhoneMenu";
 import { visibleTies } from "../core/party";
 import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
@@ -16,6 +17,7 @@ import { startingKinds } from "../core/languages";
 import { categoryName, languageName } from "./languageName";
 import { toast } from "sonner";
 import { campaignFile, CampaignFileError, characterLocked, joinCampaign, mergeParty, newCampaign, parseCampaignFile, touch, type Campaign, type SessionNote } from "../core/campaign";
+import { currentCombatant } from "../core/campaignTools";
 import { deriveSheet } from "../core/sheet";
 import { currentHp } from "../core/play";
 import { findSystem, tableSummary } from "../core/system";
@@ -80,9 +82,8 @@ import { UndoRedo } from "./UndoRedo";
 import { useUndoHistory } from "./undoHistory";
 import { getLocale, msg, t, tn } from "@/i18n";
 import { nextBooking } from "../core/schedule";
-import { PageTitle } from "./Embroidery";
 import { Creature, creatureOf } from "./Creature";
-import { campaignLook, PartyPanel, SOLID_ON_PANEL } from "./panels";
+import { BAND_TITLE, campaignLook, fighterLook, PageHeader, PartyPanel, SOLID_ON_PANEL } from "./panels";
 import { campaignNews } from "../core/notifications";
 import { notify } from "./notifications";
 import { CampaignConnectionNote } from "./CampaignConnection";
@@ -314,27 +315,28 @@ export function CampaignsView(props: Props) {
   return (
     <div className="flex flex-col gap-6 px-4 pt-4 pb-4 md:h-full md:min-h-0 md:px-6 md:pt-6">
       {dialogs}
-      <header className="selvedge flex flex-wrap items-center justify-between gap-3">
-        <PageTitle>{t("Campaigns")}</PageTitle>
-        <div className="flex flex-wrap gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="lg">
-                {t("Join")} <ChevronDown />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto min-w-52">
-              <DropdownMenuItem onSelect={() => setJoining(true)}>{t("Join with a link…")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => joinFile.current?.click()}>{t("Join with a file…")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => transferFile.current?.click()}>{t("Take over as GM…")}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button size="lg" variant="primary" onClick={() => setCreating(true)}>
-            {t("New campaign")}
-          </Button>
-        </div>
-        {fileInputs}
-      </header>
+      <PageHeader page="campaigns" title={t("Campaigns")}>
+        {(band) => (
+          <div className="flex flex-wrap gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size={band ? "md" : "lg"} className={cx(band && ON_PANEL)}>
+                  {t("Join")} <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto min-w-52">
+                <DropdownMenuItem onSelect={() => setJoining(true)}>{t("Join with a link…")}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => joinFile.current?.click()}>{t("Join with a file…")}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => transferFile.current?.click()}>{t("Take over as GM…")}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button size={band ? "md" : "lg"} variant="primary" className={cx(band && SOLID_ON_PANEL)} onClick={() => setCreating(true)}>
+              {t("New campaign")}
+            </Button>
+          </div>
+        )}
+      </PageHeader>
+      {fileInputs}
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
         <ul className="flex flex-col border-t border-line">
@@ -478,6 +480,9 @@ function CampaignPage({
   const withPanel = section === "overview" || (section === "combat" && dm && !!c.combat?.active);
   /** Not there yet on the first pass: the panel waits for it instead of showing in the page for a moment. */
   const spot = spacious && withPanel ? (beside ?? undefined) : null;
+  /** No room for that panel: the page opens with a band in the campaign's colour, and the phone's bar takes it too. */
+  const band = !spacious;
+  const titleSize = band ? BAND_TITLE : "text-5xl";
   const mine = characters.filter((x) => x.campaignId === c.id);
   // Every change made on this page can be undone (Ctrl+Z, or the Undo button) and redone (Ctrl+Shift+Z).
   // Only the fields a change touched go back, so updates from the players that arrived meanwhile stay.
@@ -487,6 +492,15 @@ function CampaignPage({
     return onSave(touch(next));
   };
   const registry = registryFor(c);
+  /** On the band's page of a fight, everything is in the colour of whoever acts, as on the table's display. */
+  const acting = band && section === "combat" && dm && c.combat?.active ? currentCombatant(c.combat) : undefined;
+  const look = acting
+    ? fighterLook(
+        acting,
+        c.party.find((p) => p.id === acting.characterId),
+        registry,
+      ).look
+    : campaignLook(c);
 
   async function share() {
     const file = `${
@@ -576,15 +590,15 @@ function CampaignPage({
     <div className="flex shrink-0 items-center gap-2 max-md:gap-1">
       <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} hint={t("Takes back the last change to this campaign")} />
       {/* A second window for the TV at the table: the shown map, whose turn it is, the party, or what the GM picks. */}
-      {dm && <DisplayControls campaign={c} onSave={save} />}
+      {dm && <DisplayControls campaign={c} onSave={save} className={cx(band && ON_PANEL)} />}
       {dm && (
-        <Button variant="primary" onClick={share} aria-label={t("Share with players")} className="max-md:px-2.5">
+        <Button variant="primary" onClick={share} aria-label={t("Share with players")} className={cx("max-md:px-2.5", band && SOLID_ON_PANEL)}>
           <Download /> <span className="max-md:hidden">{t("Share with players")}</span>
         </Button>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button aria-label={t("More actions")} className="px-2.5">
+          <Button aria-label={t("More actions")} className={cx("px-2.5", band && ON_PANEL)}>
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
@@ -608,32 +622,36 @@ function CampaignPage({
         <Rollable>
           <div className="flex md:h-full md:min-h-0">
             <div className="flex min-w-0 flex-1 flex-col gap-5 px-4 pt-4 max-md:gap-3 max-md:pb-20 md:overflow-y-auto md:px-6 md:pb-6">
-              {/* On one line with the page's buttons, which would otherwise take the name's room. */}
-              <div className="flex min-h-9 items-center justify-between gap-2 md:-mb-3">
-                <button type="button" onClick={onBack} className="inline-flex min-w-0 items-center gap-1 text-sm text-ink-soft hover:text-indigo">
-                  <ChevronLeft className="size-4 shrink-0" /> <span className="truncate">{t("All campaigns")}</span>
-                </button>
-                {actions}
-              </div>
-              <header className="flex flex-wrap items-start gap-3 max-md:items-center max-md:gap-2">
-                <div className="min-w-[min(12rem,100%)] flex-1 md:min-w-[14rem]">
-                  {dm && <h2 className="sr-only">{t("Campaign")}</h2>}
-                  {dm ? (
-                    <input
-                      aria-label={t("Campaign name")}
-                      className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-5xl leading-tight font-bold text-ellipsis hover:border-line focus:border-indigo focus:outline-none max-md:text-3xl"
-                      value={c.name}
-                      onChange={(e) => save({ ...c, name: e.target.value || t("Unnamed") })}
-                    />
-                  ) : (
-                    <h2 className="font-serif text-5xl leading-tight font-bold max-md:text-3xl">{c.name}</h2>
-                  )}
-                  <p className="text-ink-soft max-md:truncate max-md:text-xs">
-                    {dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
-                    {c.worldCalendar && `, ${worldDateText(c.worldCalendar, c.worldCalendar.today)}`}
-                  </p>
+              <div {...(band ? look : {})} className={band ? "panel relative isolate -mx-4 -mt-4 flex flex-col gap-1 px-4 pt-2 pb-3 md:-mx-6 md:px-6" : "contents"}>
+                {band && <FestiveScene on="cloth" className="absolute inset-0 -z-10" />}
+                {/* On one line with the page's buttons, which would otherwise take the name's room. */}
+                <div className="flex min-h-9 items-center justify-between gap-2 lg:-mb-3">
+                  <button
+                    type="button"
+                    onClick={onBack}
+                    className={cx("inline-flex min-w-0 items-center gap-1 text-sm", band ? "underline-offset-4 hover:underline" : "text-ink-soft hover:text-indigo")}
+                  >
+                    <ChevronLeft className="size-4 shrink-0" /> <span className="truncate">{t("All campaigns")}</span>
+                  </button>
+                  {actions}
                 </div>
-              </header>
+                <header className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    {dm && <h2 className="sr-only">{t("Campaign")}</h2>}
+                    {dm ? (
+                      <NameBox label={t("Campaign name")} name={c.name} onName={(name) => save({ ...c, name: name || t("Unnamed") })} className={titleSize} />
+                    ) : (
+                      <h2 className={cx("font-serif font-bold [overflow-wrap:anywhere]", titleSize, "leading-[1.08]")}>{c.name}</h2>
+                    )}
+                    <p className={band ? "mt-1 text-sm leading-snug" : "mt-1 text-ink-soft"}>
+                      {dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
+                      {c.worldCalendar && `, ${worldDateText(c.worldCalendar, c.worldCalendar.today)}`}
+                    </p>
+                  </div>
+                  {/* In a fight, whoever acts has theirs just below. */}
+                  {band && !acting && <Creature name={creatureOf(c)} className="size-24 shrink-0" />}
+                </header>
+              </div>
 
               <CampaignConnectionNote campaign={c} />
               <SharePicture
@@ -643,7 +661,7 @@ function CampaignPage({
                 poster={{ creature: creatureOf(c), title: c.name, line: sessionDate(c), text: plainMentions(c.description) }}
               />
               {!dm && <ShownMapNotice campaign={c} characters={mine} />}
-              {dm && <GmPhoneHint />}
+              {dm && !acting && <GmPhoneHint />}
               {roomy && nav}
               <section className="flex min-w-0 flex-1 flex-col gap-4 max-md:gap-3">
                 {section !== "overview" && section !== "connection" && <SectionTitle hidden={roomy || section === "combat"} title={sections.find(([id]) => id === section)?.[1] ?? ""} />}
@@ -782,6 +800,7 @@ function CampaignPage({
             {/* Phones: the main sections in thumb reach, and the rest under "More". */}
             {!roomy && (
               <PhoneBar
+                look={look}
                 label={t("Campaign sections")}
                 all={t("All sections")}
                 places={sections.map(([id, label]) => ({ id, label, ...(id === "connection" && c.link ? { note: t("Connected") } : {}) }))}
@@ -857,7 +876,7 @@ function Overview({
     [dm, c.party, mine, c.ruleset, registry],
   );
   const panel = (
-    <PartyPanel campaign={c} people={people} wide={!!beside} onOpen={dm ? setPeek : onOpenCharacter}>
+    <PartyPanel campaign={c} registry={registry} people={people} wide={!!beside} onOpen={dm ? setPeek : onOpenCharacter}>
       {!people.length && (
         <Button className={SOLID_ON_PANEL} onClick={() => onGo("party")}>
           {dm ? t("Add characters") : t("Add a character")}
@@ -867,7 +886,7 @@ function Overview({
   );
   return (
     <div className="flex flex-col gap-6">
-      {beside ? createPortal(panel, beside) : beside === null && <div className="-mx-4 md:-mx-6">{panel}</div>}
+      {beside ? createPortal(panel, beside) : beside === null && panel}
       {dm ? (
         <label className="flex flex-col gap-1">
           <span className="font-serif text-xl font-bold">{t("Description")}</span>

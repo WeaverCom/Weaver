@@ -10,7 +10,9 @@ import { accentProps } from "../core/layout";
 import type { ContentRegistry } from "../core/registry";
 import { t } from "@/i18n";
 import type { CreatureName } from "./charts";
+import { useWide } from "@/hooks/use-media";
 import { Creature, creatureOf } from "./Creature";
+import { PageTitle } from "./Embroidery";
 import { FestiveScene } from "./festive/FestiveScene";
 import { Button, cx, ON_PANEL } from "./kit";
 import { dyeOf, dyeFor } from "./Sigil";
@@ -29,6 +31,47 @@ export const campaignLook = (c: Pick<Campaign, "id">): Look => dyed(dyeFor(c.id)
 export function fighterLook(x: Combatant, member: Character | undefined, registry: ContentRegistry): { look: Look; creature: CreatureName } {
   if (member) return { look: characterLook(member, registry), creature: creatureOf(member) };
   return { look: dyed("var(--foe)", "var(--on-foe)"), creature: creatureOf({ id: x.creatureRef ?? x.name.replace(/\s+\d+$/, "") }) };
+}
+
+/** The size of a name or title on a band. */
+export const BAND_TITLE = "text-[1.75rem] md:text-[2.1rem]";
+
+/** The colour and creature of each page that isn't someone's. */
+const PAGES = {
+  campaigns: { look: dyed("var(--dye-1)"), creature: "dragon" },
+  compendium: { look: dyed("var(--dye-5)"), creature: "lion" },
+  packs: { look: dyed("var(--dye-4)"), creature: "bird" },
+  workshop: { look: dyed("var(--dye-3)"), creature: "eagle" },
+  settings: { look: dyed("var(--dye-6)"), creature: "griffin" },
+  help: { look: dyed("var(--dye-2)"), creature: "dragon" },
+} satisfies Record<string, { look: Look; creature: CreatureName }>;
+export type PageName = keyof typeof PAGES;
+export const pageLook = (page: PageName) => PAGES[page];
+
+/**
+ * The top of a page. Where the window has no room for a panel at the side, it is a band in the page's colour with its
+ * creature, like a character's or a campaign's. `children`: the page's buttons, told whether they stand on the band.
+ */
+export function PageHeader({ page, title, children }: { page: PageName; title: string; children?: (band: boolean) => ReactNode }) {
+  const band = !useWide();
+  const { look, creature } = PAGES[page];
+  if (!band)
+    return (
+      <header className="selvedge flex flex-wrap items-center justify-between gap-3">
+        <PageTitle>{title}</PageTitle>
+        {children?.(false)}
+      </header>
+    );
+  return (
+    <header {...look} className="panel relative isolate -mx-4 -mt-4 flex shrink-0 items-center gap-3 px-4 py-3 md:-mx-6 md:-mt-6 md:px-6">
+      <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
+        <PageTitle className={BAND_TITLE}>{title}</PageTitle>
+        {children?.(true)}
+      </div>
+      <Creature name={creature} className="size-24 shrink-0" />
+    </header>
+  );
 }
 
 /** The most stitches a line of hit points is drawn with. */
@@ -134,39 +177,59 @@ export function TurnPanel({
   );
 }
 
-/** Beside a campaign's overview: its creature, and who is in it. */
+/** Who is in a campaign: with its creature beside the overview (`wide`), or as rows in the page, under the campaign's band. */
 export function PartyPanel({
   campaign: c,
   people,
   wide,
+  registry,
   onOpen,
   children,
 }: {
   campaign: Campaign;
   people: { character: Character; hp?: { current: number; max: number } }[];
   wide: boolean;
+  registry: ContentRegistry;
   onOpen: (id: string) => void;
   children?: ReactNode;
 }) {
+  const label = c.role === "dm" ? t("Party") : t("Your characters");
+  const row = "group/person flex w-full items-baseline justify-between gap-3 text-left";
+  const name = "min-w-0 font-serif leading-tight font-bold underline-offset-4 [overflow-wrap:anywhere] group-hover/person:underline";
+  if (!wide)
+    return people.length > 0 || children ? (
+      <section aria-label={label} className="flex flex-col">
+        <ul className="flex flex-col divide-y divide-line">
+          {people.map(({ character: x, hp }) => (
+            <li key={x.id} {...characterLook(x, registry)}>
+              <button type="button" onClick={() => onOpen(x.id)} className={cx(row, "min-h-12 items-center py-2")}>
+                <span className={cx(name, "text-xl")}>{x.name}</span>
+                {hp && (
+                  <span className="flex shrink-0 flex-col items-end gap-1 [--stitch:0.4rem]" title={t("Hit points")}>
+                    <span>
+                      <b>{hp.current}</b> / {hp.max}
+                    </span>
+                    <HpLine {...hp} />
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {children}
+      </section>
+    ) : null;
   return (
-    <section
-      {...campaignLook(c)}
-      aria-label={c.role === "dm" ? t("Party") : t("Your characters")}
-      className={cx("panel relative isolate flex", wide ? "h-full flex-col overflow-y-auto px-7 pt-6 pb-7 [scrollbar-width:none]" : "items-center gap-3 px-4 py-4 md:px-6")}
-    >
+    <section {...campaignLook(c)} aria-label={label} className="panel relative isolate flex h-full flex-col overflow-y-auto px-7 pt-6 pb-7 [scrollbar-width:none]">
       <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-      <Creature name={creatureOf(c)} className={wide ? "min-h-40 w-full flex-1" : "order-last size-28 shrink-0"} />
-      <div className={cx("min-w-0", wide ? "mt-6" : "flex-1")}>
+      <Creature name={creatureOf(c)} className="min-h-40 w-full flex-1" />
+      <div className="mt-6 min-w-0">
         <ul className="flex flex-col">
           {people.map(({ character: x, hp }) => (
             <li key={x.id}>
-              <button type="button" onClick={() => onOpen(x.id)} className="group/person flex w-full items-baseline justify-between gap-3 py-1 text-left">
-                <span
-                  className={cx("min-w-0 font-serif leading-tight font-bold underline-offset-4 [overflow-wrap:anywhere] group-hover/person:underline", wide ? "text-2xl xl:text-[1.75rem]" : "text-xl")}
-                >
-                  {x.name}
-                </span>
-                {hp && wide && (
+              <button type="button" onClick={() => onOpen(x.id)} className={cx(row, "py-1")}>
+                <span className={cx(name, "text-2xl xl:text-[1.75rem]")}>{x.name}</span>
+                {hp && (
                   <span className="shrink-0" title={t("Hit points")}>
                     {hp.current} / {hp.max}
                   </span>

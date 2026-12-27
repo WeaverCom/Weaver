@@ -41,6 +41,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Campaigns have the new look too. Each campaign has its own colour and creature. In a fight, everyone is a line with
   their hit points in stitches, and whoever's turn it is fills the side of the screen, with **Next turn** in reach. The
   table's display does the same. The sections used most stand in a row, the others under **More**.
+- On phones and tablets every page opens in its own colour, with its creature, and the bar at the bottom takes the colour
+  of the character or campaign. In a fight, both are in the colour of whoever's turn it is.
 - A new logo and app icon: the same eye, now in cross-stitch.
 - From this release on, people in a connected campaign don't all have to update at the same moment. A new field an older
   Weaver can do without no longer locks anyone out; it shows up once they update. When a change really needs everyone on
