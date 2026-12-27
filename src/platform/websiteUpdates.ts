@@ -31,7 +31,7 @@ export function useWebsiteUpdate(): boolean {
 
 export const reloadToUpdate = () => location.reload();
 
-/** Asks the offline worker whether this page is of its build (it then also keeps the page's fonts and clears what older builds left). */
+/** Asks an offline worker whether this page is of its build. If so, it also takes over, keeps the page's fonts and clears what older builds left. */
 async function isWorkersBuild(worker: ServiceWorker): Promise<boolean> {
   await document.fonts.ready;
   const fonts = performance
@@ -91,7 +91,7 @@ async function register() {
       worker.removeEventListener("statechange", changed);
       if (worker.state !== "redundant") {
         retries = 0;
-        // Everything is downloaded. It should take over at once, but a browser may keep it waiting behind the old one.
+        // Everything is downloaded. It waits until a page of its build is loaded (see the worker in vite.config.ts).
         void offer(worker);
       } else if (retries < RETRIES) {
         // One file that doesn't arrive and the browser drops the whole new version, without a word: look again soon.
@@ -99,6 +99,8 @@ async function register() {
       }
     });
   });
+  // Reloaded into a new version: its worker is still waiting for this.
+  if (registration.waiting) void isWorkersBuild(registration.waiting);
   // Opened after an update: lets the worker clear the older build's files. The answer doesn't matter here,
   // because a page can also be newer than the worker for a moment.
   if (container.controller) void isWorkersBuild(container.controller);

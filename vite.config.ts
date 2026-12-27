@@ -87,7 +87,7 @@ const offline = (): Plugin => ({
 const CACHE = "weaver-${version}";
 const FILES = ${JSON.stringify(["./", "theme-init.js", "favicon.png", "logo.svg", "icon-512.png", "manifest.webmanifest", ...files.filter((f) => f !== "index.html" && !/\.(woff2?|ttf)$/.test(f) && !/\/audio-/.test(f))])};
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => (f.startsWith("assets/") ? f : new Request(f, { cache: "no-cache" }))))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => (f.startsWith("assets/") ? f : new Request(f, { cache: "no-cache" }))))));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(self.clients.claim());
@@ -100,11 +100,13 @@ self.addEventListener("message", (e) => {
   const current = e.data.files.every((f) => mine.has(f));
   e.ports[0].postMessage(current);
   if (!current) return;
+  // Only now, with the page loaded: a reload that's under way when workers switch can hang for good.
+  self.skipWaiting();
   e.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
       await Promise.all(e.data.fonts.map(async (f) => (await cache.match(f)) || cache.add(f).catch(() => undefined)));
-      if ((await self.clients.matchAll({ type: "window", includeUncontrolled: true })).length > 1) return;
+      if (self.registration.waiting || (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).length > 1) return;
       for (const k of await caches.keys()) if (k.startsWith("weaver-") && k !== CACHE) await caches.delete(k);
     })(),
   );

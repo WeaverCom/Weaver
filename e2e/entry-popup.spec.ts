@@ -32,6 +32,8 @@ for (const [device, viewport] of [
     const card = page.locator("[data-slot=dialog-content]").filter({ has: page.getByText("Armor Class", { exact: true }) });
     const popup = page.getByRole("dialog", { name: "Bard", exact: true });
     const bard = card.getByRole("button", { name: "Bard", exact: true }).first();
+    // Measured once the card has stopped moving in.
+    await bard.hover();
     const at = (await bard.boundingBox())!;
     await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2, { clickCount: 6, delay: 5 });
     await expect(popup).toBeVisible();

@@ -25,8 +25,10 @@ const nextCss = "assets/index-next.css";
 function site() {
   const state = { deployed: false, down: false, errors: 0 };
   const server: Server = createServer((req, res) => {
-    if (state.down) return void req.socket.destroy();
     const file = new URL(req.url!, "http://x").pathname.slice(1) || "index.html";
+    if (state.down) return void req.socket.destroy();
+    // A download that never ends.
+    if (file === "assets/endless") return void res.writeHead(200).write("…");
     if (state.deployed && file === nextCss && state.errors-- > 0) return void res.writeHead(503).end();
     try {
       if (state.deployed && file === css) throw new Error("gone");
@@ -83,10 +85,38 @@ for (const [device, viewport] of [
 
         await message.getByRole("button", { name: "Reload" }).click();
         await expect(page.locator(`link[href$="${nextCss}"]`)).toHaveCount(1);
+        await expect(message).toHaveCount(0);
+        // The older version's files go by the next visit at the latest.
+        const address = page.url();
+        await page.goto("about:blank");
+        await page.goto(address);
         await expect.poll(caches).toEqual(["weaver-next"]);
         await expect(message).toHaveCount(0);
       });
     });
+
+    for (const ends of [false, true])
+      test(`a download still going doesn't hold the new version back${ends ? ", also when it ends at that moment" : ""}`, async ({ page }) => {
+        await withSite(page, async (state) => {
+          await page.evaluate(() => {
+            const stop = new AbortController();
+            Object.assign(window, { stop });
+            void fetch("assets/endless", { signal: stop.signal })
+              .then((r) => r.text())
+              .catch(() => undefined);
+          });
+          state.deployed = true;
+          await page.evaluate(() => window.dispatchEvent(new Event("online")));
+          const reload = page.locator("[data-sonner-toast]").getByRole("button", { name: "Reload" });
+          await expect(reload).toBeVisible();
+          expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe("installed");
+          await reload.evaluate((button: HTMLElement, ends) => {
+            button.click();
+            if (ends) (window as unknown as { stop: AbortController }).stop.abort();
+          }, ends);
+          await expect(page.locator(`link[href$="${nextCss}"]`)).toHaveCount(1);
+        });
+      });
 
     test("a download of the new version that breaks off is tried again", async ({ page }) => {
       await withSite(page, async (state) => {
