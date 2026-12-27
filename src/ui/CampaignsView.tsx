@@ -7,9 +7,11 @@ import { visibleTies } from "../core/party";
 import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
 import { Written } from "./Markdown";
 import { createPortal } from "react-dom";
+import { plainMentions } from "../core/mentions";
+import { SharePicture } from "./share/SharePicture";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FestiveScene } from "./festive/FestiveScene";
-import { Lock, LockOpen, ChevronDown, ChevronLeft, Download, Ellipsis, KeyRound, Plus, Trash2, UserPlus } from "lucide-react";
+import { Lock, LockOpen, ChevronDown, ChevronLeft, Download, Ellipsis, ImageDown, KeyRound, Plus, Trash2, UserPlus } from "lucide-react";
 import { startingKinds } from "../core/languages";
 import { categoryName, languageName } from "./languageName";
 import { toast } from "sonner";
@@ -76,7 +78,8 @@ import { NEWER } from "../core/versions";
 import { useSyncState } from "./sync";
 import { UndoRedo } from "./UndoRedo";
 import { useUndoHistory } from "./undoHistory";
-import { msg, t, tn } from "@/i18n";
+import { getLocale, msg, t, tn } from "@/i18n";
+import { nextBooking } from "../core/schedule";
 import { PageTitle } from "./Embroidery";
 import { Creature, creatureOf } from "./Creature";
 import { campaignLook, PartyPanel, SOLID_ON_PANEL } from "./panels";
@@ -381,6 +384,12 @@ export function CampaignsView(props: Props) {
   );
 }
 
+/** When the next session is, in words, for a poster; nothing when none is booked. */
+function sessionDate(c: Campaign): string | undefined {
+  const next = nextBooking(c.schedule);
+  return next && new Intl.DateTimeFormat(getLocale(), { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(next.start));
+}
+
 /** One of the two ways into a campaign: a whole area in one colour, with its creature. */
 function WayIn({ dye, creature, title, text, children }: { dye: string; creature: "dragon" | "griffin"; title: string; text: string; children: ReactNode }) {
   return (
@@ -464,6 +473,7 @@ function CampaignPage({
   const roomy = useMedia("(min-width: 48rem)");
   /** Room for a panel beside the page: who's in the campaign, or whose turn it is. */
   const spacious = useMedia("(min-width: 64rem)");
+  const [sharing, setSharing] = useState(false);
   const [beside, setBeside] = useState<HTMLElement | null>(null);
   const withPanel = section === "overview" || (section === "combat" && dm && !!c.combat?.active);
   /** Not there yet on the first pass: the panel waits for it instead of showing in the page for a moment. */
@@ -578,7 +588,10 @@ function CampaignPage({
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="w-auto">
+          <DropdownMenuItem onSelect={() => setSharing(true)}>
+            <ImageDown /> {t("Share a picture")}
+          </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onSelect={remove}>
             <Trash2 /> {t("Delete campaign")}
           </DropdownMenuItem>
@@ -623,6 +636,12 @@ function CampaignPage({
               </header>
 
               <CampaignConnectionNote campaign={c} />
+              <SharePicture
+                open={sharing}
+                onClose={() => setSharing(false)}
+                look={campaignLook(c)}
+                poster={{ creature: creatureOf(c), title: c.name, line: sessionDate(c), text: plainMentions(c.description) }}
+              />
               {!dm && <ShownMapNotice campaign={c} characters={mine} />}
               {dm && <GmPhoneHint />}
               {roomy && nav}

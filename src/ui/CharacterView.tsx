@@ -6,7 +6,7 @@ import { dropClass, dropSubclass, removeLevel } from "../core/levelDown";
 import { UNDO_SLOT, UndoButton } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
 import { useUndoKeys } from "./undoKeys";
-import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, ImagePlus, Lock, Printer, Sparkles, Trash2, Zap } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, ImageDown, ImagePlus, Lock, Printer, Sparkles, Trash2, Zap } from "lucide-react";
 import { NotebookView } from "./NotebookView";
 import { PartyStrip, useOffersSettle } from "./Party";
 import { WorldRefsProvider, worldRefsOf } from "./mentions";
@@ -72,7 +72,10 @@ import { CoinPurse, StartingEquipment } from "./StartingEquipment";
 import { PlayView } from "./PlayView";
 import { tx, txName } from "@/i18n/content";
 import { useMedia } from "@/hooks/use-media";
+import { currentHp } from "../core/play";
 import { Creature, creatureOf } from "./Creature";
+import { characterLook } from "./panels";
+import { SharePicture } from "./share/SharePicture";
 import { Portrait } from "./Portrait";
 import { dyeOf, Sigil } from "./Sigil";
 import { useTheme } from "./theme";
@@ -145,6 +148,8 @@ export function CharacterView({
   /** Just finished the build: the sheet says so, and points on to Play. */
   const [finished, setFinished] = useState(false);
   const [step, setStep] = useState<SectionId | null>(null);
+  /** The dialog that makes a picture to share. */
+  const [sharing, setSharing] = useState(false);
   /** The portrait dialog, opened from the icon in the banner. */
   const [studio, setStudio] = useState(false);
   const { appearance } = useTheme();
@@ -693,6 +698,7 @@ export function CharacterView({
     />
   );
   const setName = (name: string) => update({ name: name || t("Unnamed") });
+  const hpMax = sharing && level > 0 ? currentHp(c, registry).max : 0;
   /** The picture is also the way to change it. */
   const picture = (
     <button
@@ -736,6 +742,12 @@ export function CharacterView({
           <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
           {!phone && <h2 className="sr-only">{t("Character")}</h2>}
           {!phone && picture}
+          <SharePicture
+            open={sharing}
+            onClose={() => setSharing(false)}
+            look={characterLook(c, registry)}
+            poster={{ creature: creatureOf(c), title: c.name, line: subtitle.join(", "), stitches: hpMax || undefined }}
+          />
           <Dialog open={studio} onOpenChange={setStudio}>
             <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
               <DialogTitle className="font-serif text-2xl font-bold">{t("Portrait")}</DialogTitle>
@@ -797,6 +809,9 @@ export function CharacterView({
                     <DropdownMenuItem onSelect={onExport}>
                       <Download /> {t("Export to a file")}
                     </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setSharing(true)}>
+                      <ImageDown /> {t("Share a picture")}
+                    </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() => {
                         setMode("sheet");
@@ -821,7 +836,7 @@ export function CharacterView({
                         })
                       }
                     >
-                      <Flag /> {t("Flag a problem")}
+                      <Flag /> {t("Report a mistake")}
                     </DropdownMenuItem>
                     {otherEditions.length > 0 && onShowOtherEditions && (
                       <DropdownMenuCheckboxItem checked={!!showOtherEditions} onCheckedChange={(on) => onShowOtherEditions(!!on)} onSelect={(e) => e.preventDefault()}>
@@ -887,6 +902,9 @@ export function CharacterView({
                     <DropdownMenuItem onSelect={onExport}>
                       <Download /> {t("Export to a file")}
                     </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setSharing(true)}>
+                      <ImageDown /> {t("Share a picture")}
+                    </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() => {
                         setMode("sheet");
@@ -911,7 +929,7 @@ export function CharacterView({
                         })
                       }
                     >
-                      <Flag /> {t("Flag a problem")}
+                      <Flag /> {t("Report a mistake")}
                     </DropdownMenuItem>
                     {otherEditions.length > 0 && onShowOtherEditions && (
                       <DropdownMenuCheckboxItem checked={!!showOtherEditions} onCheckedChange={(on) => onShowOtherEditions(!!on)} onSelect={(e) => e.preventDefault()}>

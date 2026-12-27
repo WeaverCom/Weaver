@@ -1120,7 +1120,7 @@ function FlagsButton() {
   const n = useFlags().length;
   return (
     <button type="button" onClick={openFlags} className="py-1 whitespace-nowrap text-rail-soft underline-offset-4 hover:text-rail-ink hover:underline">
-      {n ? tn(n, "{n} flag", "{n} flags") : t("Flags")}
+      {n ? tn(n, "{n} reported mistake", "{n} reported mistakes") : t("Reported mistakes")}
     </button>
   );
 }

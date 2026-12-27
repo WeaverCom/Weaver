@@ -1,12 +1,16 @@
 /** Before the game (core/prepare.ts), GM only: everything worth a look before the players arrive, on one page. */
 import { useState, type ReactNode } from "react";
-import { MonitorPlay, Plus, Trash2, WandSparkles, X } from "lucide-react";
+import { ImageDown, MonitorPlay, Plus, Trash2, WandSparkles, X } from "lucide-react";
 import type { Campaign, SessionNote } from "../core/campaign";
 import type { LoreEntry } from "../core/lore";
 import { draftRecap, lastSession, likelyFaces } from "../core/prepare";
 import type { ContentRegistry } from "../core/registry";
 import { secretsInDanger, secretState } from "../core/secrets";
 import { ask } from "./confirm";
+import { plainMentions } from "../core/mentions";
+import { creatureOf } from "./Creature";
+import { campaignLook } from "./panels";
+import { SharePicture } from "./share/SharePicture";
 import { displayUrl } from "./DisplayScreen";
 import { DifficultyLine } from "./Encounters";
 import { Badge, Button, cx, Disclosure, inputClass } from "./kit";
@@ -102,6 +106,7 @@ export function PreparePage({ campaign: c, registry, onSave, onGo }: { campaign:
 
 function Recap({ campaign: c, session: s, onSave }: { campaign: Campaign; session: SessionNote; onSave: Save }) {
   const set = (recap: string) => onSave({ ...c, sessions: c.sessions.map((x) => (x.id === s.id ? { ...x, recap: recap || undefined } : x)) });
+  const [sharing, setSharing] = useState(false);
   const draft = async () => {
     if (s.recap?.trim() && !(await ask({ title: t("Write it again from the notes?"), body: t("It replaces what's there."), action: t("Write again") }))) return;
     set(draftRecap(c, s));
@@ -128,6 +133,15 @@ function Recap({ campaign: c, session: s, onSave }: { campaign: Campaign; sessio
         <Button size="sm" variant="primary" disabled={!s.recap?.trim()} onClick={show} className="max-md:hidden">
           <MonitorPlay /> {t("Show it on the display")}
         </Button>
+        <Button size="sm" disabled={!s.recap?.trim()} onClick={() => setSharing(true)}>
+          <ImageDown /> {t("Share a picture")}
+        </Button>
+        <SharePicture
+          open={sharing}
+          onClose={() => setSharing(false)}
+          look={campaignLook(c)}
+          poster={{ creature: creatureOf(c), title: c.name, line: t("Last time on…"), text: plainMentions(s.recap ?? "") }}
+        />
       </div>
     </Part>
   );

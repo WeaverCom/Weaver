@@ -293,13 +293,16 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
             {pager}
           </div>
           {wide && !detail ? (
-            <div {...campaignLook({ id: "compendium" })} className="panel sticky top-0 isolate flex h-[calc(100dvh-13.5rem)] min-h-72 min-w-0 flex-col p-8">
+            // Keyed: were the two one element, an opened entry would start in the panel's colours.
+            <div key="none" {...campaignLook({ id: "compendium" })} className="panel sticky top-0 isolate flex h-[calc(100dvh-13.5rem)] min-h-72 min-w-0 flex-col p-8">
               <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
               <Creature name="lion" className="min-h-0 w-full flex-1" />
               <p className="mt-6 font-serif text-3xl font-bold">{t("Choose an entry on the left to read it here.")}</p>
             </div>
           ) : wide ? (
-            <div className="min-w-0 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">{detail}</div>
+            <div key="entry" className="min-w-0 stitched rounded-xl border border-line bg-surface p-5 shadow-xs">
+              {detail}
+            </div>
           ) : (
             <Sheet open={!!entity} onOpenChange={(o) => !o && setSelected(null)}>
               <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-xl p-5 pt-8">

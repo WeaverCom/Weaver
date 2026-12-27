@@ -57,7 +57,7 @@ export function flagsToMarkdown(list: Flag[]): string {
   return out.join("\n");
 }
 
-/** A small "Flag" button for any entry or character. */
+/** A small "Report a mistake" button for any entry or character. */
 export function FlagButton({ target, className }: { target: FlagTarget; className?: string }) {
   const all = useFlags();
   const n = all.filter((f) => f.target.ref === target.ref).length;
@@ -65,14 +65,14 @@ export function FlagButton({ target, className }: { target: FlagTarget; classNam
     <button
       type="button"
       onClick={() => openFlag(target)}
-      title={t("Flag a problem with this")}
+      title={t("Report a mistake in this")}
       className={cx(
         "inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs text-ink-soft hover:border-gold hover:text-ink",
         n > 0 && "border-gold/70 bg-gold-wash text-ink",
         className,
       )}
     >
-      <FlagIcon className="size-3.5" aria-hidden /> {n > 0 ? tn(n, "Flagged ({n})", "Flagged ({n})") : t("Flag")}
+      <FlagIcon className="size-3.5" aria-hidden /> {n > 0 ? tn(n, "Reported ({n})", "Reported ({n})") : t("Report a mistake")}
     </button>
   );
 }
@@ -103,14 +103,14 @@ export function FlagHost() {
     await db.saveFlag({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), target: rest, note: note.trim(), snapshot });
     setTarget(null);
     await reload();
-    toast.success(t("Flag saved."), { action: { label: t("See all"), onClick: () => setListOpen(true) } });
+    toast.success(t("Report saved."), { action: { label: t("See all"), onClick: () => setListOpen(true) } });
   }
 
   async function exportAll() {
     if (!list.length) return;
     try {
       if (await saveTextFile(`weaver-flags-${new Date().toISOString().slice(0, 10)}.md`, flagsToMarkdown(list), { name: "Markdown", ext: "md", mime: "text/markdown" })) {
-        toast.success(tn(list.length, "Exported {n} flag.", "Exported {n} flags."));
+        toast.success(tn(list.length, "Exported {n} report.", "Exported {n} reports."));
       }
     } catch (e) {
       toast.error(t("Export failed: {error}", { error: e instanceof Error ? e.message : String(e) }));
@@ -118,7 +118,7 @@ export function FlagHost() {
   }
 
   async function clearAll() {
-    if (!(await ask({ title: t("Remove every flag?"), body: t("Export them first if you haven't sent them yet."), action: t("Remove all"), danger: true }))) return;
+    if (!(await ask({ title: t("Remove every report?"), body: t("Export them first if you haven't sent them yet."), action: t("Remove all"), danger: true }))) return;
     await db.clearFlags();
     await reload();
   }
@@ -128,8 +128,8 @@ export function FlagHost() {
       <Dialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">{t("Flag: {name}", { name: target?.name ?? "" })}</DialogTitle>
-            <DialogDescription>{t("What looks wrong or missing? Your note stays on this device until you export your flags.")}</DialogDescription>
+            <DialogTitle className="font-serif text-xl">{t("Report a mistake: {name}", { name: target?.name ?? "" })}</DialogTitle>
+            <DialogDescription>{t("What looks wrong or missing? Your note stays on this device until you export your reports.")}</DialogDescription>
           </DialogHeader>
           <textarea
             autoFocus
@@ -146,7 +146,7 @@ export function FlagHost() {
           <DialogFooter>
             <Button onClick={() => setTarget(null)}>{t("Cancel")}</Button>
             <Button variant="primary" disabled={!note.trim()} onClick={save}>
-              <FlagIcon /> {t("Save flag")}
+              <FlagIcon /> {t("Save report")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -154,18 +154,18 @@ export function FlagHost() {
 
       <Sheet open={listOpen} onOpenChange={setListOpen}>
         <SheetContent side="right" className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-lg">
-          <SheetTitle className="font-serif text-2xl">{t("Flags")}</SheetTitle>
+          <SheetTitle className="font-serif text-2xl">{t("Reported mistakes")}</SheetTitle>
           <SheetDescription>{t("Problems you marked. Export them to one file and send it to whoever maintains the content.")}</SheetDescription>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" disabled={!list.length} onClick={exportAll}>
-              <Download /> {t("Export flags")}
+              <Download /> {t("Export reports")}
             </Button>
             <Button disabled={!list.length} onClick={clearAll}>
               <Trash2 /> {t("Remove all")}
             </Button>
           </div>
           {list.length === 0 ? (
-            <p className="text-ink-soft">{t("No flags yet. Use the Flag button on any entry, or on a character's menu.")}</p>
+            <p className="text-ink-soft">{t("No reports yet. Use Report a mistake on any entry, or in a character's menu.")}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {list.map((f) => (
@@ -177,8 +177,8 @@ export function FlagHost() {
                     </div>
                     <button
                       type="button"
-                      aria-label={t("Remove flag")}
-                      title={t("Remove flag")}
+                      aria-label={t("Remove report")}
+                      title={t("Remove report")}
                       onClick={async () => {
                         await db.deleteFlag(f.id);
                         await reload();

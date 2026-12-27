@@ -1,0 +1,1 @@
+- "Flags" are now called **Report a mistake**, so they aren't confused with a world's story flags. Yours are still there.

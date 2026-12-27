@@ -314,22 +314,22 @@ export function PacksView({ packs, onChange }: Props) {
           <h3 className="font-serif text-xl font-bold">{t("Add packs")}</h3>
           <p className="mb-3 max-w-[72ch] text-sm text-ink-soft max-md:hidden">{t("Weaver packs (.zip or .json). You see what's in each before it's installed.")}</p>
           <div className="flex flex-wrap items-center gap-2 max-md:mt-2">
-          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-ink px-3.5 py-1.5 font-bold text-ground hover:bg-ink/85">
-            {t("Choose files…")}
-            <input
-              type="file"
-              multiple
-              accept=".json,.zip"
-              className="sr-only"
-              onChange={(e) => {
-                if (e.target.files?.length) onFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <Button onClick={() => document.getElementById("find-packs")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-            <Search /> {t("Find packs online")}
-          </Button>
+            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-ink px-3.5 py-1.5 font-bold text-ground hover:bg-ink/85">
+              {t("Choose files…")}
+              <input
+                type="file"
+                multiple
+                accept=".json,.zip"
+                className="sr-only"
+                onChange={(e) => {
+                  if (e.target.files?.length) onFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <Button onClick={() => document.getElementById("find-packs")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              <Search /> {t("Find packs online")}
+            </Button>
           </div>
           <Disclosure className="mt-3" summary={<span className="font-bold">{t("Importing your own data files")}</span>}>
             <div className="flex max-w-[72ch] flex-col gap-2 text-sm">

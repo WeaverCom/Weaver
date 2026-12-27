@@ -96,7 +96,7 @@ function Sales({ campaign, shop }: { campaign: Campaign; shop: Shop }) {
             <span className="min-w-0 flex-1 break-words">
               {who}: {p.quantity} × {p.name}
             </span>
-            <span>{priceText(p.paidCp) || t("Free")}</span>
+            <span>{priceText(p.paidCp, getLocale()) || t("Free")}</span>
             <span className="text-ink-soft">{new Date(p.at).toLocaleDateString(getLocale(), { day: "numeric", month: "short" })}</span>
           </li>
         ))}
@@ -257,7 +257,7 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
               setName("");
             }}
           >
-            <input aria-label={t("Name your own")} placeholder={t("Or name your own")} className={cx(inputClass, "max-w-xs flex-1")} value={name} onChange={(e) => setName(e.target.value)} />
+            <input aria-label={t("Name your own")} placeholder={t("Or name your own")} className={cx(inputClass, "max-w-xs min-w-40 flex-1")} value={name} onChange={(e) => setName(e.target.value)} />
             <Button type="submit" disabled={!name.trim()}>
               {t("Add")}
             </Button>
@@ -299,7 +299,7 @@ function SellTo({ shop, fixed, seller, registry, onUpdateCharacter }: { shop: Sh
         aria-label={t("Sell something to {shop}", { shop: shop.name })}
         placeholder={t("Sell something…")}
         value=""
-        options={wanted.map(({ e, cp }) => ({ value: e.id, label: `${nameOf(e)}${e.quantity > 1 ? ` (${e.quantity})` : ""}: ${priceText(cp)}` }))}
+        options={wanted.map(({ e, cp }) => ({ value: e.id, label: `${nameOf(e)}${e.quantity > 1 ? ` (${e.quantity})` : ""}: ${priceText(cp, getLocale())}` }))}
         onValueChange={setPicked}
       />
       {entry && <PartWithDialog c={seller} e={entry} to={{ sell: shop, fixed }} registry={registry} onChange={onUpdateCharacter} onClose={() => setPicked(undefined)} />}
@@ -346,7 +346,7 @@ function BuyDialog({
             </Field>
           )}
           <DialogDescription aria-live="polite">
-            {short ? t("{name} can't afford it.", { name: buyer.name }) : t("{buyer} pays {price}.", { buyer: buyer.name, price: priceText(each * n) || t("nothing") })}
+            {short ? t("{name} can't afford it.", { name: buyer.name }) : t("{buyer} pays {price}.", { buyer: buyer.name, price: priceText(each * n, getLocale()) || t("nothing") })}
           </DialogDescription>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="quiet" onClick={onClose}>
@@ -381,7 +381,7 @@ export function ShopFront({ campaign: c, mine, registry, onUpdateCharacter }: { 
         ) : (
           <span className="font-serif text-lg font-bold">{buyer.name}</span>
         )}
-        <span className="text-ink-soft">{t("In the purse: {coins}", { coins: priceText(purse) || t("nothing") })}</span>
+        <span className="text-ink-soft">{t("In the purse: {coins}", { coins: priceText(purse, getLocale()) || t("nothing") })}</span>
       </div>
       {c.shops.map((shop) => (
         <section key={shop.id} aria-label={shop.name} className="flex flex-col gap-2">
@@ -405,10 +405,10 @@ export function ShopFront({ campaign: c, mine, registry, onUpdateCharacter }: { 
                       {price < x.priceCp && (
                         <>
                           <span className="sr-only">{t("Usual price:")} </span>
-                          <s>{priceText(x.priceCp)}</s>{" "}
+                          <s>{priceText(x.priceCp, getLocale())}</s>{" "}
                         </>
                       )}
-                      <span className={cx(price < x.priceCp && "font-medium text-ink")}>{priceText(price) || t("Free")}</span>
+                      <span className={cx(price < x.priceCp && "font-medium text-ink")}>{priceText(price, getLocale()) || t("Free")}</span>
                       {left !== undefined && left > 0 && `, ${t("{n} left", { n: left })}`}
                     </span>
                   </span>

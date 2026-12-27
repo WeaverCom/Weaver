@@ -67,8 +67,8 @@ const offline = (): Plugin => ({
         start_url: "./",
         scope: "./",
         display: "standalone",
-        background_color: "#1f2130",
-        theme_color: "#1f2130",
+        background_color: "#1735ff",
+        theme_color: "#1735ff",
         icons: [
           { src: "logo.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

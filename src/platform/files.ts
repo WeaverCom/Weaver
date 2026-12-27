@@ -18,11 +18,29 @@ export async function saveTextFile(
     await writeTextFile(path, text);
     return true;
   }
-  const url = URL.createObjectURL(new Blob([text], { type: kind.mime }));
+  download(fileName, new Blob([text], { type: kind.mime }));
+  return true;
+}
+
+/** Saves a picture. Returns false if the user cancelled the save dialog. */
+export async function savePicture(fileName: string, picture: Blob): Promise<boolean> {
+  if (isTauri()) {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const { writeFile } = await import("@tauri-apps/plugin-fs");
+    const path = await save({ defaultPath: fileName, filters: [{ name: "PNG", extensions: ["png"] }] });
+    if (!path) return false;
+    await writeFile(path, new Uint8Array(await picture.arrayBuffer()));
+    return true;
+  }
+  download(fileName, picture);
+  return true;
+}
+
+function download(fileName: string, file: Blob) {
+  const url = URL.createObjectURL(file);
   const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
 }
