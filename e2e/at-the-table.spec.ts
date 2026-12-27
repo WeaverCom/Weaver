@@ -464,31 +464,21 @@ test("a character's numbers say everything in full, nothing ends in dots", async
   }
 });
 
-test("the campaign's rules in Build fold into one line and stay as they were left", async ({ page }) => {
+test("the campaign's rules open from any step of Build", async ({ page }) => {
   await start(page, { rules: { allowedPacks: [], packNames: {}, houseRules: "- **Potions:** drinking your own is a Bonus Action.\n- Flanking gives nothing." } });
   await openCharacter(page, /^Aria Vell/);
-  const line = page.locator("summary").filter({ hasText: "Playing in Fixture campaign" });
-  const potions = page.getByText("drinking your own is a Bonus Action.");
-  await expect(line).toBeVisible();
-  await expect(potions).toBeHidden();
-  await shot(page, "rules-folded");
-  await line.click();
-  await expect(potions).toBeVisible();
-  await expect(page.getByText("**Potions")).toHaveCount(0);
-  await shot(page, "rules-open");
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("weaver.campaignRulesOpen"))).toBe("yes");
-  await page.reload();
-  await expect(potions).toBeVisible();
-  await line.click();
-  await expect(potions).toBeHidden();
-  // The browser tells about the fold a moment after it happens.
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("weaver.campaignRulesOpen"))).toBe("no");
-  await page.reload();
-  await expect(line).toBeVisible();
-  await expect(potions).toBeHidden();
-  await page.setViewportSize(PHONE);
-  expect(await sideways(page)).toBeLessThanOrEqual(0);
-  await shot(page, "rules-phone");
+  for (const size of [PC, PHONE]) {
+    await page.setViewportSize(size);
+    await page.getByRole("button", { name: "Campaign rules" }).click();
+    const rules = page.getByRole("dialog", { name: "Campaign rules" });
+    await expect(rules.getByText("Fixture campaign")).toBeVisible();
+    await expect(rules.getByText("drinking your own is a Bonus Action.")).toBeVisible();
+    await expect(page.getByText("**Potions")).toHaveCount(0);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await shot(page, `rules-open-${size.width}`);
+    await page.keyboard.press("Escape");
+    await expect(rules).toHaveCount(0);
+  }
 });
 
 for (const size of [PC, PHONE]) {

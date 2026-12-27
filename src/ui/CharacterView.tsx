@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { NameBox } from "./NameBox";
 import { PhoneMenu } from "./PhoneMenu";
-import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, ON_PANEL, Tabs, SelectBox } from "./kit";
+import { Badge, Button, Clamp, cx, inputClass, Note, ON_PANEL, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { dropClass, dropSubclass, removeLevel } from "../core/levelDown";
 import { UNDO_SLOT, UndoButton } from "./DiceTray";
@@ -16,11 +16,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { openFlag } from "./flags";
 import { AppearanceEditor, PortraitStudio } from "./Appearance";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { choicesToMake, mixedEntries, mixStatus, type MixedEntry } from "../core/mixing";
+import { choicesToMake, doneWith, keepWorking, lockedNow, mixedEntries, mixStatus, type MixedEntry } from "../core/mixing";
 import { Switch } from "@/components/ui/switch";
 import { ruleBreaks } from "../core/contentRules";
 import { contentRulesText } from "./ContentRules";
-import { applyCampaignRules, campaignAbilityMethods, LOCKED_SECTIONS, lockedSections, lockViolations, type Campaign } from "../core/campaign";
+import { applyCampaignRules, campaignAbilityMethods, characterLocked, LOCKED_SECTIONS, lockViolations, type Campaign } from "../core/campaign";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -63,7 +63,7 @@ import { Feats } from "./Feats";
 import { SpellNumbers, Spells } from "./Spells";
 import { SheetView } from "./SheetView";
 import { Languages } from "./Languages";
-import { backgroundPlaceAt, languageSlots, languagesLeft } from "../core/languages";
+import { backgroundPlaceAt } from "../core/languages";
 import { masterySlots } from "../core/masteries";
 import { Masteries } from "./Masteries";
 import { categoryName, languageName } from "./languageName";
@@ -95,6 +95,8 @@ interface Props {
   onChange: (c: Character) => void;
   onDelete: () => void;
   onExport: () => void;
+  /** Back to the page with every character. */
+  onAll: () => void;
   assistantOpen: boolean;
   onToggleAssistant: () => void;
   /** The campaign this character plays in, if any. */
@@ -119,6 +121,7 @@ export function CharacterView({
   onChange: save,
   onDelete,
   onExport,
+  onAll,
   assistantOpen,
   onToggleAssistant,
   campaign,
@@ -177,26 +180,13 @@ export function CharacterView({
   };
   const onChange = (next: Character) => {
     remember([...history.current.states.slice(-29), c]);
-    save(next);
+    save(keepWorking(c, next, mode === "build" ? step : null, registry, campaign));
   };
   const undo = () => {
     const prev = history.current.states.at(-1);
     // Undo only takes back changes the GM's lock allowed. A change from before the lock (or a lock that
     // came later) can't be undone, and neither can anything older.
-    if (
-      prev &&
-      lockViolations(
-        prev,
-        c,
-        lockedSections(
-          campaign,
-          c.id,
-          totalLevel(prev),
-          choicesToMake(prev, registry, campaign).map((x) => x.section),
-        ),
-        campaign,
-      ).length
-    ) {
+    if (prev && lockViolations(prev, c, lockedNow(prev, registry, campaign), campaign).length) {
       remember([]);
       setError(t("Your GM locked these choices, so Undo can't go back any further."));
       return;
@@ -213,6 +203,10 @@ export function CharacterView({
     const ruled = applyCampaignRules(c, campaign);
     if (ruled !== c) save(ruled);
   }, [c, campaign, save]);
+  // Playing means the build is done: what the GM locks closes now.
+  useEffect(() => {
+    if (mode === "play" && c.unfinished.length > 0 && choicesToMake(c, registry, campaign).length === 0) save(doneWith(c));
+  }, [mode, c, registry, campaign, save]);
   const update = (patch: Partial<Character>) => onChange({ ...c, ...patch, updatedAt: new Date().toISOString() });
   const level = totalLevel(c);
   const rules = rulesetDef(c.ruleset);
@@ -251,8 +245,6 @@ export function CharacterView({
   );
   const ruledOut = new Set(campaign ? ruleBreaks(c, registry, campaign).flatMap((b) => (b.ref && !b.excepted ? [b.ref] : [])) : []);
   const todoSections = new Set<string>(todo.map((t) => t.section));
-  /** For the GM's lock: a language still to choose keeps its step open, also when nothing asks for it (older characters). */
-  const openSections = languageSlots(c, registry).some((s) => languagesLeft(s) > 0) ? new Set([...todoSections, "languages"]) : todoSections;
   const statusOf = (id: SectionId): "todo" | "done" | undefined =>
     // Appearance is optional: ticked once there's a portrait, never in the way of Play.
     id === "appearance"
@@ -271,7 +263,7 @@ export function CharacterView({
     {
       id: "basics",
       title: t("Species"),
-      intro: t("Your character's people: elf, dwarf, human and others. Each gives its own traits."),
+      intro: t("Your character's people. Each has its own traits."),
       // In the header, so the picker below gets the whole step.
       extra: (campaigns.length > 0 || c.campaignId) && (
         <label className="flex flex-wrap items-center gap-2">
@@ -333,14 +325,12 @@ export function CharacterView({
     {
       id: "background",
       title: t("Background"),
-      intro: t("What your character did before adventuring. It gives skills, a talent and some gear."),
+      intro: t("Life before adventuring: skills, a talent and some gear."),
       node: (
         <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
           {background && backgroundGivesNothing(background) && (
             <Note tone="warn" title={t("{name} gives nothing to play with", { name: txName(background) })}>
-              {t(
-                "Its book only describes it: no feature, skills, tools, ability increases or feat. You can keep it for the story, pick another one, or ask your GM what it gives and add that under Adjustments.",
-              )}
+              {t("Keep it for the story, pick another one, or ask your GM what it gives and add that under Adjustments.")}
             </Note>
           )}
           <Picker noun={t("background")} items={registry.all("background")} value={c.backgroundRef} registry={registry} onChoose={(ref) => onChange(setBackground(c, ref))} />
@@ -351,7 +341,7 @@ export function CharacterView({
       id: "abilities",
       rules: ["Ability Score and Modifier", "Ability Check", "Saving Throw"],
       title: t("Ability scores"),
-      intro: t("What your character is naturally good at. The modifier (the big number) is what you add to dice rolls."),
+      intro: t("What your character is good at. Add the big number to dice rolls."),
       node: (
         <AbilityBuilder
           gen={abilityGenOf(c)}
@@ -370,7 +360,7 @@ export function CharacterView({
     {
       id: "classes",
       title: t("Class"),
-      intro: t("How your character fights and solves problems. It gives most of your abilities, and every level adds more."),
+      intro: t("How your character fights and solves problems."),
       node: (
         <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
           {c.classes.length === 0 ? (
@@ -509,14 +499,14 @@ export function CharacterView({
       id: "options",
       title: t("Class options"),
       hidden: !hasOptions,
-      intro: t("Your class lets you pick some extra techniques. You get more picks as you level."),
+      intro: t("Extra techniques from your class."),
       node: <OptionalFeatures character={c} registry={registry} onChange={onChange} />,
     },
     {
       id: "feats",
       rules: ["Ability Score and Modifier"],
       title: t("Feats"),
-      intro: t("Special talents. Your background gives one, and your class gives more at higher levels."),
+      intro: t("Special talents, from your background and your class."),
       node: <Feats character={c} registry={registry} onChange={onChange} />,
     },
     {
@@ -540,14 +530,14 @@ export function CharacterView({
       id: "skills",
       rules: ["Skill", "Proficiency", "Expertise", "Passive Perception"],
       title: t("Skills"),
-      intro: t("Things your character is trained in. Trained skills add +{n} to the roll.", { n: pb }),
+      intro: t("What your character is trained in: +{n} to the roll.", { n: pb }),
       node: <Skills character={c} registry={registry} onChange={onChange} />,
     },
     {
       id: "masteries",
       hidden: masterySlots(c, registry).length === 0,
       title: t("Weapon mastery"),
-      intro: t("Weapons whose special property you can use. You can change them after a long rest."),
+      intro: t("Weapons whose special property you can use. Change them after a long rest."),
       node: <Masteries character={c} registry={registry} onChange={onChange} />,
     },
     {
@@ -560,7 +550,7 @@ export function CharacterView({
       id: "inventory",
       rules: ["Attunement", "Armor Training", "Weapon", "Carrying Capacity"],
       title: t("Equipment"),
-      intro: t("Your gear and money. Take your starting equipment, then add anything else you carry."),
+      intro: t("Your gear and money."),
       node: (
         <div className="flex flex-col gap-6">
           <StartingEquipment character={c} registry={registry} onChange={onChange} />
@@ -575,30 +565,30 @@ export function CharacterView({
     {
       id: "customize",
       title: t("Adjustments"),
-      intro: t("For house rules and special cases: change numbers by hand."),
+      intro: t("Change numbers by hand, for house rules."),
       node: <Customize character={c} registry={registry} onChange={onChange} />,
     },
     {
       id: "appearance",
       title: t("Appearance"),
       intro: t("What your character looks like. Your GM sees this too."),
-      hint: c.appearance.portrait ? undefined : t("Recommended: add a portrait"),
+      hint: c.appearance.portrait ? undefined : t("Add a portrait"),
       node: <AppearanceEditor character={c} onChange={onChange} />,
     },
     {
       id: "story",
       title: t("Story"),
-      intro: t("Their personality and history. Optional, but it helps you play them, and the assistant reads it too."),
+      intro: t("Who they are. Optional."),
       node: (
         <div className="flex flex-col gap-4">
           <label className="flex max-w-xs flex-col gap-1">
             <span className="text-sm font-medium">{t("Nickname")}</span>
-            <span className="text-sm text-ink-soft">{t("What the party calls them. Shown beside their name.")}</span>
+            <span className="text-sm text-ink-soft">{t("What the party calls them.")}</span>
             <input className={inputClass} maxLength={80} value={c.nickname} onChange={(e) => update({ nickname: e.target.value })} />
           </label>
           <label className="flex max-w-xs flex-col gap-1">
             <span className="text-sm font-medium">{t("Alignment")}</span>
-            <span className="text-sm text-ink-soft">{t("How they see right and wrong. Optional, and nothing in the rules depends on it.")}</span>
+            <span className="text-sm text-ink-soft">{t("How they see right and wrong. No rule depends on it.")}</span>
             <SelectBox
               value={c.story.alignment || NO_ALIGNMENT}
               onValueChange={(v) => update({ story: { ...c.story, alignment: v === NO_ALIGNMENT ? "" : v } })}
@@ -606,19 +596,21 @@ export function CharacterView({
             />
           </label>
           {campaign && <CampaignStory c={c} campaign={campaign} registry={registry} onChange={(story) => update({ story })} />}
-          <p className="text-sm text-ink-soft">{t("Backstory, personality and goals are written on the Story page of the Notebook.")}</p>
+          <p className="text-sm text-ink-soft">{t("Write their backstory and goals in the Notebook.")}</p>
         </div>
       ),
     },
   ];
   /** Sections the GM's lock holds: decisions already made, except where a choice is still open. A retired or dead character keeps them all. */
-  const locked: ReadonlySet<string> = isFrozen(c) ? new Set<string>(LOCKED_SECTIONS) : lockedSections(campaign, c.id, level, openSections);
+  const locked: ReadonlySet<string> = isFrozen(c) ? new Set<string>(LOCKED_SECTIONS) : lockedNow(c, registry, campaign);
+  /** The player made the choices of this step just now: the lock waits for them to say they're done. */
+  const locksWhenDone = (id: SectionId) => c.unfinished.includes(id) && !todoSections.has(id) && !isFrozen(c) && characterLocked(campaign, c.id);
   /** A locked section is shown read-only. Classes keep a way to level up. */
   const lockedNode = (s: (typeof sections)[number]) => (
     <div className="flex flex-col gap-4">
-      <div role="note" className="flex items-center gap-2 rounded-md border border-gold/60 bg-gold-wash/40 px-3 py-2 text-sm">
-        <Lock aria-hidden className="size-4" />{" "}
-        {isFrozen(c) ? t("This character is retired or dead. Bring them back to change anything.") : t("Your GM locked the choices already made. Ask them to unlock this character to change them.")}
+      <div role="note" className="flex items-center gap-2 font-medium">
+        <Lock aria-hidden className="size-4 shrink-0" />{" "}
+        {isFrozen(c) ? t("This character is retired or dead. Bring them back to change anything.") : t("Locked by your GM. Ask them if you need to change it.")}
       </div>
       {s.id === "classes" && level < 20 && !isFrozen(c) && (
         <div className="flex flex-col gap-3">
@@ -742,6 +734,11 @@ export function CharacterView({
         >
           <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
           {!phone && <h2 className="sr-only">{t("Character")}</h2>}
+          {!phone && (
+            <button type="button" onClick={onAll} className="mb-3 flex items-center gap-1 self-start text-sm underline-offset-4 hover:underline">
+              <ChevronLeft aria-hidden className="size-4 shrink-0" /> {t("All characters")}
+            </button>
+          )}
           {!phone && picture}
           <SharePicture
             open={sharing}
@@ -1025,7 +1022,12 @@ export function CharacterView({
             </div>
           ) : (
             <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
-              {campaign && <CampaignNote campaign={campaign} level={level} registry={registry} />}
+              {/* Something to do, so it shows without opening the campaign's rules. */}
+              {campaign && level > 0 && level < campaign.rules.startingLevel && (
+                <p className="font-medium">
+                  {t("The campaign starts at level {n}.", { n: campaign.rules.startingLevel })} {t("Level up in the Class step to reach it.")}
+                </p>
+              )}
               {/* Turned on from the ⋯ menu; while on, a reminder sits here with a way to turn it off. */}
               {showOtherEditions && otherEditions.length > 0 && onShowOtherEditions && (
                 <div className={cx("flex flex-wrap items-center gap-3 rounded-lg border px-3 py-1.5", showOtherEditions ? "border-gold/60 bg-gold-wash/40" : "border-line")}>
@@ -1044,12 +1046,16 @@ export function CharacterView({
               )}
               {mixed.length > 0 && <MixNote mixed={mixed} campaign={campaign} characterId={c.id} />}
               <BuildSteps
+                rules={campaign && <CampaignRules campaign={campaign} registry={registry} />}
                 sections={visible}
                 todo={todo}
                 current={current}
                 onStep={setStep}
                 statusOf={statusOf}
+                locksNext={locksWhenDone(current)}
+                onDone={() => c.unfinished.includes(current) && save(doneWith(c, current))}
                 onFinish={() => {
+                  if (c.unfinished.length > 0) save(doneWith(c));
                   setFinished(true);
                   setMode("sheet");
                 }}
@@ -1062,9 +1068,7 @@ export function CharacterView({
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent align="end" className="flex w-80 flex-col gap-3">
-                        <p className="text-sm text-ink-soft">
-                          {t("Pick a class and Weaver fills in species, background, scores, skills, spells and equipment with sensible choices. You can change all of it afterwards.")}
-                        </p>
+                        <p className="text-sm text-ink-soft">{t("Pick a class. Weaver fills in the rest, and you can change all of it.")}</p>
                         <SelectBox
                           aria-label={t("Class for a quick start")}
                           placeholder={t("Choose a class…")}
@@ -1118,8 +1122,17 @@ function BuildSteps({
   onStep,
   statusOf,
   action,
+  rules,
+  onDone,
+  locksNext = false,
   onFinish,
 }: {
+  /** The campaign's rules, beside the step's own. */
+  rules?: ReactNode;
+  /** The player goes on from the step: they're done with it. */
+  onDone: () => void;
+  /** Going on locks the step (the campaign's GM locks what's chosen). */
+  locksNext?: boolean;
   /** The last step's button: the build is done (it can still be changed). */
   onFinish: () => void;
   /** Something to offer in the step's header (Quick build for a new character). */
@@ -1164,11 +1177,10 @@ function BuildSteps({
           <span className="mt-0.5">{stepMark(st, open, n)}</span>
           <span className="min-w-0">
             <span className={cx("block", on ? "font-bold" : "font-medium")}>{s.title}</span>
-            {left.length > 0 ? (
-              <span className="block text-xs text-ink-soft">{left.length === 1 ? left[0].label : tn(left.length, "{n} thing to choose", "{n} things to choose")}</span>
-            ) : (
-              s.hint && <span className="block text-xs text-gold">{s.hint}</span>
-            )}
+            {/* Only where the player can go: the steps after say nothing yet. */}
+            {left.length > 0
+              ? open && <span className="block text-xs text-ink-soft">{left.length === 1 ? left[0].label : tn(left.length, "{n} thing to choose", "{n} things to choose")}</span>
+              : s.hint && <span className="block text-xs text-gold">{s.hint}</span>}
           </span>
         </button>
       </li>
@@ -1179,9 +1191,9 @@ function BuildSteps({
     <div className="grid gap-4 md:min-h-0 md:flex-1 max-xl:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] xl:gap-6">
       <nav aria-label={t("Build steps")} className="no-print max-xl:flex max-xl:flex-col-reverse max-xl:gap-1.5 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
         {/* Small screens: just a thin bar under the step button. */}
-        <div className="mb-3 px-1 max-xl:mb-0 xl:px-3">
-          <p className="text-sm font-medium max-xl:sr-only">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</p>
-          <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="mt-1.5 h-1.5 bg-sunken max-xl:mt-0 max-xl:h-1 [&>div]:bg-gold-fill" />
+        <div className="mb-3 px-1 max-xl:mb-0 xl:px-3 xl:pt-3">
+          <p className="sr-only">{done === steps.length ? t("All steps done") : t("{done} of {total} steps done", { done, total: steps.length })}</p>
+          <Progress value={(done / Math.max(1, steps.length)) * 100} aria-label={t("Steps done")} className="h-1.5 bg-sunken max-xl:h-1 [&>div]:bg-gold-fill" />
         </div>
         {/* Small screens: the current step, and a button to the full list. */}
         <PhoneMenu
@@ -1211,25 +1223,24 @@ function BuildSteps({
       {sec && (
         <section className="flex min-w-0 flex-col md:min-h-0" aria-labelledby={`step-${sec.id}`}>
           {/* Phones: the button above already names the step, so the header keeps only its buttons. */}
-          <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 pb-3 max-md:pb-2", !action && !sec.extra && !sec.rules && "max-md:sr-only")}>
-            <div className="min-w-0 flex-1">
+          <header className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 pb-3 max-md:pb-2", !action && !sec.extra && !sec.rules && !rules && "max-md:sr-only")}>
+            <div className="min-w-0 flex-1 max-md:basis-auto">
               <h3 id={`step-${sec.id}`} className="font-serif text-4xl leading-tight font-bold max-md:sr-only">
                 {sec.title}
               </h3>
-              {sec.intro && <p className="text-sm text-ink-soft max-md:hidden">{sec.intro}</p>}
+              <div className="flex flex-wrap items-baseline gap-x-3">
+                {sec.intro && <p className="text-ink-soft max-md:hidden">{sec.intro}</p>}
+                {sec.rules && <RuleNote names={sec.rules} label={t("How this works")} />}
+                {rules}
+              </div>
             </div>
             {sec.extra}
             {action}
-            {sec.rules && (
-              <div className="w-full">
-                <RuleNote names={sec.rules} label={t("How this works")} />
-              </div>
-            )}
           </header>
           {/* A step that fills it (a picker) doesn't scroll; a longer one does, here and nowhere inside. */}
           <div className="relative bg-surface py-1 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto">{sec.node}</div>
           {/* At the end of the step; on phones it stays in reach just above the bottom bar. */}
-          <footer className="no-print flex items-center gap-2 pt-3 max-md:bg-surface max-md:sticky max-md:bottom-[calc(var(--bottom-bar)+env(safe-area-inset-bottom))] max-md:z-20 max-md:py-2">
+          <footer className="no-print flex flex-wrap items-center gap-2 pt-3 max-md:bg-surface max-md:sticky max-md:bottom-[calc(var(--bottom-bar)+env(safe-area-inset-bottom))] max-md:z-20 max-md:py-2">
             {prev ? (
               <Button onClick={() => onStep(prev.id)} aria-label={t("Back: {step}", { step: prev.title })}>
                 <ChevronLeft /> <span className="max-sm:hidden">{t("Back")}</span>
@@ -1246,13 +1257,25 @@ function BuildSteps({
                 })()}
               </p>
             )}
+            {locksNext && (
+              <p className="ml-auto flex min-w-0 items-center gap-1.5 text-sm leading-tight text-ink-soft max-sm:order-first max-sm:w-full max-sm:justify-end">
+                <Lock aria-hidden className="size-4 shrink-0" /> {t("Locks when you go on")}
+              </p>
+            )}
             {stepDone && next && (
-              <Button variant="primary" className="ml-auto min-w-0 shrink" onClick={() => onStep(next.id)}>
+              <Button
+                variant="primary"
+                className={cx("ml-auto min-w-0 shrink", locksNext && "sm:ml-0")}
+                onClick={() => {
+                  onDone();
+                  onStep(next.id);
+                }}
+              >
                 {t("Next: {step}", { step: next.title })} <ChevronRight />
               </Button>
             )}
             {stepDone && !next && (
-              <Button variant="primary" className="ml-auto min-w-0 shrink" onClick={onFinish} title={t("You can still change anything later.")}>
+              <Button variant="primary" className={cx("ml-auto min-w-0 shrink", locksNext && "sm:ml-0")} onClick={onFinish} title={t("You can still change anything later.")}>
                 <Check /> {t("Finish build")}
               </Button>
             )}
@@ -1327,54 +1350,40 @@ function MixNote({ mixed, campaign, characterId }: { mixed: MixedEntry[]; campai
   );
 }
 
-const RULES_OPEN = "weaver.campaignRulesOpen";
-
-/** While building in a campaign: what the GM set, so the player doesn't have to look it up. One line until opened, and it stays as it was left. */
-function CampaignNote({ campaign: k, level, registry }: { campaign: Campaign; level: number; registry: ContentRegistry }) {
+/** While building in a campaign: what the GM set, so the player doesn't have to look it up. */
+function CampaignRules({ campaign: k, registry }: { campaign: Campaign; registry: ContentRegistry }) {
   const r = k.rules;
-  const [open] = useState(() => localStorage.getItem(RULES_OPEN) === "yes");
   const books = r.allowedPacks.length ? [t("the core rules"), ...r.allowedPacks.map((id) => r.packNames[id] ?? id)].join(", ") : t("every pack you have");
   return (
-    <div className="shrink-0 rounded-lg border border-indigo/30 bg-indigo-wash px-3 py-1">
-      <Disclosure
-        open={open}
-        onToggle={(on) => localStorage.setItem(RULES_OPEN, on ? "yes" : "no")}
-        summary={
-          <span className="flex flex-wrap items-baseline gap-x-3">
-            <strong>{t("Playing in {name}", { name: k.name })}</strong>
-            <span className="text-sm text-ink-soft">{t("Rules")}</span>
-          </span>
-        }
-      >
-        <div className="flex max-h-[45vh] flex-col gap-1 overflow-y-auto">
-          <p>
-            {t("Books: {books}.", { books })} {r.startingLevel > 1 && t("The campaign starts at level {n}.", { n: r.startingLevel })}
-          </p>
-          {contentRulesText(r.entries, registry).map((x) => (
-            <p key={x.rule}>{t("{title}: {names}.", { title: x.title, names: x.names })}</p>
-          ))}
-          {(r.hpMethods.length > 0 || r.encumbrance) && (
-            <p>
-              {r.hpMethods.length > 0 && t("Hit points at later levels: {methods}.", { methods: r.hpMethods.map((m) => t(HP_METHOD_NAMES[m])).join(", ") })}{" "}
-              {r.encumbrance && t("Carrying weight: {rule}.", { rule: t(ENCUMBRANCE_NAMES[r.encumbrance]) })}
-            </p>
-          )}
-          {r.startingLanguages.length > 0 && <p>{t("Starting languages also allowed: {kinds}.", { kinds: list(r.startingLanguages.map(categoryName)) })}</p>}
-          {r.houseRules.trim() && (
-            <>
-              <p className="mt-1 font-bold">{t("House rules")}</p>
-              <Written text={r.houseRules} className="font-serif" />
-            </>
-          )}
-        </div>
-      </Disclosure>
-      {/* Something to do, so it shows without opening. */}
-      {level > 0 && level < r.startingLevel && (
-        <p className="pb-1.5 pl-[1.375rem] text-sm">
-          {t("The campaign starts at level {n}.", { n: r.startingLevel })} {t("Level up in the Class step to reach it.")}
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className="text-sm font-medium whitespace-nowrap text-indigo underline-offset-4 hover:underline">
+          {t("Campaign rules")}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" aria-label={t("Campaign rules")} className="max-h-[60dvh] w-[26rem] gap-2 overflow-y-auto p-4 text-sm">
+        <p className="font-serif text-base font-bold">{k.name}</p>
+        <p>
+          {t("Books: {books}.", { books })} {r.startingLevel > 1 && t("The campaign starts at level {n}.", { n: r.startingLevel })}
         </p>
-      )}
-    </div>
+        {contentRulesText(r.entries, registry).map((x) => (
+          <p key={x.rule}>{t("{title}: {names}.", { title: x.title, names: x.names })}</p>
+        ))}
+        {(r.hpMethods.length > 0 || r.encumbrance) && (
+          <p>
+            {r.hpMethods.length > 0 && t("Hit points at later levels: {methods}.", { methods: r.hpMethods.map((m) => t(HP_METHOD_NAMES[m])).join(", ") })}{" "}
+            {r.encumbrance && t("Carrying weight: {rule}.", { rule: t(ENCUMBRANCE_NAMES[r.encumbrance]) })}
+          </p>
+        )}
+        {r.startingLanguages.length > 0 && <p>{t("Starting languages also allowed: {kinds}.", { kinds: list(r.startingLanguages.map(categoryName)) })}</p>}
+        {r.houseRules.trim() && (
+          <>
+            <p className="font-bold">{t("House rules")}</p>
+            <Written text={r.houseRules} className="font-serif" />
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
 

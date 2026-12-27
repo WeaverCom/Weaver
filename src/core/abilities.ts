@@ -74,7 +74,7 @@ export function validateBase(gen: AbilityGen): string[] {
 /** `allowed` = the background's three abilities. Empty means no background chosen yet. */
 export function validateBackgroundBonus(gen: AbilityGen, allowed: Ability[]): string[] {
   const entries = Object.entries(gen.backgroundBonus) as [Ability, number][];
-  if (entries.length === 0) return allowed.length ? [t("Assign your background's ability bonuses.")] : [];
+  if (entries.length === 0) return allowed.length ? [t("Add your background's increases: +2 and +1, or +1 to all three.")] : [];
   const errors: string[] = [];
   if (entries.some(([a]) => !allowed.includes(a))) errors.push(t("Background bonuses must go to the background's abilities."));
   const pattern = entries

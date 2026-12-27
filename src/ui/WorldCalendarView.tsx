@@ -62,7 +62,7 @@ export function StartCalendar({ campaign: c, onSave }: { campaign: Campaign; onS
   const start = (kind: "even" | "ordinary") => onSave({ ...c, worldCalendar: startingCalendar(kind) });
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="max-w-[60ch] text-ink-soft">{t("Give your world a date: months, moons and holidays of its own, and a timeline of what happened. You can rename everything afterwards.")}</p>
+      <p className="max-w-[60ch] text-ink-soft">{t("Months, moons and holidays of your world's own, and a timeline of what happened.")}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" onClick={() => start("even")}>
           {t("12 months of 30 days")}

@@ -599,6 +599,13 @@ export function applyCampaignRules(ch: Character, c: Pick<Campaign, "rules"> | u
 /** A party member whose update changed decisions the GM locked: those were kept as the GM had them. */
 export type LockKept = { id: string; name: string; sections: LockedSection[] };
 
+/** Steps a new level brings choices to. */
+const LEVEL_SECTIONS: readonly string[] = ["classes", "options", "feats", "skills", "languages", "hp"];
+
+/** A player's device says which steps they're still working on. The GM's believes it only of steps that were open, or that a new level opened. */
+const mayStayOpen = (section: string, now: Character, before: Character, locked: ReadonlySet<string>): boolean =>
+  !locked.has(section) || (totalLevel(now) > totalLevel(before) && LEVEL_SECTIONS.includes(section));
+
 /**
  * Add or update party members: a character already in the party is replaced by a newer copy only.
  * For a locked character, decisions the update changed against the lock are kept as they were
@@ -625,11 +632,13 @@ export function mergeParty(
       added++;
     } else if (ch.updatedAt > party[i].updatedAt || (again && ch.updatedAt === party[i].updatedAt)) {
       const old = party[i];
-      const broken = lockViolations(old, copy, lockedSections(c, old.id, totalLevel(old), openSections?.(old) ?? []), c);
+      const locked = lockedSections(c, old.id, totalLevel(old), [...old.unfinished, ...(openSections?.(old) ?? [])]);
+      const broken = lockViolations(old, copy, locked, c);
       if (broken.length) {
         copy = keepLocked(old, copy, broken);
         kept.push({ id: ch.id, name: ch.name, sections: broken });
       }
+      copy = { ...copy, unfinished: copy.unfinished.filter((s) => mayStayOpen(s, copy, old, locked)) };
       // The same copy read again only brings what this Weaver has learned to read: nothing changed on it.
       if (ch.updatedAt > old.updatedAt) ledger = withChanges({ ...c, party, ledger }, old, copy);
       party[i] = copy;

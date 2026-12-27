@@ -162,9 +162,8 @@ for (const viewport of [
     const search = page.getByLabel("Search language options");
     const infernal = page.getByRole("option", { name: /^Infernal/ });
 
-    await go("Characters");
     await languages();
-    await expect(page.getByText("5th Edition (2024 rules): Standard languages. Others come from features and places, or if your GM allows them.")).toBeVisible();
+    await expect(page.getByText("5th Edition (2024 rules): Standard languages. Others come from features, or your GM.")).toBeVisible();
     await search.fill("Infernal");
     await expect(infernal).toHaveCount(0);
 

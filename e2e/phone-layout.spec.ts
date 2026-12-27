@@ -223,7 +223,7 @@ for (const { width, height, size, font } of PHONES)
         await page.evaluate((language) => localStorage.setItem("weaver.locale", language), language);
         await page.reload();
         const open = async (place: "nav" | "ul", i: number) => {
-          await page.locator("header [aria-haspopup=dialog]:visible").last().click();
+          await page.locator("header").first().locator("[aria-haspopup=dialog]:visible").last().click();
           await page.getByRole("dialog").locator(`${place} button`).nth(i).click();
           await expect(page.getByRole("dialog")).toHaveCount(0);
         };

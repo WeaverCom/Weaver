@@ -218,9 +218,7 @@ export function HandoutsEditor({ campaign: c, registry, onSave }: { campaign: Ca
   return (
     <div className="flex flex-col gap-3">
       <p className="max-w-[68ch] text-sm text-ink-soft max-md:hidden">
-        {t(
-          "Notes for your players: a letter, an NPC they met, a quest they took. Choose who reads each one. They are shared with the campaign, so a determined player could read the rest in the data: keep real secrets hidden until it's time.",
-        )}
+        {t("A letter, someone they met, a quest: choose who reads each one. Keep real secrets hidden until it's time, because a determined player could find them in the shared data.")}
       </p>
       {c.veiled && <Note tone="warn">{t("Players see nothing of the world or of your handouts right now.")}</Note>}
       {registry && (

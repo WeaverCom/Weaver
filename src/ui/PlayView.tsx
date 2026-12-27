@@ -587,9 +587,7 @@ function Vitals({ c, registry, onChange }: TabProps) {
                 </span>
               ))}
             </div>
-            <p className="mt-2 text-xs text-ink-soft">
-              {t("Three successes make you stable. Three failures mean death. A hit while down is a failure, two on a critical hit, and damage equal to your maximum hit points kills outright.")}
-            </p>
+            <p className="mt-2 text-xs text-ink-soft">{t("Three successes: stable. Three failures: dead. A hit is one failure, a critical hit two.")}</p>
           </div>
         )}
       </div>
@@ -1123,7 +1121,7 @@ function FeaturesTab({ c, registry, onChange }: TabProps) {
   const opts = turnOptions(c, registry).filter((o) => o.kind === "feature");
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-ink-soft">{t("Everything your class, subclass, species, background and feats give you. Badges show how each one is used, read from its text.")}</p>
+      <p className="text-sm text-ink-soft">{t("Everything your class, species, background and feats give you.")}</p>
       {/* Wide screens: the groups flow in two columns instead of one long list. */}
       <div className="gap-x-5 xl:columns-2 [&>*]:mb-5 [&>*]:break-inside-avoid">
         {sheet.features.map((g) => (

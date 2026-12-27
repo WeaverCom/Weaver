@@ -38,7 +38,7 @@ export function Feats({ character: c, registry, onChange }: Props) {
           )}
         </div>
       )}
-      {slots.length === 0 && <p className="text-ink-soft">{t("No feat choices yet. Most classes get one at levels 4, 8, 12 and 16 (Ability Score Improvement), and an Epic Boon at 19.")}</p>}
+      {slots.length === 0 && <p className="text-ink-soft">{t("No feat to choose yet. Most classes get one at level 4.")}</p>}
       {slots.map((slot) => (
         <FeatSlotView key={slot.id} slot={slot} character={c} registry={registry} onChange={onChange} />
       ))}

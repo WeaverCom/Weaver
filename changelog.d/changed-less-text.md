@@ -1,0 +1,1 @@
+- Less to read while building a character and running a campaign: one short line for each step, "How this works" opens beside the title, and long explanations across the app say the same in fewer words.
