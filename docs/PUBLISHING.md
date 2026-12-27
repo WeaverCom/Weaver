@@ -36,7 +36,7 @@ A registry is a static `index.json` you can host for free (GitHub Pages, a gist,
 
 Generate an entry with `npm run sign -- my-pack.json --url https://.../my-pack-1.0.0.json --unsigned` (it runs the same checks as the app and prints the entry). See `registry/index.example.json`. A pack's `url` may also be relative to the index. Users add your index URL under **Packs → Find packs online → Other pack lists**; Weaver checks the SHA-256 of every download and shows updates when you raise the version.
 
-Weaver's own community list is published with the website from `examples/packs/` (one folder per pack, with its `pack.json`). To get a pack in it, open a pull request that adds a folder there; its content must be yours to share.
+Weaver's own community list is published with the website, at each release, from `examples/packs/` (one folder per pack, with its `pack.json`). To get a pack in it, open a pull request that adds a folder there; its content must be yours to share.
 
 ## 5. Official packs (maintainers)
 

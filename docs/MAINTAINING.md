@@ -23,7 +23,7 @@ when there are more maintainers. The status check names only become selectable a
 
 **Pages**: the website is served at the organization's root address, `https://weavercom.github.io/`, which
 GitHub serves only from a repository named `WeaverCom/weavercom.github.io`. That repository holds nothing but
-the built site: once CI passed on a commit of `main`, `pages.yml` builds it and pushes it there. Setup, once:
+the built site: publishing a release makes `pages.yml` build it and push it there. Setup, once:
 - Create the public repository `WeaverCom/weavercom.github.io` (empty). In its Settings → Pages, set the
   source to **Deploy from a branch**, branch `main`, folder `/`.
 - Make an SSH key pair (`ssh-keygen -t ed25519 -N "" -f site_key`). Add `site_key.pub` to that repository under
@@ -110,6 +110,10 @@ To change a saved shape (renaming, moving or removing a field; adding a field wi
    `latest.json` from the newest release and offer the update. "What's new" in the app is the release notes
    without their "Download" section (`npm run -s release-notes` prints it). It is written into `latest.json` by
    the build, so editing the notes on GitHub afterwards doesn't change it.
+5. Publishing it also updates the website (`pages.yml`), within a few minutes. Merging to `main` alone doesn't. For
+   an urgent fix, make a patch release; or start **Deploy the website** by hand from the Actions tab, on `main`,
+   with the tag to publish or `main`. Never publish something older than what the site has: people's campaigns and
+   characters saved since may not open in it.
 
 ### In-app updates
 

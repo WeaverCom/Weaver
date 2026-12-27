@@ -1,0 +1,1 @@
+- The website now changes when a new version is released, together with the desktop app, instead of a little at a time.
