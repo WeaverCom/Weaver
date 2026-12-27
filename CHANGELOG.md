@@ -5,6 +5,65 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+### Added
+- Haggling in shops: when buying from or selling to a shop, the player can type the price that was agreed at
+  the table. The GM sees what the party bought and what each paid.
+- A GM who prefers to decide can choose "Only I give discounts" in Shops: they then give a character a
+  discount on one thing or on everything in a shop, and that player sees the lower price.
+- Campaigns saved by this version open only in this version or later.
+- Players join a connected campaign with a link or a QR code: "Invite players" in the campaign shows both. They type their
+  name, and you approve their device as before. No more sending a campaign file first.
+- The first screen now also starts a campaign, joins one, or opens a small sample campaign, "The Drowned Bell", with a party,
+  a village with secrets, a shop and a fight ready to run.
+- Casts that need no spell slot are counted: Hunter's Mark, Divine Smite, a Mystic Arcanum, and the spells of an elf's or
+  tiefling's lineage. Pick "No slot" when you cast.
+- Critical hits from 19 or 18 for Champions, with the button to roll the damage.
+- Sneak Attack has its dice in Play, ready to roll.
+- A warning when you wear armor you aren't trained with, and disadvantage offered on the rolls it spoils.
+- Homebrew can do all of this too: ability scores, critical hits, saving throws, weapon dice and more, in the Workshop
+  and on your own items.
+- **Share a picture** of a character, a campaign or a session's recap (**⋯ > Share a picture**, or beside "Last time on…").
+  It comes in two sizes, for a post and for a story, in the character's or campaign's own colour and creature. It's made
+  on your device, and nobody sees it until you send it.
+
+### Changed
+- A new look: white cloth and bright thread. The first page is a creature standing on "Weaver", sewn stitch by stitch, and
+  the stitches move under the pointer. The creatures come from an embroidery book printed in 1597.
+- Pages are chosen from one line along the top instead of a side bar; on phones, from "Menu". Your characters, "Import file"
+  and "Export all" are under the arrow beside "Characters".
+- Each character's page has a colour and a creature of its own, with Build, Sheet, Play and Notebook beside them. A
+  portrait takes the creature's place.
+- Hit points in Play are counted in stitches: press one to set them.
+- Festival decorations, the cloth behind the page and stitched edges start turned off; they are in Settings, Decoration.
+- On festival days, what blows across the window now passes behind the page instead of in front of it.
+- Campaigns have the new look too. Each campaign has its own colour and creature. In a fight, everyone is a line with
+  their hit points in stitches, and whoever's turn it is fills the side of the screen, with **Next turn** in reach. The
+  table's display does the same. The sections used most stand in a row, the others under **More**.
+- A new logo and app icon: the same eye, now in cross-stitch.
+- From this release on, people in a connected campaign don't all have to update at the same moment. A new field an older
+  Weaver can do without no longer locks anyone out; it shows up once they update. When a change really needs everyone on
+  the new version, Weaver says so, as before.
+- "Flags" are now called **Report a mistake**, so they aren't confused with a world's story flags. Yours are still there.
+- The website now changes when a new version is released, together with the desktop app, instead of a little at a time.
+
+### Fixed
+- Website: Weaver could miss that a new version was ready when its download broke off or the browser held it back. It now
+  tries again within seconds, and says so as soon as everything is there. Reloading into it can no longer get stuck.
+- With reduced motion, festival scenes were painted in the wrong colours.
+- Ability scores changed by what you wear or learn now count everywhere: belts of giant strength, the Amulet of Health,
+  Primal Champion and the like. The score you chose stays as it was, for feats and multiclassing.
+- Monks fight with Dexterity and their Martial Arts die, unarmed or with Monk weapons.
+- Aura of Protection, Slippery Mind, Diamond Soul and Disciplined Survivor count in saving throws; Draconic Resilience in
+  hit points; Remarkable Athlete and Jack of All Trades (2014) in the checks they help.
+- Rage only adds damage to Strength attacks, and Fast Movement and Roving stop in heavy armor.
+- A shield you aren't trained with adds no Armor Class in the 2024 rules.
+- Large prices are easier to read ("1,500 gp"), and the field to name your own item in a shop is no longer squeezed on
+  phones.
+- Pressing Undo until nothing was left to undo could open another tab by itself.
+- "What's new" in Settings → Updates shows what changed in the new version, instead of pointing to a file.
+
 ## [0.4.0] - 2026-12-26
 
 ### Security

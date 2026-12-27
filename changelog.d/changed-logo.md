@@ -1,1 +1,0 @@
-- A new logo and app icon: the same eye, now in cross-stitch.

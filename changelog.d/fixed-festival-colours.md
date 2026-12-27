@@ -1,1 +1,0 @@
-- With reduced motion, festival scenes were painted in the wrong colours.
