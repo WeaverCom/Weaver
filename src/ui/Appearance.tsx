@@ -1,7 +1,7 @@
 /**
  * How a character looks: a portrait and fields the player chooses (age, height, eyes, a scar…),
  * plus a free description. The portrait, cut and framed here, replaces the generated sigil wherever the
- * character shows (sidebar, banner, map tokens).
+ * character shows (lists, panel, map tokens).
  */
 import { useRef, useState } from "react";
 import { Check, ImagePlus, Move, Pipette, Plus, Shuffle, Trash2 } from "lucide-react";

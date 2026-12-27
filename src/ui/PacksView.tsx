@@ -306,7 +306,7 @@ export function PacksView({ packs, onChange }: Props) {
   return (
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
       <header className="selvedge">
-        <PageTitle emblem="chest">{t("Content packs")}</PageTitle>
+        <PageTitle>{t("Content packs")}</PageTitle>
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">

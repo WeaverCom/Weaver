@@ -28,6 +28,7 @@ import { setContentTranslations, txName, useContentVersion } from "@/i18n/conten
 import { Button, cx, Note, SelectBox } from "./ui/kit";
 import { FestiveScene, PageScene } from "./ui/festive/FestiveScene";
 import { RulesProvider } from "./ui/rules";
+import { FirstPage } from "./ui/FirstPage";
 import { Sigil } from "./ui/Sigil";
 import { ask, AskHost, choose } from "./ui/confirm";
 import { FlagHost, openFlags, useFlags } from "./ui/flags";
@@ -50,13 +51,13 @@ import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
 import { SoundButton } from "./ui/sound/SoundSection";
-import { ChevronDown, ChevronsLeft, ChevronsRight, Crown, Download, Flag, Loader2, Menu, Plus, RefreshCw, Search, Telescope, Upload, UserPlus } from "lucide-react";
+import { ChevronDown, Loader2, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useMedia } from "@/hooks/use-media";
 import { isTauri } from "@tauri-apps/api/core";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Kbd } from "@/components/ui/kbd";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 type Tab = Page;
@@ -125,9 +126,6 @@ function lastUsed(list: Character[]): string | null {
   return opened ?? [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.id ?? null;
 }
 
-/** Where the folded side bar is remembered. */
-const MINI_KEY = "weaver.rail.mini";
-
 export default function App() {
   // Re-render everything when the language changes (text is translated as it renders).
   const locale = useLocale();
@@ -193,22 +191,8 @@ export default function App() {
   useEffect(() => {
     if (menuOpen || searchOpen) closeNotifications();
   }, [menuOpen, searchOpen]);
-  /** The side bar folded to a column of icons (computers only), remembered on this device. */
-  const [mini, setMiniState] = useState(() => {
-    try {
-      return localStorage.getItem(MINI_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const setMini = (on: boolean) => {
-    setMiniState(on);
-    try {
-      localStorage.setItem(MINI_KEY, on ? "1" : "0");
-    } catch {
-      /* not remembered this time */
-    }
-  };
+  /** The list of characters under the arrow in the top bar (computers). */
+  const [peopleOpen, setPeopleOpen] = useState(false);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: loads once at startup; the sync callbacks read current state through refs
   useEffect(() => {
@@ -610,6 +594,7 @@ export default function App() {
     if (!methods.includes(gen.method)) c = setAbilityGen(c, { ...gen, method: methods[0], base: baseForMethod(methods[0], gen.base) });
     await saveCharacter(c);
     setSelectedId(c.id);
+    setPeopleOpen(false);
     setTab("character");
   }
 
@@ -663,6 +648,8 @@ export default function App() {
     try {
       const file = await openShared(chosen);
       if (!file) return;
+      setMenuOpen(false);
+      setPeopleOpen(false);
       if (file.size > 20 * 1024 * 1024) throw new ImportError(t("This file is too large to be a character file."));
       setPendingImport(
         parseCharacterFile(
@@ -724,6 +711,7 @@ export default function App() {
     setCampaignTarget(undefined);
     setTab(t);
     setMenuOpen(false);
+    setPeopleOpen(false);
   };
   const openCharacter = (id: string) => {
     setSelectedId(id);
@@ -753,316 +741,263 @@ export default function App() {
       </div>
     );
 
-  const rail = (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3 px-1 pt-1">
-        <WeaveMark />
-        <h1 className="min-w-0 flex-1 font-serif text-2xl leading-none font-bold tracking-tight">{t("Weaver")}</h1>
-        {roomy && <NotificationBell className="-mr-2 text-rail-soft" />}
-        {!menuOpen && (
-          <button
-            type="button"
-            onClick={() => setMini(true)}
-            aria-label={t("Fold the side bar")}
-            title={t("Fold the side bar")}
-            className="hidden size-8 shrink-0 place-items-center rounded-md text-rail-soft hover:bg-rail-raised hover:text-rail-ink md:grid"
-          >
-            <ChevronsLeft className="size-4" />
-          </button>
-        )}
-      </div>
-
-      <div className="flex items-center gap-1.5">
+  const openUpdates = () => {
+    setSettingsStart({ section: "updates", at: Date.now() });
+    goTo("settings");
+  };
+  /** Your characters, and everything that makes, brings in or saves them: in the phone's menu, and behind the arrow beside "Characters" on computers. */
+  const people = (
+    <div className="flex flex-col gap-2">
+      {characters.length === 0 ? (
+        <p className="text-rail-soft">{t("None yet. Create one below.")}</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {railCharacters.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                aria-current={c.id === selectedId && tab === "character" ? "true" : undefined}
+                onClick={() => openCharacter(c.id)}
+                className="flex w-full items-center gap-3 rounded-md py-1.5 text-left underline-offset-4 hover:underline aria-[current=true]:underline"
+              >
+                <Sigil character={c} registry={fullRegistry ?? registryFor(c.ruleset)} />
+                <span className="min-w-0">
+                  <span className="block truncate font-serif text-lg leading-tight font-bold">{c.name}</span>
+                  <span className="block truncate text-xs text-rail-soft">{characterLabel(c)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {characters.length > 1 && (
         <button
           type="button"
-          onClick={() => {
-            setMenuOpen(false);
-            setSearchOpen(true);
-          }}
-          className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-rail-line bg-rail-raised/60 px-2.5 text-sm text-rail-soft transition-colors hover:border-rail-soft/60 hover:text-rail-ink"
+          aria-expanded={showAllCharacters}
+          onClick={() => setShowAllCharacters((v) => !v)}
+          className="flex items-center gap-1.5 rounded-md py-1 text-left text-sm text-rail-soft hover:text-rail-ink"
         >
-          <Search className="size-4" />
-          <span className="min-w-0 flex-1 truncate text-left">{t("Search rules and more")}</span>
-          <Kbd className="bg-rail text-rail-soft pointer-coarse:hidden">{navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} K</Kbd>
+          <ChevronDown aria-hidden className={cx("size-4 transition-transform", showAllCharacters && "rotate-180")} />
+          {showAllCharacters ? t("Show less") : tn(characters.length - 1, "Show {n} more character", "Show {n} more characters")}
         </button>
-        {roomy && <SoundButton covered={menuOpen || searchOpen} className="text-rail-soft" />}
-      </div>
-
-      <nav aria-label={t("Main")} className="flex flex-col gap-0.5">
-        {PAGES.map(([id, labelKey, , Icon]) => {
-          const label = t(labelKey);
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-current={tab === id ? "page" : undefined}
-              onClick={() => goTo(id)}
-              className={cx(
-                "relative flex items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors",
-                tab === id ? "bg-rail-raised text-rail-ink" : "text-rail-ink/85 hover:bg-rail-raised/60 hover:text-rail-ink",
-              )}
-            >
-              {tab === id && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-gold" />}
-              <Icon aria-hidden className={cx("mt-[0.2rem] size-[1.1rem] shrink-0", tab === id ? "text-gold" : "text-rail-soft")} />
-              <span className="min-w-0 font-medium">{label}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="flex flex-col gap-2">
-        <h2 className="px-1 text-xs font-bold text-rail-soft">{t("Your characters")}</h2>
-        {characters.length === 0 ? (
-          <p className="px-1 text-sm text-rail-soft">{t("None yet. Create one below.")}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {railCharacters.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  aria-current={c.id === selectedId && tab === "character" ? "true" : undefined}
-                  onClick={() => openCharacter(c.id)}
-                  className={cx(
-                    "flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors",
-                    c.id === selectedId ? "bg-rail-raised ring-1 ring-gold/60" : "hover:bg-rail-raised/60",
-                  )}
-                >
-                  <Sigil character={c} registry={fullRegistry ?? registryFor(c.ruleset)} />
-                  <span className="min-w-0">
-                    <span className="block truncate font-serif text-base leading-tight font-bold">{c.name}</span>
-                    <span className="block truncate text-xs text-rail-soft">{characterLabel(c)}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {characters.length > 1 && (
-          <button
-            type="button"
-            aria-expanded={showAllCharacters}
-            onClick={() => setShowAllCharacters((v) => !v)}
-            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-left text-sm text-rail-soft transition-colors hover:bg-rail-raised/60 hover:text-rail-ink"
-          >
-            <ChevronDown aria-hidden className={cx("size-4 transition-transform", showAllCharacters && "rotate-180")} />
-            {showAllCharacters ? t("Show less") : tn(characters.length - 1, "Show {n} more character", "Show {n} more characters")}
-          </button>
-        )}
-        <div className="mt-2 flex flex-col gap-2 rounded-lg border border-rail-line p-2.5">
-          {rulesets.length > 1 && (
-            <label className="flex flex-col gap-1">
-              <span className="text-xs text-rail-soft">{t("Rules for a new character")}</span>
-              <SelectBox
-                value={newRuleset}
-                onValueChange={setNewRuleset}
-                options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))}
-                className="border-rail-line bg-rail-raised text-sm text-rail-ink shadow-none focus-visible:border-gold focus-visible:ring-gold/30 dark:bg-rail-raised [&_svg]:text-rail-soft!"
-              />
-            </label>
-          )}
-          <Button variant="gold" onClick={() => createCharacter()}>
-            <Plus /> {t("New character")}
-          </Button>
-        </div>
-        <div className="flex gap-2">
-          <label className="flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg whitespace-nowrap border border-rail-line text-sm text-rail-soft transition-colors focus-within:ring-2 focus-within:ring-gold/50 hover:border-rail-soft hover:text-rail-ink">
-            <Upload className="size-3.5" /> {t("Import file")}
-            <input
-              type="file"
-              accept=".json,application/json"
-              className="sr-only"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) onImportFile(f);
-              }}
+      )}
+      <div className="mt-3 flex flex-col gap-2">
+        {rulesets.length > 1 && (
+          <label className="flex flex-col gap-1">
+            <span className="text-xs text-rail-soft">{t("Rules for a new character")}</span>
+            <SelectBox
+              value={newRuleset}
+              onValueChange={setNewRuleset}
+              options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))}
+              className="border-rail-line bg-rail-raised text-sm text-rail-ink shadow-none focus-visible:border-gold focus-visible:ring-gold/30 dark:bg-rail-raised [&_svg]:text-rail-soft!"
             />
           </label>
-          <button
-            type="button"
-            disabled={characters.length === 0}
-            onClick={() => exportFile(characters)}
-            title={t("Save every character to one backup file")}
-            className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border whitespace-nowrap border-rail-line text-sm text-rail-soft transition-colors hover:border-rail-soft hover:text-rail-ink disabled:opacity-40"
-          >
-            <Download className="size-3.5" /> {t("Export all")}
-          </button>
-        </div>
+        )}
+        <Button size="lg" className="bg-rail-ink text-rail hover:bg-rail-soft" onClick={() => createCharacter()}>
+          {t("New character")}
+        </Button>
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-5">
+        <label className="cursor-pointer py-1 text-rail-soft underline-offset-4 focus-within:underline hover:text-rail-ink hover:underline">
+          {t("Import file")}
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) onImportFile(f);
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={characters.length === 0}
+          onClick={() => exportFile(characters)}
+          title={t("Save every character to one backup file")}
+          className="py-1 text-rail-soft underline-offset-4 hover:text-rail-ink hover:underline disabled:opacity-50"
+        >
+          {t("Export all")}
+        </button>
         <FlagsButton />
-        <SyncStatus />
-        <UpdateNotice
-          onOpenSettings={() => {
-            setSettingsStart({ section: "updates", at: Date.now() });
-            goTo("settings");
-          }}
-        />
       </div>
     </div>
   );
-
-  /** The folded side bar: icons for the pages, initials for the characters, with their names on hover. */
-  const miniRail = (
-    <div className="flex flex-col items-center gap-3">
-      <span title={t("Weaver")} className="pt-1">
-        <WeaveMark />
-      </span>
-      <button
-        type="button"
-        onClick={() => setMini(false)}
-        aria-label={t("Unfold the side bar")}
-        title={t("Unfold the side bar")}
-        className="grid size-9 place-items-center rounded-lg text-rail-soft hover:bg-rail-raised hover:text-rail-ink"
-      >
-        <ChevronsRight className="size-4" />
-      </button>
-      {roomy && <NotificationBell side="right" className="text-rail-soft" />}
-      {roomy && <SoundButton side="right" covered={searchOpen} className="text-rail-soft" />}
-      <button
-        type="button"
-        onClick={() => setSearchOpen(true)}
-        aria-label={t("Search rules and more")}
-        title={t("Search rules and more")}
-        className="grid size-9 place-items-center rounded-lg text-rail-soft hover:bg-rail-raised hover:text-rail-ink"
-      >
-        <Search className="size-4" />
-      </button>
-      <nav aria-label={t("Main")} className="flex flex-col items-center gap-1">
-        {PAGES.map(([id, labelKey, , Icon]) => (
-          <button
-            key={id}
-            type="button"
-            aria-current={tab === id ? "page" : undefined}
-            aria-label={t(labelKey)}
-            title={t(labelKey)}
-            onClick={() => goTo(id)}
-            className={cx("grid size-9 place-items-center rounded-lg transition-colors", tab === id ? "bg-rail-raised text-gold" : "text-rail-soft hover:bg-rail-raised/60 hover:text-rail-ink")}
-          >
-            <Icon aria-hidden className="size-[1.1rem]" />
-          </button>
-        ))}
-      </nav>
-      <span aria-hidden className="h-px w-8 bg-rail-line" />
-      <ul aria-label={t("Your characters")} className="flex flex-col items-center gap-1.5">
-        {railCharacters.map((c) => (
-          <li key={c.id}>
-            <button
-              type="button"
-              aria-current={c.id === selectedId && tab === "character" ? "true" : undefined}
-              aria-label={c.name}
-              title={`${c.name}, ${characterLabel(c)}`}
-              onClick={() => openCharacter(c.id)}
-              className={cx("rounded-lg p-0.5", c.id === selectedId ? "ring-2 ring-gold/70" : "hover:bg-rail-raised/60")}
-            >
-              <Sigil character={c} registry={fullRegistry ?? registryFor(c.ruleset)} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        onClick={() => createCharacter()}
-        aria-label={t("New character")}
-        title={t("New character")}
-        className="grid size-9 place-items-center rounded-lg bg-gold text-on-gold hover:brightness-110"
-      >
-        <Plus className="size-4" />
-      </button>
-    </div>
-  );
+  /** Nothing made yet: the first page, which is only a title, a creature and where to start. */
+  const first = tab === "character" && !selected;
 
   const showAssistant = tab === "character" && !!selected && assistantOpen;
   return (
     <TooltipProvider key={locale} delayDuration={300}>
-      <div
-        className={cx(
-          "print-flat relative min-h-screen max-md:overflow-x-clip md:grid md:h-screen md:grid-rows-[minmax(0,1fr)] md:overflow-hidden",
-          mini ? "md:grid-cols-[4rem_1fr]" : "md:grid-cols-[17rem_1fr]",
-        )}
-      >
+      <div className="print-flat relative min-h-screen max-md:overflow-x-clip md:grid md:h-screen md:grid-rows-[auto_minmax(0,1fr)] md:overflow-hidden">
         {/* Festival days: a scene behind the page, and now and then a gust across it. */}
-        <PageScene className={cx("inset-y-0 right-0 -z-10", mini ? "left-16" : "left-[17rem]")} />
+        <PageScene className="inset-x-0 top-14 bottom-0 -z-10" />
         <FestiveScene on="front" className="fixed inset-x-0 top-0 z-20 h-lvh" />
-        {/* Small screens: a top bar, with the rail in a slide-out menu. */}
-        <header className="no-print sticky top-0 z-30 flex items-center gap-2 bg-rail px-3 py-2 text-rail-ink md:hidden">
+        {/* Small screens: a top bar, with everything else in a menu. */}
+        <header className="no-print sticky top-0 z-30 flex h-13 items-center gap-1 bg-ground pr-2 pl-4 md:hidden">
+          <h1 className={cx("font-serif text-2xl font-bold", first && "sr-only")}>{t("Weaver")}</h1>
+          {/* The first page has its title sewn, so its bar has room for the two pages people look at first. */}
+          {first ? (
+            <span className="flex min-w-0 flex-1 gap-3.5 font-medium max-[22rem]:[&>button+button]:hidden max-[23rem]:text-[0.95rem]">
+              {PAGES.filter(([id]) => id === "campaigns" || id === "compendium").map(([id, label]) => (
+                <button key={id} type="button" className="h-10 truncate" onClick={() => goTo(id)}>
+                  {t(label)}
+                </button>
+              ))}
+            </span>
+          ) : (
+            <h2 className="ml-2 min-w-0 flex-1 truncate text-ink-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
+          )}
+          {!roomy && <SoundButton covered={menuOpen || searchOpen} />}
+          {!roomy && <NotificationBell />}
+          <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="grid size-10 shrink-0 place-items-center">
+            <Search className="size-5" />
+          </button>
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
-              <button type="button" aria-label={t("Open menu")} className="grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
-                <Menu className="size-5" />
+              <button type="button" aria-label={t("Open menu")} className="h-10 shrink-0 px-2 font-bold">
+                {t("Menu")}
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="weave w-[18rem] overflow-y-auto border-rail-line bg-rail p-4 text-rail-ink [&>button]:text-rail-soft">
+            <SheetContent
+              side="right"
+              className="weave gap-0 overflow-y-auto border-0 bg-rail p-0 text-rail-ink data-[side=right]:w-full data-[side=right]:sm:max-w-md [&>button]:top-2.5 [&>button]:right-3 [&>button]:text-rail-ink [&>button]:hover:bg-rail-raised [&>button]:hover:text-rail-ink [&>button_svg]:size-6"
+            >
               <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
               <SheetDescription className="sr-only">{t("Pages and characters")}</SheetDescription>
               {/* The scene is as tall as what's in the menu and scrolls with it, its land in the room below the last button. */}
-              <div className="relative isolate -m-4 shrink-0 grow p-4 in-data-[festival]:pb-28">
+              <div className="relative isolate shrink-0 grow px-6 pt-5 pb-8 in-data-[festival]:pb-28">
                 <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-                {rail}
+                <nav aria-label={t("Main")} className="flex flex-col items-start">
+                  {PAGES.map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-current={tab === id ? "page" : undefined}
+                      onClick={() => goTo(id)}
+                      className={cx("py-1 text-left font-serif text-[1.7rem] leading-tight font-bold", tab === id && "underline decoration-2 underline-offset-6")}
+                    >
+                      {t(label)}
+                    </button>
+                  ))}
+                </nav>
+                <h2 className="mt-6 mb-2 font-bold">{t("Your characters")}</h2>
+                {people}
+                <div className="mt-4 flex flex-col items-start gap-2 empty:hidden">
+                  <SyncStatus />
+                  <UpdateNotice onOpenSettings={openUpdates} />
+                </div>
               </div>
             </SheetContent>
           </Sheet>
-          <h1 className="font-serif text-xl font-bold">{t("Weaver")}</h1>
-          <h2 className="truncate text-sm text-rail-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
-          <span className="ml-auto" />
-          {!roomy && <SoundButton covered={menuOpen || searchOpen} />}
-          {!roomy && <NotificationBell />}
-          <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="grid size-9 place-items-center rounded-lg hover:bg-rail-raised">
-            <Search className="size-5" />
-          </button>
         </header>
 
-        <aside className="weave no-print relative hidden bg-rail text-rail-ink md:block md:overflow-y-auto md:[scrollbar-width:none]">
-          <div className={cx("relative isolate min-h-full", mini ? "px-1.5 py-3" : "p-4 in-data-[festival]:pb-28")}>
-            <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-            {mini ? miniRail : rail}
-          </div>
-        </aside>
+        {/* Computers: one line of words along the top. */}
+        <header className="no-print hidden h-14 min-w-0 items-center gap-x-5 pr-4 pl-6 md:flex lg:gap-x-6">
+          <h1 className={cx("shrink-0 font-serif text-[1.65rem] leading-none font-bold max-lg:sr-only", first && "sr-only")}>{t("Weaver")}</h1>
+          <nav aria-label={t("Main")} className="flex min-w-0 items-center gap-x-4 overflow-x-auto py-1 [scrollbar-width:none] lg:gap-x-6">
+            {PAGES.map(([id, label]) => (
+              <span key={id} className="flex shrink-0 items-center">
+                <button
+                  type="button"
+                  aria-current={tab === id ? "page" : undefined}
+                  onClick={() => goTo(id)}
+                  className={cx("rounded-md text-[1.05rem] whitespace-nowrap", tab === id && !first ? "font-bold" : "text-ink-soft hover:text-ink", first && "font-medium text-ink hover:underline")}
+                >
+                  {t(label)}
+                </button>
+                {id === "character" && (
+                  <Popover open={peopleOpen} onOpenChange={setPeopleOpen}>
+                    <PopoverTrigger asChild>
+                      <button type="button" aria-label={t("Your characters")} title={t("Your characters")} className="grid size-7 place-items-center rounded-md text-ink-soft hover:text-ink">
+                        <ChevronDown aria-hidden className={cx("size-4 transition-transform", peopleOpen && "rotate-180")} />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="start"
+                      sideOffset={10}
+                      aria-label={t("Your characters")}
+                      className="max-h-[calc(100dvh-5rem)] w-80 overflow-y-auto border-0 bg-rail p-6 text-rail-ink ring-0"
+                    >
+                      {people}
+                    </PopoverContent>
+                  </Popover>
+                )}
+              </span>
+            ))}
+          </nav>
+          <span className="ml-auto flex shrink-0 items-center gap-x-3">
+            {roomy && <SyncStatus />}
+            {roomy && <UpdateNotice onOpenSettings={openUpdates} />}
+            <button type="button" onClick={() => setSearchOpen(true)} title={t("Search rules and more")} className="flex h-9 items-center gap-2 rounded-md px-1.5 text-ink-soft hover:text-ink">
+              <Search aria-hidden className="size-[1.1rem]" />
+              <span className="sr-only">{t("Search rules and more")}</span>
+              <span className="text-sm max-lg:hidden pointer-coarse:hidden">{navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} K</span>
+            </button>
+            {roomy && <SoundButton covered={searchOpen} className="text-ink-soft" />}
+            {roomy && <NotificationBell className="text-ink-soft" />}
+          </span>
+        </header>
 
         <main className="print-flat relative min-w-0 md:overflow-y-auto">
           <RulesProvider registry={tab !== "compendium" && selected ? characterRegistry(selected) : registryFor(tab === "compendium" ? compendiumRuleset : DEFAULT_RULESET)}>
             {/* Bottom room so the floating Undo and dice buttons never sit over the last thing on the page. */}
             <div
               className={cx(
-                "mx-auto flex w-full max-w-[100rem] flex-col gap-4 px-4 pt-4 md:px-6 xl:px-8 print:max-w-none print:p-0",
+                "mx-auto flex w-full flex-col gap-4 print:max-w-none print:p-0",
+                // A character's panel and the first page run to the window's edges; what stands above them (notices) keeps its margins.
+                tab === "character" ? "*:data-notice:mx-4 *:data-notice:mt-4 md:*:data-notice:mx-6" : "max-w-[100rem] px-4 pt-4 md:px-6",
                 // Every page fills the window; its own content areas scroll inside, the page itself does not.
-                "pb-4 md:h-full md:pt-5 md:pb-5",
+                tab === "character" ? "md:h-full" : "pb-4 md:h-full md:pt-6 md:pb-5",
               )}
             >
               {/* One notice at a time: installing comes first, because an iPhone keeps the installed app's data apart. */}
-              {installHint}
-              {!installHint && webNotice && sync.loaded && !isSyncSetUp(sync) && (
-                <Note tone="info" className="no-print" title={isTauri() ? t("Your data stays on this computer") : t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
-                  <p className="text-sm">
-                    {isTauri()
-                      ? t("Weaver has no server: characters and campaigns are saved only here. Set up sync to have them on all your devices.")
-                      : t("Weaver has no server: characters and campaigns are saved only here, and clearing your browsing data deletes them. Set up sync to keep them safe and on all your devices.")}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      onClick={() => {
-                        dismissWebNotice();
-                        setSettingsStart({ section: "sync", at: Date.now() });
-                        setTab("settings");
-                      }}
-                    >
-                      <RefreshCw /> {t("Set up sync")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        dismissWebNotice();
-                        setSettingsStart({ section: "backup", at: Date.now() });
-                        setTab("settings");
-                      }}
-                    >
-                      {t("Save a backup instead")}
-                    </Button>
+              {installHint && !first && <div data-notice>{installHint}</div>}
+              {!installHint && webNotice && !first && sync.loaded && !isSyncSetUp(sync) && (
+                <Note tone="info" data-notice className="no-print" title={isTauri() ? t("Your data stays on this computer") : t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <p className="min-w-60 flex-1 text-sm">
+                      {isTauri()
+                        ? t("Weaver has no server: characters and campaigns are saved only here. Set up sync to have them on all your devices.")
+                        : t("Weaver has no server: characters and campaigns are saved only here, and clearing your browsing data deletes them. Set up sync to keep them safe and on all your devices.")}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => {
+                          dismissWebNotice();
+                          setSettingsStart({ section: "sync", at: Date.now() });
+                          setTab("settings");
+                        }}
+                      >
+                        <RefreshCw /> {t("Set up sync")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          dismissWebNotice();
+                          setSettingsStart({ section: "backup", at: Date.now() });
+                          setTab("settings");
+                        }}
+                      >
+                        {t("Save a backup instead")}
+                      </Button>
+                    </div>
                   </div>
                 </Note>
               )}
-              {pendingImport && <ImportReview parsed={pendingImport} existingIds={new Set(characters.map((c) => c.id))} onConfirm={confirmImport} onCancel={() => setPendingImport(null)} />}
-              {leftOut.length > 0 && <LeftOutPacks leftOut={leftOut} packs={packs} />}
+              {pendingImport && (
+                <div data-notice>
+                  <ImportReview parsed={pendingImport} existingIds={new Set(characters.map((c) => c.id))} onConfirm={confirmImport} onCancel={() => setPendingImport(null)} />
+                </div>
+              )}
+              {leftOut.length > 0 && (
+                <div data-notice>
+                  <LeftOutPacks leftOut={leftOut} packs={packs} />
+                </div>
+              )}
               {tab === "character" &&
                 (selected ? (
                   <CharacterScreen
@@ -1084,47 +1019,16 @@ export default function App() {
                     onOpenedStep={clearOpenStep}
                   />
                 ) : (
-                  <>
-                    {/* An empty banner, waiting for a name: the same cloth every character's header is woven on. */}
-                    <div className="weave relative isolate mx-auto mt-6 w-full max-w-3xl overflow-hidden rounded-xl border border-rail-line bg-rail text-rail-ink md:mt-12">
-                      <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-                      <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10 sm:py-12">
-                        <WeaveMark large />
-                        <div className="min-w-0 flex-1">
-                          <h2 className="font-serif text-4xl leading-tight font-bold md:text-5xl">{t("Start a character")}</h2>
-                          <p className="mt-3 max-w-[52ch] text-rail-soft">
-                            {t("Weaver walks you through species, background, ability scores and class, and explains each choice as you go. You can change anything later.")}
-                          </p>
-                          <Button variant="gold" size="lg" className="mt-6" onClick={() => createCharacter()}>
-                            <Plus /> {t("New character")}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                    <ul aria-label={t("Other ways to start")} className="mx-auto grid w-full max-w-3xl gap-3 sm:grid-cols-3">
-                      {(
-                        [
-                          [Crown, t("I'm running a game"), t("Make a campaign and invite your players."), { create: true }],
-                          [UserPlus, t("I'm joining a game"), t("Open the link your GM sent you."), { join: true }],
-                          [Telescope, t("Just looking"), t("Walk around a small campaign that's ready to play."), { sample: true }],
-                        ] as const
-                      ).map(([Icon, title, what, target]) => (
-                        <li key={title}>
-                          <button
-                            type="button"
-                            onClick={() => goToCampaigns(target)}
-                            className="stitched flex h-full w-full flex-col items-start gap-1 rounded-xl border border-line bg-surface p-4 text-left shadow-xs transition-colors hover:border-indigo max-sm:flex-row max-sm:items-center max-sm:gap-3"
-                          >
-                            <Icon aria-hidden className="size-6 shrink-0 text-gold" />
-                            <span>
-                              <span className="block font-serif text-lg font-bold">{title}</span>
-                              <span className="block text-sm text-ink-soft">{what}</span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                  <FirstPage
+                    onNew={() => createCharacter()}
+                    others={[
+                      [t("I'm running a game"), () => goToCampaigns({ create: true })],
+                      [t("I'm joining a game"), () => goToCampaigns({ join: true })],
+                      [t("Just looking"), () => goToCampaigns({ sample: true })],
+                    ]}
+                  >
+                    {installHint}
+                  </FirstPage>
                 ))}
               {tab === "compendium" && (
                 <Compendium
@@ -1211,35 +1115,12 @@ export default function App() {
   );
 }
 
-/** The app's mark: two threads crossing on a loom, warp in indigo and weft in gold. */
-/** Weaver's mark: an eye whose pupil is the infinity sign. Drawn with theme colors (docs/brand/logo.svg is the fixed-color version). */
-function WeaveMark({ large }: { large?: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 512 512" className={large ? "size-16 shrink-0" : "size-9 shrink-0"}>
-      <rect x="16" y="16" width="480" height="480" rx="112" fill="var(--rail-raised)" stroke="var(--rail-line)" strokeWidth="16" />
-      <path d="M70 268 C 140 150, 330 128, 446 236" fill="none" stroke="var(--rail-ink)" strokeWidth="30" strokeLinecap="round" opacity="0.85" />
-      <path d="M92 316 C 190 400, 350 386, 432 286" fill="none" stroke="var(--rail-ink)" strokeWidth="30" strokeLinecap="round" opacity="0.85" />
-      <path
-        d="M256 270 C 226 220, 168 220, 168 270 C 168 320, 226 320, 256 270 C 286 220, 344 220, 344 270 C 344 320, 286 320, 256 270 Z"
-        fill="none"
-        stroke="var(--gold)"
-        strokeWidth="28"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 /** Opens the list of flagged problems; shows how many there are. */
 function FlagsButton() {
   const n = useFlags().length;
   return (
-    <button
-      type="button"
-      onClick={openFlags}
-      className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-rail-line text-sm whitespace-nowrap text-rail-soft transition-colors hover:border-rail-soft hover:text-rail-ink"
-    >
-      <Flag className="size-3.5" /> {n ? tn(n, "{n} flag", "{n} flags") : t("Flags")}
+    <button type="button" onClick={openFlags} className="py-1 whitespace-nowrap text-rail-soft underline-offset-4 hover:text-rail-ink hover:underline">
+      {n ? tn(n, "{n} flag", "{n} flags") : t("Flags")}
     </button>
   );
 }

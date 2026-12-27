@@ -49,6 +49,7 @@
     "@fontsource/alegreya-sans": "5.3.1",
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "@fontsource/maple-mono": "^5.3.1",
+    "@fontsource/texturina": "5.3.1",
     "@google/genai": "^3.9.0",
     "@noble/ed25519": "3.3.0",
     "@noble/hashes": "2.5.0",

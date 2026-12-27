@@ -292,7 +292,7 @@ export function CombatTracker({ campaign: c, own, registry, onSave }: { campaign
               type="button"
               title={t("Tap to change")}
               onClick={() => setSaves({ ...saves!, marks: { ...saves!.marks, [x.id]: { ...mark, passed: !mark.passed } } })}
-              className={cx("rounded-full px-2 py-0.5 text-xs font-semibold", mark.passed ? "bg-moss/15 text-moss" : "bg-madder-wash text-madder")}
+              className={cx("rounded-md px-2 py-0.5 text-xs font-semibold", mark.passed ? "bg-moss/15 text-moss" : "bg-madder-wash text-madder")}
             >
               {mark.total}: {mark.passed ? t("saved, half") : t("failed")}
             </button>
@@ -486,7 +486,7 @@ function ConditionPicker({ registry, onPick }: { registry: ContentRegistry; onPi
         </label>
         <div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
           {registry.all("condition").map((x) => (
-            <button key={x.ref} type="button" className="rounded-full border border-line px-2.5 py-0.5 text-sm hover:border-indigo hover:text-indigo max-md:py-1" onClick={() => put(x.name)}>
+            <button key={x.ref} type="button" className="rounded-md border border-line px-2.5 py-0.5 text-sm hover:border-indigo hover:text-indigo max-md:py-1" onClick={() => put(x.name)}>
               {txName(x)}
             </button>
           ))}

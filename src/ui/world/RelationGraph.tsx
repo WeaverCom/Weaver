@@ -272,7 +272,7 @@ export function RelationGraph({
                     aria-current={e.id === selected ? "true" : undefined}
                     style={{ left: p.x, top: p.y, ...(e.color && e.id !== selected ? { borderWidth: 2 } : {}), ...entryButtonStyle(e, e.id === selected) }}
                     className={cx(
-                      "absolute flex max-w-[11rem] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium whitespace-nowrap shadow-xs",
+                      "absolute flex max-w-[11rem] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm font-medium whitespace-nowrap shadow-xs",
                       e.id === selected ? "border-indigo bg-indigo text-on-indigo" : "border-line bg-surface text-ink hover:border-indigo",
                       (e.id === linkFrom || e.id === linkTo) && "ring-3 ring-gold-fill",
                     )}

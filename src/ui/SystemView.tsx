@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Creature, creatureOf } from "./Creature";
+import { dyeOf } from "./Sigil";
 import { nameFromRef } from "../core/registry";
 import { MentionArea } from "./mentions";
 import { Dices, Download, Ellipsis, Sparkles, Trash2, Zap } from "lucide-react";
@@ -50,7 +52,7 @@ import { DiceTray, onRoll, rollReport } from "./DiceTray";
 import { rollDie } from "./dice";
 import { CompanionsTab, Pips } from "./PlayView";
 import { STORY_FIELDS } from "./fields";
-import { Badge, Button, Chip, cx, Disclosure, inputClass, Note, SelectBox, Tabs } from "./kit";
+import { Badge, Button, Chip, cx, Disclosure, inputClass, Note, ON_PANEL, SelectBox, Tabs } from "./kit";
 import { ask } from "./confirm";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { t } from "@/i18n";
@@ -107,28 +109,32 @@ export function SystemView({ character: c, registry, system: sys, onChange: onSa
   const section = sections.find((s) => s.id === current);
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="no-print flex flex-wrap items-start gap-4 stitched rounded-xl border border-line bg-surface px-5 py-4 shadow-xs">
-        <div className="min-w-[min(16rem,100%)] flex-1">
+    <div className="flex flex-col">
+      <header
+        style={c.accent ? undefined : ({ "--banner": dyeOf(c, registry), "--on-banner": "var(--on-dye)" } as CSSProperties)}
+        className="panel no-print flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 md:px-6"
+      >
+        <Creature name={creatureOf(c)} className="size-24 shrink-0" />
+        <div className="min-w-[min(12rem,100%)] flex-1">
           <input
             aria-label={t("Character name")}
             value={c.name}
             onChange={(e) => onChange({ ...c, name: e.target.value || t("Unnamed"), updatedAt: new Date().toISOString() })}
-            className="-ml-1 w-full rounded-md border border-transparent bg-transparent px-1 font-serif text-4xl font-bold tracking-tight hover:border-line focus:border-indigo focus:outline-none"
+            className="-ml-1 w-full bg-transparent px-1 font-serif text-4xl font-bold underline-offset-4 outline-none hover:underline hover:decoration-dotted hover:decoration-1 focus:underline focus:decoration-1"
           />
-          <p className="text-ink-soft">
+          <p>
             {sys.name}
             {sys.levels ? `, ${labelOf(sys, "level", t("Level"))} ${levelText(sys, c.sys.level)}` : ""}
             {problems.length > 0 ? `, ${t("{n} to do", { n: problems.length })}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant={assistantOpen ? "primary" : "secondary"} onClick={onToggleAssistant}>
+          <Button className={ON_PANEL} aria-pressed={assistantOpen} onClick={onToggleAssistant}>
             <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button aria-label={t("More actions")} className="px-2.5">
+              <Button aria-label={t("More actions")} className={cx("px-2.5", ON_PANEL)}>
                 <Ellipsis />
               </Button>
             </DropdownMenuTrigger>
@@ -144,36 +150,38 @@ export function SystemView({ character: c, registry, system: sys, onChange: onSa
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Tabs
-          label={t("Character sections")}
-          value={current}
-          onChange={setTab}
-          options={shown.map((p) => [p.id, p.id === BUILD && problems.length ? t("{name} ({n} to do)", { name: p.label, n: problems.length }) : p.label])}
-        />
-        <span className="ml-auto">
-          <Customize
-            character={c}
-            onChange={onChange}
-            groups={[
-              { id: "pages", label: t("Pages"), screen: "sys.tabs", parts: tabParts, compactable: false },
-              ...(section && section.widgets.length > 1
-                ? [
-                    {
-                      id: "page",
-                      label: section.id === "sheet" ? labelOf(sys, "sheet", section.name) : section.name,
-                      screen: `sys.page.${section.id}`,
-                      parts: section.widgets.map((w) => ({ id: w.id, label: w.title ?? defaultTitle(sys, w) })),
-                    },
-                  ]
-                : []),
-            ]}
+      <div className="flex flex-col gap-5 px-4 py-5 md:px-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <Tabs
+            label={t("Character sections")}
+            value={current}
+            onChange={setTab}
+            options={shown.map((p) => [p.id, p.id === BUILD && problems.length ? t("{name} ({n} to do)", { name: p.label, n: problems.length }) : p.label])}
           />
-        </span>
-      </div>
+          <span className="ml-auto">
+            <Customize
+              character={c}
+              onChange={onChange}
+              groups={[
+                { id: "pages", label: t("Pages"), screen: "sys.tabs", parts: tabParts, compactable: false },
+                ...(section && section.widgets.length > 1
+                  ? [
+                      {
+                        id: "page",
+                        label: section.id === "sheet" ? labelOf(sys, "sheet", section.name) : section.name,
+                        screen: `sys.page.${section.id}`,
+                        parts: section.widgets.map((w) => ({ id: w.id, label: w.title ?? defaultTitle(sys, w) })),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </span>
+        </div>
 
-      {current === BUILD ? <BuildTab {...ctx} problems={problems} /> : section && <SectionPage {...ctx} section={section} />}
-      <DiceTray checks={[]} />
+        {current === BUILD ? <BuildTab {...ctx} problems={problems} /> : section && <SectionPage {...ctx} section={section} />}
+        <DiceTray checks={[]} />
+      </div>
     </div>
   );
 }

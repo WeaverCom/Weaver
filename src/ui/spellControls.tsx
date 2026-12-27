@@ -40,7 +40,7 @@ export function RollButton({ label, onRoll }: { label: string; onRoll: () => voi
     <button
       type="button"
       onClick={onRoll}
-      className="inline-flex h-7 items-center gap-1.5 rounded-full border border-indigo/40 bg-indigo-wash/60 px-2.5 text-sm font-medium text-indigo transition-colors hover:border-indigo hover:bg-indigo-wash"
+      className="inline-flex h-7 items-center gap-1.5 rounded-md border border-indigo/40 bg-indigo-wash/60 px-2.5 text-sm font-medium text-indigo transition-colors hover:border-indigo hover:bg-indigo-wash"
     >
       <Dices aria-hidden className="size-3.5" /> {label}
     </button>
@@ -119,7 +119,7 @@ export function SpellControls({ sp, c, registry, onChange }: { sp: PlaySpell; c:
             />
           )}
           {roll.save && sp.saveDc !== undefined && (
-            <span className="rounded-full bg-sunken px-2.5 py-0.5 text-sm font-medium">{t("{ability} save, DC {dc}", { ability: roll.save.toUpperCase(), dc: sp.saveDc })}</span>
+            <span className="rounded-md bg-sunken px-2.5 py-0.5 text-sm font-medium">{t("{ability} save, DC {dc}", { ability: roll.save.toUpperCase(), dc: sp.saveDc })}</span>
           )}
           {effect && (
             <RollButton

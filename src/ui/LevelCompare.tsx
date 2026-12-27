@@ -67,7 +67,7 @@ export function LevelCompare({ character: c, registry }: { character: Character;
                 <h4 className="text-sm font-bold">{t("New features")}</h4>
                 <ul className="mt-1 flex flex-wrap gap-1.5">
                   {result.gained.map((g) => (
-                    <li key={`${g.source}:${g.name}`} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-sm">
+                    <li key={`${g.source}:${g.name}`} className="rounded-md border border-line bg-surface px-2.5 py-0.5 text-sm">
                       {g.name} <span className="text-xs text-ink-soft">{g.source}</span>
                     </li>
                   ))}

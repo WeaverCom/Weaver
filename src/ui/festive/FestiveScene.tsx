@@ -1,5 +1,5 @@
 /**
- * A festival's scene (scenes.ts), painted behind whatever holds it: the page, the side bar, a banner. Panels
+ * A festival's scene (scenes.ts), painted behind whatever holds it: the page, the menu, a character's panel. Panels
  * cover it, so nothing is ever in the way of reading. On the "front", now and then, something blows across the
  * whole window. Decoration only: no clicks, nothing for screen readers, not printed, still when motion is off.
  */
@@ -41,6 +41,8 @@ const WORDS = "h1, h2, h3, h4, p, label, button, input, textarea, a[href], legen
 
 function colours(canvas: HTMLCanvasElement, cloth: boolean, dark: boolean): Colours {
   // The canvas can't read CSS variables; the browser works each colour out on the element itself.
+  // Without this, reduced motion's near-zero transition would give back the colour before the one asked for.
+  canvas.style.setProperty("transition", "none", "important");
   const read = (css: string) => {
     canvas.style.color = css;
     return getComputedStyle(canvas).color;

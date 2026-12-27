@@ -54,7 +54,7 @@ export function ChoiceSlots<S extends ChoiceSlot>({ slots, label, noun, registry
             s.source,
             <span key={s.source} className="inline-flex items-center gap-1.5">
               {s.label}
-              <span className={cx("rounded-full px-1.5 text-xs font-medium", left(s) > 0 ? "bg-gold-wash text-ink" : "text-ink-soft")}>
+              <span className={cx("rounded-md px-1.5 text-xs font-medium", left(s) > 0 ? "bg-gold-wash text-ink" : "text-ink-soft")}>
                 {s.picked.length}/{s.count}
               </span>
             </span>,

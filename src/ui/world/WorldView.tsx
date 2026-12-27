@@ -258,7 +258,7 @@ function Contents({ entries, types, id, onOpen, children }: { entries: LoreEntry
         {kids.map((k) => {
           const Icon = iconOf(types.find((ty) => ty.id === k.typeId)?.icon);
           return (
-            <button key={k.id} type="button" onClick={() => onOpen(k.id)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 text-sm hover:bg-sunken">
+            <button key={k.id} type="button" onClick={() => onOpen(k.id)} className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-0.5 text-sm hover:bg-sunken">
               <Icon className="size-3.5 text-ink-soft" /> {k.name || t("Untitled")}
             </button>
           );
@@ -1107,7 +1107,7 @@ function EntryEditor({
             if (ty) onAddInside(ty);
           }}
         >
-          <button type="button" className="inline-flex items-center gap-1 rounded-full border border-dashed border-line px-2.5 py-0.5 text-sm text-ink-soft hover:border-indigo hover:text-indigo">
+          <button type="button" className="inline-flex items-center gap-1 rounded-md border border-dashed border-line px-2.5 py-0.5 text-sm text-ink-soft hover:border-indigo hover:text-indigo">
             <Plus className="size-3.5" /> {t("Add inside")}
           </button>
         </KindMenu>

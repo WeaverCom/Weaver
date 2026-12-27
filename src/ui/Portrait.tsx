@@ -1,6 +1,6 @@
 /**
  * A character's portrait in a frame: the player's picture, cut the way they chose in Appearance, inside a
- * decorated border. Used wherever the character shows (sidebar, banner, map tokens…).
+ * decorated border. Used wherever the character shows (lists, panel, map tokens…).
  *
  * Frames come in genres (fantasy, sci-fi, horror, steampunk, western, funny, nature…) and differ in shape
  * and ornament. Each has its own colours, which stay the same in every theme like the sigil's, and the
@@ -74,7 +74,7 @@ export const FRAME_COLORS: [string, string][] = [
   ["#2fd3e0", msg("Cyan")],
 ];
 
-/** Sizes in the app's scale: sm (command palette), md (sidebar, banner), lg (card), xl (Appearance), token (map pins), fill (as wide as its box: combat tokens). */
+/** Sizes in the app's scale: sm (command palette), md (lists, panel), lg (card), xl (Appearance), token (map pins), fill (as wide as its box: combat tokens). */
 /** In rem, for the longest side, so tall frames (cards, posters) take no more room than round ones. */
 const SIZE = { sm: 1.75, md: 2.75, lg: 4.5, token: 2.25, xl: 10, fill: 0 };
 

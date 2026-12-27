@@ -2,7 +2,7 @@
 // Play. And the GM's side of a fight: several foes at once, and what's asked of the players.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { pickPlace } from "./menus";
+import { pickPlace, openCharacter } from "./menus";
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
@@ -43,10 +43,7 @@ async function start(page: Page, campaign: Record<string, unknown> = {}, carried
   await Promise.all([page.waitForEvent("load"), page.getByRole("alertdialog").getByRole("button", { name: "Restore" }).click()]);
 }
 async function play(page: Page) {
-  await page
-    .getByRole("button", { name: /^Aria Vell/ })
-    .first()
-    .click();
+  await openCharacter(page, /^Aria Vell/);
   await page.getByRole("tab", { name: "Play" }).click();
 }
 async function fight(page: Page) {
@@ -442,10 +439,7 @@ test("what's carried can be sold, given away or dropped, some or all of it", asy
 
 test("a character's numbers say everything in full, nothing ends in dots", async ({ page }) => {
   await start(page);
-  await page
-    .getByRole("button", { name: /^Aria Vell/ })
-    .first()
-    .click();
+  await openCharacter(page, /^Aria Vell/);
   await page.getByRole("tab", { name: "Play" }).click();
   // Words that don't fit their box, cut or running over.
   const cut = (inside: string) => page.locator(inside).evaluateAll((all) => all.filter((e) => e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
@@ -472,10 +466,7 @@ test("a character's numbers say everything in full, nothing ends in dots", async
 
 test("the campaign's rules in Build fold into one line and stay as they were left", async ({ page }) => {
   await start(page, { rules: { allowedPacks: [], packNames: {}, houseRules: "- **Potions:** drinking your own is a Bonus Action.\n- Flanking gives nothing." } });
-  await page
-    .getByRole("button", { name: /^Aria Vell/ })
-    .first()
-    .click();
+  await openCharacter(page, /^Aria Vell/);
   const line = page.locator("summary").filter({ hasText: "Playing in Fixture campaign" });
   const potions = page.getByText("drinking your own is a Bonus Action.");
   await expect(line).toBeVisible();

@@ -67,7 +67,7 @@ export function ModifierEditor({ modifiers, onChange, hint }: Props) {
               {m.note ? <span className="text-ink-soft">, {m.note}</span> : ""}
               <button
                 type="button"
-                className="rounded-full px-1.5 leading-none text-ink-soft hover:bg-madder-wash hover:text-madder"
+                className="rounded-md px-1.5 leading-none text-ink-soft hover:bg-madder-wash hover:text-madder"
                 aria-label={t("Remove {name}", { name: describeModifier(m) })}
                 onClick={() => onChange(modifiers.filter((_, j) => j !== i))}
               >

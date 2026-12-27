@@ -289,6 +289,19 @@ and it will be taken out.
 | [Dragon's Mouth Spring](https://www.nps.gov/yell/learn/photosmultimedia/sounds-dragonsmouth.htm) | National Park Service / David Restivo | Public domain | `lair` |
 | [Dripping water, Deep underground, Sparkles, Portal and Heartbeat](https://github.com/WeaverCom/Weaver/blob/main/scripts/make-sounds.ts) | Weaver | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | `drip`, `dungeon`, `sparkles`, `portal`, `heart` |
 
+## Creatures
+
+Used in: the stitched creatures on the first page and on characters' pages (`src/ui/charts.ts`).
+
+They are counted-thread charts by Johann Sibmacher, from *Schön Neues Modelbuch* (Nuremberg, 1597), transcribed square
+by square into stitches; some squares were read wrong and may differ from the book. The book is in the public domain, and
+so are the pictures of it by [The Metropolitan Museum of Art](https://www.metmuseum.org/art/collection/search/357195)
+(objects [680631](https://www.metmuseum.org/art/collection/search/680631),
+[680635](https://www.metmuseum.org/art/collection/search/680635),
+[680637](https://www.metmuseum.org/art/collection/search/680637),
+[680644](https://www.metmuseum.org/art/collection/search/680644) and
+[680656](https://www.metmuseum.org/art/collection/search/680656)).
+
 ## Software libraries, fonts and icons
 
 Weaver is built with open-source libraries, and its fonts are under the SIL Open Font License. Every build of the

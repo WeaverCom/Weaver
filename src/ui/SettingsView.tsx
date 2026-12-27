@@ -282,7 +282,7 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
   return (
     <div className="flex w-full flex-col gap-5 md:h-full md:min-h-0">
       <header className="selvedge">
-        <PageTitle emblem="spool">{t("Settings")}</PageTitle>
+        <PageTitle>{t("Settings")}</PageTitle>
       </header>
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-5 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">

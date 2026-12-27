@@ -11,13 +11,16 @@ async function openOn(page: Page, day: string) {
     .click();
   await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Decoration" }).click();
 }
+const festive = (page: Page) => page.getByRole("switch", { name: "Festive decorations" });
 
-test("festival days decorate Weaver by themselves, and can be turned off", async ({ page }) => {
+test("festival days decorate Weaver by themselves once turned on", async ({ page }) => {
   await openOn(page, "2026-12-23");
-  const title = page.locator("header.selvedge");
+  await expect(page.locator("html")).not.toHaveAttribute("data-festival");
+  await expect(page.locator("[data-scene]")).toHaveCount(0);
+  await festive(page).click();
   await expect(page.locator("html")).toHaveAttribute("data-festival", "christmas");
-  // The page, the side bar and the gusts in front each have their scene, and none is in the way of a click.
-  for (const on of ["page", "cloth", "front"]) await expect(page.locator(`[data-scene=${on}]`).last()).toHaveCSS("pointer-events", "none");
+  // The page and the gusts in front each have their scene, and none is in the way of a click.
+  for (const on of ["page", "front"]) await expect(page.locator(`[data-scene=${on}]`).last()).toHaveCSS("pointer-events", "none");
   const painted = () =>
     page.locator("[data-scene=page] canvas").evaluate((c: HTMLCanvasElement) => {
       const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
@@ -36,24 +39,26 @@ test("festival days decorate Weaver by themselves, and can be turned off", async
   expect((await picture()) === before, "the scene holds still").toBe(true);
   await expect(page.getByText("Now: Christmas")).toBeVisible();
 
-  await page.getByRole("switch", { name: "Festive decorations" }).click();
+  await festive(page).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-festival");
   await expect(page.locator("[data-scene]")).toHaveCount(0);
-  await expect(title.locator("[data-motif=spool]")).toHaveCount(1);
-  await page.getByRole("switch", { name: "Embroidery" }).click();
-  await expect(title.locator("[data-motif]")).toHaveCount(0);
 
   // Kept after a reload, with the cloth set before the first paint.
   await page.getByRole("radio", { name: "Herringbone" }).check({ force: true });
   await page.getByRole("switch", { name: "Stitched edges" }).click();
+  await page.getByRole("switch", { name: "Embroidery" }).click();
   await page.reload();
+  // The first page keeps its title, without the creature.
+  await expect(page.locator("[data-stitched=title]")).toBeVisible();
+  await expect(page.locator("[data-stitched=bird]")).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-cloth", "herringbone");
-  await expect(page.locator("html")).toHaveAttribute("data-stitches", "off");
+  await expect(page.locator("html")).toHaveAttribute("data-stitches", "on");
   await expect(page.locator("html")).not.toHaveAttribute("data-festival");
 });
 
 test("an ordinary day has no festival, and says which comes next", async ({ page }) => {
   await openOn(page, "2026-07-15");
+  await festive(page).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-festival");
   await expect(page.getByText(/^Next: Halloween, .*24/)).toBeVisible();
   await page.getByRole("radio", { name: "Easter" }).check({ force: true });
@@ -69,6 +74,7 @@ test("on a phone the festive scene holds together while the page scrolls and the
   await page.addInitScript(() => {
     localStorage.setItem("weaver.webNoticeSeen", "1");
     localStorage.setItem("weaver.installHint", "dismissed");
+    localStorage.setItem("weaver.appearance", JSON.stringify({ version: 2, festive: "auto" }));
   });
   // Tall enough for the whole first page.
   await page.setViewportSize({ width: 360, height: 900 });
@@ -118,7 +124,7 @@ test("on a phone the festive scene holds together while the page scrolls and the
   expect(moved).toBeGreaterThan(20);
   expect(Math.round((await scene.boundingBox())!.y)).toBe(Math.round(c.y - moved));
   // The land has the room under the last button to itself.
-  const last = (await menu.getByRole("button", { name: "Import file" }).boundingBox())!;
+  const last = (await menu.getByText("Import file").boundingBox())!;
   const end = (await scene.boundingBox())!;
   expect(end.y + end.height - (last.y + last.height)).toBeGreaterThan(80);
   await context.close();

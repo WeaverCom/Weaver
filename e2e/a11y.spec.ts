@@ -24,7 +24,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
     await page.goto("./");
-    await page.getByRole("heading", { name: "Start a character" }).waitFor();
+    await page.getByRole("heading", { name: "Make a character, one choice at a time." }).waitFor();
     const problems: string[] = [];
     problems.push(...(await scan(page, "welcome")));
 

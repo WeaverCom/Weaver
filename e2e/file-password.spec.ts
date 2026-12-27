@@ -1,17 +1,14 @@
 // Files saved to pass on: with or without a password, on a computer and on a phone.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { characterList } from "./menus";
 
 const PASSWORD = "lantern copper wolf meadow";
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
-async function sidebar(page: Page) {
-  if (isPhone(page)) await page.getByRole("button", { name: "Open menu" }).click();
-}
-
 /** Presses "Export all", answers the question, and gives back the file's name and text. */
 async function exportAll(page: Page, password?: string) {
-  await sidebar(page);
+  await characterList(page);
   await page.getByRole("button", { name: /^Export all/ }).click();
   const dialog = page.getByRole("dialog", { name: "Save this file with a password?" });
   await expect(dialog).toBeVisible();
@@ -55,7 +52,7 @@ for (const [device, use] of [
       expect(locked.text).not.toContain("New hero");
 
       await page.reload();
-      await page
+      await (await characterList(page))
         .locator('input[type="file"]')
         .first()
         .setInputFiles({ name: locked.name, mimeType: "application/json", buffer: Buffer.from(locked.text) });

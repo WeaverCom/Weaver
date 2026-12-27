@@ -61,7 +61,7 @@ export const SHEET_SECTIONS: SheetSection[] = [
           <div key={a.ability} className="flex flex-col items-center rounded-md border border-line bg-surface px-2 pt-1.5 pb-2 text-center">
             <span className="font-serif text-[0.95rem] font-bold text-ink-soft max-sm:text-[min(0.95rem,3.6vw)]">{a.name}</span>
             <span className="mt-1 font-serif text-4xl leading-none font-bold">{fmt(a.modifier)}</span>
-            <span className="mt-1 rounded-full border border-line px-2 text-sm leading-snug tabular-nums">{a.score}</span>
+            <span className="mt-1 text-sm leading-snug text-ink-soft tabular-nums">{a.score}</span>
             <span className={cx("mt-1.5 w-full border-t border-line pt-1 text-sm", a.saveProficient ? "font-bold text-indigo" : "text-ink-soft")}>
               {t("save {mod}", { mod: fmt(a.save) })}
               {a.saveProficient && <span className="sr-only"> {t("(proficient)")}</span>}

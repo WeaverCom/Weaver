@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "./styles/shadcn-tailwind.css";
 
-/* Fonts ship with the app (no network): Alegreya for names and headings, Alegreya Sans for the interface. */
+/* Fonts ship with the app (no network): Texturina for names and headings, Alegreya for reading, Alegreya Sans for the interface. */
+@import "@fontsource/texturina/700.css";
 @import "@fontsource/alegreya/500.css";
 @import "@fontsource/alegreya/700.css";
 @import "@fontsource/alegreya/500-italic.css";
@@ -29,71 +30,88 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Palette: indigo dye on undyed cotton. Indigo is for actions, gold thread marks a choice still to
- * make, madder is for damage and danger, moss for "done". The shadcn/ui tokens below (background,
- * primary, muted...) are defined from these, so every component speaks the same palette.
+ * Palette: bright thread on bare cloth. The page is white and quiet; colour comes in whole areas (the menu, a
+ * character's panel) and in stitches. `indigo` is the thread in use, for actions and what's chosen; gold marks a choice
+ * still to make, madder is for damage and danger, moss for "done". The shadcn/ui tokens below (background, primary,
+ * muted...) are defined from these, so every component speaks the same palette.
  */
 :root {
-  --ground: #f1f2f7;
+  --ground: #ffffff;
   --surface: #ffffff;
-  --sunken: #e8eaf2;
-  --ink: #1e2246;
-  --ink-soft: #565b7d;
-  --line: #d8dbe8;
-  --line-strong: #c3c7da;
-  --indigo: #3f4aa8;
-  --indigo-wash: #e4e7f8;
+  --sunken: #f1f2f7;
+  --ink: #111118;
+  --ink-soft: #5a5c6c;
+  --line: #e0e2ea;
+  --line-strong: #a3a6b6;
+  --indigo: #1735ff;
+  --indigo-wash: #e8ebff;
   --on-indigo: #ffffff;
   /* Gold text and borders on light backgrounds (4.5:1 on white and on gold-wash). */
-  --gold: #8a6210;
-  --gold-wash: #f6ecd4;
-  /* Gold as a fill behind dark text (New character), and gold on the dark rail: brighter, same thread. */
-  --gold-fill: #c49536;
-  --gold-rail: #c49536;
-  --madder: #a93a46;
-  --madder-wash: #f7e3e5;
-  --moss: #3b7550;
-  --moss-wash: #e1efe5;
-  /* The rail: dyed-indigo cloth framing the app. */
-  --rail: #1e2246;
-  --rail-raised: #2a2f5c;
-  --rail-ink: #eceef8;
-  --rail-soft: #a9aed3;
-  --rail-line: #353b6e;
-  --radius: 0.5rem;
+  --gold: #835700;
+  --gold-wash: #fff1c4;
+  /* Gold as a fill behind dark text, and gold on the rail: brighter, same thread. */
+  --gold-fill: #ffd034;
+  --gold-rail: #ffd034;
+  /* Dyes: what characters are told apart by (their page, their shield), under text in on-dye. */
+  --dye-1: #1735ff;
+  --dye-2: #d10f2b;
+  --dye-3: #00704a;
+  --dye-4: #6a1fd0;
+  --dye-5: #c93400;
+  --dye-6: #006a80;
+  --on-dye: #ffffff;
+  --madder: #d10f2b;
+  --madder-wash: #ffe8eb;
+  --moss: #00704a;
+  --moss-wash: #dff5ea;
+  /* The rail: whole areas of colour, like the menu, the table's screen and the dice. */
+  --rail: #1735ff;
+  --rail-raised: #0c25d8;
+  --rail-ink: #ffffff;
+  --rail-soft: #dfe4ff;
+  --rail-line: #6d80ff;
+  --radius: 0rem;
+  /* Names and headings; the text people read at length; the interface. */
+  --display: "Texturina", "Alegreya", Georgia, serif;
   --serif: "Alegreya", Georgia, serif;
   --sans: "Alegreya Sans", system-ui, sans-serif;
   --base-size: 17px;
-  /* Text on gold buttons (New character). */
-  --on-gold: var(--rail);
+  /* Text on gold fills. */
+  --on-gold: #111118;
   color-scheme: light;
 }
 
-/* Dark: set by the theme setting (Settings), or the system setting when it is "Match my system". */
+/* Dark: the same cloth, dyed. Set by the theme setting (Settings), or the system when it is "Match my system". */
 :root[data-theme="dark"] {
-  --ground: #14162b;
-  --surface: #1c1f39;
-  --sunken: #101224;
-  --ink: #e6e7f2;
-  --ink-soft: #a2a6c6;
-  --line: #30345a;
-  --line-strong: #41467a;
-  --indigo: #9099f0;
-  --indigo-wash: #262b55;
-  --on-indigo: #14162b;
-  --gold: #e2b85c;
-  --gold-wash: #382c14;
-  --gold-fill: #e2b85c;
-  --gold-rail: #e2b85c;
-  --madder: #ef8c95;
-  --madder-wash: #3c1f26;
-  --moss: #8bcb9c;
-  --moss-wash: #1c3326;
-  --rail: #0e1020;
-  --rail-raised: #1b1e38;
-  --rail-ink: #e6e7f2;
-  --rail-soft: #8e93b8;
-  --rail-line: #262a4a;
+  --ground: #0d1033;
+  --surface: #0d1033;
+  --sunken: #191d4c;
+  --ink: #f3f4ff;
+  --ink-soft: #b0b5e0;
+  --line: #2a2f66;
+  --line-strong: #5f66ad;
+  --indigo: #98a5ff;
+  --indigo-wash: #20267a;
+  --on-indigo: #0d1033;
+  --gold: #ffd75e;
+  --gold-wash: #3a3010;
+  --gold-fill: #ffd034;
+  --gold-rail: #ffd034;
+  --dye-1: #2138e0;
+  --dye-2: #c4122d;
+  --dye-3: #00704a;
+  --dye-4: #6a1fd0;
+  --dye-5: #b03500;
+  --dye-6: #006a80;
+  --madder: #ff8a97;
+  --madder-wash: #461a35;
+  --moss: #6fdcab;
+  --moss-wash: #123f44;
+  --rail: #2138e0;
+  --rail-raised: #1629b4;
+  --rail-ink: #ffffff;
+  --rail-soft: #dce1ff;
+  --rail-line: #6d80ff;
   color-scheme: dark;
 }
 
@@ -192,19 +210,35 @@
   --radius: 0.65rem;
 }
 
+/* Dyes from the flavor's own colors: mauve, red, green, blue, peach, teal. */
+:root:is([data-look="latte"], [data-look="frappe"], [data-look="macchiato"], [data-look="mocha"]) {
+  --dye-1: var(--indigo);
+  --dye-2: var(--madder);
+  --dye-3: var(--moss);
+  --on-dye: var(--on-indigo);
+}
+/* Latte's own green, peach and teal are too light under its base color. */
+:root[data-look="latte"] { --dye-3: #2f7a1f; --dye-4: #1e66f5; --dye-5: #b84a05; --dye-6: #117579; }
+:root[data-look="frappe"] { --dye-4: #8caaee; --dye-5: #ef9f76; --dye-6: #81c8be; }
+:root[data-look="macchiato"] { --dye-4: #8aadf4; --dye-5: #f5a97f; --dye-6: #8bd5ca; }
+:root[data-look="mocha"] { --dye-4: #89b4fa; --dye-5: #fab387; --dye-6: #94e2d5; }
+
 /* Fonts. Monospace faces run a little smaller so lines keep a comfortable length. */
 :root[data-font="jetbrains"] {
+  --display: "JetBrains Mono Variable", ui-monospace, monospace;
   --serif: "JetBrains Mono Variable", ui-monospace, monospace;
   --sans: "JetBrains Mono Variable", ui-monospace, monospace;
   --base-size: 15px;
 }
 :root[data-font="maple"] {
+  --display: "Maple Mono", ui-monospace, monospace;
   --serif: "Maple Mono", ui-monospace, monospace;
   --sans: "Maple Mono", ui-monospace, monospace;
   --base-size: 15px;
 }
 
 :root[data-font="hyperlegible"] {
+  --display: "Atkinson Hyperlegible", system-ui, sans-serif;
   --serif: "Atkinson Hyperlegible", system-ui, sans-serif;
   --sans: "Atkinson Hyperlegible", system-ui, sans-serif;
 }
@@ -235,11 +269,11 @@
  * <html> with data-app-accent (Settings > Appearance). The character's wins inside its screens. Light and
  * dark pairs. data-accent="custom" carries its colours as inline variables (any colour the player picks).
  */
-[data-accent="sea"], :root[data-app-accent="sea"] { --indigo: #1f7a8c; --indigo-wash: color-mix(in oklab, #1f7a8c 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent="moss"], :root[data-app-accent="moss"] { --indigo: #3b7550; --indigo-wash: color-mix(in oklab, #3b7550 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent="plum"], :root[data-app-accent="plum"] { --indigo: #8a3f8f; --indigo-wash: color-mix(in oklab, #8a3f8f 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent="ember"], :root[data-app-accent="ember"] { --indigo: #b5502a; --indigo-wash: color-mix(in oklab, #b5502a 14%, var(--surface)); --on-indigo: #ffffff; }
-[data-accent="gold"], :root[data-app-accent="gold"] { --indigo: #8a6210; --indigo-wash: color-mix(in oklab, #8a6210 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="sea"], :root[data-app-accent="sea"] { --indigo: #006a80; --indigo-wash: color-mix(in oklab, #006a80 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="moss"], :root[data-app-accent="moss"] { --indigo: #00704a; --indigo-wash: color-mix(in oklab, #00704a 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="plum"], :root[data-app-accent="plum"] { --indigo: #7420c4; --indigo-wash: color-mix(in oklab, #7420c4 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="ember"], :root[data-app-accent="ember"] { --indigo: #c8280a; --indigo-wash: color-mix(in oklab, #c8280a 14%, var(--surface)); --on-indigo: #ffffff; }
+[data-accent="gold"], :root[data-app-accent="gold"] { --indigo: #835700; --indigo-wash: color-mix(in oklab, #835700 14%, var(--surface)); --on-indigo: #ffffff; }
 [data-accent], :root[data-app-accent] { --primary: var(--indigo); --accent: var(--indigo-wash); --ring: var(--indigo); --primary-foreground: var(--on-indigo); }
 :root[data-theme="dark"][data-app-accent="sea"] { --indigo: #6cc4d6; --on-indigo: #0c2a30; }
 :root[data-theme="dark"][data-app-accent="moss"] { --indigo: #8bcb9c; --on-indigo: #10281a; }
@@ -281,6 +315,19 @@
   --sidebar-border: var(--rail-line);
   --sidebar-ring: var(--gold-rail);
 }
+/*
+ * A character's panel: the accent as a whole area of colour, with everything on it in the ink that reads on that colour.
+ */
+.panel {
+  background: var(--banner);
+  color: var(--on-banner);
+  --gold: var(--gold-rail);
+  --ring: var(--on-banner);
+}
+.panel :focus-visible { outline-color: var(--on-banner); }
+:root, [data-accent], [data-app-accent] { --banner: var(--indigo); --on-banner: var(--on-indigo); }
+/* By night Weaver's own blue is deep enough to stay a colour; the lighter one is for text and links. */
+:root[data-theme="dark"][data-look="weaver"]:not([data-app-accent]) { --banner: var(--rail); --on-banner: var(--rail-ink); }
 /* Gold on the rail uses the rail's own gold (bright on the dark rail of the light theme). */
 .bg-rail { --gold: var(--gold-rail); }
 
@@ -320,6 +367,7 @@
   --color-gold: var(--gold);
   --color-gold-wash: var(--gold-wash);
   --color-gold-fill: var(--gold-fill);
+  --color-on-gold: var(--on-gold);
   /* Cloth lies flat: panels are told apart by their edges, not by a shadow under each one. */
   --shadow-xs: 0 0 #0000;
   --color-gold-rail: var(--gold-rail);
@@ -370,7 +418,8 @@
 
   --font-serif: var(--serif);
   --font-sans: var(--sans);
-  --font-heading: var(--font-serif);
+  --font-display: var(--display);
+  --font-heading: var(--display);
 }
 
 @layer base {
@@ -386,6 +435,11 @@
     font-family: var(--sans);
     font-size: calc(var(--base-size) * var(--scale, 1));
     line-height: var(--leading, 1.55);
+  }
+  /* A bold serif is a name or a heading, and those have their own face; the lighter serif is for reading. */
+  .font-serif.font-bold {
+    font-family: var(--display);
+    letter-spacing: -0.015em;
   }
   /* Phones: what scrolls into view (a focused box, a chosen step) stops below the sticky top bar and above
      the bottom bar, instead of under them. */
@@ -477,7 +531,7 @@
     cursor: pointer;
   }
   input[type="checkbox"] {
-    border-radius: 0.3rem;
+    border-radius: calc(var(--radius) * 0.5);
   }
   input[type="radio"] {
     border-radius: 999px;
@@ -525,48 +579,19 @@
   scroll-behavior: auto !important;
 }
 /* Settings > Appearance: corner roundness, over each look's own. */
-:root[data-radius="sharp"][data-radius] { --radius: 0.15rem; }
+:root[data-radius="sharp"][data-radius] { --radius: 0rem; }
 :root[data-radius="round"][data-radius] { --radius: 0.95rem; }
 
-/*
- * Woven cloth: a faint warp-and-weft texture on the rail, in the rail's own ink, with one gold weft
- * thread along the top.
- */
+/* Festival days: a thread in the day's two colours along the top of the cloth. */
 .weave {
-  background-image:
-    var(--weft, linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold) 70%, transparent) 20%, color-mix(in oklab, var(--gold) 70%, transparent) 80%, transparent)),
-    repeating-linear-gradient(0deg, color-mix(in oklab, var(--rail-ink) 3.4%, transparent) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(90deg, color-mix(in oklab, var(--rail-ink) 2.6%, transparent) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(135deg, color-mix(in oklab, var(--gold-rail) 3%, transparent) 0 1px, transparent 1px 11px);
-  background-size:
-    100% 3px,
-    auto,
-    auto,
-    auto;
-  background-repeat: no-repeat, repeat, repeat, repeat;
+  background-image: var(--weft, none);
+  background-size: 100% 3px;
+  background-repeat: no-repeat;
 }
 
-/*
- * Page titles sit on a selvedge: the woven edge of the cloth. A short gold thread is woven in, then it
- * runs on as loose stitches (the same language as the Build steps: solid is done, dashed is still loose).
- */
+/* The top of each page: its title, large, with room under it. */
 .selvedge {
   position: relative;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--line);
-}
-.selvedge::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 10rem;
-  height: 3px;
-  border-radius: 2px;
-  background:
-    linear-gradient(90deg, var(--gold-fill) 0 3.5rem, transparent 3.5rem),
-    repeating-linear-gradient(90deg, color-mix(in oklab, var(--gold-fill) 70%, transparent) 0 6px, transparent 6px 11px) 3.5rem 0 / 100% 100% no-repeat;
-  mask-image: linear-gradient(90deg, black 60%, transparent);
 }
 
 /*
@@ -613,20 +638,20 @@
 }
 
 /*
- * Festival days (core/festivals.ts): the gold thread along the cloth and under page titles is spun from the
+ * Festival days (core/festivals.ts): the thread along the cloth is spun from the
  * festival's two colours.
  */
-:root[data-festival] :is(.weave, .selvedge) {
+:root[data-festival] .weave {
   --twist-a: var(--thread-r);
   --twist-b: var(--thread-g);
   --weft: repeating-linear-gradient(90deg, var(--twist-a) 0 1.5rem, var(--twist-b) 1.5rem 3rem);
 }
-:root[data-festival="christmas"] :is(.weave, .selvedge) { --twist-b: var(--thread-m); }
-:root[data-festival="newyear"] :is(.weave, .selvedge) { --twist-a: var(--thread-b); }
-:root[data-festival="carnival"] :is(.weave, .selvedge) { --twist-a: var(--thread-b); --twist-b: var(--thread-m); }
-:root[data-festival="easter"] :is(.weave, .selvedge) { --twist-a: var(--thread-m); }
-:root[data-festival="midsummer"] :is(.weave, .selvedge) { --twist-a: var(--thread-m); --twist-b: var(--thread-r); }
-:root[data-festival="halloween"] :is(.weave, .selvedge) { --twist-a: var(--thread-o); --twist-b: var(--thread-b); }
+:root[data-festival="christmas"] .weave { --twist-b: var(--thread-m); }
+:root[data-festival="newyear"] .weave { --twist-a: var(--thread-b); }
+:root[data-festival="carnival"] .weave { --twist-a: var(--thread-b); --twist-b: var(--thread-m); }
+:root[data-festival="easter"] .weave { --twist-a: var(--thread-m); }
+:root[data-festival="midsummer"] .weave { --twist-a: var(--thread-m); --twist-b: var(--thread-r); }
+:root[data-festival="halloween"] .weave { --twist-a: var(--thread-o); --twist-b: var(--thread-b); }
 /* Snow lies on the panels at Christmas; at Halloween a web hangs in their corner. */
 @media screen {
   :root:is([data-festival="christmas"], [data-festival="halloween"]) .stitched::before {
@@ -652,31 +677,6 @@
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black'%3E%3Cpath d='M64 0 4 1M64 0 10 24M64 0 24 46M64 0 42 56M64 0 63 62M48 0Q50 4 50 6 53 9 54 11 57 14 59 15 62 15 64 16M34 0Q37 6 37 12 42 17 44 22 48 29 53 30 59 29 64 31M18 1Q23 10 22 18 30 26 33 34 40 43 47 44 56 43 64 47'/%3E%3C/svg%3E") no-repeat;
   }
 }
-:root[data-festival] .selvedge::after {
-  background: var(--weft);
-}
-
-/* Raised surfaces (dialogs) carry the banner's gold thread along their top edge. */
-.thread-top::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  border-radius: inherit;
-  background: linear-gradient(90deg, transparent, var(--gold-fill) 18%, var(--gold-fill) 82%, transparent);
-  pointer-events: none;
-}
-
-/* Hit points as a length of twisted yarn: the fill keeps its colour, with a faint twist across it. */
-.yarn {
-  background-image: repeating-linear-gradient(115deg, color-mix(in oklab, white 22%, transparent) 0 3px, transparent 3px 7px);
-}
-
-/* A step not woven yet: the thread is still loose, drawn as indigo stitches. */
-.thread-loose {
-  background-image: repeating-linear-gradient(180deg, color-mix(in oklab, var(--indigo) 45%, transparent) 0 4px, transparent 4px 8px);
-}
-
 /* Print: only the sheet, in black on white, with feature text expanded. */
 .print-only {
   display: none;

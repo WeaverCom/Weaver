@@ -416,7 +416,7 @@ function ChatPanel<P>({ scope, settings, onClose }: { scope: ChatScope<P>; setti
                         key={s}
                         type="button"
                         onClick={() => send(t(s))}
-                        className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-left text-sm transition-colors hover:border-indigo hover:text-indigo"
+                        className="rounded-md border border-line bg-surface px-3.5 py-1.5 text-left text-sm transition-colors hover:border-indigo hover:text-indigo"
                       >
                         {t(s)}
                       </button>

@@ -13,7 +13,8 @@ function previousFocusable(doc: Document, el: Element): HTMLElement | undefined 
   const at = all.indexOf(el as HTMLElement);
   for (let i = at - 1; i >= 0; i--) {
     const c = all[i];
-    if (!c.matches(":disabled") && c.getClientRects().length > 0) return c;
+    // Focus alone opens a tab, so only the open one will do.
+    if (!c.matches(":disabled, [role=tab]:not([aria-selected=true])") && c.getClientRects().length > 0) return c;
   }
   return undefined;
 }
