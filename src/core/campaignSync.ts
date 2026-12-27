@@ -18,7 +18,7 @@
  */
 import { trustedRulesSigner } from "./handover";
 import { Character, CHARACTER_RECORD } from "./character";
-import { isNewer } from "./versions";
+import { isNewer, readAhead, type Format } from "./versions";
 import { Campaign, CAMPAIGN_RECORD, joinCampaign, mergeParty, sharedCampaign, type LockedSection } from "./campaign";
 import { seal, unseal, type Signer } from "./seal";
 import type { SyncStore } from "./sync";
@@ -47,6 +47,8 @@ export interface CampaignCursor {
   seenAt?: string;
   /** GM: a fingerprint of the party board last written (it changes with the party, not the campaign's updatedAt). */
   boardSig?: string;
+  /** The format this Weaver knew when it read something newer without what it didn't know. Once it knows more, it's read again. */
+  ahead?: number;
   /** Player: updatedAt of each character last sent. */
   sent: Record<string, string>;
 }
@@ -59,6 +61,15 @@ export type Notice =
   | { kind: "blocked"; characterId: string; name: string }
   /** GM: a player's update changed decisions the GM locked; the GM's copy of those was kept. */
   | { kind: "lock-kept"; characterId: string; name: string; sections: LockedSection[] };
+
+/** Reads someone else's record. One from a newer Weaver is read without what's new, where that's safe, and `ahead` is set. */
+function readShared<T>(schema: { safeParse(raw: unknown): { success: true; data: T } | { success: false } }, format: Format, raw: unknown): { data?: T; ahead?: boolean } {
+  const whole = schema.safeParse(raw);
+  if (whole.success) return { data: whole.data };
+  const cut = readAhead(format, raw);
+  const partly = cut ? schema.safeParse(cut) : undefined;
+  return partly?.success ? { data: partly.data, ahead: true } : {};
+}
 
 export interface CampaignSyncResult {
   /** The campaign to save on this device when something changed. */
@@ -92,7 +103,10 @@ export async function syncCampaign(
     const keys = { ...c.keys };
     const accepted: Character[] = [];
     const removedIds: string[] = [];
-    for (const row of await t.listCharacters(cursor.seenAt)) {
+    // Updated since some were read without what was new in them: read them all once more.
+    const again = !!cursor.ahead && cursor.ahead < CHARACTER_RECORD.current;
+    if (again) delete cursor.ahead;
+    for (const row of await t.listCharacters(again ? undefined : cursor.seenAt)) {
       if (row.stamp && (!cursor.seenAt || row.stamp > cursor.seenAt)) cursor.seenAt = row.stamp;
       const opened = await unseal(row.text, { key });
       const gone = opened?.value as { removed?: boolean; id?: string } | undefined;
@@ -101,21 +115,23 @@ export async function syncCampaign(
         if (keys[row.id] && keys[row.id] === opened!.signer) removedIds.push(row.id);
         continue;
       }
-      const ch = opened && Character.safeParse(opened.value);
-      if (!ch?.success && opened && isNewer(CHARACTER_RECORD, opened.value)) {
+      const read = readShared(Character, CHARACTER_RECORD, opened?.value);
+      const ch = read.data;
+      if (!ch && opened && isNewer(CHARACTER_RECORD, opened.value)) {
         out.notices.push({ kind: "newer", name: String((opened.value as { name?: unknown }).name ?? "") });
         continue;
       }
-      if (!ch?.success || ch.data.ruleset !== c.ruleset) continue;
-      const pinned = keys[ch.data.id];
+      if (!ch || ch.ruleset !== c.ruleset) continue;
+      const pinned = keys[ch.id];
       if ((c.link?.dmKey && !opened!.signer) || (pinned && pinned !== opened!.signer)) {
-        if (ch.data.updatedAt > (c.party.find((p) => p.id === ch.data.id)?.updatedAt ?? "")) out.notices.push({ kind: "rejected-character", character: ch.data, signer: opened!.signer });
+        if (ch.updatedAt > (c.party.find((p) => p.id === ch.id)?.updatedAt ?? "")) out.notices.push({ kind: "rejected-character", character: ch, signer: opened!.signer });
         continue;
       }
-      if (!pinned && opened!.signer) keys[ch.data.id] = opened!.signer;
-      accepted.push(ch.data);
+      if (!pinned && opened!.signer) keys[ch.id] = opened!.signer;
+      if (read.ahead) cursor.ahead = CHARACTER_RECORD.current;
+      accepted.push(ch);
     }
-    const m = mergeParty(c, accepted, opts.openSections);
+    const m = mergeParty(c, accepted, opts.openSections, again);
     for (const k of m.kept) out.notices.push({ kind: "lock-kept", characterId: k.id, name: k.name, sections: k.sections });
     let merged = m.campaign;
     out.received = merged === c ? 0 : accepted.length;
@@ -135,14 +151,19 @@ export async function syncCampaign(
   const text = await t.readCampaign();
   if (text !== undefined) {
     const opened = await unseal(text, { key });
-    const remote = opened && Campaign.safeParse(opened.value);
-    if (!remote?.success && opened && isNewer(CAMPAIGN_RECORD, opened.value)) out.notices.push({ kind: "newer", name: c.name });
-    else if (!remote?.success || remote.data.id !== c.id || !(await trustedRulesSigner(c.link, remote.data, opened!.signer))) out.notices.push({ kind: "rejected-rules" });
-    else if (remote.data.updatedAt > c.updatedAt) {
-      out.campaign = joinCampaign(c, remote.data);
+    const read = readShared(Campaign, CAMPAIGN_RECORD, opened?.value);
+    const remote = read.data;
+    // The same campaign again, once this Weaver knows what it left out before.
+    const again = !!cursor.ahead && cursor.ahead < CAMPAIGN_RECORD.current && remote?.updatedAt === c.updatedAt;
+    if (!remote && opened && isNewer(CAMPAIGN_RECORD, opened.value)) out.notices.push({ kind: "newer", name: c.name });
+    else if (!remote || remote.id !== c.id || !(await trustedRulesSigner(c.link, remote, opened!.signer))) out.notices.push({ kind: "rejected-rules" });
+    else if (remote.updatedAt > c.updatedAt || again) {
+      out.campaign = joinCampaign(c, remote);
+      if (read.ahead) cursor.ahead = CAMPAIGN_RECORD.current;
+      else delete cursor.ahead;
       // A hand-over we just verified: from now on the new GM's key is the one we trust.
       if (opened!.signer && out.campaign.link && opened!.signer !== c.link?.dmKey && !c.link?.coDmKeys?.includes(opened!.signer))
-        out.campaign = { ...out.campaign, link: { ...out.campaign.link, dmKey: remote.data.link?.dmKey ?? opened!.signer } };
+        out.campaign = { ...out.campaign, link: { ...out.campaign.link, dmKey: remote.link?.dmKey ?? opened!.signer } };
       out.received++;
     }
   }

@@ -68,7 +68,7 @@ const en: GuideText = {
         {
           ol: [
             "Opens Weaver in Chrome or Edge.",
-            "Goes to **Campaigns** and clicks **Open campaign file…**, then picks your file.",
+            "Goes to **Campaigns** and clicks **Join with a file…**, then picks your file.",
             "Clicks **Choose the folder…** and selects the shared folder on their computer.",
             "Clicks **New character in this campaign**. That's it.",
           ],
@@ -174,21 +174,20 @@ const en: GuideText = {
       ],
     },
     {
-      title: "Send the campaign file to your players",
+      title: "Invite your players",
       body: [
-        { p: "Your players need one small file from you. It tells their Weaver about your campaign and how to reach it." },
-        { action: "share-file" },
-        { p: "Send that file to each player any way you like. Then each player:" },
+        { p: "Your players join with a link. Show them its code to scan with their phone's camera, or send it." },
+        { action: "invite" },
+        { p: "Then each player:" },
         {
           ol: [
-            "Opens Weaver in any browser.",
-            "Goes to **Campaigns** and clicks **Open campaign file…**, then picks your file.",
+            "Opens the link, in any browser.",
             "Types their name and clicks **Ask to join**.",
             "Waits for you. On your campaign page, a yellow box **Devices asking to join** shows their name: click **Approve**.",
             "After that, they click **New character in this campaign**.",
           ],
         },
-        { tip: "Only approve names you recognise. If someone else got the file, click **Decline** and they can't see anything." },
+        { tip: "Only approve names you recognise. If someone else got the link, click **Decline** and they can't see anything." },
       ],
     },
     {
@@ -294,7 +293,7 @@ const en: GuideText = {
             head: ["If you are…", "Do this"],
             rows: [
               ["The GM", "**Campaigns > New campaign**. In **Rules**, choose which books are allowed, the starting level and any house rules. Then connect your party (below) or send files by hand."],
-              ["A player", "**Campaigns > Open campaign file…** with the file your GM sent. Then **New character in this campaign**: you'll only see what your GM allowed."],
+              ["A player", "The link your GM sent, or **Campaigns > Join with a file…**. Then **New character in this campaign**: you'll only see what your GM allowed."],
             ],
           },
         },

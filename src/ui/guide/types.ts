@@ -13,6 +13,8 @@ export type ActionKey =
   | "paste-config"
   /** Save the campaign file to send to players. */
   | "share-file"
+  /** The link and QR code that let players in. */
+  | "invite"
   /** A button that opens the Firebase website in a new tab. */
   | "open-firebase";
 

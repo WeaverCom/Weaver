@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { kindTree } from "../../core/lore";
 import { TYPE_ICONS } from "./icons";
-import { suggestedKinds, suggestedTypes } from "./WorldView";
+import { suggestedKinds, suggestedTypes } from "./kinds";
 
 describe("suggested kinds", () => {
   it("have icons the GM can pick, distinct names, and sorts under their kind", () => {

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { newCharacter, type Character } from "./character";
-import { newCampaign, parseCampaignFile, campaignFile, touch, type Campaign } from "./campaign";
+import { CHARACTER_RECORD, newCharacter, type Character } from "./character";
+import { CAMPAIGN_RECORD, newCampaign, parseCampaignFile, campaignFile, touch, type Campaign } from "./campaign";
 import { folderTransport, syncCampaign, type CampaignCursor } from "./campaignSync";
 import { newIdentity } from "./identity";
 import { newCampaignKey, seal } from "./seal";
 import { memoryStore } from "./sync";
 import { answer, inbox, send, setBond, settle } from "./party";
 import { ContentRegistry } from "./registry";
+import { oldestReader } from "./versions";
 
 const later = (iso: string, s = 1) => new Date(Date.parse(iso) + s * 1000).toISOString();
 
@@ -159,5 +160,53 @@ describe("campaign sync", () => {
     await syncCampaign(tr, player, { signer: playerId.signing, mine: [], gone: [hero.id], cursor: p1.cursor });
     r = await syncCampaign(tr, withHero, { signer: dmId.signing, cursor: r.cursor });
     expect(r.campaign?.party).toEqual([]);
+  });
+
+  describe("people on different releases", () => {
+    /** What a Weaver one format ahead would save: something new in it, and the oldest format that can read it. */
+    const ahead = <T extends { v: number }>(record: T, readableFrom = record.v) => ({ ...record, v: record.v + 1, readableFrom, somethingNew: { kept: true } });
+
+    it("a player still gets the campaign of a GM with a newer Weaver, without what's new, and in full once updated", async () => {
+      const { dmId: D, playerId: P, tr: T, dm, player } = await setup();
+      const shared = { ...dm, role: "player", description: "Rain over the harbor.", updatedAt: "2026-05-01T00:00:00.000Z" };
+      await T.writeCampaign(await seal(ahead(shared), { key: dm.link!.key, signer: D.signing }));
+      const r = await syncCampaign(T, player, { signer: P.signing });
+      expect(r.notices).toEqual([]);
+      expect(r.campaign).toMatchObject({ description: "Rain over the harbor.", v: CAMPAIGN_RECORD.current });
+      expect(r.cursor.ahead).toBe(CAMPAIGN_RECORD.current);
+      // The same campaign isn't read twice…
+      expect((await syncCampaign(T, r.campaign!, { signer: P.signing, cursor: r.cursor })).received).toBe(0);
+      // …until this Weaver is a newer one than the one that left something out.
+      const updated = await syncCampaign(T, r.campaign!, { signer: P.signing, cursor: { ...r.cursor, ahead: CAMPAIGN_RECORD.current - 1 } });
+      expect(updated.received).toBe(1);
+    });
+
+    it("a GM still gets the character of a player with a newer Weaver, and never writes it back", async () => {
+      const { dmId: D, playerId: P, tr: T, dm, folder } = await setup();
+      const hero: Character = { ...newCharacter("Mira"), campaignId: dm.id };
+      await T.writeCharacter(hero.id, await seal(ahead(hero), { key: dm.link!.key, signer: P.signing }));
+      const before = JSON.stringify(Object.entries(folder.files).filter(([k]) => k.includes(hero.id)));
+      const r = await syncCampaign(T, dm, { signer: D.signing });
+      expect(r.campaign!.party.map((x) => x.name)).toEqual(["Mira"]);
+      expect(JSON.stringify(Object.entries(folder.files).filter(([k]) => k.includes(hero.id)))).toBe(before);
+      const updated = await syncCampaign(T, r.campaign!, { signer: D.signing, cursor: { ...r.cursor, ahead: CHARACTER_RECORD.current - 1 } });
+      expect(updated.received).toBe(1);
+      // Still ahead of this one, so it stays marked.
+      expect(updated.cursor.ahead).toBe(CHARACTER_RECORD.current);
+    });
+
+    it("everything saved says which formats can read it", () => {
+      expect(newCharacter("Mira").readableFrom).toBe(oldestReader(CHARACTER_RECORD));
+      expect(newCampaign("Tuesday", "5e-2024").readableFrom).toBe(oldestReader(CAMPAIGN_RECORD));
+    });
+
+    it("a change an older Weaver can't do without is still refused, and said", async () => {
+      const { dmId: D, playerId: P, tr: T, dm, player } = await setup();
+      const shared = { ...dm, role: "player", updatedAt: "2026-05-01T00:00:00.000Z" };
+      await T.writeCampaign(await seal(ahead(shared, CAMPAIGN_RECORD.current + 1), { key: dm.link!.key, signer: D.signing }));
+      const r = await syncCampaign(T, player, { signer: P.signing });
+      expect(r.campaign).toBeUndefined();
+      expect(r.notices).toEqual([{ kind: "newer", name: "Tuesday" }]);
+    });
   });
 });

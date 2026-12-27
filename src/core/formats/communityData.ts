@@ -1,5 +1,5 @@
 /**
- * Converter from the the community data format JSON data format to Weaver pack entities.
+ * Converter from the community data format to Weaver pack entities.
  *
  * Used in two places:
  * - scripts/build-srd.ts: builds the bundled core pack, keeping ONLY entries

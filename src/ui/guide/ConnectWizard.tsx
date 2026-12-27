@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Progress } from "@/components/ui/progress";
 import { Button, cx, inputClass } from "../kit";
+import type { Campaign } from "../../core/campaign";
+import { InviteButton } from "../Invite";
 import { FIRESTORE_RULES } from "../../platform/firebase";
 import { t } from "@/i18n";
 import { Blocks, useGuide } from "./Blocks";
@@ -24,9 +26,11 @@ interface Props {
   /** Connects with the pasted Firebase settings; resolves true when connected. */
   onConnectFirebase: (config: string) => Promise<boolean>;
   onShareFile: () => Promise<void>;
+  /** The campaign being connected, to invite its players at the end. */
+  campaign?: Campaign;
 }
 
-export function ConnectWizard({ kind, onClose, onChooseFolder, onConnectFirebase, onShareFile }: Props) {
+export function ConnectWizard({ kind, onClose, onChooseFolder, onConnectFirebase, onShareFile, campaign }: Props) {
   const guide = useGuide();
   const [step, setStep] = useState(0);
   const [done, setDone] = useState<Partial<Record<ActionKey, boolean>>>({});
@@ -135,6 +139,7 @@ export function ConnectWizard({ kind, onClose, onChooseFolder, onConnectFirebase
           </div>
         </div>
       );
+    if (k === "invite") return campaign ? <InviteButton campaign={campaign} /> : null;
     if (k === "share-file")
       return (
         <div className="flex flex-wrap items-center gap-3">

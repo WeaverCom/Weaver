@@ -82,7 +82,12 @@ To change a saved shape (renaming, moving or removing a field; adding a field wi
 2. Write the current samples again: `npm run format-sample -- src/core/fixtures/formats/latest`. Keep the
    release samples (`weaver-<version>-*`): `src/core/versions.test.ts` opens every one and checks nothing
    is lost.
-3. Say in a changelog fragment (`changelog.d/`) that the release changes a format (older releases won't
+3. If a Weaver that doesn't know the change can still use the record without it (a new optional field or list, not a
+   renamed one or a new meaning), mark the step `older: true`. People who play together can then be on different
+   releases: a player's Weaver reads the GM's newer campaign, and the GM's a player's newer character, without what's
+   new, and in full once updated. New allowed values of an existing field (a new kind of effect) don't need the mark
+   to be safe: a record that uses one is refused, the others open.
+4. Say in a changelog fragment (`changelog.d/`) that the release changes a format (older releases won't
    open what it saves).
 
 ## Releases

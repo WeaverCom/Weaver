@@ -41,6 +41,7 @@ import { announceToDm } from "./ui/activity";
 import { campaignNews, reminders, topicOf } from "./core/notifications";
 import { closeNotifications, forgetNotifications, NotificationBell, notify, startNotifications } from "./ui/notifications";
 import type { CampaignTarget } from "./ui/CampaignsView";
+import { InviteHost } from "./ui/Invite";
 import { newEvents } from "./core/activity";
 import { offeredTo } from "./core/contentRules";
 import { choicesToMake, mixedEntries, mixStatus } from "./core/mixing";
@@ -49,7 +50,7 @@ import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
 import { SoundButton } from "./ui/sound/SoundSection";
-import { ChevronDown, ChevronsLeft, ChevronsRight, Download, Flag, Loader2, Menu, Plus, RefreshCw, Search, Upload } from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight, Crown, Download, Flag, Loader2, Menu, Plus, RefreshCw, Search, Telescope, Upload, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useMedia } from "@/hooks/use-media";
 import { isTauri } from "@tauri-apps/api/core";
@@ -289,6 +290,11 @@ export default function App() {
 
   const [campaignTarget, setCampaignTarget] = useState<CampaignTarget>();
   const requests = useRef(0);
+  const goToCampaigns = (target: Omit<CampaignTarget, "at">) => {
+    requests.current++;
+    setCampaignTarget({ ...target, at: requests.current });
+    setTab("campaigns");
+  };
   useEffect(() => {
     startNotifications((n) => {
       setMenuOpen(false);
@@ -1078,22 +1084,47 @@ export default function App() {
                     onOpenedStep={clearOpenStep}
                   />
                 ) : (
-                  // An empty banner, waiting for a name: the same cloth every character's header is woven on.
-                  <div className="weave relative isolate mx-auto mt-6 w-full max-w-3xl overflow-hidden rounded-xl border border-rail-line bg-rail text-rail-ink md:mt-12">
-                    <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-                    <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10 sm:py-12">
-                      <WeaveMark large />
-                      <div className="min-w-0 flex-1">
-                        <h2 className="font-serif text-4xl leading-tight font-bold md:text-5xl">{t("Start a character")}</h2>
-                        <p className="mt-3 max-w-[52ch] text-rail-soft">
-                          {t("Weaver walks you through species, background, ability scores and class, and explains each choice as you go. You can change anything later.")}
-                        </p>
-                        <Button variant="gold" size="lg" className="mt-6" onClick={() => createCharacter()}>
-                          <Plus /> {t("New character")}
-                        </Button>
+                  <>
+                    {/* An empty banner, waiting for a name: the same cloth every character's header is woven on. */}
+                    <div className="weave relative isolate mx-auto mt-6 w-full max-w-3xl overflow-hidden rounded-xl border border-rail-line bg-rail text-rail-ink md:mt-12">
+                      <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
+                      <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10 sm:py-12">
+                        <WeaveMark large />
+                        <div className="min-w-0 flex-1">
+                          <h2 className="font-serif text-4xl leading-tight font-bold md:text-5xl">{t("Start a character")}</h2>
+                          <p className="mt-3 max-w-[52ch] text-rail-soft">
+                            {t("Weaver walks you through species, background, ability scores and class, and explains each choice as you go. You can change anything later.")}
+                          </p>
+                          <Button variant="gold" size="lg" className="mt-6" onClick={() => createCharacter()}>
+                            <Plus /> {t("New character")}
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                    <ul aria-label={t("Other ways to start")} className="mx-auto grid w-full max-w-3xl gap-3 sm:grid-cols-3">
+                      {(
+                        [
+                          [Crown, t("I'm running a game"), t("Make a campaign and invite your players."), { create: true }],
+                          [UserPlus, t("I'm joining a game"), t("Open the link your GM sent you."), { join: true }],
+                          [Telescope, t("Just looking"), t("Walk around a small campaign that's ready to play."), { sample: true }],
+                        ] as const
+                      ).map(([Icon, title, what, target]) => (
+                        <li key={title}>
+                          <button
+                            type="button"
+                            onClick={() => goToCampaigns(target)}
+                            className="stitched flex h-full w-full flex-col items-start gap-1 rounded-xl border border-line bg-surface p-4 text-left shadow-xs transition-colors hover:border-indigo max-sm:flex-row max-sm:items-center max-sm:gap-3"
+                          >
+                            <Icon aria-hidden className="size-6 shrink-0 text-gold" />
+                            <span>
+                              <span className="block font-serif text-lg font-bold">{title}</span>
+                              <span className="block text-sm text-ink-soft">{what}</span>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 ))}
               {tab === "compendium" && (
                 <Compendium
@@ -1167,13 +1198,10 @@ export default function App() {
         characterLabel={characterLabel}
         onPage={goTo}
         onCharacter={openCharacter}
-        onCampaign={(id, entry) => {
-          requests.current++;
-          setCampaignTarget({ id, section: entry ? "world" : "overview", entry, at: requests.current });
-          setTab("campaigns");
-        }}
+        onCampaign={(id, entry) => goToCampaigns({ id, section: entry ? "world" : "overview", entry })}
       />
       <AskHost />
+      <InviteHost ready={!loading} campaigns={campaigns} onSave={saveCampaign} onJoined={(id) => goToCampaigns({ id })} />
       <CampaignConnectionHost campaigns={campaigns} />
       <FilePasswordHost />
       <FlagHost />

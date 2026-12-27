@@ -9,7 +9,7 @@ Weaver is a local-first character builder for 5th Edition fantasy games. It has 
 ## Principles
 
 - **Local-first.** Characters, packs and settings live on the device (IndexedDB inside the Tauri webview). There is no Weaver server and no account.
-- **Out of scope:** sync between devices, backups and data protection. Everything is stored as plain JSON, so users can sync with tools they choose (e.g. Firebase), but Weaver does not handle that.
+- **Connecting is the user's choice.** Devices sync, and campaigns connect, through a folder or a Firebase project the user owns (`platform/syncFolder.ts`, `platform/firebase.ts`). What goes there is sealed first (`core/seal.ts`).
 - **Content is data, never code.** Packs can't run anything. This is the main security boundary.
 - **The assistant is grounded.** It only recommends what the enabled packs contain, and it can't change the character; the user applies choices.
 
@@ -68,7 +68,7 @@ src/
     types.ts       provider-neutral contracts
     tools.ts       read-only tools over character + registry
     prompt.ts      static system prompt
-    providers/     one adapter per provider (anthropic.ts today)
+    providers/     one adapter per provider
   storage/db.ts    IndexedDB persistence
   ui/              React views
 packs/srd-5-2/     bundled official pack (SRD sample)
@@ -175,6 +175,10 @@ Weapon proficiency is matched against proficiency **text**, so "Martial weapons"
 - **Passwords:** every file saved to pass on (characters, campaign, transfer, pack, backup) goes through `saveShared` in `src/ui/filePassword.tsx`, which asks whether to give it a password; every file opened goes through `openShared`, which asks for it. A file with a password is a `weaver-sealed-file` (`src/core/vault.ts`) around the plain file, so the readers and format versions don't change.
 - Saving uses the native save dialog in the desktop app (`tauri-plugin-dialog` + `tauri-plugin-fs`, write permission only, scoped to the path the user picks) and a normal download in a browser.
 
+## Invitations
+
+`core/invite.ts`. A campaign connected through Firebase has a link (and its QR code) that players join with. It carries the campaign's id, name, rules edition, project, encryption key and the GM's public key, and nothing else about it: the rest arrives, signed by that key, once the GM approves the device. All of it sits after the `#`, which browsers never send to a server, and Weaver takes it out of the address as soon as it's read. A link that's cut short is refused, never read in part. Raise `VERSION` there when an older Weaver couldn't read a new link.
+
 ## Assistant
 
 - **Bring your own key.** The user enters a provider API key in Settings. Requests go straight from the webview to the provider (`dangerouslyAllowBrowser` in the Anthropic SDK is fine here: the key belongs to the user and stays on their device). Usage is billed to the user. The key is stored in the OS keychain through a Tauri command (`src-tauri/src/secrets.rs`); if no keychain is available it falls back to app storage, and Settings says so.
@@ -204,4 +208,4 @@ Done:
 9. **Assistant:** Claude and OpenAI-compatible adapters, streaming, conversations saved per character, proposals the player applies with one confirmed click.
 10. **Hardening:** API keys in the OS keychain (fallback: app storage, stated in Settings); pack zips unpacked in Rust with real-size streaming limits.
 
-Ideas (not planned yet): more assistant providers (each is one adapter file), a pack/registry browser inside the Workshop, companion/familiar sheets from creature entries, campaign-level settings (allowed packs per campaign).
+What comes next is in the [issues](https://github.com/WeaverCom/Weaver/issues).

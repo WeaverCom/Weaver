@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { mergeParty, touch, type Campaign, type LockedSection } from "../core/campaign";
 import type { Character } from "../core/character";
 import { folderTransport, NotApprovedError, syncCampaign, type CampaignCursor, type CampaignTransport, type Notice } from "../core/campaignSync";
+import { stillWaiting } from "../core/invite";
 import { newCampaignKey } from "../core/seal";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder } from "../platform/syncFolder";
 import { claimProject, FIRESTORE_RULES, firebaseTransport, parseFirebaseConfig, UnreachableError, type FirebaseTransport, type Member } from "../platform/firebase";
@@ -17,6 +18,7 @@ import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ConnectWizard, type WizardKind } from "./guide/ConnectWizard";
 import { useSyncState } from "./sync";
 import { ask } from "./confirm";
+import { InviteButton } from "./Invite";
 import { askIfTaken } from "./firebaseOwner";
 import { notify } from "./notifications";
 import { t } from "@/i18n";
@@ -121,6 +123,9 @@ const store = {
     }
   },
 };
+
+/** Player: the name their GM sees when they ask to join. */
+export const rememberName = (campaignId: string, name: string) => store.set(nameKey(campaignId), name.trim() || t("A player"));
 
 async function transportFor(c: Campaign): Promise<CampaignTransport | undefined> {
   if (!c.link) return undefined;
@@ -358,7 +363,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
   }
 
   async function sendRequest() {
-    store.set(nameKey(c.id), name.trim() || t("A player"));
+    rememberName(c.id, name);
     await syncCampaignsNow(c.id);
   }
 
@@ -376,7 +381,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
     patch(c.id, { notices: (s?.notices ?? []).filter((x) => x !== n) });
   }
 
-  const assistant = <ConnectWizard kind={wizard} onClose={() => setWizard(null)} onChooseFolder={linkFolder} onConnectFirebase={linkFirebase} onShareFile={onShare} />;
+  const assistant = <ConnectWizard kind={wizard} onClose={() => setWizard(null)} onChooseFolder={linkFolder} onConnectFirebase={linkFirebase} onShareFile={onShare} campaign={c} />;
   const canFolders = folderSyncSupported();
   const sync = useSyncState();
 
@@ -487,7 +492,12 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
             </div>
           </Note>
         )}
-        {s?.status === "pending" && <Note tone="info">{t("Waiting for your GM to approve this device. This page checks again by itself.")}</Note>}
+        {s?.status === "pending" && (
+          <Note tone="info">
+            {t("Waiting for your GM to approve this device. This page checks again by itself.")}
+            {stillWaiting(c) && ` ${t("Their rules arrive then, so wait before making a character.")}`}
+          </Note>
+        )}
         {s?.status === "declined" && <Note tone="error">{t("Your GM declined this device. Talk to them if that's a mistake.")}</Note>}
 
         {dm && (s?.requests.length ?? 0) > 0 && (
@@ -550,6 +560,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
               <RefreshCw className={cx(s.busy && "animate-spin")} /> {t("Sync now")}
             </Button>
           )}
+          {dm && <InviteButton size="sm" campaign={c} />}
           {dm && c.link.kind === "firebase" && <MembersButton campaign={c} />}
           {dm && c.link.kind === "firebase" && <RulesButtons projectId={c.link.projectId} />}
           {dm && (

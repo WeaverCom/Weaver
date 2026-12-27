@@ -6,7 +6,7 @@ import { PhoneBar } from "./PhoneMenu";
 import { visibleTies } from "../core/party";
 import { MentionArea, WorldRefsProvider, worldRefsOf } from "./mentions";
 import { Written } from "./Markdown";
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Activity,
   BookOpen,
@@ -34,6 +34,7 @@ import {
   type LucideIcon,
   Dices,
   Store,
+  Telescope,
 } from "lucide-react";
 import { startingKinds } from "../core/languages";
 import { categoryName, languageName } from "./languageName";
@@ -47,6 +48,7 @@ import { partyRecap } from "../core/recap";
 import { isFrozen } from "../core/progress";
 import { choicesToMake } from "../core/mixing";
 import { HandoverPanel, MyPublicKey } from "./Handover";
+import { InviteButton, JoinDialog } from "./Invite";
 import { creatureToCombatant, creatureToNpc } from "../core/bridge";
 import { addCombatant } from "../core/campaignTools";
 import { LOOKUP_KINDS, LookupButton, LookupPanel } from "./Lookup";
@@ -105,6 +107,7 @@ import { PageTitle } from "./Embroidery";
 import { campaignNews } from "../core/notifications";
 import { notify } from "./notifications";
 import { CampaignConnectionNote } from "./CampaignConnection";
+import { sampleCampaign } from "./sampleCampaign";
 import { SoundSection } from "./sound/SoundSection";
 import { CalendarNotices, CalendarSection } from "./Calendar";
 
@@ -132,10 +135,15 @@ interface Props {
 
 /** Where a notification leads. */
 export interface CampaignTarget {
-  id: string;
-  section: Section;
+  id?: string;
+  section?: Section;
   /** A world entry to open there. */
   entry?: string;
+  /** Instead of a campaign: start a new one, or join one with a link. */
+  create?: boolean;
+  join?: boolean;
+  /** Or make the one to look around in. */
+  sample?: boolean;
   at: number;
 }
 
@@ -161,7 +169,10 @@ export function CampaignsView(props: Props) {
   useEffect(() => {
     if (!start) return;
     setEntry(start);
-    setOpenId(start.id);
+    setOpenId(start.id ?? null);
+    if (start.create) setCreating(true);
+    if (start.join) setJoining(true);
+    if (start.sample) void sample();
   }, [start?.at]);
   const synced = useSyncState().newer;
   /** Campaigns this Weaver is too old to open, on this device or in what it syncs with. */
@@ -170,11 +181,24 @@ export function CampaignsView(props: Props) {
   const closed = [...tooNew.values()].filter((x) => !campaigns.some((c) => c.id === x.id));
   const none = campaigns.length + closed.length === 0;
   const [creating, setCreating] = useState(false);
+  const [joining, setJoining] = useState(false);
   const open = campaigns.find((c) => c.id === openId);
   useEffect(() => {
     setCampaignPageOpen(true);
     return () => setCampaignPageOpen(false);
   }, []);
+
+  /** Makes the campaign to look around in, or opens the one there is. */
+  const sampling = useRef(false);
+  async function sample() {
+    if (sampling.current) return;
+    sampling.current = true;
+    const c = sampleCampaign(props.registryFor);
+    const old = campaigns.find((x) => x.role === "dm" && x.name === c.name);
+    if (!old) await onSave(c);
+    setOpenId((old ?? c).id);
+    sampling.current = false;
+  }
 
   async function join(files: FileList) {
     for (const f of await readFiles(files)) {
@@ -255,14 +279,22 @@ export function CampaignsView(props: Props) {
     </label>
   );
 
+  const linkButton = (primary?: boolean) => (
+    <Button variant={primary ? "primary" : undefined} onClick={() => setJoining(true)}>
+      <Link2 /> {t("Join with a link…")}
+    </Button>
+  );
+
   return (
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
+      {joining && <JoinDialog campaigns={campaigns} text="" onSave={onSave} onJoined={setOpenId} onClose={() => setJoining(false)} />}
       <header className="selvedge flex flex-wrap items-end justify-between gap-3">
         <div>
           <PageTitle emblem="tower">{t("Campaigns")}</PageTitle>
         </div>
         {!none && (
           <div className="flex flex-wrap gap-2">
+            {linkButton()}
             {joinButton()}
             {transferButton}
             <Button variant="primary" onClick={() => setCreating(true)}>
@@ -279,15 +311,23 @@ export function CampaignsView(props: Props) {
               <Crown className="size-6 text-gold" aria-hidden />
               <h3 className="font-serif text-2xl font-bold">{t("I'm the GM")}</h3>
               <p className="text-ink-soft">{t("Make a campaign: choose the books and rules, build your world, and invite your players.")}</p>
-              <Button variant="primary" className="mt-2" onClick={() => setCreating(true)}>
-                <Plus /> {t("New campaign")}
-              </Button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button variant="primary" onClick={() => setCreating(true)}>
+                  <Plus /> {t("New campaign")}
+                </Button>
+                <Button onClick={() => void sample()}>
+                  <Telescope /> {t("Look around a sample")}
+                </Button>
+              </div>
             </section>
             <section className="flex flex-col items-start gap-2 stitched rounded-xl border border-line bg-surface p-6 shadow-xs">
               <Users className="size-6 text-indigo" aria-hidden />
               <h3 className="font-serif text-2xl font-bold">{t("I'm a player")}</h3>
-              <p className="text-ink-soft">{t("Open the campaign file your GM sent you.")}</p>
-              <div className="mt-2">{joinButton(true)}</div>
+              <p className="text-ink-soft">{t("Open the link your GM sent you, or scan its code. A campaign file works too.")}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {linkButton(true)}
+                {joinButton()}
+              </div>
             </section>
           </div>
         ) : (
@@ -413,7 +453,7 @@ function CampaignPage({
   start,
 }: Props & { campaign: Campaign; onBack: () => void }) {
   const dm = c.role === "dm";
-  const [section, setSection] = useState<Section>(start?.id === c.id ? start.section : "overview");
+  const [section, setSection] = useState<Section>((start?.id === c.id && start.section) || "overview");
   /** The page to open inside the section, when a link names one. */
   const [page, setPage] = useState<{ id?: string; n: number }>({ n: 0 });
   const go = (to: Section, at?: string) => {
@@ -782,6 +822,7 @@ function Overview({
           <span className="min-w-[min(100%,12rem)] flex-1">
             {c.link ? t("The party is connected: characters and rule changes travel by themselves.") : t("Not connected: players send you their character files by hand.")}
           </span>
+          <InviteButton size="sm" campaign={c} />
           <Button size="sm" onClick={() => onGo("connection")}>
             {c.link ? t("Manage") : t("Connect the party")}
           </Button>

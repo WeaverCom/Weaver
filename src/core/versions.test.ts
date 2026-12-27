@@ -10,7 +10,7 @@ import { acceptTransfer, TRANSFER_FILE } from "./handover";
 import { parsePackJson } from "./importPack";
 import { Pack, PACK_FORMAT } from "./schema";
 import { memoryStore, syncWith } from "./sync";
-import { defineFormat, isNewer, upgrade, versionOf } from "./versions";
+import { defineFormat, isNewer, readAhead, upgrade, versionOf } from "./versions";
 
 /**
  * Sample files from each released Weaver (written by that release's own code: `npm run format-sample`) and in
@@ -54,6 +54,25 @@ describe("format versions", () => {
     expect(upgrade(f, { a: 2 })).toMatchObject({ b: 4, v: 3 });
     expect(upgrade(f, { v: 2, b: 5 })).toMatchObject({ b: 10, v: 3 });
     expect(upgrade(f, { v: 3, b: 5 })).toEqual({ v: 3, b: 5 });
+  });
+  it("says the oldest format that can read a record, and reads a newer one only up to there", () => {
+    const shared = defineFormat({
+      kind: "shared",
+      field: "v",
+      oldest: "readableFrom",
+      current: 4,
+      steps: [
+        { to: 2, what: "renamed", up: (r) => r },
+        { to: 3, what: "a new list", older: true, up: (r) => r },
+        { to: 4, what: "a new field", older: true, up: (r) => r },
+      ],
+    });
+    expect(upgrade(shared, { a: 1 })).toEqual({ a: 1, v: 4, readableFrom: 2 });
+    expect(readAhead(shared, { v: 6, readableFrom: 4, b: 1 })).toEqual({ v: 4, readableFrom: 4, b: 1 });
+    expect(readAhead(shared, { v: 6, readableFrom: 5 })).toBeUndefined();
+    expect(readAhead(shared, { v: 6 })).toBeUndefined();
+    expect(readAhead(shared, { v: 4, readableFrom: 2 })).toBeUndefined();
+    expect(readAhead(f, { v: 9, readableFrom: 1 })).toBeUndefined();
   });
   it("counts a record without a number as version 1, and leaves a newer one untouched", () => {
     expect(versionOf(f, {})).toBe(1);
