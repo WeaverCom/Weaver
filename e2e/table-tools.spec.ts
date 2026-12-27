@@ -19,6 +19,7 @@ async function start(page: Page, role: "dm" | "player", campaign: Record<string,
   const [c] = backup.campaigns;
   // The sample file has some of everything: these tests start without.
   for (const k of ["tables", "shops", "worldCalendar", "rolls", "zero"]) delete c[k];
+  delete c.rules.haggling;
   const aria = { ...backup.characters[0], limits: [], purchases: [], ...hero, ...(role === "player" ? { campaignId: c.id } : {}) };
   backup.characters = role === "player" ? [aria] : [];
   backup.campaigns = [{ ...c, role, party: role === "dm" ? [aria] : [], ...campaign }];
@@ -110,15 +111,76 @@ test("a shop: the GM fills it and opens it, a player buys", async ({ page, brows
   await phone.setViewportSize({ width: 360, height: 740 });
   await pickPlace(phone, "Campaign section", "Shops");
   await expect(phone.getByText("In the purse: 19 gp")).toBeVisible();
-  await expect(phone.getByRole("button", { name: "Buy A castle" })).toBeDisabled();
+  // Too dear as it is, but the price can be talked down.
+  await phone.getByRole("button", { name: "Buy A castle" }).click();
+  const castle = phone.getByRole("dialog", { name: "Buy 1 × A castle?" });
+  await expect(castle.getByRole("button", { name: "Buy" })).toBeDisabled();
+  await castle.getByLabel("Price each, in gold").fill("4");
+  await expect(castle).toContainText("Aria Vell pays 4 gp.");
+  await castle.evaluate((d) => Promise.all(d.getAnimations({ subtree: true }).map((a) => a.finished)));
+  await shot(phone, "haggle-phone");
+  await castle.getByRole("button", { name: "Cancel" }).click();
   await phone.getByLabel("How many Potion of Healing").fill("2");
   await phone.getByRole("button", { name: "Buy Potion of Healing" }).click();
-  await phone.getByRole("alertdialog").getByRole("button", { name: "Buy" }).click();
+  await phone.getByRole("dialog").getByRole("button", { name: "Buy" }).click();
   await expect(phone.getByText("In the purse: 4 gp")).toBeVisible();
   await expect(phone.getByText("Sold out")).toBeVisible();
   await shot(phone, "shop-phone");
   expect(await sideways(phone)).toBeLessThanOrEqual(0);
   await phone.close();
+});
+
+test("only the GM gives discounts, when they choose to, and sees what was paid", async ({ page }) => {
+  const rope = { id: "i1", name: "Rope", priceCp: 1_000 };
+  const purchases = [{ id: "p1", shopId: "s1", item: "i1", name: "Rope", quantity: 2, paidCp: 1_500, at: AT }];
+  await start(page, "dm", { shops: [{ id: "s1", name: "The Copper Heron", open: true, items: [rope] }] }, { purchases });
+  await openCampaign(page);
+  await section(page, "Loot & shops");
+  await page.getByRole("tab", { name: "Shops" }).click();
+  await page.getByText("What the party bought (1)").click();
+  await expect(page.getByRole("list", { name: "What the party bought" })).toContainText("Aria Vell: 2 × Rope15 gp");
+  const discounts = page.getByRole("region", { name: "Discounts" });
+  await expect(discounts).toHaveCount(0);
+  await page.getByRole("combobox", { name: "When a character haggles" }).click();
+  await page.getByRole("option", { name: "Only I give discounts" }).click();
+  await discounts.getByRole("combobox", { name: "On what" }).click();
+  await page.getByRole("option", { name: "Rope" }).click();
+  await discounts.getByLabel("% off").fill("25");
+  await discounts.getByRole("button", { name: "Give discount" }).click();
+  await expect(discounts.getByText("Aria Vell: 25% off Rope")).toBeVisible();
+  await discounts.scrollIntoViewIfNeeded();
+  await shot(page, "discounts-gm");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await discounts.scrollIntoViewIfNeeded();
+  await shot(page, "discounts-gm-phone");
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await discounts.getByRole("button", { name: "Remove Aria Vell: 25% off Rope" }).click();
+  await expect(discounts.getByText("25% off")).toHaveCount(0);
+});
+
+test("a player pays the price the GM's discount leaves, and can't type another", async ({ page }) => {
+  const backup = JSON.parse(read("../src/core/fixtures/formats/latest-backup.json"));
+  const deals = [{ id: "d1", to: backup.characters[0].id, percent: 25 }];
+  const items = [
+    { id: "i1", name: "Rope", priceCp: 1_000 },
+    { id: "i2", name: "A castle", priceCp: 9_000_000 },
+  ];
+  const rules = { ...backup.campaigns[0].rules, haggling: "gm" };
+  await start(page, "player", { rules, shops: [{ id: "s1", name: "The Copper Heron", open: true, items, deals }] });
+  await openCampaign(page);
+  await section(page, "Shops");
+  await expect(page.getByText("In the purse: 19 gp")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Buy A castle" })).toBeDisabled();
+  await shot(page, "discount-player");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await shot(page, "discount-player-phone");
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await page.getByRole("button", { name: "Buy Rope" }).click();
+  const dialog = page.getByRole("dialog", { name: "Buy 1 × Rope?" });
+  await expect(dialog).toContainText("Aria Vell pays 7 gp 5 sp.");
+  await expect(dialog.getByLabel("Price each, in gold")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Buy" }).click();
+  await expect(page.getByText("In the purse: 11 gp 5 sp")).toBeVisible();
 });
 
 test("the world's calendar: days pass, and what happened is on the timeline", async ({ page }) => {

@@ -66,6 +66,7 @@ const campaign = fixed({
   rules: {
     ...base.rules,
     startingLanguages: ["rare"],
+    haggling: "gm",
     entries: {
       "srd-5-2:druid": { rule: "banned", kind: "class", name: "Druid" },
       "srd-5-2:evoker": { rule: "required", kind: "subclass", name: "Evoker", classRef: "srd-5-2:wizard" },
@@ -74,7 +75,17 @@ const campaign = fixed({
   id: "fixture0-campaign",
   party: characters.slice(0, 1),
   tables: [{ id: "table-1", name: "Weather", category: "weather", dice: "1d2", rows: [1, 2].map((from) => ({ from, weight: 1, text: from === 1 ? "Rain" : "Sun" })) }],
-  shops: [{ id: "shop-1", name: "The Copper Heron", description: "", open: true, items: [{ id: "shelf-1", name: "Rope", notes: "", priceCp: 100, stock: 3 }], buys: 50 }],
+  shops: [
+    {
+      id: "shop-1",
+      name: "The Copper Heron",
+      description: "",
+      open: true,
+      items: [{ id: "shelf-1", name: "Rope", notes: "", priceCp: 100, stock: 3 }],
+      buys: 50,
+      deals: [{ id: "deal-1", to: characters[0].id, item: "shelf-1", percent: 20 }],
+    },
+  ],
   worldCalendar: {
     months: [{ name: "Rainfall", days: 30 }],
     weekdays: [],

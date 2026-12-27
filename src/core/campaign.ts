@@ -61,6 +61,8 @@ export const CampaignRules = z.object({
   startingLanguages: z.array(z.string().min(1).max(40)).max(20).default([]),
   /** Everyone in the party sees everyone's rolls (and the GM's, except the secret ones). Off by default. */
   shareRolls: z.boolean().default(false),
+  /** Who lowers a shop's price: the players type what was agreed at the table, or only the GM gives discounts (Shop.deals). */
+  haggling: z.enum(["players", "gm"]).default("players"),
 });
 export type CampaignRules = z.infer<typeof CampaignRules>;
 
@@ -292,7 +294,7 @@ export type Encounter = z.infer<typeof Encounter>;
 export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
-  current: 9,
+  current: 10,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
@@ -314,6 +316,8 @@ export const CAMPAIGN_RECORD = defineFormat({
     { to: 8, what: "What the GM asks of characters (asks); hidden foes and their spent uses (combat.combatants.hidden, .used); what a shop pays (shops.buys)", up: (c) => c },
     // Nothing to change: only the ruleset's own at first.
     { to: 9, what: "Kinds of language characters may also start with (rules.startingLanguages)", up: (c) => c },
+    // Nothing to change: players type the price that was agreed, and no shop has discounts at first.
+    { to: 10, what: "Who lowers prices in shops (rules.haggling), and the discounts the GM gives (shops.deals)", up: (c) => c },
   ],
 });
 
@@ -339,6 +343,18 @@ export const ShopItem = z.object({
   stock: z.number().int().min(0).max(1_000_000).optional(),
 });
 export type ShopItem = z.infer<typeof ShopItem>;
+
+/** A discount the GM gives one character in a shop, until the GM takes it back. */
+export const ShopDeal = z.object({
+  id: z.string().min(1).max(100),
+  /** The character it's for. */
+  to: z.string().min(1).max(100),
+  /** The shelf's item id. Unset: everything in the shop. */
+  item: z.string().max(100).optional(),
+  /** How much comes off the price, in percent. */
+  percent: z.number().int().min(1).max(100),
+});
+export type ShopDeal = z.infer<typeof ShopDeal>;
 export const Shop = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(200),
@@ -350,6 +366,8 @@ export const Shop = z.object({
   items: z.array(ShopItem).max(500).default([]),
   /** What it pays for things the party sells, in % of their price. 0: it doesn't buy. */
   buys: z.number().int().min(0).max(100).default(0),
+  /** Discounts for single characters. They count only while the GM is the one who gives them (rules.haggling). */
+  deals: z.array(ShopDeal).max(500).default([]),
 });
 export type Shop = z.infer<typeof Shop>;
 
@@ -456,6 +474,7 @@ const CampaignShape = z.object({
     encumbrance: "",
     startingLanguages: [],
     shareRolls: false,
+    haggling: "players",
   }),
   /** The GM's copies of the party's characters (from their character files). */
   party: z.array(Character).default([]),

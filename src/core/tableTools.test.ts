@@ -15,7 +15,7 @@ import { keepsake } from "./keepsake";
 import { ContentRegistry } from "./registry";
 import { addGmRoll, rollFeed } from "./rollLog";
 import { type EntityInput, Pack } from "./schema";
-import { buy, leftOnShelf, offerFor, pay, purseCp, sellFor, soldCounts } from "./shops";
+import { addDeal, buy, leftOnShelf, offerFor, pay, priceFor, purseCp, salesOf, sellFor, soldCounts } from "./shops";
 import { addEntry, allTables, editRows, rollTable, rowsFromText, tableGaps, tableFromCampaign, textFromRows } from "./tables";
 import { addWorldDays, dateOf, dayNumber, eventsOn, moonPhase, newWorldCalendar, timeline, weekdayIndex, worldDateText } from "./worldCalendar";
 
@@ -133,7 +133,7 @@ describe("the world's calendar", () => {
 
 describe("shops", () => {
   const item = { id: "i", name: "Rope", notes: "", priceCp: 250, stock: 3 };
-  const shop: Shop = { id: "s", name: "Shop", description: "", open: true, items: [item], buys: 50 };
+  const shop: Shop = { id: "s", name: "Shop", description: "", open: true, items: [item], buys: 50, deals: [] };
   const purse = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
   it("sells for its share of the price, some or all of a stack", () => {
     const def = reg.all("item").find((x) => x.costCp && x.costCp >= 1_000)!;
@@ -177,6 +177,35 @@ describe("shops", () => {
     expect(shared.shops.map((s) => s.id)).toEqual(["s"]);
     expect(buy(after, shop, item, 2, 1, reg)).toBeUndefined();
     expect(buy(hero("Bob"), shop, item, 1, 3, reg)).toBeUndefined();
+  });
+  it("sells for the price agreed, and the GM sees what was paid", () => {
+    const after = buy(hero("Ann", { coins: { ...purse, gp: 2 } }), shop, item, 2, 3, reg, 90)!;
+    expect(purseCp(after.coins)).toBe(20);
+    expect(salesOf({ party: [after] }, "s")).toMatchObject([{ who: "Ann", purchase: { quantity: 2, paidCp: 180 } }]);
+    expect(salesOf({ party: [after] }, "elsewhere")).toEqual([]);
+    expect(buy(after, shop, item, 1, 1, reg, 21)).toBeUndefined();
+  });
+  it("gives the GM's best discount, to its character only, and only when the GM is the one who gives them", () => {
+    const gm = { haggling: "gm" } as const;
+    const deals = [
+      { id: "a", to: "ann", percent: 10 },
+      { id: "b", to: "ann", item: "i", percent: 25 },
+    ];
+    const cheap = { ...shop, deals };
+    const other = { ...item, id: "j", priceCp: 1 };
+    expect(priceFor(gm, cheap, item, "ann")).toBe(188);
+    expect(priceFor(gm, cheap, { ...item, id: "j" }, "ann")).toBe(225);
+    expect(priceFor(gm, cheap, item, "bob")).toBe(250);
+    expect(priceFor({ haggling: "players" }, cheap, item, "ann")).toBe(250);
+    expect(priceFor(gm, { deals: [{ id: "c", to: "ann", percent: 90 }] }, other, "ann")).toBe(1);
+    expect(priceFor(gm, { deals: [{ id: "c", to: "ann", percent: 100 }] }, other, "ann")).toBe(0);
+    // A new discount on the same thing takes the old one's place.
+    expect(addDeal(cheap, { to: "ann", percent: 50 }).map((d) => [d.item, d.percent])).toEqual([
+      ["i", 25],
+      [undefined, 50],
+    ]);
+    // It reaches the players with the shop.
+    expect(sharedCampaign(campaign({ shops: [cheap] })).shops[0].deals).toEqual(deals);
   });
 });
 

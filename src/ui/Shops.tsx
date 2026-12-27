@@ -5,18 +5,105 @@ import { toast } from "sonner";
 import type { Campaign, Shop, ShopItem } from "../core/campaign";
 import type { Character } from "../core/character";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
-import { addShop, buy, leftOnShelf, offerFor, priceText, purseCp, removeShop, shelfItem, soldCounts, updateShop } from "../core/shops";
+import { addDeal, addShop, buy, leftOnShelf, offerFor, priceFor, priceText, purseCp, removeShop, salesOf, shelfItem, soldCounts, updateShop } from "../core/shops";
 import { priceShare } from "../core/standing";
 import { ask } from "./confirm";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Badge, Button, cx, Disclosure, Field, inputClass, SelectBox } from "./kit";
 import { PartWithDialog, PriceInput } from "./itemActions";
 import { LookupPanel } from "./Lookup";
 import { MentionArea, MentionText } from "./mentions";
-import { t } from "@/i18n";
+import { getLocale, t } from "@/i18n";
 import { txName } from "@/i18n/content";
 
 const NOBODY = "__none__";
+const EVERYTHING = "__all__";
+
+/** The discounts the GM gives single characters in a shop. */
+function Discounts({ campaign: c, shop, onChange }: { campaign: Campaign; shop: Shop; onChange: (deals: Shop["deals"]) => void }) {
+  const active = c.party.filter((p) => p.status === "active");
+  const [who, setWho] = useState<string>();
+  const [what, setWhat] = useState(EVERYTHING);
+  const [percent, setPercent] = useState("10");
+  const to = active.find((p) => p.id === who) ?? active[0];
+  const item = shop.items.find((x) => x.id === what);
+  const off = Math.round(Number(percent));
+  const ok = !!to && off >= 1 && off <= 100;
+  return (
+    <section aria-label={t("Discounts")} className="flex flex-col gap-2">
+      <h4 className="font-medium">{t("Discounts")}</h4>
+      {shop.deals.length > 0 && (
+        <ul className="divide-y divide-line rounded-lg border border-line">
+          {shop.deals.map((d) => {
+            const name = c.party.find((p) => p.id === d.to)?.name ?? t("Someone who left the party");
+            const text = t("{name}: {n}% off {what}", { name, n: d.percent, what: d.item ? (shop.items.find((x) => x.id === d.item)?.name ?? "") : t("everything") });
+            return (
+              <li key={d.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
+                <span className="min-w-0 flex-1 break-words">{text}</span>
+                <button
+                  type="button"
+                  aria-label={t("Remove {name}", { name: text })}
+                  className="grid size-8 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
+                  onClick={() => onChange(shop.deals.filter((x) => x.id !== d.id))}
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {to ? (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ok) onChange(addDeal(shop, { to: to.id, percent: off, ...(item ? { item: item.id } : {}) }));
+          }}
+        >
+          <SelectBox className="w-auto max-w-full" aria-label={t("Who gets it")} value={to.id} onValueChange={setWho} options={active.map((p) => ({ value: p.id, label: p.name }))} />
+          <SelectBox
+            className="w-auto max-w-full"
+            aria-label={t("On what")}
+            value={item ? item.id : EVERYTHING}
+            onValueChange={setWhat}
+            options={[{ value: EVERYTHING, label: t("Everything") }, ...shop.items.map((x) => ({ value: x.id, label: x.name }))]}
+          />
+          <Field label={t("% off")} className="w-20">
+            <input type="number" min={1} max={100} className={inputClass} value={percent} onChange={(e) => setPercent(e.target.value)} />
+          </Field>
+          <Button type="submit" disabled={!ok}>
+            {t("Give discount")}
+          </Button>
+        </form>
+      ) : (
+        <p className="text-sm text-ink-soft">{t("Nobody is in the party yet.")}</p>
+      )}
+    </section>
+  );
+}
+
+/** Who bought what, and what they paid: where the GM sees the prices the players agreed on. */
+function Sales({ campaign, shop }: { campaign: Campaign; shop: Shop }) {
+  const sales = salesOf(campaign, shop.id);
+  if (!sales.length) return null;
+  return (
+    <Disclosure summary={<span className="text-sm font-medium text-indigo">{t("What the party bought ({n})", { n: sales.length })}</span>}>
+      <ul aria-label={t("What the party bought")} className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm">
+        {sales.map(({ who, purchase: p }) => (
+          <li key={p.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-1.5">
+            <span className="min-w-0 flex-1 break-words">
+              {who}: {p.quantity} × {p.name}
+            </span>
+            <span>{priceText(p.paidCp) || t("Free")}</span>
+            <span className="text-ink-soft">{new Date(p.at).toLocaleDateString(getLocale(), { day: "numeric", month: "short" })}</span>
+          </li>
+        ))}
+      </ul>
+    </Disclosure>
+  );
+}
 
 export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campaign; registry: ContentRegistry; onSave: (c: Campaign) => void }) {
   const [openId, setOpenId] = useState(c.shops[0]?.id);
@@ -48,6 +135,22 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
           <Plus /> {t("New shop")}
         </Button>
       </div>
+      {shop && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-ink-soft">{t("When a character haggles")}</span>
+          <SelectBox
+            size="sm"
+            className="w-auto max-w-full"
+            aria-label={t("When a character haggles")}
+            value={c.rules.haggling}
+            onValueChange={(v) => onSave({ ...c, rules: { ...c.rules, haggling: v as Campaign["rules"]["haggling"] } })}
+            options={[
+              { value: "players", label: t("Players type the agreed price") },
+              { value: "gm", label: t("Only I give discounts") },
+            ]}
+          />
+        </div>
+      )}
       {!shop && <p className="text-ink-soft">{t("Fill a shop's shelves, then open it: your players buy from their own device.")}</p>}
       {shop && (
         <section aria-label={shop.name} className="flex flex-col gap-4">
@@ -123,7 +226,7 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
                   type="button"
                   aria-label={t("Remove {name}", { name: x.name })}
                   className="mb-1 grid size-8 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink"
-                  onClick={() => set({ items: shop.items.filter((y) => y.id !== x.id) })}
+                  onClick={() => set({ items: shop.items.filter((y) => y.id !== x.id), deals: shop.deals.filter((d) => d.item !== x.id) })}
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -168,6 +271,8 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
               <Trash2 /> {t("Delete shop")}
             </Button>
           </form>
+          {c.rules.haggling === "gm" && <Discounts key={shop.id} campaign={c} shop={shop} onChange={(deals) => set({ deals })} />}
+          <Sales campaign={c} shop={shop} />
         </section>
       )}
     </div>
@@ -175,7 +280,7 @@ export function ShopsEditor({ campaign: c, registry, onSave }: { campaign: Campa
 }
 
 /** What the character carries that this shop would buy. */
-function SellTo({ shop, seller, registry, onUpdateCharacter }: { shop: Shop; seller: Character; registry: ContentRegistry; onUpdateCharacter: (c: Character) => void }) {
+function SellTo({ shop, fixed, seller, registry, onUpdateCharacter }: { shop: Shop; fixed: boolean; seller: Character; registry: ContentRegistry; onUpdateCharacter: (c: Character) => void }) {
   const [picked, setPicked] = useState<string>();
   const nameOf = (e: Character["inventory"][number]) => {
     const def = e.ref ? registry.get(e.ref) : undefined;
@@ -197,8 +302,63 @@ function SellTo({ shop, seller, registry, onUpdateCharacter }: { shop: Shop; sel
         options={wanted.map(({ e, cp }) => ({ value: e.id, label: `${nameOf(e)}${e.quantity > 1 ? ` (${e.quantity})` : ""}: ${priceText(cp)}` }))}
         onValueChange={setPicked}
       />
-      {entry && <PartWithDialog c={seller} e={entry} to={{ sell: shop }} registry={registry} onChange={onUpdateCharacter} onClose={() => setPicked(undefined)} />}
+      {entry && <PartWithDialog c={seller} e={entry} to={{ sell: shop, fixed }} registry={registry} onChange={onUpdateCharacter} onClose={() => setPicked(undefined)} />}
     </>
+  );
+}
+
+/** Asks before buying. Unless the price is `fixed`, the player can change it to what was agreed at the table. */
+function BuyDialog({
+  buyer,
+  name,
+  n,
+  price,
+  fixed,
+  onBuy,
+  onClose,
+}: {
+  buyer: Character;
+  name: string;
+  n: number;
+  price: number;
+  fixed: boolean;
+  onBuy: (eachCp: number) => void;
+  onClose: () => void;
+}) {
+  const [each, setEach] = useState(price);
+  const short = each * n > purseCp(buyer.coins);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (short) return;
+            onBuy(each);
+            onClose();
+          }}
+        >
+          <DialogTitle className="pr-6 font-serif text-xl">{t("Buy {n} × {name}?", { n, name })}</DialogTitle>
+          {!fixed && (
+            <Field label={t("Price each, in gold")} className="w-36">
+              <PriceInput cp={each} onChange={setEach} />
+            </Field>
+          )}
+          <DialogDescription aria-live="polite">
+            {short ? t("{name} can't afford it.", { name: buyer.name }) : t("{buyer} pays {price}.", { buyer: buyer.name, price: priceText(each * n) || t("nothing") })}
+          </DialogDescription>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="quiet" onClick={onClose}>
+              {t("Cancel")}
+            </Button>
+            <Button type="submit" variant="primary" disabled={short}>
+              {t("Buy")}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -207,6 +367,8 @@ export function ShopFront({ campaign: c, mine, registry, onUpdateCharacter }: { 
   const active = mine.filter((m) => m.status === "active");
   const [who, setWho] = useState<string>();
   const [many, setMany] = useState<Record<string, number>>({});
+  const [buying, setBuying] = useState<{ shop: Shop; item: ShopItem; n: number; price: number; left?: number }>();
+  const fixed = c.rules.haggling === "gm";
   const buyer = active.find((m) => m.id === who) ?? active[0];
   const sold = soldCounts(c.board, mine);
   if (!buyer) return <p className="text-ink-soft">{t("Add a character to this campaign (Your characters) to buy things.")}</p>;
@@ -232,13 +394,21 @@ export function ShopFront({ campaign: c, mine, registry, onUpdateCharacter }: { 
             {shop.items.map((x) => {
               const left = leftOnShelf(x, sold);
               const n = Math.max(1, Math.min(many[x.id] ?? 1, left ?? 1_000));
-              const short = x.priceCp * n > purse;
+              const price = priceFor(c.rules, shop, x, buyer.id);
+              // With a price still to agree on, a thin purse stops nobody from asking.
+              const short = fixed && price * n > purse;
               return (
                 <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
                   <span className="min-w-[min(10rem,100%)] flex-1">
                     <span className="font-medium">{x.name}</span>
                     <span className="block text-sm text-ink-soft">
-                      {priceText(x.priceCp) || t("Free")}
+                      {price < x.priceCp && (
+                        <>
+                          <span className="sr-only">{t("Usual price:")} </span>
+                          <s>{priceText(x.priceCp)}</s>{" "}
+                        </>
+                      )}
+                      <span className={cx(price < x.priceCp && "font-medium text-ink")}>{priceText(price) || t("Free")}</span>
                       {left !== undefined && left > 0 && `, ${t("{n} left", { n: left })}`}
                     </span>
                   </span>
@@ -261,15 +431,7 @@ export function ShopFront({ campaign: c, mine, registry, onUpdateCharacter }: { 
                         disabled={short}
                         title={short ? t("{name} can't afford it.", { name: buyer.name }) : undefined}
                         aria-label={t("Buy {name}", { name: x.name })}
-                        onClick={async () => {
-                          const price = priceText(x.priceCp * n) || t("nothing");
-                          if (!(await ask({ title: t("Buy {n} × {name}?", { n, name: x.name }), body: t("{buyer} pays {price}.", { buyer: buyer.name, price }), action: t("Buy") }))) return;
-                          const next = buy(buyer, shop, x, n, left, registry);
-                          if (!next) return toast.error(t("That couldn't be bought."));
-                          onUpdateCharacter(next);
-                          setMany({ ...many, [x.id]: 1 });
-                          toast.success(t("{name} is in {buyer}'s equipment.", { name: x.name, buyer: buyer.name }));
-                        }}
+                        onClick={() => setBuying({ shop, item: x, n, price, left })}
                       >
                         {t("Buy")}
                       </Button>
@@ -279,9 +441,27 @@ export function ShopFront({ campaign: c, mine, registry, onUpdateCharacter }: { 
               );
             })}
           </ul>
-          <SellTo shop={shop} seller={buyer} registry={registry} onUpdateCharacter={onUpdateCharacter} />
+          <SellTo shop={shop} fixed={fixed} seller={buyer} registry={registry} onUpdateCharacter={onUpdateCharacter} />
         </section>
       ))}
+      {buying && (
+        <BuyDialog
+          buyer={buyer}
+          name={buying.item.name}
+          n={buying.n}
+          price={buying.price}
+          fixed={fixed}
+          onClose={() => setBuying(undefined)}
+          onBuy={(eachCp) => {
+            const { shop, item, n, left } = buying;
+            const next = buy(buyer, shop, item, n, left, registry, eachCp);
+            if (!next) return toast.error(t("That couldn't be bought."));
+            onUpdateCharacter(next);
+            setMany({ ...many, [item.id]: 1 });
+            toast.success(t("{name} is in {buyer}'s equipment.", { name: item.name, buyer: buyer.name }));
+          }}
+        />
+      )}
     </div>
   );
 }
