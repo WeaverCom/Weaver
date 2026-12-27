@@ -10,6 +10,12 @@
  * what it doesn't know, and saving or syncing would then overwrite the full record with a cut-down copy).
  * The schemas refuse it, every reader leaves it untouched where it is, and the person is told to update.
  *
+ * One exception, for people who play together on different releases. A change an older Weaver can safely not know
+ * about (a new optional field, a new list) is marked `older: true`, and each record says the oldest format that can
+ * still read it. A player's Weaver then reads the GM's newer campaign, and a GM's a player's newer character
+ * (`readAhead`), without what's new. That's safe only there: the reader never writes that record back, and reads it
+ * again in full once updated. Everywhere else (a person's own devices, backups, files) a newer record is left alone.
+ *
  * Adding a format change:
  * 1. Raise `current` and add the step that turns version current-1 into current.
  * 2. Add a sample record saved in the old version to src/core/fixtures/formats/ (the tests load every one).
@@ -27,6 +33,8 @@ export interface Step {
   /** What changed, in a few words, for the record of formats. */
   what: string;
   up: (raw: Raw) => Raw;
+  /** Weavers that only know the format before can still read this one, without what's new. */
+  older?: true;
 }
 
 export interface Format {
@@ -36,6 +44,8 @@ export interface Format {
   field: string;
   /** The version this Weaver writes. */
   current: number;
+  /** The field saying the oldest format that can read the record, for records people share as they play. */
+  oldest?: string;
   /** One step per version after the first, in order: steps[i].to === i + 2. */
   steps: Step[];
 }
@@ -63,6 +73,23 @@ export function versionOf(f: Format, raw: unknown): number {
   return typeof v === "number" && Number.isInteger(v) && v >= 1 ? v : 1;
 }
 
+/** The oldest format whose Weavers can read what this one writes. */
+export function oldestReader(f: Format): number {
+  let v = f.current;
+  while (v > 1 && f.steps[v - 2].older) v--;
+  return v;
+}
+
+/**
+ * Someone else's record from a newer Weaver, as this one can read it: without what it doesn't know. Undefined when
+ * it can't. Only for a copy that's never written back (see above).
+ */
+export function readAhead(f: Format, raw: unknown): unknown {
+  if (!f.oldest || !isRaw(raw) || !isNewer(f, raw)) return undefined;
+  const oldest = raw[f.oldest];
+  return typeof oldest === "number" && oldest <= f.current ? { ...raw, [f.field]: f.current } : undefined;
+}
+
 /** Saved by a newer Weaver than this one: not to be read, changed or overwritten here. */
 export const isNewer = (f: Format, raw: unknown) => versionOf(f, raw) > f.current;
 
@@ -74,6 +101,7 @@ export function upgrade(f: Format, raw: unknown): unknown {
   if (!isRaw(raw) || isNewer(f, raw)) return raw;
   let out: Raw = { ...raw };
   for (let v = versionOf(f, raw); v < f.current; v++) out = f.steps[v - 1].up(out);
+  if (f.oldest) out[f.oldest] = oldestReader(f);
   return setPath(out, f.field, f.current);
 }
 

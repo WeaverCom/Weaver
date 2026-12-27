@@ -4,6 +4,7 @@
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
     "v": 10,
+    "readableFrom": 10,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",

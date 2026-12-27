@@ -63,6 +63,7 @@ type Old = Record<string, any>;
 export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
+  oldest: "readableFrom",
   current: 13,
   steps: [
     {
@@ -275,6 +276,8 @@ export const Character = z.preprocess(
   z.object({
     /** The saved format (CHARACTER_RECORD); a newer one is refused, so it's never read as if it were current. */
     v: z.number().int().max(CHARACTER_RECORD.current, NEWER).default(CHARACTER_RECORD.current),
+    /** The oldest format that can read it (core/versions.ts). */
+    readableFrom: z.number().int().optional(),
     id: z.string().min(1),
     name: z.string().min(1).max(200),
     ruleset: Ruleset,

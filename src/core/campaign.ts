@@ -294,6 +294,7 @@ export type Encounter = z.infer<typeof Encounter>;
 export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
+  oldest: "readableFrom",
   current: 10,
   steps: [
     // Nothing to change: both start empty.
@@ -455,6 +456,8 @@ const NOTHING_OF_THE_GM = {
 const CampaignShape = z.object({
   /** The saved format (CAMPAIGN_RECORD); a newer one is refused, so it's never read as if it were current. */
   v: z.number().int().max(CAMPAIGN_RECORD.current, NEWER).default(CAMPAIGN_RECORD.current),
+  /** The oldest format that can read it (core/versions.ts). */
+  readableFrom: z.number().int().optional(),
   id: z.string().min(1),
   name: z.string().min(1).max(200),
   ruleset: Ruleset,
@@ -599,6 +602,8 @@ export function mergeParty(
   c: Campaign,
   incoming: Character[],
   openSections?: (ch: Character) => Iterable<string>,
+  /** Take the ones that haven't changed too: they were read without something this Weaver has learned since. */
+  again = false,
 ): { campaign: Campaign; added: number; updated: number; skipped: number; kept: LockKept[] } {
   const party = [...c.party];
   let added = 0;
@@ -611,7 +616,7 @@ export function mergeParty(
     if (i < 0) {
       party.push(copy);
       added++;
-    } else if (ch.updatedAt > party[i].updatedAt) {
+    } else if (ch.updatedAt > party[i].updatedAt || (again && ch.updatedAt === party[i].updatedAt)) {
       const old = party[i];
       const broken = lockViolations(old, copy, lockedSections(c, old.id, totalLevel(old), openSections?.(old) ?? []), c);
       if (broken.length) {
