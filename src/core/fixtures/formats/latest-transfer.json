@@ -4,7 +4,7 @@
   "mode": "co-dm",
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 11,
+    "v": 12,
     "readableFrom": 10,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",

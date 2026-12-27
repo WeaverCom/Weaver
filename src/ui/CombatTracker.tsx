@@ -50,7 +50,8 @@ import { FighterSheet } from "./FighterSheet";
 import { UseDots } from "./foeUses";
 import { Badge, Button, cx, Disclosure, inputClass, SelectBox } from "./kit";
 import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
-import { fighterLook, HpLine, TurnPanel } from "./panels";
+import { HpYarn } from "./HpYarn";
+import { fighterLook, TurnPanel } from "./panels";
 import { TacticLine } from "./Tactics";
 
 /** How a fighter did on the last save: what damage halves for. */
@@ -344,10 +345,11 @@ export function CombatTracker({
                 setPicked([x.id]);
                 setTimeout(() => amountRef.current?.focus());
               }}
-              className="flex items-center gap-4 px-1 hover:bg-sunken max-md:flex-col max-md:items-end max-md:gap-1"
+              className="flex items-center gap-4 px-1 hover:bg-sunken max-md:flex-col max-md:items-end max-md:gap-0"
             >
               <span className="flex max-md:order-last md:w-40 xl:w-56">
-                <HpLine current={s.hp} max={s.hpMax ?? s.hp} className="[--stitch:0.32rem] md:[--stitch:0.5rem] xl:[--stitch:0.7rem]" />
+                <HpYarn current={s.hp} max={s.hpMax ?? s.hp} className="w-full max-md:hidden" />
+                <HpYarn short current={s.hp} max={s.hpMax ?? s.hp} className="w-13 md:hidden" />
               </span>
               <span className="flex min-w-20 items-baseline justify-end gap-1 leading-none max-md:min-w-0">
                 {waiting && <Hourglass role="img" aria-label={t("waiting for the player")} className="size-3 self-center text-gold" />}

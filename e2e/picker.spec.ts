@@ -71,7 +71,7 @@ for (const viewport of [
     // Pick one, then "Change": the list comes back (it wasn't on screen when the picker first measured).
     await page.getByRole("option").first().click();
     await page.getByRole("button", { name: /^Choose / }).click();
-    await page.getByRole("button", { name: "Change" }).click();
+    await page.getByRole("button", { name: "Change", exact: true }).click();
     await page.getByRole("listbox").waitFor();
     const first = await layout(page);
     const total = Number(/of (\d+)/.exec(first.pager)?.[1]);

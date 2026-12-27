@@ -14,6 +14,9 @@ import { useWide } from "@/hooks/use-media";
 import { Creature, creatureOf } from "./Creature";
 import { PageTitle } from "./Embroidery";
 import { FestiveScene } from "./festive/FestiveScene";
+import { HpYarn } from "./HpYarn";
+import { Likeness } from "./Likeness";
+import type { PortraitLook } from "./Portrait";
 import { Button, cx, ON_PANEL } from "./kit";
 import { dyeOf, dyeFor } from "./Sigil";
 
@@ -27,9 +30,9 @@ const dyed = (dye: string, ink = "var(--on-dye)"): Look => ({ style: { "--banner
 export const characterLook = (c: Character, registry: ContentRegistry): Look => (c.accent ? (accentProps(c.accent) as Look) : dyed(dyeOf(c, registry)));
 export const campaignLook = (c: Pick<Campaign, "id">): Look => dyed(dyeFor(c.id));
 
-/** Party members keep their own colour and creature; foes are black, and those of a kind share a creature. */
-export function fighterLook(x: Combatant, member: Character | undefined, registry: ContentRegistry): { look: Look; creature: CreatureName } {
-  if (member) return { look: characterLook(member, registry), creature: creatureOf(member) };
+/** Party members keep their own colour, and their portrait or creature; foes are black, and those of a kind share a creature. */
+export function fighterLook(x: Combatant, member: Character | undefined, registry: ContentRegistry): { look: Look; creature: CreatureName; portrait?: PortraitLook } {
+  if (member) return { look: characterLook(member, registry), creature: creatureOf(member), portrait: member.appearance.portrait ? member.appearance : undefined };
   return { look: dyed("var(--foe)", "var(--on-foe)"), creature: creatureOf({ id: x.creatureRef ?? x.name.replace(/\s+\d+$/, "") }) };
 }
 
@@ -75,25 +78,6 @@ export function PageHeader({ page, title, children }: { page: PageName; title: s
   );
 }
 
-/** The most stitches a line of hit points is drawn with. */
-const MOST = 20;
-
-/** Hit points in one line of stitches (each `--stitch` wide), to see at a glance; the numbers stand beside it. */
-export function HpLine({ current, max, className, onPanel }: { current: number; max: number; className?: string /** In the ink of the panel it stands on. */; onPanel?: boolean }) {
-  const count = Math.max(1, Math.min(MOST, max));
-  const sewn = max > 0 ? Math.min(count, Math.ceil((current / max) * count)) : 0;
-  return (
-    <svg aria-hidden viewBox={`0 0 ${count * 10} 10`} style={{ width: `calc(${count} * var(--stitch))` }} className={cx(!onPanel && "sewn", "block h-(--stitch) shrink-0 overflow-visible", className)}>
-      {Array.from({ length: count }, (_, i) => (
-        <g key={i} transform={`translate(${i * 10} 0)`}>
-          <circle cx="5" cy="5" r="0.9" className={onPanel ? "fill-current opacity-60" : "fill-line-strong"} />
-          <path d="M2.3 2.3l5.4 5.4M7.7 2.3l-5.4 5.4" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" className="transition-opacity duration-300" opacity={i < sewn ? 1 : 0} />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 /** A solid button on a panel, in the panel's colours turned around. */
 export const SOLID_ON_PANEL = "border-transparent bg-(--on-banner) text-(--banner) hover:border-transparent hover:bg-(--on-banner) hover:text-(--banner) hover:opacity-90";
 
@@ -102,6 +86,7 @@ export function TurnPanel({
   name,
   look,
   creature,
+  portrait,
   about,
   hp,
   waiting,
@@ -113,6 +98,7 @@ export function TurnPanel({
   name: string;
   look: Look;
   creature: CreatureName;
+  portrait?: PortraitLook;
   about?: ReactNode;
   hp?: { current: number; max?: number };
   /** Its player still has to answer for its hit points. */
@@ -148,7 +134,7 @@ export function TurnPanel({
             {end}
           </div>
         </div>
-        <Creature key={name} name={creature} className="size-24 shrink-0" />
+        <Likeness key={name} portrait={portrait} creature={creature} className="size-28 shrink-0" />
       </section>
     );
   return (
@@ -159,7 +145,7 @@ export function TurnPanel({
         {end}
       </div>
       {/* Another fighter: their creature is sewn anew. */}
-      <Creature key={name} name={creature} className="mt-4 min-h-32 w-full flex-1" />
+      <Likeness key={name} portrait={portrait} creature={creature} className="mt-4 min-h-32 w-full flex-1" />
       <p className="mt-6 font-serif text-[2.6rem] leading-[1.05] font-bold [overflow-wrap:anywhere] xl:text-5xl">{name}</p>
       {about && <p className="mt-1.5 text-lg">{about}</p>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
@@ -174,6 +160,7 @@ export function TurnPanel({
         )}
         {next}
       </div>
+      {hp && <HpYarn onPanel current={hp.current} max={hp.max ?? hp.current} className="mt-4 shrink-0" />}
     </section>
   );
 }
@@ -206,11 +193,11 @@ export function PartyPanel({
               <button type="button" onClick={() => onOpen(x.id)} className={cx(row, "min-h-12 items-center py-2")}>
                 <span className={cx(name, "text-xl")}>{x.name}</span>
                 {hp && (
-                  <span className="flex shrink-0 flex-col items-end gap-1 [--stitch:0.4rem]" title={t("Hit points")}>
+                  <span className="flex shrink-0 flex-col w-28 items-end gap-1" title={t("Hit points")}>
                     <span>
                       <b>{hp.current}</b> / {hp.max}
                     </span>
-                    <HpLine {...hp} />
+                    <HpYarn {...hp} className="w-full" />
                   </span>
                 )}
               </button>

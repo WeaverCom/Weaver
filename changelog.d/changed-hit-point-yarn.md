@@ -1,0 +1,1 @@
+- Hit points are a ball of yarn with two threads that cross each other, instead of a row of stitches: green, then gold at half, then red at a quarter. In Play, pull the thread to change them. It is the same in the party's list, in fights and on the table display.

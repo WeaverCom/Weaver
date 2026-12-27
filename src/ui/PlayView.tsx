@@ -1,4 +1,4 @@
-import { HpStitches } from "./HpStitches";
+import { HpYarn } from "./HpYarn";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { nameFromRef } from "../core/registry";
 import { MentionArea } from "./mentions";
@@ -465,11 +465,11 @@ function Vitals({ c, registry, onChange }: TabProps) {
             </span>
           )}
         </p>
-        <HpStitches
+        <HpYarn
           className="mt-3 max-w-md"
           current={hp.current}
           max={hp.max}
-          // Damage goes through temporary hit points first, so with some the stitches only show; the box says how much.
+          // Damage goes through temporary hit points first, so with some the yarn only shows; the box says how much.
           onSet={hp.temp > 0 ? undefined : (to) => onChange(to < hp.current ? damage(c, hp.current - to, registry) : heal(c, to - hp.current, registry))}
         />
         {/* Phones: the amount and its buttons share the width, with short names (temporary hit points on any narrow panel); large text wraps onto a second row. */}

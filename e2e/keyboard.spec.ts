@@ -128,6 +128,12 @@ test("plays a character with the keyboard: hit points, spell slots, conditions",
   await page.keyboard.press("Enter");
   await expect(hp).not.toHaveText(before);
   await focusKept(page, "taking damage");
+  // The thread is pulled with the arrow keys too.
+  const thread = page.getByRole("slider", { name: "Hit points" });
+  const left = Number(await thread.inputValue());
+  await thread.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(hp).toHaveText(new RegExp(`^${left + 1}\\b`));
 
   const sections = page.getByRole("tablist").filter({ has: page.getByRole("tab", { name: /^Spells/ }) });
   await arrowToTab(page, sections, /^Spells/);
