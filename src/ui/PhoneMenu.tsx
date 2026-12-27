@@ -7,7 +7,8 @@ import { type ReactNode, useState } from "react";
 import { Check, ChevronUp } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { t } from "@/i18n";
-import { cx } from "./kit";
+import { CHOSEN_ON_BAR, cx } from "./kit";
+import type { Look } from "./panels";
 
 export interface MenuPlace<T extends string = string> {
   id: T;
@@ -125,7 +126,10 @@ export function PhoneBar<T extends string>({
   main,
   value,
   onPick,
+  look,
 }: {
+  /** The colour of the page it belongs to. */
+  look: Look;
   label: string;
   all: string;
   places: MenuPlace<T>[];
@@ -134,11 +138,10 @@ export function PhoneBar<T extends string>({
   onPick: (id: T) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const button = (on: boolean) =>
-    cx("flex h-12 w-full items-center justify-center border-t-2 px-0.5 text-[min(1rem,4.1vw)] leading-tight", on ? "border-ink font-bold text-ink" : "border-transparent text-ink-soft hover:text-ink");
+  const button = (on: boolean) => cx("flex h-12 w-full items-center justify-center px-0.5 text-[min(1rem,4.1vw)] leading-tight", on && CHOSEN_ON_BAR);
   const elsewhere = !main.some((m) => m.id === value);
   return (
-    <nav aria-label={label} className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-2 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+    <nav {...look} aria-label={label} className="panel no-print fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
       <ul className="grid auto-cols-fr grid-flow-col gap-1">
         {main.map(({ id, short }) => {
           const p = places.find((x) => x.id === id);
@@ -146,14 +149,14 @@ export function PhoneBar<T extends string>({
           return (
             <li key={id} className="min-w-0">
               <button type="button" aria-current={id === value ? "page" : undefined} onClick={() => onPick(id)} className={button(id === value)}>
-                <span className="max-w-full truncate">{short ?? p.label}</span>
+                <span className="max-w-full truncate py-2.5">{short ?? p.label}</span>
               </button>
             </li>
           );
         })}
         <li className="min-w-0">
           <button type="button" data-places aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={button(elsewhere)}>
-            <span className="max-w-full truncate">{t("More")}</span>
+            <span className="max-w-full truncate py-2.5">{t("More")}</span>
           </button>
         </li>
       </ul>

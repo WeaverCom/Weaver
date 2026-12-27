@@ -4,14 +4,14 @@ import { MonitorPlay, Presentation, Square } from "lucide-react";
 import type { Campaign, DisplayChoice } from "../core/campaign";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { displayUrl } from "./DisplayScreen";
-import { Button, Chip, Field, inputClass, SelectBox } from "./kit";
+import { Button, Chip, cx, Field, inputClass, SelectBox } from "./kit";
 import { sceneName } from "./sound/SoundSection";
 import { loadSounds, playScene, stopSound, useSound } from "./sound/store";
 import { t } from "@/i18n";
 
 const NONE = "__none__";
 
-export function DisplayControls({ campaign: c, onSave }: { campaign: Campaign; onSave: (c: Campaign) => void }) {
+export function DisplayControls({ campaign: c, onSave, className }: { campaign: Campaign; onSave: (c: Campaign) => void; className?: string }) {
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState("10");
   const sound = useSound();
@@ -36,7 +36,7 @@ export function DisplayControls({ campaign: c, onSave }: { campaign: Campaign; o
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button aria-label={t("Display for the table")} title={t("Display for the table")} className="px-2.5 max-md:hidden">
+        <Button aria-label={t("Display for the table")} title={t("Display for the table")} className={cx("px-2.5 max-md:hidden", className)}>
           <Presentation />
         </Button>
       </PopoverTrigger>

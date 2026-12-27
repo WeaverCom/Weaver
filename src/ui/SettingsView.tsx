@@ -17,7 +17,7 @@ import { UpdateSettings } from "./updates";
 import { ContentTranslation } from "./ContentTranslation";
 import type { StoredPack } from "../storage/db";
 import { t } from "@/i18n";
-import { PageTitle } from "./Embroidery";
+import { PageHeader } from "./panels";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 interface Props {
@@ -281,9 +281,7 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
 
   return (
     <div className="flex w-full flex-col gap-5 md:h-full md:min-h-0">
-      <header className="selvedge">
-        <PageTitle>{t("Settings")}</PageTitle>
-      </header>
+      <PageHeader page="settings" title={t("Settings")} />
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-5 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
         {/* Phones: one button; tablets: a row of tabs; computers: the list on the left. */}

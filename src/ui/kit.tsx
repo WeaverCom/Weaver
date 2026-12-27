@@ -25,6 +25,9 @@ export function Button({ variant = "secondary", size = "md", ...rest }: ButtonHT
 /** A button standing on a character's panel: in the panel's own ink. */
 export const ON_PANEL = "border-current/45 bg-transparent text-current hover:border-current hover:bg-transparent hover:text-current";
 
+/** The chosen place in a phone's bottom bar: underlined, as beside a character on a computer. */
+export const CHOSEN_ON_BAR = "font-bold underline decoration-2 underline-offset-[7px]";
+
 /** Class names for native inputs and textareas, matching the shadcn/ui fields. */
 export const inputClass =
   "w-full min-w-0 rounded-lg border border-input bg-card px-3 py-1.5 text-[0.95rem] text-ink shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive";
@@ -227,7 +230,7 @@ export function Tabs<T extends string>({
   return (
     // Phones: the tabs wrap onto more lines, so none hides past the edge (`scroll` keeps one row instead). Wider screens: one row, which
     // scrolls sideways inside itself (with a fade on the hidden side) rather than widening the page.
-    // `stretch` (the phone's bottom bar): equal buttons with the icon above a small label, so all fit.
+    // `stretch` (the phone's bottom bar): equal buttons, in the ink of the panel they stand on.
     <UITabs value={value} onValueChange={(v) => onChange(v as T)} orientation={column ? "vertical" : "horizontal"} className={cx("max-w-full min-w-0", stretch && "w-full", className)}>
       <TabsList
         ref={list}
@@ -237,7 +240,7 @@ export function Tabs<T extends string>({
           column
             ? "w-full items-start justify-start overflow-visible bg-transparent p-0 text-current"
             : "h-10 max-w-full justify-start gap-x-5 overflow-x-auto bg-transparent p-0 [scrollbar-width:none] group-data-horizontal/tabs:h-10",
-          column ? "" : stretch ? "w-full gap-x-0 group-data-horizontal/tabs:h-auto" : !scroll && "max-sm:flex-wrap max-sm:overflow-visible max-sm:group-data-horizontal/tabs:h-auto",
+          column ? "" : stretch ? "w-full gap-x-0 text-current group-data-horizontal/tabs:h-auto" : !scroll && "max-sm:flex-wrap max-sm:overflow-visible max-sm:group-data-horizontal/tabs:h-auto",
           !column && !stretch && !scroll && "max-sm:[mask-image:none]",
           !column && fade,
         )}
@@ -254,7 +257,7 @@ export function Tabs<T extends string>({
               column
                 ? "h-9 flex-none text-lg text-current group-data-vertical/tabs:w-auto hover:text-current hover:underline hover:underline-offset-4 data-active:text-current data-active:no-underline group-data-vertical/tabs:after:inset-x-0 group-data-vertical/tabs:after:inset-y-auto group-data-vertical/tabs:after:right-0 group-data-vertical/tabs:after:bottom-0.5 group-data-vertical/tabs:after:h-0.5 group-data-vertical/tabs:after:w-auto dark:text-current dark:hover:text-current dark:data-active:text-current"
                 : stretch
-                  ? "h-11 min-w-0 flex-1 px-1 text-[min(1rem,4.2vw)] leading-tight"
+                  ? "h-12 min-w-0 flex-1 px-1 text-[min(1rem,4.2vw)] leading-tight text-current after:hidden hover:text-current data-active:text-current data-active:underline data-active:decoration-2 data-active:underline-offset-[7px] dark:text-current dark:hover:text-current dark:data-active:text-current"
                   : cx("h-full flex-none text-[1.02rem]", !scroll && "max-sm:h-8"),
             )}
           >

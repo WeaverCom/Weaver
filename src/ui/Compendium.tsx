@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Creature } from "./Creature";
 import { FestiveScene } from "./festive/FestiveScene";
-import { campaignLook } from "./panels";
 import type { ContentRegistry, IndexedEntity as Entity } from "../core/registry";
 import type { EntityKind } from "../core/schema";
 import type { Campaign } from "../core/campaign";
@@ -19,7 +18,7 @@ import { spellsOfClass } from "../core/spellUsers";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useWide } from "@/hooks/use-media";
 import { msg, t, tn } from "@/i18n";
-import { PageTitle } from "./Embroidery";
+import { pageLook, PageHeader } from "./panels";
 import { txName } from "@/i18n/content";
 
 interface Props {
@@ -201,9 +200,7 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
 
   return (
     <div className="flex flex-col gap-4 md:h-full md:min-h-0">
-      <header className="selvedge">
-        <PageTitle>{t("Compendium")}</PageTitle>
-      </header>
+      <PageHeader page="compendium" title={t("Compendium")} />
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-4 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
         <div className="flex flex-wrap gap-2">
@@ -294,9 +291,9 @@ export function Compendium({ registry, rulesetPicker, ruleset, packs = [], campa
           </div>
           {wide && !detail ? (
             // Keyed: were the two one element, an opened entry would start in the panel's colours.
-            <div key="none" {...campaignLook({ id: "compendium" })} className="panel sticky top-0 isolate flex h-[calc(100dvh-13.5rem)] min-h-72 min-w-0 flex-col p-8">
+            <div key="none" {...pageLook("compendium").look} className="panel sticky top-0 isolate flex h-[calc(100dvh-13.5rem)] min-h-72 min-w-0 flex-col p-8">
               <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-              <Creature name="lion" className="min-h-0 w-full flex-1" />
+              <Creature name={pageLook("compendium").creature} className="min-h-0 w-full flex-1" />
               <p className="mt-6 font-serif text-3xl font-bold">{t("Choose an entry on the left to read it here.")}</p>
             </div>
           ) : wide ? (

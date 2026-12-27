@@ -444,7 +444,7 @@ export function CombatTracker({
 
   return (
     <div className="flex flex-col gap-3">
-      {beside ? createPortal(turnPanel(), beside) : beside === null && active && <div className="-mx-4 max-md:sticky max-md:top-[3.25rem] max-md:z-20 md:-mx-6">{turnPanel()}</div>}
+      {beside ? createPortal(turnPanel(), beside) : beside === null && active && <div className="-mx-4 -mt-3 max-md:sticky max-md:top-[3.25rem] max-md:z-20 md:-mx-6 md:-mt-5">{turnPanel()}</div>}
       {header}
       {!active && order.length > 0 && <p className="text-xs text-ink-soft">{t("Players see the fight once you start it.")}</p>}
       {combat && <RoundNews combat={combat} />}

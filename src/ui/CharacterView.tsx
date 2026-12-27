@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { NameBox } from "./NameBox";
 import { PhoneMenu } from "./PhoneMenu";
 import { Badge, Button, Clamp, cx, Disclosure, inputClass, Note, ON_PANEL, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
@@ -74,7 +75,7 @@ import { tx, txName } from "@/i18n/content";
 import { useMedia } from "@/hooks/use-media";
 import { currentHp } from "../core/play";
 import { Creature, creatureOf } from "./Creature";
-import { characterLook } from "./panels";
+import { BAND_TITLE, characterLook } from "./panels";
 import { SharePicture } from "./share/SharePicture";
 import { Portrait } from "./Portrait";
 import { dyeOf, Sigil } from "./Sigil";
@@ -757,7 +758,7 @@ export function CharacterView({
           </Dialog>
           <div className={cx("min-w-0", phone ? "flex-1" : "mt-4")}>
             <div className="flex items-start gap-1">
-              <NameBox name={c.name} onName={setName} />
+              <NameBox label={t("Character name")} name={c.name} onName={setName} className={BAND_TITLE} />
               {mode === "build" && !phone && (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -948,12 +949,10 @@ export function CharacterView({
         </header>
         {phone && (
           <nav
+            {...characterLook(c, registry)}
             aria-label={t("View")}
             // In Play the dice button sits at the bar's right end.
-            className={cx(
-              "no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ground px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]",
-              mode === "play" && todo.length === 0 && "pr-[4.25rem]",
-            )}
+            className={cx("panel no-print fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]", mode === "play" && todo.length === 0 && "pr-[4.25rem]")}
           >
             {modeTabs}
           </nav>
@@ -1086,36 +1085,6 @@ export function CharacterView({
         </div>
       </div>
     </WorldRefsProvider>
-  );
-}
-
-/** The character's name, large, to read and to change: it wraps instead of running out of the panel. */
-function NameBox({ name, onName }: { name: string; onName: (name: string) => void }) {
-  const box = useRef<HTMLTextAreaElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another name may need more lines, or fewer
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const fit = () => {
-      el.style.height = "0";
-      el.style.height = `${el.scrollHeight}px`;
-    };
-    fit();
-    const size = new ResizeObserver(fit);
-    if (el.parentElement) size.observe(el.parentElement);
-    void document.fonts?.ready.then(fit);
-    return () => size.disconnect();
-  }, [name]);
-  return (
-    <textarea
-      ref={box}
-      rows={1}
-      aria-label={t("Character name")}
-      value={name}
-      onChange={(e) => onName(e.target.value.replace(/\n/g, " "))}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      className="-ml-0.5 block min-w-0 flex-1 resize-none overflow-hidden bg-transparent px-0.5 font-serif text-[1.75rem] leading-[1.08] font-bold text-current outline-none hover:underline hover:decoration-dotted hover:decoration-1 hover:underline-offset-4 focus:underline focus:decoration-1 focus:underline-offset-4 md:text-[2.1rem]"
-    />
   );
 }
 

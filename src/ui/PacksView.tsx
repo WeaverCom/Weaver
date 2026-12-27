@@ -14,7 +14,7 @@ import { openShared } from "./filePassword";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
 import { getLocale, msg, msgn, t, tn } from "@/i18n";
-import { PageTitle } from "./Embroidery";
+import { PageHeader } from "./panels";
 import { tr } from "@/i18n/rich";
 
 /** What each source label means, shown in the legend and as a tooltip on badges. */
@@ -305,9 +305,7 @@ export function PacksView({ packs, onChange }: Props) {
 
   return (
     <div className="flex flex-col gap-6 md:h-full md:min-h-0">
-      <header className="selvedge">
-        <PageTitle>{t("Content packs")}</PageTitle>
-      </header>
+      <PageHeader page="packs" title={t("Content packs")} />
       {/* Below the title, only this part scrolls; the page itself stays put. */}
       <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
         <section>
