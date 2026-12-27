@@ -45,6 +45,10 @@ for (const [device, viewport] of [
       await pick(page).setInputFiles(file({}));
       await expect(page.getByRole("heading", { name: "Table night" })).toBeVisible();
       await expect(bell).toHaveAccessibleName("Notifications");
+      // On a phone the message lies over "All campaigns", and stays for as long as a mouse rests on it.
+      const joined = page.locator("[data-sonner-toast]").filter({ hasText: "Joined Table night." });
+      await joined.locator("[data-close-button]").click();
+      await expect(joined).toHaveCount(0);
       await page.getByRole("button", { name: "All campaigns" }).click();
       await pick(page).setInputFiles(file({ handouts: [handout], schedule: { polls: [poll], bookings: [booking] } }));
       await expect(bell).toHaveAccessibleName("Notifications, 3 new");
