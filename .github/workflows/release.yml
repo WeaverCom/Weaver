@@ -10,8 +10,25 @@ permissions:
   contents: read
 
 jobs:
+  draft:
+    name: Draft release
+    # Made once, before the builds: each would otherwise make its own when they finish at the same moment, and split
+    # the files over two drafts. Run again, it keeps the draft that's there.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Make the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ contains(github.ref_name, '-') }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease="$PRERELEASE" --title "Weaver $GITHUB_REF_NAME" --notes ""
+
   desktop:
     name: Desktop (${{ matrix.platform }})
+    needs: draft
     permissions:
       contents: write
     strategy:
@@ -72,12 +89,13 @@ jobs:
           releaseBody: ${{ steps.notes.outputs.text }}
           releaseDraft: true
           # latest.json tells installed apps about this version (the "names" job fixes its file names).
-          includeUpdaterJson: true
+          uploadUpdaterJson: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           args: ${{ matrix.args }}
 
   portable:
     name: Portable HTML
+    needs: draft
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -101,8 +119,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # The desktop job creates the draft; wait for it, then upload.
-          for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
           gh release upload "$GITHUB_REF_NAME" dist-portable/Weaver-*-portable.html dist-portable/Weaver-*-portable.html.sha256 -R "$GITHUB_REPOSITORY" --clobber
 
   names:
@@ -161,6 +177,7 @@ jobs:
 
   sbom:
     name: Software bill of materials
+    needs: draft
     # Lists every dependency shipped (npm and Rust) in CycloneDX JSON and attaches it to the release, so
     # users and scanners can check what is inside without building it.
     runs-on: ubuntu-latest
@@ -188,7 +205,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mv rust.cdx.json "Weaver-${GITHUB_REF_NAME#v}-rust.cdx.json"
-          for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
           gh release upload "$GITHUB_REF_NAME" Weaver-*.cdx.json -R "$GITHUB_REPOSITORY" --clobber
 
   provenance:
