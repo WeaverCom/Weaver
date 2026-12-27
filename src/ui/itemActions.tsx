@@ -154,8 +154,8 @@ interface Ally {
   id: string;
   name: string;
 }
-/** Where something carried goes. A sale without a shop is to anyone else, for a price the player agrees on. */
-export type PartWith = { give: Ally } | { sell?: Pick<Shop, "name" | "buys"> } | "drop";
+/** Where something carried goes. A sale without a shop is to anyone else. The player types the price agreed, unless it's `fixed`. */
+export type PartWith = { give: Ally } | { sell?: Pick<Shop, "name" | "buys">; fixed?: boolean } | "drop";
 
 /** Asks how many (and for how much), then hands it over. */
 export function PartWithDialog({
@@ -178,6 +178,7 @@ export function PartWithDialog({
   const give = to !== "drop" && "give" in to ? to.give : undefined;
   const shop = to !== "drop" && "sell" in to ? to.sell : undefined;
   const selling = to !== "drop" && !give;
+  const priced = to !== "drop" && "sell" in to && !to.fixed;
   const [each, setEach] = useState(() => offerFor(shop ?? { buys: 50 }, e, registry));
   const n = Math.floor(Number(typed));
   const ok = n >= 1 && n <= e.quantity && (!selling || each > 0);
@@ -211,7 +212,7 @@ export function PartWithDialog({
                   ? t("Sell {name}?", { name })
                   : t("Drop {name}?", { name })}
           </DialogTitle>
-          {(e.quantity > 1 || (selling && !shop)) && (
+          {(e.quantity > 1 || priced) && (
             <div className="flex flex-wrap items-end gap-3">
               {e.quantity > 1 && (
                 <>
@@ -223,7 +224,7 @@ export function PartWithDialog({
                   </Button>
                 </>
               )}
-              {selling && !shop && (
+              {priced && (
                 <Field label={t("Price each, in gold")} className="w-36">
                   <PriceInput cp={each} onChange={setEach} />
                 </Field>
@@ -292,7 +293,7 @@ export function ItemActions({ c, e, registry, campaign, onChange }: { c: Charact
           ))}
           {shops.length > 0 && <DropdownMenuLabel>{t("Sell to")}</DropdownMenuLabel>}
           {shops.map(({ shop, cp }) => (
-            <DropdownMenuItem key={shop.id} onSelect={() => setTo({ sell: shop })}>
+            <DropdownMenuItem key={shop.id} onSelect={() => setTo({ sell: shop, fixed: campaign?.rules.haggling === "gm" })}>
               {shop.name} <DropdownMenuShortcut className="tracking-normal">{priceText(cp)}</DropdownMenuShortcut>
             </DropdownMenuItem>
           ))}

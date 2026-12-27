@@ -3,7 +3,7 @@
   "version": 1,
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 9,
+    "v": 10,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
     "ruleset": "5e-2024",
@@ -35,7 +35,8 @@
       "startingLanguages": [
         "rare"
       ],
-      "shareRolls": false
+      "shareRolls": false,
+      "haggling": "gm"
     },
     "party": [],
     "sessions": [],
@@ -130,7 +131,15 @@
             "stock": 3
           }
         ],
-        "buys": 50
+        "buys": 50,
+        "deals": [
+          {
+            "id": "deal-1",
+            "to": "00000000-0000-4000-8000-000000000001",
+            "item": "shelf-1",
+            "percent": 20
+          }
+        ]
       }
     ],
     "rolls": [],

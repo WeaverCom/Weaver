@@ -81,6 +81,7 @@ describe("standing", () => {
       description: "",
       open: true,
       buys: 50,
+      deals: [],
       entryId: "Cult",
       items: [
         { id: "i", name: "Rope", notes: "", priceCp: 100 },

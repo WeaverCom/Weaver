@@ -28,6 +28,7 @@ async function start(page: Page, campaign: Record<string, unknown> = {}, carried
   Object.assign(aria.play, played);
   aria.custom.proficiencies.languages = ["Undercommon", "Celestial", "Thieves' Cant"];
   for (const k of ["tables", "shops", "worldCalendar", "rolls", "zero", "tactics", "living", "asks", "combat", "encounters"]) delete c[k];
+  delete c.rules.haggling;
   backup.campaigns = [{ ...c, role: "dm", party: [aria], ...campaign }];
   backup.characters = [aria];
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
@@ -316,6 +317,9 @@ test("a player sells to a shop for its share of the price", async ({ page }) => 
   await shot(page, "sell");
   await page.getByRole("option", { name: /^Shortbow/ }).click();
   await expect(page.getByRole("dialog", { name: "Sell Shortbow to The Copper Heron?" })).toContainText("Aria Vell gets 12");
+  // Talked up a little.
+  await page.getByRole("dialog").getByLabel("Price each, in gold").fill("15");
+  await expect(page.getByRole("dialog")).toContainText("Aria Vell gets 15 gp.");
   await page.getByRole("dialog").getByRole("button", { name: "Sell", exact: true }).click();
   await page.getByRole("combobox", { name: "Sell something to The Copper Heron" }).click();
   await expect(page.getByRole("option", { name: /^Shortbow/ })).toHaveCount(0);
