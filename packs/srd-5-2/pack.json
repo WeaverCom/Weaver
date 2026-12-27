@@ -1,9 +1,9 @@
 {
  "manifest": {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "srd-5-2",
   "name": "System Reference Document 5.2",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "The free 5th Edition (2024 rules) content: 12 classes with one subclass each, 9 species, 4 backgrounds, feats, the SRD spell list, weapons, armor, gear, magic items, conditions, creatures, and the rules glossary (actions, skills, senses).",
   "authors": [
    "SRD 5.2.1 (see the attribution)",
@@ -60,31 +60,31 @@
        "target": "damage",
        "value": 2,
        "when": {
-        "attack": "melee"
+        "ability": "str"
        },
        "minLevel": 1,
        "maxLevel": 8,
-       "note": "Rage (Strength attacks)"
+       "note": "Rage"
       },
       {
        "target": "damage",
        "value": 3,
        "when": {
-        "attack": "melee"
+        "ability": "str"
        },
        "minLevel": 9,
        "maxLevel": 15,
-       "note": "Rage (Strength attacks)"
+       "note": "Rage"
       },
       {
        "target": "damage",
        "value": 4,
        "when": {
-        "attack": "melee"
+        "ability": "str"
        },
        "minLevel": 16,
        "maxLevel": 20,
-       "note": "Rage (Strength attacks)"
+       "note": "Rage"
       }
      ],
      "toggle": true
@@ -178,7 +178,10 @@
       {
        "target": "speed",
        "value": 10,
-       "note": "Fast Movement (not in heavy armor)"
+       "note": "Fast Movement",
+       "when": {
+        "armor": "not-heavy"
+       }
       }
      ]
     },
@@ -240,7 +243,20 @@
      "level": 20,
      "name": "Primal Champion",
      "description": "You embody primal power. Your Strength and Constitution scores increase by 4, to a maximum of 25.",
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "score",
+       "ability": "str",
+       "value": 4,
+       "max": 25
+      },
+      {
+       "target": "score",
+       "ability": "con",
+       "value": 4,
+       "max": 25
+      }
+     ]
     }
    ],
    "optionalFeatureProgression": [],
@@ -420,7 +436,12 @@
      "level": 2,
      "name": "Jack of All Trades",
      "description": "You can add half your Proficiency Bonus (round down) to any ability check you make that uses a skill proficiency you lack and that doesn't otherwise use your Proficiency Bonus.\n  For example, if you make a Strength (Athletics) check and lack Athletics proficiency, you can add half your Proficiency Bonus to the check.",
-     "modifiers": []
+     "modifiers": [],
+     "halfProficiency": {
+      "abilities": [],
+      "roundUp": false,
+      "initiative": false
+     }
     },
     {
      "level": 3,
@@ -1586,7 +1607,49 @@
      "level": 1,
      "name": "Martial Arts",
      "description": "Your practice of martial arts gives you mastery of combat styles that use your Unarmed Strike and Monk weapons, which are the following:\n• Simple Melee weapons\n• Martial Melee weapons that have the Light property\nYou gain the following benefits while you are unarmed or wielding only Monk weapons and you aren't wearing armor or wielding a Shield.\n  Bonus Unarmed Strike. You can make an Unarmed Strike as a Bonus Action.\n  Martial Arts Die. You can roll 1d6 in place of the normal damage of your Unarmed Strike or Monk weapons. This die changes as you gain Monk levels, as shown in the Martial Arts column of the Monk Features table.\n  Dexterous Attacks. You can use your Dexterity modifier instead of your Strength modifier for the attack and damage rolls of your Unarmed Strikes and Monk weapons. In addition, when you use the Grapple or Shove option of your Unarmed Strike, you can use your Dexterity modifier instead of your Strength modifier to determine the save DC.",
-     "modifiers": []
+     "modifiers": [],
+     "weaponStyle": {
+      "die": [
+       6,
+       6,
+       6,
+       6,
+       8,
+       8,
+       8,
+       8,
+       8,
+       8,
+       10,
+       10,
+       10,
+       10,
+       10,
+       10,
+       12,
+       12,
+       12,
+       12
+      ],
+      "ability": "dex",
+      "unarmed": true,
+      "weapons": [
+       {
+        "category": "simple",
+        "kind": "melee",
+        "with": [],
+        "without": []
+       },
+       {
+        "category": "martial",
+        "kind": "melee",
+        "with": [
+         "Light"
+        ],
+        "without": []
+       }
+      ]
+     }
     },
     {
      "level": 1,
@@ -1752,7 +1815,20 @@
      "level": 14,
      "name": "Disciplined Survivor",
      "description": "Your physical and mental discipline grant you proficiency in all saving throws.\n  Additionally, whenever you make a saving throw and fail, you can expend 1 Focus Point to reroll it, and you must use the new roll.",
-     "modifiers": []
+     "modifiers": [],
+     "proficiencies": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "saves": [
+       "str",
+       "dex",
+       "con",
+       "int",
+       "wis",
+       "cha"
+      ]
+     }
     },
     {
      "level": 15,
@@ -1776,7 +1852,20 @@
      "level": 20,
      "name": "Body and Mind",
      "description": "You have developed your body and mind to new heights. Your Dexterity and Wisdom scores increase by 4, to a maximum of 25.",
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "score",
+       "ability": "dex",
+       "value": 4,
+       "max": 25
+      },
+      {
+       "target": "score",
+       "ability": "wis",
+       "value": 4,
+       "max": 25
+      }
+     ]
     }
    ],
    "optionalFeatureProgression": [],
@@ -2002,7 +2091,16 @@
      "level": 6,
      "name": "Aura of Protection",
      "description": "You radiate a protective, unseeable aura in a 10-foot Emanation that originates from you. The aura is inactive while you have the Incapacitated condition.\n  You and your allies in the aura gain a bonus to saving throws equal to your Charisma modifier (minimum bonus of +1).\n  If another Paladin is present, a creature can benefit from only one Aura of Protection at a time; the creature chooses which aura while in them.",
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "save",
+       "value": {
+        "ability": "cha",
+        "min": 1
+       },
+       "note": "Aura of Protection"
+      }
+     ]
     },
     {
      "level": 9,
@@ -2125,14 +2223,22 @@
      "spells": [
       "srd-5-2:divine-smite"
      ],
-     "kind": "prepared"
+     "kind": "prepared",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 5,
      "spells": [
       "srd-5-2:find-steed"
      ],
-     "kind": "prepared"
+     "kind": "prepared",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     }
    ],
    "levelGrants": [],
@@ -2346,7 +2452,10 @@
       {
        "target": "speed",
        "value": 10,
-       "note": "Roving (not in heavy armor)"
+       "note": "Roving",
+       "when": {
+        "armor": "not-heavy"
+       }
       }
      ]
     },
@@ -2499,7 +2608,32 @@
      "spells": [
       "srd-5-2:hunters-mark"
      ],
-     "kind": "prepared"
+     "kind": "prepared",
+     "uses": {
+      "max": [
+       2,
+       2,
+       2,
+       2,
+       3,
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       4,
+       5,
+       5,
+       5,
+       5,
+       6,
+       6,
+       6,
+       6
+      ],
+      "recharge": "long"
+     }
     }
    ],
    "levelGrants": [
@@ -2651,7 +2785,29 @@
      "level": 1,
      "name": "Sneak Attack",
      "description": "You know how to strike subtly and exploit a foe's distraction. Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack roll if you have Advantage on the roll and the attack uses a Finesse or a Ranged weapon. The extra damage's type is the same as the weapon's type.\n You don't need Advantage on the attack roll if at least one of your allies is within 5 feet of the target, the ally doesn't have the Incapacitated condition, and you don't have Disadvantage on the attack roll.\n The extra damage increases as you gain Rogue levels, as shown in the Sneak Attack column of the Rogue Features table.",
-     "modifiers": []
+     "modifiers": [],
+     "dice": [
+      "1d6",
+      "1d6",
+      "2d6",
+      "2d6",
+      "3d6",
+      "3d6",
+      "4d6",
+      "4d6",
+      "5d6",
+      "5d6",
+      "6d6",
+      "6d6",
+      "7d6",
+      "7d6",
+      "8d6",
+      "8d6",
+      "9d6",
+      "9d6",
+      "10d6",
+      "10d6"
+     ]
     },
     {
      "level": 1,
@@ -2742,7 +2898,16 @@
      "level": 15,
      "name": "Slippery Mind",
      "description": "Your cunning mind is exceptionally difficult to control.\n You gain proficiency in Wisdom and Charisma saving throws.",
-     "modifiers": []
+     "modifiers": [],
+     "proficiencies": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "saves": [
+       "wis",
+       "cha"
+      ]
+     }
     },
     {
      "level": 18,
@@ -3347,28 +3512,44 @@
      "count": 1,
      "spellLevel": 6,
      "listRef": "warlock",
-     "source": "Mystic Arcanum"
+     "source": "Mystic Arcanum",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 13,
      "count": 1,
      "spellLevel": 7,
      "listRef": "warlock",
-     "source": "Mystic Arcanum"
+     "source": "Mystic Arcanum",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 15,
      "count": 1,
      "spellLevel": 8,
      "listRef": "warlock",
-     "source": "Mystic Arcanum"
+     "source": "Mystic Arcanum",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 17,
      "count": 1,
      "spellLevel": 9,
      "listRef": "warlock",
-     "source": "Mystic Arcanum"
+     "source": "Mystic Arcanum",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     }
    ],
    "startingEquipment": [
@@ -4065,7 +4246,12 @@
      "level": 3,
      "name": "Improved Critical",
      "description": "Your attack rolls with weapons and Unarmed Strikes can score a Critical Hit on a roll of 19 or 20 on the d20.",
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "critical",
+       "value": 1
+      }
+     ]
     },
     {
      "level": 3,
@@ -4089,7 +4275,12 @@
      "level": 15,
      "name": "Superior Critical",
      "description": "Your attack rolls with weapons and Unarmed Strikes can now score a Critical Hit on a roll of 18-20 on the d20.",
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "critical",
+       "value": 2
+      }
+     ]
     },
     {
      "level": 18,
@@ -4443,7 +4634,12 @@
       ],
       "allowsShield": true
      },
-     "modifiers": []
+     "modifiers": [
+      {
+       "target": "hp",
+       "value": "level"
+      }
+     ]
     },
     {
      "level": 3,
@@ -5047,7 +5243,11 @@
       "srd-5-2:faerie-fire"
      ],
      "kind": "innate",
-     "variant": "elven-lineage-drow"
+     "variant": "elven-lineage-drow",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 5,
@@ -5055,7 +5255,11 @@
       "srd-5-2:darkness"
      ],
      "kind": "innate",
-     "variant": "elven-lineage-drow"
+     "variant": "elven-lineage-drow",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 3,
@@ -5063,7 +5267,11 @@
       "srd-5-2:detect-magic"
      ],
      "kind": "innate",
-     "variant": "elven-lineage-high-elf"
+     "variant": "elven-lineage-high-elf",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 5,
@@ -5071,7 +5279,11 @@
       "srd-5-2:misty-step"
      ],
      "kind": "innate",
-     "variant": "elven-lineage-high-elf"
+     "variant": "elven-lineage-high-elf",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 1,
@@ -5087,7 +5299,11 @@
       "srd-5-2:longstrider"
      ],
      "kind": "innate",
-     "variant": "elven-lineage-wood-elf"
+     "variant": "elven-lineage-wood-elf",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 5,
@@ -5095,7 +5311,11 @@
       "srd-5-2:pass-without-trace"
      ],
      "kind": "innate",
-     "variant": "elven-lineage-wood-elf"
+     "variant": "elven-lineage-wood-elf",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     }
    ],
    "variants": [
@@ -5234,7 +5454,11 @@
       "srd-5-2:speak-with-animals"
      ],
      "kind": "innate",
-     "variant": "gnomish-lineage-forest-gnome"
+     "variant": "gnomish-lineage-forest-gnome",
+     "uses": {
+      "max": "proficiency",
+      "recharge": "long"
+     }
     },
     {
      "level": 1,
@@ -5581,7 +5805,11 @@
       "srd-5-2:ray-of-sickness"
      ],
      "kind": "innate",
-     "variant": "fiendish-legacy-abyssal"
+     "variant": "fiendish-legacy-abyssal",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 5,
@@ -5589,7 +5817,11 @@
       "srd-5-2:hold-person"
      ],
      "kind": "innate",
-     "variant": "fiendish-legacy-abyssal"
+     "variant": "fiendish-legacy-abyssal",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 1,
@@ -5606,7 +5838,11 @@
       "srd-5-2:false-life"
      ],
      "kind": "innate",
-     "variant": "fiendish-legacy-chthonic"
+     "variant": "fiendish-legacy-chthonic",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 5,
@@ -5614,7 +5850,11 @@
       "srd-5-2:ray-of-enfeeblement"
      ],
      "kind": "innate",
-     "variant": "fiendish-legacy-chthonic"
+     "variant": "fiendish-legacy-chthonic",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 1,
@@ -5631,7 +5871,11 @@
       "srd-5-2:hellish-rebuke"
      ],
      "kind": "innate",
-     "variant": "fiendish-legacy-infernal"
+     "variant": "fiendish-legacy-infernal",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     },
     {
      "level": 5,
@@ -5639,7 +5883,11 @@
       "srd-5-2:darkness"
      ],
      "kind": "innate",
-     "variant": "fiendish-legacy-infernal"
+     "variant": "fiendish-legacy-infernal",
+     "uses": {
+      "max": 1,
+      "recharge": "long"
+     }
     }
    ],
    "variants": [
@@ -16219,7 +16467,14 @@
    "attunement": true,
    "weight": 1,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "con",
+     "value": 19,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-amulet-of-proof-against-detection-and-location",
@@ -16578,7 +16833,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 27,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-dwarvenkind",
@@ -16591,7 +16853,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "con",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-belt-of-fire-giant-strength",
@@ -16604,7 +16873,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 25,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-frost-giant-strength",
@@ -16617,7 +16893,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 23,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-hill-giant-strength",
@@ -16630,7 +16913,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 21,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-stone-giant-strength",
@@ -16643,7 +16933,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 23,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-belt-of-storm-giant-strength",
@@ -16656,7 +16953,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 29,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-black-dragon-scale-mail",
@@ -18322,7 +18626,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 19,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-gem-of-brightness",
@@ -18541,7 +18852,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "int",
+     "value": 19,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-healers-kit",
@@ -18852,7 +19170,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "dex",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-awareness",
@@ -18878,7 +19203,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "con",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-greater-absorption",
@@ -18904,7 +19236,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "wis",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-intellect",
@@ -18917,7 +19256,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "int",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-leadership",
@@ -18930,7 +19276,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "cha",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-mastery",
@@ -19000,7 +19353,14 @@
    "magic": true,
    "attunement": true,
    "properties": [],
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 2,
+     "max": 20
+    }
+   ]
   },
   {
    "id": "item-ioun-stone-sustenance",
@@ -22737,7 +23097,14 @@
     "damage": "1d8",
     "damageType": "bludgeoning"
    },
-   "modifiers": []
+   "modifiers": [
+    {
+     "target": "score",
+     "ability": "str",
+     "value": 20,
+     "op": "minimum"
+    }
+   ]
   },
   {
    "id": "item-tinderbox",

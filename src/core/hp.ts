@@ -7,7 +7,7 @@
 import { nameFromRef } from "./registry";
 import { abilityModifier, totalLevel, type Character } from "./character";
 import type { ContentRegistry } from "./registry";
-import { collectModifiers, modifierTotal } from "./modifiers";
+import { abilityScores, collectModifiers, modifierTotal } from "./modifiers";
 import { t } from "../i18n";
 
 export const averageRoll = (die: number) => die / 2 + 1;
@@ -34,7 +34,7 @@ function featRefs(c: Character, reg: ContentRegistry): string[] {
 
 export function hitPoints(c: Character, reg: ContentRegistry): HpResult {
   const level = totalLevel(c);
-  const con = abilityModifier(c.abilityScores.con);
+  const con = abilityModifier(abilityScores(c, reg).con);
   const lines: HpLine[] = [];
   const rollSlots: HpResult["rollSlots"] = [];
   let max = 0;
@@ -74,12 +74,12 @@ export function hitPoints(c: Character, reg: ContentRegistry): HpResult {
       max += feat.hpBonusPerLevel * level;
     }
   }
-  for (const p of modifierTotal(collectModifiers(c, reg), "hp", {}, c).parts) {
+  for (const p of modifierTotal(collectModifiers(c, reg), "hp", {}).parts) {
     lines.push({ label: p.source, value: p.value });
     max += p.value;
   }
   if (c.hp.adjust) {
-    lines.push({ label: "Adjustment", value: c.hp.adjust });
+    lines.push({ label: t("Adjustment"), value: c.hp.adjust });
     max += c.hp.adjust;
   }
   return { max: Math.max(level ? 1 : 0, max), lines, rollSlots };

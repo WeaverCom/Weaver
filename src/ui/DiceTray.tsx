@@ -21,8 +21,10 @@ interface TrayRoll {
   result: RollResult | D20Result;
   /** Formula as written, for damage and free rolls. */
   formula?: string;
-  /** After a natural 20 on an attack: the damage to roll as a critical hit. */
+  /** An attack's damage, to roll as a critical hit when the die says so. */
   critDamage?: { label: string; formula: DiceFormula };
+  /** The lowest roll that's a critical hit, when it isn't only 20. */
+  critFrom?: number;
   critical?: boolean;
   /** What a d20 roll was for: what may change it is offered beside it. */
   about?: RollAbout;
@@ -68,9 +70,9 @@ const push = (r: Omit<TrayRoll, "id">) => {
 };
 
 /** A D20 Test with the current advantage setting, which stays until changed. Returns the total. */
-export function rollTest(label: string, bonus: number, more: Pick<TrayRoll, "critDamage" | "about"> = {}): number {
+export function rollTest(label: string, bonus: number, more: Pick<TrayRoll, "critDamage" | "critFrom" | "about"> = {}): number {
   const result = rollD20(bonus, mode, rollDie);
-  push({ label, result, about: more.about, ...(more.critDamage && result.natural === 20 ? { critDamage: more.critDamage } : {}) });
+  push({ label, result, ...more });
   return result.total;
 }
 
@@ -89,7 +91,7 @@ function applyHint(roll: TrayRoll, hint: TrayHint) {
   // The first die stays: this only adds the second one.
   const result = hint.mode ? rollD20(was.modifier, hint.mode, () => (next++ ? second : was.natural)) : { ...was, modifier: was.modifier - (hint.minus ?? 0), total: was.total - (hint.minus ?? 0) };
   rolls = rolls.filter((r) => r.id !== roll.id);
-  push({ label: `${roll.label} (${hint.label})`, result });
+  push({ label: `${roll.label} (${hint.label})`, result, critDamage: roll.critDamage, critFrom: roll.critFrom });
 }
 
 /** Rolls made in rules text (rollable.tsx): kept with the others, without opening the tray over what's being read. */
@@ -195,13 +197,14 @@ function Featured({ roll, hints }: { roll: TrayRoll; hints: TrayHint[] }) {
   }, [roll.id, final, d20, r.dice, reduce]);
 
   const nat20 = d20 && r.natural === 20;
+  const crit = d20 && r.natural >= (roll.critFrom ?? 20);
   const nat1 = d20 && r.natural === 1;
   const kept = r.dice.filter((d) => !d.dropped);
   return (
-    <div className={cx("rounded-xl border p-3", nat20 ? "border-gold bg-gold-wash" : nat1 ? "border-madder/60 bg-madder-wash" : "border-line bg-sunken/50")}>
+    <div className={cx("rounded-xl border p-3", crit ? "border-gold bg-gold-wash" : nat1 ? "border-madder/60 bg-madder-wash" : "border-line bg-sunken/50")}>
       <div className="flex items-center gap-3">
         <motion.span key={roll.id} initial={reduce ? false : { rotate: -280, scale: 0.3, y: -30 }} animate={{ rotate: 0, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 170, damping: 13 }}>
-          <D20Shape value={shown} tone={nat20 ? "gold" : nat1 ? "madder" : "indigo"} className="size-16 text-2xl" />
+          <D20Shape value={shown} tone={crit ? "gold" : nat1 ? "madder" : "indigo"} className="size-16 text-2xl" />
         </motion.span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm text-ink-soft">{roll.label}</p>
@@ -232,9 +235,10 @@ function Featured({ roll, hints }: { roll: TrayRoll; hints: TrayHint[] }) {
         </p>
       )}
       {nat20 && <p className="mt-2 font-serif text-lg font-bold text-gold">{t("Natural 20!")}</p>}
+      {crit && !nat20 && <p className="mt-2 font-serif text-lg font-bold text-gold">{t("Critical hit!")}</p>}
       {nat1 && <p className="mt-2 font-serif text-lg font-bold text-madder">{t("Natural 1.")}</p>}
       {roll.critical && <p className="mt-2 text-sm font-medium text-gold">{t("Critical hit: damage dice doubled.")}</p>}
-      {roll.critDamage && (
+      {crit && roll.critDamage && (
         <button
           type="button"
           onClick={() => rollDice(roll.critDamage!.label, roll.critDamage!.formula, true)}

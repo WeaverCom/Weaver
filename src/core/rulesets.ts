@@ -16,6 +16,8 @@ export interface RulesetDef {
   languages?: LanguageGrant;
   /** Bundled core pack, if Weaver ships one for this ruleset. */
   corePackId?: string;
+  /** A shield worn without training spoils rolls and spells as armor does (2014). Otherwise it only gives no Armor Class. */
+  shieldsAsArmor?: boolean;
   /** How the community-format importer reads data for this ruleset. */
   dataFiles?: { edition: "2014" | "2024" };
   /** How to expand this ruleset: what an expansion pack may add and the steps to write one. */
@@ -71,6 +73,7 @@ export const RULESETS: RulesetDef[] = [
     abilityIncreases: "species",
     languages: LANGUAGES_2014,
     corePackId: "srd-5-1",
+    shieldsAsArmor: true,
     dataFiles: { edition: "2014" },
     authoring: { kinds: CLASS_KINDS, firstKind: "subclass", steps: [...DND_STEPS, msg("2014 rules: species give the ability score increases; backgrounds give skills and equipment.")] },
   },
@@ -109,6 +112,7 @@ export function rulesetDef(id: string, depth = 0): RulesetDef {
     name: info.name ?? m.name,
     abilityIncreases: info.abilityIncreases ?? base?.abilityIncreases ?? "background",
     languages: info.languages ?? base?.languages ?? LANGUAGES_2024,
+    ...(base?.shieldsAsArmor ? { shieldsAsArmor: true } : {}),
     ...(base?.corePackId ? { corePackId: base.corePackId } : {}),
     ...(base?.dataFiles ? { dataFiles: base.dataFiles } : {}),
     ...(base?.authoring ? { authoring: base.authoring } : {}),

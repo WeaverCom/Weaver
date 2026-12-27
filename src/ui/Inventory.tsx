@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Character, InventoryEntry } from "../core/character";
 import { inventoryItem } from "../core/modifiers";
+import { untrainedArmor, untrainedText } from "../core/proficiencies";
 import type { Campaign } from "../core/campaign";
 import { carryReport } from "../core/encumbrance";
 import { customItemStatus } from "../core/mixing";
@@ -46,6 +47,7 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
   }, [query, registry]);
   const attuned = c.inventory.filter((e) => e.attuned).length;
   const carry = carryReport(c, registry);
+  const untrained = untrainedText(untrainedArmor(c, registry));
   const LEVEL_TEXT = {
     light: t("Light load"),
     encumbered: t("Encumbered: speed −10 ft"),
@@ -88,6 +90,7 @@ export function Inventory({ character: c, registry, onChange, campaign }: Props)
           </>
         )}
       </div>
+      {untrained && <p className="rounded-md border border-gold/60 bg-gold-wash px-3 py-2 text-sm">{untrained}</p>}
       {attuned > ATTUNEMENT_LIMIT && (
         <p className="rounded-md border border-gold/60 bg-gold-wash px-3 py-2 text-sm">
           {t("You're attuned to {n} items. The usual limit is {limit}; check with your GM.", { n: attuned, limit: ATTUNEMENT_LIMIT })}

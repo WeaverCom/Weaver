@@ -5,6 +5,7 @@
  */
 import { languagesFromText } from "../languages";
 import { masteriesFromText } from "../masteries";
+import { addRuleNumbers, has, SPEED10 } from "./ruleNumbers";
 // biome-ignore lint/suspicious/noExplicitAny: shapes of outside files, checked field by field
 type Raw = Record<string, any>;
 
@@ -43,8 +44,6 @@ export function proficienciesFromText(text: string, isWeapon: (name: string) => 
 }
 
 type Mod = Raw;
-const SPEED10: Mod = { target: "speed", value: 10 };
-const monkSpeed = (min: number, max: number, v: number): Mod => ({ target: "speed", value: v, when: { armor: "none" }, minLevel: min, maxLevel: max, note: "Unarmored Movement" });
 
 /** Fighting styles and feats with a simple numeric effect, by name. */
 const NAMED_MODS: Record<string, { kinds: string[]; mods: Mod[]; only?: RegExp }> = {
@@ -54,24 +53,6 @@ const NAMED_MODS: Record<string, { kinds: string[]; mods: Mod[]; only?: RegExp }
   Speedy: { kinds: ["feat"], mods: [{ ...SPEED10, note: "Speedy" }] },
   Mobile: { kinds: ["feat"], mods: [{ ...SPEED10, note: "Mobile" }] },
 };
-
-/** Per class: feature name -> modifiers. */
-const CLASS_FEATURE_MODS: Record<string, Record<string, Mod[]>> = {
-  barbarian: { "Fast Movement": [{ ...SPEED10, note: "Fast Movement (not in heavy armor)" }] },
-  monk: {
-    "Unarmored Movement": [monkSpeed(2, 5, 10), monkSpeed(6, 9, 15), monkSpeed(10, 13, 20), monkSpeed(14, 17, 25), monkSpeed(18, 20, 30)],
-  },
-  ranger: { Roving: [{ ...SPEED10, note: "Roving (not in heavy armor)" }] },
-};
-
-/** Rage's damage bonus by level; on only while the player switches Rage on. */
-const RAGE_MODS: Mod[] = [
-  { target: "damage", value: 2, when: { attack: "melee" }, minLevel: 1, maxLevel: 8, note: "Rage (Strength attacks)" },
-  { target: "damage", value: 3, when: { attack: "melee" }, minLevel: 9, maxLevel: 15, note: "Rage (Strength attacks)" },
-  { target: "damage", value: 4, when: { attack: "melee" }, minLevel: 16, maxLevel: 20, note: "Rage (Strength attacks)" },
-];
-
-const has = (e: Raw, key: string) => Array.isArray(e[key]) && e[key].length > 0;
 
 /** Applies the rules above to converted entities in place. Safe to run twice. `isWeapon` says which names are weapons. */
 export function applyKnownRules<T extends object>(entities: T[], isWeapon: (name: string) => boolean = () => false): T[] {
@@ -89,10 +70,7 @@ export function applyKnownRules<T extends object>(entities: T[], isWeapon: (name
       }
     }
     if (e.kind === "class" || e.kind === "subclass") {
-      const byFeature = e.kind === "class" ? CLASS_FEATURE_MODS[String(e.id).split(":").pop() as string] : undefined;
       for (const f of e.features ?? []) {
-        const mods = byFeature?.[f.name];
-        if (mods && !has(f, "modifiers")) f.modifiers = mods.map((m) => ({ ...m }));
         // A class's own proficiencies are in its entry; its features may only offer them ("choose one of these orders").
         const g = e.kind === "subclass" ? proficienciesFromText(f.description ?? "", isWeapon) : undefined;
         const spoken = f.languages ? undefined : languagesFromText(f.description ?? "");
@@ -100,10 +78,6 @@ export function applyKnownRules<T extends object>(entities: T[], isWeapon: (name
         const mastered = f.masteries ? undefined : masteriesFromText(f.description ?? "");
         if (mastered) f.masteries = mastered;
         if (g && !f.proficiencies) f.proficiencies = g;
-        if (e.kind === "class" && String(e.id).split(":").pop() === "barbarian" && f.name === "Rage" && !f.toggle) {
-          f.toggle = true;
-          if (!has(f, "modifiers")) f.modifiers = RAGE_MODS.map((m) => ({ ...m }));
-        }
         if (e.kind === "class" && f.name === "Bardic Inspiration" && f.resource) {
           if (!f.resource.shortFromLevel) f.resource.shortFromLevel = 5;
           if (!f.resource.die) f.resource.die = Array.from({ length: 20 }, (_, i) => (i < 4 ? 6 : i < 9 ? 8 : i < 14 ? 10 : 12));
@@ -124,7 +98,7 @@ export function applyKnownRules<T extends object>(entities: T[], isWeapon: (name
       }
     }
   }
-  return entities;
+  return addRuleNumbers(entities);
 }
 
 /**

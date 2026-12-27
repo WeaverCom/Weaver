@@ -10,6 +10,7 @@ import type { IndexedEntity } from "../core/registry";
 import { hitPoints } from "../core/hp";
 import { featOptions, featSlots } from "../core/feats";
 import { castingSources, chosenSpells, spellChoiceSlots, spellSlots } from "../core/spellcasting";
+import { abilityScores } from "../core/modifiers";
 import { deriveSheet } from "../core/sheet";
 import { allPendingChoices } from "../core/choices";
 import { expertiseAllowed } from "../core/skills";
@@ -79,7 +80,7 @@ export const assistantTools = [
           level: cl.level,
           subclass: cl.subclassRef ? (registry.get(cl.subclassRef)?.name ?? cl.subclassRef) : null,
         })),
-        abilities: Object.fromEntries(Object.entries(c.abilityScores).map(([k, v]) => [k, { score: v, mod: abilityModifier(v) }])),
+        abilities: Object.fromEntries(Object.entries(abilityScores(c, registry)).map(([k, v]) => [k, { score: v, mod: abilityModifier(v) }])),
         maxHp: hitPoints(c, registry).max,
         proficientSkills: skillRows(c, registry)
           .filter((r) => r.proficient)

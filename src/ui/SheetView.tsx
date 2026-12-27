@@ -5,6 +5,7 @@ import { ClassicSheet } from "./ClassicSheet";
 import { PrintFrame } from "./PrintFrame";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
+import { untrainedText } from "../core/proficiencies";
 import { deriveSheet, type SheetModel } from "../core/sheet";
 import { Button, cx, Disclosure, fmtMod, RulesText, spellLevelName, Stat } from "./kit";
 import { Portrait } from "./Portrait";
@@ -74,15 +75,18 @@ export const SHEET_SECTIONS: SheetSection[] = [
     id: "combat",
     title: msg("Combat"),
     render: (m) => (
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7 print:grid-cols-7 [&>*]:min-w-0">
-        <Stat label={t("Armor Class")} value={m.combat.ac} hint={m.combat.acSource} />
-        <Stat label={t("Hit points")} value={m.combat.maxHp} />
-        <Stat label={t("Initiative")} value={fmt(m.combat.initiative)} />
-        <Stat label={t("Speed")} value={t("{n} ft", { n: m.combat.speed })} />
-        <Stat label={t("Proficiency bonus")} value={fmt(m.header.proficiencyBonus)} />
-        <Stat label={t("Passive Perception")} value={m.combat.passivePerception} />
-        <Stat label={t("Hit dice")} value={m.combat.hitDice.join(" + ") || t("None yet")} />
-      </div>
+      <>
+        {untrainedText(m.combat.untrained) && <p className="mb-2 rounded-md border border-gold/60 bg-gold-wash px-3 py-2 text-sm print:hidden">{untrainedText(m.combat.untrained)}</p>}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7 print:grid-cols-7 [&>*]:min-w-0">
+          <Stat label={t("Armor Class")} value={m.combat.ac} hint={m.combat.acSource} />
+          <Stat label={t("Hit points")} value={m.combat.maxHp} />
+          <Stat label={t("Initiative")} value={fmt(m.combat.initiative)} />
+          <Stat label={t("Speed")} value={t("{n} ft", { n: m.combat.speed })} />
+          <Stat label={t("Proficiency bonus")} value={fmt(m.header.proficiencyBonus)} />
+          <Stat label={t("Passive Perception")} value={m.combat.passivePerception} />
+          <Stat label={t("Hit dice")} value={m.combat.hitDice.join(" + ") || t("None yet")} />
+        </div>
+      </>
     ),
   },
   {

@@ -45,7 +45,7 @@ order, whatever order they come in: sums first, then multipliers, then limits, t
 
 ```json
 { "target": "derived:speed", "op": "multiply", "value": "2" }
-{ "target": "stat:might",    "op": "atLeast",  "value": "4" }
+{ "target": "stat:might",    "op": "minimum",  "value": "4" }
 ```
 
 Targets are `stat:<id>`, `derived:<id>`, `track:<id>` (its maximum), `roll:<id>` (its bonus, dice count or

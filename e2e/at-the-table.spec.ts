@@ -13,7 +13,7 @@ const PHONE = { width: 360, height: 740 };
 const PC = { width: 1280, height: 800 };
 
 /** The sample campaign and its wizard, at level 5 with a fireball, on the same device. */
-async function start(page: Page, campaign: Record<string, unknown> = {}, carried: unknown[] = [], played: Record<string, unknown> = {}) {
+async function start(page: Page, campaign: Record<string, unknown> = {}, carried: unknown[] = [], played: Record<string, unknown> = {}, who: Record<string, unknown> = {}) {
   const backup = JSON.parse(readFileSync(new URL("../src/core/fixtures/formats/latest-backup.json", import.meta.url), "utf8"));
   const [c] = backup.campaigns;
   const [aria] = backup.characters;
@@ -26,6 +26,7 @@ async function start(page: Page, campaign: Record<string, unknown> = {}, carried
   for (const id of ["fireball", "color-spray", "detect-magic", "fly", "shatter"]) aria.spells.push({ ref: `srd-5-2:${id}`, source: "srd-5-2:wizard", kind: "prepared" });
   aria.inventory.push(...carried);
   Object.assign(aria.play, played);
+  Object.assign(aria, who);
   aria.custom.proficiencies.languages = ["Undercommon", "Celestial", "Thieves' Cant"];
   for (const k of ["tables", "shops", "worldCalendar", "rolls", "zero", "tactics", "living", "asks", "combat", "encounters"]) delete c[k];
   delete c.rules.haggling;
@@ -571,3 +572,20 @@ for (const size of [PC, PHONE]) {
     if (!phone) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
   });
 }
+
+test("armor without training warns once, and a lineage's spell is cast without a slot", async ({ page }) => {
+  const plate = { id: "plate", ref: "srd-5-2:item-plate-armor", name: "", quantity: 1, equipped: true, attuned: false, notes: "", modifiers: [] };
+  const belt = { ...plate, id: "belt", ref: "srd-5-2:item-belt-of-hill-giant-strength", attuned: true };
+  await start(page, {}, [plate, belt], {}, { speciesRef: "srd-5-2:tiefling", speciesVariantId: "fiendish-legacy-abyssal" });
+  await play(page);
+  await expect(page.getByText("No training with Plate Armor: disadvantage on Strength and Dexterity rolls, and no spells.")).toBeVisible();
+  await page.getByRole("tab", { name: /^Spells/ }).click();
+  const ray = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Ray of Sickness", exact: true }) });
+  await expect(ray.getByRole("radio", { name: "No slot, 1 left" })).toBeChecked();
+  await shot(page, "free-cast");
+  await ray.getByRole("button", { name: "Cast", exact: true }).click();
+  await expect(ray.getByRole("radio", { name: /No slot/ })).toHaveCount(0);
+  await page.setViewportSize(PHONE);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await shot(page, "untrained-phone");
+});

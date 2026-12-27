@@ -9,7 +9,7 @@ import { abilityModifier, proficiencyBonus, totalLevel, type Character, type Inv
 import { formatFormula, parseDice, type DiceFormula } from "./dice";
 import { durationRounds } from "./durations";
 import { itemByName } from "./equipment";
-import { inventoryItem } from "./modifiers";
+import { abilityScores, inventoryItem } from "./modifiers";
 import { consumeItem, damage, heal, setPlay, setTempHp } from "./play";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import type { Ability } from "./schema";
@@ -57,12 +57,12 @@ function whatItDoes(text: string, sentences: string[]): ItemUse["does"] {
   return m ? { what: hurt ? "hurt" : "deal", ...amount(m[1]), type: (m[2] ?? "").toLowerCase() } : undefined;
 }
 
-function saveIn(text: string, c: Character): ItemUse["save"] {
+function saveIn(text: string, c: Character, reg: ContentRegistry): ItemUse["save"] {
   const fixed = re(String.raw`\bDC (\d+) (${ABILITY}) saving throw`).exec(text);
   if (fixed) return { ability: abilityOf(fixed[2]), dc: Number(fixed[1]) };
   const own = re(String.raw`\b(${ABILITY}) saving throw \(DC (\d+) plus your (${ABILITY}) modifier and (?:your )?proficiency bonus\)`).exec(text);
   if (!own) return undefined;
-  return { ability: abilityOf(own[1]), dc: Number(own[2]) + abilityModifier(c.abilityScores[abilityOf(own[3])]) + proficiencyBonus(Math.max(1, totalLevel(c))) };
+  return { ability: abilityOf(own[1]), dc: Number(own[2]) + abilityModifier(abilityScores(c, reg)[abilityOf(own[3])]) + proficiencyBonus(Math.max(1, totalLevel(c))) };
 }
 
 /** How long it's on whoever used it. What a failed save brings doesn't count: the player says how that went. */
@@ -88,7 +88,7 @@ export function itemUse(c: Character, e: InventoryEntry, reg: ContentRegistry): 
   const drunk = /\b(?:drink(?:s|ing)?|swallow(?:s|ing)?)\b/i.test(text);
   // A potion that lets its drinker breathe fire deals its damage later, from the effect it leaves.
   const does = deals && drunk ? undefined : read;
-  const save = saveIn(text, c);
+  const save = saveIn(text, c, reg);
   // Thrown, splashed or poured on someone else: nothing of it stays on whoever used it.
   const aimed = !drunk && (deals || /\b(?:throw|throwing|splash)\b/i.test(text));
   const lasts = aimed ? undefined : (lastsIn(sentences) ?? (deals ? {} : undefined));

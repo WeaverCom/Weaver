@@ -9,12 +9,13 @@ import { traitLevel } from "./schema";
  * attuned when the item requires attunement) plus the entry's own modifiers, and custom modifiers.
  */
 import { armorBurden, loadSpeedPenalty } from "./encumbrance";
-import { proficiencyBonus, totalLevel, type Character, type InventoryEntry } from "./character";
+import { abilityModifier, proficiencyBonus, totalLevel, type Character, type InventoryEntry } from "./character";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import type { Ability, Modifier, ModifierTarget } from "./schema";
 
 export interface AppliedModifier {
-  modifier: Modifier;
+  /** Its value worked out as a number. */
+  modifier: Omit<Modifier, "value"> & { value: number };
   /** Where it comes from, for breakdowns ("Ring of Protection", "Archery"). */
   source: string;
   /** Inventory entry id when it comes from an item (its attack/damage modifiers apply only to that item). */
@@ -25,6 +26,8 @@ export interface ModifierContext {
   attack?: "melee" | "ranged";
   /** Whether body armor (not a shield) is worn. */
   armorWorn?: boolean;
+  heavyArmor?: boolean;
+  /** The save's ability, or the one an attack uses. */
   ability?: Ability;
   skill?: string;
   /** For attack/damage: the inventory entry making the attack. */
@@ -39,12 +42,15 @@ export function inventoryItem(entry: InventoryEntry, reg: ContentRegistry) {
   return { def, active, name: entry.name || def?.name || "Item" };
 }
 
-export function collectModifiers(c: Character, reg: ContentRegistry): AppliedModifier[] {
-  const out: AppliedModifier[] = [];
-  const add = (mods: Modifier[] | undefined, source: string, itemEntryId?: string) => {
-    for (const modifier of mods ?? []) out.push({ modifier, source, ...(itemEntryId ? { itemEntryId } : {}) });
-  };
+type RawModifier = Omit<AppliedModifier, "modifier"> & { modifier: Modifier; level: number };
+
+/** Every modifier that applies, as its source writes it. Not the ones that come from what's carried or worn being too heavy. */
+function rawModifiers(c: Character, reg: ContentRegistry): RawModifier[] {
+  const out: RawModifier[] = [];
   const level = totalLevel(c);
+  const add = (mods: Modifier[] | undefined, source: string, itemEntryId?: string, lvl = level) => {
+    for (const modifier of mods ?? []) out.push({ modifier, source, level: lvl, ...(itemEntryId ? { itemEntryId } : {}) });
+  };
 
   for (const cl of c.classes) {
     for (const src of [reg.getKind(cl.classRef, "class"), cl.subclassRef ? reg.getKind(cl.subclassRef, "subclass") : undefined]) {
@@ -53,6 +59,8 @@ export function collectModifiers(c: Character, reg: ContentRegistry): AppliedMod
           add(
             f.modifiers.filter((m) => (m.minLevel ?? 1) <= cl.level && cl.level <= (m.maxLevel ?? 20)),
             f.name,
+            undefined,
+            cl.level,
           );
     }
   }
@@ -81,11 +89,52 @@ export function collectModifiers(c: Character, reg: ContentRegistry): AppliedMod
     add(entry.modifiers, name, entry.id);
   }
   for (const e of c.play.effects) add(e.modifiers, e.name);
-  const load = loadSpeedPenalty(c, reg);
-  if (load) add([{ target: "speed", value: -load, note: "Heavy load" }], "Encumbered");
-  const armor = armorBurden(c, reg);
-  if (armor?.speedPenalty) add([{ target: "speed", value: -armor.speedPenalty, note: `Needs Strength ${armor.needs}` }], armor.name);
   add(c.custom.modifiers, "Custom");
+  return out;
+}
+
+const numberOf = (m: RawModifier, c: Character, scores: Scores): number => {
+  const v = m.modifier.value;
+  if (typeof v === "number") return v;
+  if (v === "proficiency") return proficiencyBonus(totalLevel(c));
+  if (v === "level") return m.level;
+  return Math.max(v.min, abilityModifier(scores[v.ability]));
+};
+
+type Scores = Character["abilityScores"];
+const scoresOf = new WeakMap<Character, { reg: ContentRegistry; scores: Scores }>();
+
+/**
+ * The ability scores in play: the ones chosen, with what features and worn items do to them (a belt of giant
+ * strength). Choosing scores, feats and classes goes by the chosen ones (`c.abilityScores`).
+ */
+export function abilityScores(c: Character, reg: ContentRegistry): Scores {
+  const known = scoresOf.get(c);
+  if (known?.reg === reg) return known.scores;
+  const mods = rawModifiers(c, reg).filter((m) => m.modifier.target === "score" && m.modifier.ability);
+  let scores = c.abilityScores;
+  // Added first, then "your Strength is 21": a belt doesn't stack with what it replaces.
+  for (const op of ["add", "minimum"] as const) {
+    for (const m of mods.filter((x) => (x.modifier.op ?? "add") === op)) {
+      const a = m.modifier.ability!;
+      const now = scores[a];
+      const n = numberOf(m, c, c.abilityScores);
+      const next = op === "minimum" ? Math.max(now, n) : n > 0 ? Math.max(now, Math.min(m.modifier.max ?? 30, now + n)) : now + n;
+      scores = { ...scores, [a]: Math.min(30, Math.max(1, next)) };
+    }
+  }
+  scoresOf.set(c, { reg, scores });
+  return scores;
+}
+
+export function collectModifiers(c: Character, reg: ContentRegistry): AppliedModifier[] {
+  const scores = abilityScores(c, reg);
+  const out: AppliedModifier[] = rawModifiers(c, reg).map(({ level: _, ...m }, i, all) => ({ ...m, modifier: { ...m.modifier, value: numberOf(all[i], c, scores) } }));
+  const slower = (feet: number, source: string, note: string) => out.push({ modifier: { target: "speed", value: -feet, note }, source });
+  const load = loadSpeedPenalty(c, reg);
+  if (load) slower(load, "Encumbered", "Heavy load");
+  const armor = armorBurden(c, reg);
+  if (armor?.speedPenalty) slower(armor.speedPenalty, armor.name, `Needs Strength ${armor.needs}`);
   return out;
 }
 
@@ -96,21 +145,27 @@ export function applies(m: AppliedModifier, target: ModifierTarget, ctx: Modifie
   // An item's attack/damage modifiers belong to that item only (a +1 sword doesn't improve your bow).
   if ((target === "attack" || target === "damage") && m.itemEntryId && m.itemEntryId !== ctx.itemEntryId) return false;
   if (mod.when?.attack && mod.when.attack !== ctx.attack) return false;
-  if (mod.when?.armor && mod.when.armor !== (ctx.armorWorn ? "worn" : "none")) return false;
+  if (mod.when?.armor === "not-heavy" ? ctx.heavyArmor : mod.when?.armor && mod.when.armor !== (ctx.armorWorn ? "worn" : "none")) return false;
+  if (mod.when?.ability && mod.when.ability !== ctx.ability) return false;
   if (target === "save" && mod.ability && mod.ability !== ctx.ability) return false;
   if (target === "skill" && mod.skill && mod.skill.toLowerCase() !== ctx.skill?.toLowerCase()) return false;
   return true;
 }
 
-export function modifierTotal(all: AppliedModifier[], target: ModifierTarget, ctx: ModifierContext, c: Character): { total: number; parts: { source: string; value: number }[] } {
-  const pb = proficiencyBonus(totalLevel(c));
-  const parts = all.filter((m) => applies(m, target, ctx)).map((m) => ({ source: m.source, value: m.modifier.value === "proficiency" ? pb : m.modifier.value }));
+export function modifierTotal(all: AppliedModifier[], target: ModifierTarget, ctx: ModifierContext): { total: number; parts: { source: string; value: number }[] } {
+  const parts = all.filter((m) => applies(m, target, ctx)).map((m) => ({ source: m.source, value: m.modifier.value }));
   return { total: parts.reduce((n, p) => n + p.value, 0), parts };
 }
 
 /** Short human text for a modifier ("+2 attack (ranged)"), used in editors and breakdowns. */
 export function describeModifier(m: Modifier): string {
-  const v = m.value === "proficiency" ? "+PB" : m.value >= 0 ? `+${m.value}` : String(m.value);
-  const scope = [m.ability && `${m.ability.toUpperCase()} save`, m.skill, m.when?.attack, m.when?.armor === "worn" ? "in armor" : m.when?.armor === "none" ? "unarmored" : ""].filter(Boolean);
+  if (m.target === "critical" && typeof m.value === "number") return `critical hits on ${20 - m.value}-20`;
+  const n = typeof m.value === "object" ? `${m.value.ability.toUpperCase()} modifier` : m.value === "proficiency" ? "PB" : m.value;
+  const v = typeof n === "number" && n < 0 ? String(n) : `+${n}`;
+  if (m.target === "score") return `${m.ability?.toUpperCase() ?? "?"} ${m.op === "minimum" ? `at least ${n}` : v}${m.max ? ` (up to ${m.max})` : ""}`;
+  const armor = { worn: "in armor", none: "unarmored", "not-heavy": "not in heavy armor" };
+  const scope = [m.ability && `${m.ability.toUpperCase()} save`, m.skill, m.when?.attack, m.when?.ability && `with ${m.when.ability.toUpperCase()}`, m.when?.armor && armor[m.when.armor]].filter(
+    Boolean,
+  );
   return `${v} ${m.target}${scope.length ? ` (${scope.join(", ")})` : ""}`;
 }
