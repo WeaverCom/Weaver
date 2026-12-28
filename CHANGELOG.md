@@ -5,6 +5,20 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-28
+
+### Added
+- **Your character's tapestry:** every session you play sews a band of it, with swords for battle, stars for magic, lozenges for dice and hearts for rest, a crown for each new level, and signs for natural 20s and falls. Share it as a picture (**⋯ > Share a picture > Tapestry**). Characters you already play start with their latest sessions. (Character format 16; Weaver 0.5.2 still reads it from other players.)
+
+### Changed
+- **Weaver starts faster and uses less memory:** the built-in rules are read once instead of up to four times, and only what the first page needs is fetched first.
+- Opening a sheet and every change in Play take less work, most of all with many packs: the rules are looked up by kind instead of read from end to end.
+
+### Fixed
+- On phones, long pick lists can be moved with a finger. They jumped back to the start, so the last options, such as Wizard in Quick build, couldn't be reached.
+- On phones, messages appear just above the bar at the bottom, beside Undo and Roll, instead of over names, the menu and whose turn it is.
+- In Safari: closing something with the keyboard no longer loses your place, sounds from your device can be added in a private window, every font is kept for use without internet, and a yellow character's creature is drawn in black when motion is turned off.
+
 ## [0.5.2] - 2026-12-28
 
 ### Changed

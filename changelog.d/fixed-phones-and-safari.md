@@ -1,3 +1,0 @@
-- On phones, long pick lists can be moved with a finger. They jumped back to the start, so the last options, such as Wizard in Quick build, couldn't be reached.
-- On phones, messages appear just above the bar at the bottom, beside Undo and Roll, instead of over names, the menu and whose turn it is.
-- In Safari: closing something with the keyboard no longer loses your place, sounds from your device can be added in a private window, every font is kept for use without internet, and a yellow character's creature is drawn in black when motion is turned off.
