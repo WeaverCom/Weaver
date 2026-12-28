@@ -1,0 +1,1 @@
+- **Weaver starts faster and uses less memory:** the built-in rules are read once instead of up to four times, and only what the first page needs is fetched first.

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { MonitorPlay, Presentation, Square } from "lucide-react";
 import type { Campaign, DisplayChoice } from "../core/campaign";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { displayUrl } from "./DisplayScreen";
+import { displayUrl } from "./displayLink";
 import { Button, Chip, cx, Field, inputClass, SelectBox } from "./kit";
 import { sceneName } from "./sound/SoundSection";
 import { loadSounds, playScene, stopSound, useSound } from "./sound/store";

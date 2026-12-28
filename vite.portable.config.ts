@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import process from "node:process";
 import { allLicenses } from "./scripts/licenses.ts";
+import { buildConstants, modernFonts } from "./scripts/build-constants.ts";
 import { fileURLToPath } from "node:url";
 
 // index.html loads /theme-init.js and its tab icons from public/, which a file:// page cannot fetch
@@ -85,10 +86,10 @@ const extraPacks = (dir: string | undefined): Plugin => ({
 const extra = process.env.WEAVER_EXTRA_PACKS;
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), inlinePublicFiles(), extraPacks(extra), viteSingleFile({ removeViteModuleLoader: true }), allLicenses(), licensesInPage()],
+  plugins: [react(), tailwindcss(), modernFonts(), inlinePublicFiles(), extraPacks(extra), viteSingleFile({ removeViteModuleLoader: true }), allLicenses(), licensesInPage()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   base: "./",
-  define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version) },
+  define: buildConstants(),
   publicDir: false,
   build: { outDir: extra ? "dist-full" : "dist-portable", emptyOutDir: true, license: { fileName: "licenses.md" }, assetsInlineLimit: () => true, chunkSizeWarningLimit: 100000 },
 });

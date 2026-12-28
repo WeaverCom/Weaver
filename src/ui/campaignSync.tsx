@@ -15,7 +15,8 @@ import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectF
 import { claimProject, FIRESTORE_RULES, firebaseTransport, parseFirebaseConfig, UnreachableError, type FirebaseTransport, type Member } from "../platform/firebase";
 import { getIdentity } from "../platform/identityStore";
 import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
-import { ConnectWizard, type WizardKind } from "./guide/ConnectWizard";
+import type { WizardKind } from "./guide/ConnectWizard";
+import { ConnectWizard } from "./screens";
 import { useSyncState } from "./sync";
 import { ask } from "./confirm";
 import { InviteButton } from "./Invite";

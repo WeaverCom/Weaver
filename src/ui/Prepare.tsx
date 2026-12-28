@@ -11,7 +11,7 @@ import { plainMentions } from "../core/mentions";
 import { creatureOf } from "./Creature";
 import { campaignLook } from "./panels";
 import { SharePicture } from "./share/SharePicture";
-import { displayUrl } from "./DisplayScreen";
+import { displayUrl } from "./displayLink";
 import { DifficultyLine } from "./Encounters";
 import { Badge, Button, cx, Disclosure, inputClass } from "./kit";
 import { WhatChanged } from "./LivingWorld";

@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import process from "node:process";
 import { allLicenses } from "./scripts/licenses.ts";
+import { buildConstants, modernFonts } from "./scripts/build-constants.ts";
 const host = process.env.TAURI_DEV_HOST;
 /** Web build for GitHub Pages: served under /<repo>/ and protected by a CSP meta tag (Tauri sets its own CSP). */
 const pages = process.env.WEAVER_PAGES === "1";
@@ -173,11 +174,11 @@ const packList = (): Plugin => ({
 });
 
 export default defineConfig(() => ({
-  plugins: [react(), tailwindcss(), allLicenses(), ...(pages ? [pagesHeaders(), offline(), packList()] : [])],
+  plugins: [react(), tailwindcss(), modernFonts(), allLicenses(), ...(pages ? [pagesHeaders(), offline(), packList()] : [])],
   base: process.env.WEAVER_BASE ?? "/",
   // Unit tests only; e2e/ is run by Playwright.
   test: { exclude: ["**/node_modules/**", "e2e/**", "private-scripts/**"] },
-  define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version) },
+  define: buildConstants(),
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // The licenses of every library bundled into the app, as licenses.md next to index.html (their notices must ship with each copy).
   build: {
