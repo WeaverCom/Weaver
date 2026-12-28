@@ -7,6 +7,7 @@ import { z } from "zod";
 import { isSafeImageUrl } from "./packSecurity";
 import { Ability, Modifier, Ref, Resource, Ruleset } from "./schema";
 import { ActivityEvent } from "./activity";
+import { Band, weave } from "./tapestry";
 import { defineFormat, NEWER, upgrade } from "./versions";
 import { DEFAULT_RULESET } from "./rulesets";
 import type { ContentRegistry } from "./registry";
@@ -64,7 +65,7 @@ export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
   oldest: "readableFrom",
-  current: 15,
+  current: 16,
   steps: [
     {
       to: 2,
@@ -162,6 +163,8 @@ export const CHARACTER_RECORD = defineFormat({
     { to: 14, what: "What it sold, and for how much (sales)", up: (c: Old) => c, older: true },
     // Nothing to change: no step is being worked on.
     { to: 15, what: "Steps a locked character is still working on (unfinished)", up: (c: Old) => c, older: true },
+    // The sessions still in its log are sewn already.
+    { to: 16, what: "Its tapestry: what each session left on it (tapestry)", up: (c: Old) => (c.tapestry || !Array.isArray(c.log) ? c : { ...c, tapestry: weave([], c.log, 0) }), older: true },
   ],
 });
 
@@ -551,6 +554,8 @@ export const Character = z.preprocess(
       .default({ fields: [], description: "", frame: "", frameColor: "" }),
     /** What happened in Play, newest last (core/activity.ts). Travels with the character to a connected GM. */
     log: z.array(ActivityEvent).max(500).default([]),
+    /** What each session left on its tapestry, oldest first (core/tapestry.ts). */
+    tapestry: z.array(Band).max(2_000).default([]),
     /** Accent colour for this character's screens: an ACCENTS id, a "#rrggbb" colour, or "" for the look's own. */
     accent: z.string().max(20).default(""),
     /** Things pinned to the top of Play: keys of actions, spells and features (see core/turn.ts). */

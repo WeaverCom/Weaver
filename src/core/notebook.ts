@@ -289,6 +289,7 @@ export function copyForCampaign(c: Character, campaignId: string): Character {
     levelRequest: undefined,
     party: { bonds: [], outbox: [], answered: [] },
     play: newCharacter(c.name, c.ruleset).play,
+    tapestry: [],
     story: { ...story, campaignNotes: "" },
     notebook: undefined,
     createdAt: now,

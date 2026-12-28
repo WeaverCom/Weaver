@@ -24,6 +24,9 @@ test("a character and a campaign become a picture for a post or a story", async 
   expect(post.bytes).toBeGreaterThan(20_000);
   await page.getByRole("tab", { name: "Story" }).click();
   await expect.poll(async () => (await saved(page)).size).toEqual([1080, 1920]);
+  await page.getByRole("tab", { name: "Tapestry" }).click();
+  await expect(page.getByText("Play a session, and its first band is sewn here.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save the picture" })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   await page
@@ -34,4 +37,31 @@ test("a character and a campaign become a picture for a post or a story", async 
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Share a picture" }).click();
   expect((await saved(page)).size).toEqual([1080, 1350]);
+});
+
+test("what happens in Play is sewn on the tapestry, and Undo takes it off again", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  await page.goto("./");
+  await newCharacter(page);
+  await page.getByRole("button", { name: /Quick build/ }).click();
+  await page.getByRole("combobox", { name: "Class for a quick start" }).click();
+  await page.getByRole("option", { name: "Fighter" }).click();
+  await page.getByRole("button", { name: "Build me a ready character" }).click();
+  await page.getByRole("tab", { name: /^Play/ }).click();
+  const tapestry = async (open: () => Promise<void>) => {
+    await page.getByRole("button", { name: "More actions" }).first().click();
+    await page.getByRole("menuitem", { name: "Share a picture" }).click();
+    await page.getByRole("tab", { name: "Tapestry" }).click();
+    await open();
+    await page.keyboard.press("Escape");
+  };
+  await page.getByLabel("Amount").fill("3");
+  await page.getByRole("button", { name: "Take damage" }).click();
+  await tapestry(async () => {
+    const file = await saved(page);
+    expect(file.name).toMatch(/-tapestry-post\.png$/);
+    expect(file.bytes).toBeGreaterThan(20_000);
+  });
+  await page.getByRole("button", { name: "Undo" }).first().click();
+  await tapestry(() => expect(page.getByText("Play a session, and its first band is sewn here.")).toBeVisible());
 });

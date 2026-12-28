@@ -282,7 +282,7 @@ const es: GuideText = {
             "Sigue los pasos numerados. Cada uno explica tus opciones. Haz clic en **Siguiente** al terminar un paso.",
             "Cuando todos los pasos estén hechos, se desbloquea la pestaña **Jugar**: lleva la cuenta de puntos de golpe, conjuros y descansos durante la partida.",
             "Para imprimir tu hoja, abre la pestaña **Hoja** y luego **⋯ > Imprimir la hoja**.",
-            "Para enseñar tu personaje a tus amigos, elige **⋯ > Compartir una imagen**. Hace una imagen para una publicación o una historia; tú decides a dónde enviarla.",
+            "Para enseñar tu personaje a tus amigos, elige **⋯ > Compartir una imagen**. Hace una imagen para una publicación o una historia; tú decides a dónde enviarla. El **Tapiz** es otra: una franja bordada por cada sesión que juegas.",
           ],
         },
         {

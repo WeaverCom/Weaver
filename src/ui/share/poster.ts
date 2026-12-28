@@ -3,7 +3,9 @@
  * device; where they go is up to whoever made them.
  */
 import { frameOf, type PortraitLook } from "../Portrait";
+import type { Band } from "../../core/tapestry";
 import { CREATURES, type CreatureName, WORDS } from "../charts";
+import { tapestryChart } from "./tapestryChart";
 
 export interface Poster {
   creature: CreatureName;
@@ -14,6 +16,8 @@ export interface Poster {
   text?: string;
   /** Their framed portrait, in the creature's place. */
   portrait?: PortraitLook;
+  /** Their tapestry, in the creature's place (core/tapestry.ts). */
+  tapestry?: Band[];
   abilities?: { short: string; modifier: number; score: number }[];
   /** Hit points, armor… side by side. */
   numbers?: string[];
@@ -195,6 +199,7 @@ export async function drawPoster(canvas: HTMLCanvasElement, p: Poster, size: Siz
     y -= px * 1.04;
   }
   const room = Math.max(120, y + px * 0.1 - top);
+  if (p.tapestry) return sew(g, tapestryChart(p.tapestry, room / wide), EDGE, top, wide, room, true, true);
   if (p.portrait) {
     const [bw, bh] = frameOf(p.portrait.frame).box ?? [100, 100];
     const [from, tall] = [top - 34, room + 34];

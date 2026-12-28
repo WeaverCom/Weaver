@@ -2,6 +2,7 @@
 import type { Character } from "../../core/character";
 import type { ContentRegistry } from "../../core/registry";
 import { deriveSheet } from "../../core/sheet";
+import { total } from "../../core/tapestry";
 import { getLocale, t } from "@/i18n";
 import { txName } from "@/i18n/content";
 import { creatureOf } from "../Creature";
@@ -36,3 +37,12 @@ export function characterPoster(c: Character, registry: ContentRegistry, line: s
     ].filter(([, words]) => words),
   };
 }
+
+/** Their tapestry as a picture: a band for each session, and how many there were. */
+export const tapestryPoster = (c: Character, line: string): Poster => ({
+  creature: creatureOf(c),
+  title: c.name,
+  line,
+  tapestry: c.tapestry,
+  numbers: [`${t("Sessions")} ${c.tapestry.length}`, `${t("Natural 20s")} ${total(c.tapestry, "best")}`, `${t("Falls")} ${total(c.tapestry, "falls")}`],
+});

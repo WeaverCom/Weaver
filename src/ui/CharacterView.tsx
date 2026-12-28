@@ -78,7 +78,7 @@ import { Creature, creatureOf } from "./Creature";
 import { AccentButton } from "./AccentPicker";
 import { Likeness } from "./Likeness";
 import { BAND_TITLE, characterLook } from "./panels";
-import { characterPoster } from "./share/characterPoster";
+import { characterPoster, tapestryPoster } from "./share/characterPoster";
 import { SharePicture } from "./share/SharePicture";
 
 import { dyeOf, Sigil } from "./Sigil";
@@ -756,6 +756,7 @@ export function CharacterView({
             onClose={() => setSharing(false)}
             look={characterLook(c, registry)}
             poster={sharing ? characterPoster(c, registry, subtitle.join(", ")) : { creature: creatureOf(c), title: c.name }}
+            tapestry={tapestryPoster(c, subtitle.join(", "))}
           />
           <Dialog open={studio} onOpenChange={setStudio}>
             <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">

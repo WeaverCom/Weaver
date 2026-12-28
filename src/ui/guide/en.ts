@@ -278,7 +278,7 @@ const en: GuideText = {
             "Follow the numbered steps. Each one explains your choices. Click **Next** when you're done with a step.",
             "When every step is done, the **Play** tab unlocks: it tracks hit points, spells and rests during a game.",
             "To print your sheet, open the **Sheet** tab, then **⋯ > Print the sheet**.",
-            "To show your character to friends, choose **⋯ > Share a picture**. It makes a picture for a post or a story; you decide where to send it.",
+            "To show your character to friends, choose **⋯ > Share a picture**. It makes a picture for a post or a story; you decide where to send it. Its **Tapestry** is another: a band sewn for each session you play.",
           ],
         },
         {
