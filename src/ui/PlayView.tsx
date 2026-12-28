@@ -186,7 +186,12 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
   const latest = useRef(c);
   latest.current = c;
   /** What Play looked like before each change, newest last, for Undo (kept for this browser tab). */
-  type Step = { play: Character["play"]; log: Character["log"]; carried?: { before: Pick<Character, "inventory" | "coins"> & Partial<Pick<Character, "sales">>; after: string } };
+  type Step = {
+    play: Character["play"];
+    log: Character["log"];
+    tapestry?: Character["tapestry"];
+    carried?: { before: Pick<Character, "inventory" | "coins"> & Partial<Pick<Character, "sales">>; after: string };
+  };
   const history = useRef<{ id: string; steps: Step[] }>({ id: c.id, steps: loadUndo<Step>("play", c.id) });
   if (history.current.id !== c.id) history.current = { id: c.id, steps: loadUndo<Step>("play", c.id) };
   const [depth, setDepth] = useState(history.current.steps.length);
@@ -207,7 +212,7 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
       if (moved || JSON.stringify(before.play) !== JSON.stringify(out.play)) {
         const h = history.current;
         const carried = moved ? { before: { inventory: before.inventory, coins: before.coins, sales: before.sales }, after: carriedKey(out) } : undefined;
-        h.steps = [...h.steps.slice(-24), { play: before.play, log: before.log, ...(carried ? { carried } : {}) }];
+        h.steps = [...h.steps.slice(-24), { play: before.play, log: before.log, tapestry: before.tapestry, ...(carried ? { carried } : {}) }];
         setDepth(h.steps.length);
         saveUndo("play", h.id, h.steps);
       }
@@ -225,7 +230,7 @@ function useRecorder(c: Character, registry: ContentRegistry, save: (c: Characte
     saveUndo("play", h.id, h.steps);
     // Something else has come or gone since: leave what's carried as it is, so nothing is lost or doubled.
     const carried = prev.carried?.after === carriedKey(latest.current) ? prev.carried.before : {};
-    const restored: Character = { ...latest.current, ...carried, play: prev.play, log: prev.log, updatedAt: new Date().toISOString() };
+    const restored: Character = { ...latest.current, ...carried, play: prev.play, log: prev.log, ...(prev.tapestry ? { tapestry: prev.tapestry } : {}), updatedAt: new Date().toISOString() };
     latest.current = restored;
     save(restored);
   }, [save]);

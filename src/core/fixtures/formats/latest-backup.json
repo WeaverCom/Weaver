@@ -4,7 +4,7 @@
   "createdAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 15,
+      "v": 16,
       "readableFrom": 13,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
@@ -385,6 +385,21 @@
         "frameColor": ""
       },
       "log": [],
+      "tapestry": [
+        {
+          "from": "2026-12-01T10:00:00.000Z",
+          "to": "2026-12-01T10:00:00.000Z",
+          "level": 1,
+          "hurt": 9,
+          "healed": 4,
+          "falls": 1,
+          "casts": 2,
+          "rolls": 5,
+          "best": 1,
+          "worst": 0,
+          "rests": 1
+        }
+      ],
       "accent": "",
       "pins": [],
       "layout": {},
@@ -413,7 +428,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 15,
+      "v": 16,
       "readableFrom": 13,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
@@ -722,6 +737,7 @@
         "frameColor": ""
       },
       "log": [],
+      "tapestry": [],
       "accent": "",
       "pins": [],
       "layout": {},
@@ -785,7 +801,7 @@
       },
       "party": [
         {
-          "v": 15,
+          "v": 16,
           "readableFrom": 13,
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "Aria Vell",
@@ -1166,6 +1182,21 @@
             "frameColor": ""
           },
           "log": [],
+          "tapestry": [
+            {
+              "from": "2026-12-01T10:00:00.000Z",
+              "to": "2026-12-01T10:00:00.000Z",
+              "level": 1,
+              "hurt": 9,
+              "healed": 4,
+              "falls": 1,
+              "casts": 2,
+              "rolls": 5,
+              "best": 1,
+              "worst": 0,
+              "rests": 1
+            }
+          ],
           "accent": "",
           "pins": [],
           "layout": {},

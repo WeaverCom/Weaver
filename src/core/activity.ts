@@ -5,6 +5,7 @@
  * their own packs when the ref resolves. The log travels with the character, so a connected GM gets it.
  */
 import { z } from "zod";
+import { type Band, weave } from "./tapestry";
 
 export const ActivityEvent = z.object({
   id: z.string().max(64),
@@ -52,10 +53,12 @@ export function makeEvent(e: NewEvent): ActivityEvent {
   return { ...e, id: `${Date.now().toString(36)}-${(counter++).toString(36)}-${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString() };
 }
 
-/** Adds events to a character's log, keeping the newest LOG_LIMIT. */
-export function withEvents<T extends { log: ActivityEvent[] }>(c: T, events: NewEvent[]): T {
+/** Adds events to a character's log, keeping the newest LOG_LIMIT, and sews them into its tapestry. */
+export function withEvents<T extends { log: ActivityEvent[]; tapestry: Band[]; classes: { level: number }[] }>(c: T, events: NewEvent[]): T {
   if (!events.length) return c;
-  return { ...c, log: [...c.log, ...events.map(makeEvent)].slice(-LOG_LIMIT) };
+  const made = events.map(makeEvent);
+  const level = c.classes.reduce((n, x) => n + x.level, 0);
+  return { ...c, log: [...c.log, ...made].slice(-LOG_LIMIT), tapestry: weave(c.tapestry, made, level, c.log) };
 }
 
 interface PlayBits {

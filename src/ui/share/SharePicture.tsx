@@ -1,22 +1,43 @@
 /** Makes a picture of a character, a campaign or a session's recap, to save or to hand to another app. */
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Download, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { t } from "@/i18n";
 import { savePicture } from "../../platform/files";
-import { Button, Tabs } from "../kit";
+import { Button, cx, Tabs } from "../kit";
 import type { Look } from "../panels";
 import { frameOf, Portrait } from "../Portrait";
 import { drawPoster, type Poster, type Size, SIZES, SPILL } from "./poster";
 
-export function SharePicture({ open, onClose, poster, look }: { open: boolean; onClose: () => void; poster: Poster; look: Look }) {
+export function SharePicture({ open, onClose, poster, look, tapestry }: { open: boolean; onClose: () => void; poster: Poster; look: Look /** A character's other picture. */; tapestry?: Poster }) {
+  const [sewn, setSewn] = useState(false);
+  const cloth = sewn ? tapestry : undefined;
+  const empty = !!cloth && !cloth.tapestry?.length;
+  const which = tapestry && (
+    <Tabs
+      label={t("Picture")}
+      value={cloth ? "tapestry" : "character"}
+      onChange={(v) => setSewn(v === "tapestry")}
+      options={[
+        ["character", t("Character")],
+        ["tapestry", t("Tapestry")],
+      ]}
+    />
+  );
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-md">
         <DialogTitle className="font-serif text-2xl font-bold">{t("Share a picture")}</DialogTitle>
         <DialogDescription className="text-ink-soft">{t("Made on this device. Nobody sees it until you send it.")}</DialogDescription>
-        <Maker poster={poster} look={look} />
+        {empty ? (
+          <>
+            {which}
+            <p className="text-sm text-ink-soft">{t("Play a session, and its first band is sewn here.")}</p>
+          </>
+        ) : (
+          <Maker poster={cloth ?? poster} look={look} which={which} />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -34,7 +55,7 @@ function drawing(from: HTMLElement | null, { portrait }: Poster): string | undef
   return new XMLSerializer().serializeToString(svg);
 }
 
-function Maker({ poster, look }: { poster: Poster; look: Look }) {
+function Maker({ poster, look, which }: { poster: Poster; look: Look /** The choice of picture, when there are two. */; which?: ReactNode }) {
   const [size, setSize] = useState<Size>("post");
   const canvas = useRef<HTMLCanvasElement>(null);
   const cloth = useRef<HTMLDivElement>(null);
@@ -56,7 +77,7 @@ function Maker({ poster, look }: { poster: Poster; look: Look }) {
       .replace(/[^\p{L}\p{N}\- ]+/gu, "")
       .trim()
       .replace(/\s+/g, "-");
-    return new File([blob], `${name || "weaver"}-${size}.png`, { type: "image/png" });
+    return new File([blob], `${name || "weaver"}${poster.tapestry ? "-tapestry" : ""}-${size}.png`, { type: "image/png" });
   };
   const save = async () => {
     try {
@@ -77,15 +98,19 @@ function Maker({ poster, look }: { poster: Poster; look: Look }) {
   const [w, h] = SIZES[size];
   return (
     <>
-      <Tabs
-        label={t("Size")}
-        value={size}
-        onChange={setSize}
-        options={[
-          ["post", t("Post")],
-          ["story", t("Story")],
-        ]}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        {which}
+        <Tabs
+          label={t("Size")}
+          value={size}
+          onChange={setSize}
+          options={[
+            ["post", t("Post")],
+            ["story", t("Story")],
+          ]}
+        />
+      </div>
+      {poster.tapestry && <p className="text-sm text-ink-soft">{t("A band for each session: swords for battle, stars for magic, lozenges for dice, hearts for rest. A crown is a new level.")}</p>}
       {poster.portrait && (
         <div ref={frame} hidden>
           <Portrait look={poster.portrait} />
@@ -97,7 +122,7 @@ function Maker({ poster, look }: { poster: Poster; look: Look }) {
           role="img"
           aria-label={t("Picture of {name}", { name: poster.title })}
           style={{ aspectRatio: `${w} / ${h}` }}
-          className="block h-[min(28rem,52dvh)] max-w-full object-contain"
+          className={cx("block max-w-full object-contain", poster.tapestry ? "h-[min(28rem,46dvh)]" : "h-[min(28rem,52dvh)]")}
         />
       </div>
       <div className="flex flex-wrap gap-2">

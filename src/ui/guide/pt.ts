@@ -278,7 +278,7 @@ const pt: GuideText = {
             "Siga os passos numerados. Cada um explica as escolhas. Clique em **Seguinte** quando acabar um passo.",
             "Quando todos os passos estiverem feitos, o separador **Jogar** desbloqueia: regista pontos de vida, magias e descansos durante o jogo.",
             "Para imprimir a ficha, abra o separador **Ficha** e depois **⋯ > Imprimir a ficha**.",
-            "Para mostrar a personagem aos amigos, escolha **⋯ > Partilhar uma imagem**. Faz uma imagem para uma publicação ou uma história; é você quem decide para onde a envia.",
+            "Para mostrar a personagem aos amigos, escolha **⋯ > Partilhar uma imagem**. Faz uma imagem para uma publicação ou uma história; é você quem decide para onde a envia. A **Tapeçaria** é outra: uma faixa bordada por cada sessão jogada.",
           ],
         },
         {
