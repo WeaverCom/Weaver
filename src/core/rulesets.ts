@@ -1,4 +1,5 @@
 import { t, msg } from "../i18n";
+import { searchKey } from "./lore";
 import type { EntityKind, LanguageGrant } from "./schema";
 /**
  * Rulesets as data. A pack declares the ruleset it's written for (`manifest.ruleset`, any id) and may list
@@ -10,6 +11,8 @@ import type { EntityKind, LanguageGrant } from "./schema";
 export interface RulesetDef {
   id: string;
   name: string;
+  /** What sets it apart, in a line, for who has to choose one. */
+  about?: string;
   /** Where creation-time ability increases come from: the background (2024) or the species (2014). */
   abilityIncreases: "background" | "species";
   /** Languages every character knows, and how many they choose. */
@@ -61,6 +64,7 @@ export const RULESETS: RulesetDef[] = [
   {
     id: "5e-2024",
     name: "5th Edition (2024 rules)",
+    about: msg("The newest rules. Your background shapes your abilities."),
     abilityIncreases: "background",
     languages: LANGUAGES_2024,
     corePackId: "srd-5-2",
@@ -70,6 +74,7 @@ export const RULESETS: RulesetDef[] = [
   {
     id: "5e-2014",
     name: "5th Edition (2014 rules)",
+    about: msg("The older rules, still played at many tables. Your species shapes your abilities."),
     abilityIncreases: "species",
     languages: LANGUAGES_2014,
     corePackId: "srd-5-1",
@@ -86,6 +91,7 @@ export const DEFAULT_RULESET = "5e-2024";
 interface DefiningManifest {
   id: string;
   name: string;
+  description?: string;
   ruleset: string;
   rulesetInfo?: { name?: string; basedOn?: string; abilityIncreases?: "background" | "species"; languages?: LanguageGrant };
 }
@@ -94,7 +100,7 @@ interface DefiningManifest {
 let custom = new Map<string, DefiningManifest>();
 
 /** Reads the rulesets the user's packs define (a pack whose id is its ruleset id, with `rulesetInfo`). */
-export function defineRulesets(manifests: { id: string; name: string; ruleset: string; rulesetInfo?: DefiningManifest["rulesetInfo"] }[]): void {
+export function defineRulesets(manifests: { id: string; name: string; description?: string; ruleset: string; rulesetInfo?: DefiningManifest["rulesetInfo"] }[]): void {
   custom = new Map(manifests.filter((m) => m.id === m.ruleset && m.rulesetInfo && !RULESETS.some((r) => r.id === m.id)).map((m) => [m.id, m]));
 }
 
@@ -110,6 +116,7 @@ export function rulesetDef(id: string, depth = 0): RulesetDef {
   return {
     id,
     name: info.name ?? m.name,
+    ...(m.description ? { about: m.description } : {}),
     abilityIncreases: info.abilityIncreases ?? base?.abilityIncreases ?? "background",
     languages: info.languages ?? base?.languages ?? LANGUAGES_2024,
     ...(base?.shieldsAsArmor ? { shieldsAsArmor: true } : {}),
@@ -128,11 +135,14 @@ export function rulesetBases(id: string): string[] {
 }
 
 /** Every ruleset that has at least one pack, known ones first. */
-export function availableRulesets(manifests: { id?: string; ruleset: string; compatibleWith?: string[]; name?: string }[]): RulesetDef[] {
+export function availableRulesets(manifests: { id?: string; ruleset: string; compatibleWith?: string[]; name?: string; description?: string }[]): RulesetDef[] {
   const ids = new Set(manifests.flatMap((m) => [m.ruleset, ...(m.compatibleWith ?? [])]));
   // A homebrew system has no entry above: name it after the pack that defines it.
-  const named = (id: string): RulesetDef =>
-    custom.has(id) ? rulesetDef(id) : { ...rulesetDef(id), name: (manifests.find((m) => m.ruleset === id && m.id === id) ?? manifests.find((m) => m.ruleset === id && m.name))?.name ?? id };
+  const named = (id: string): RulesetDef => {
+    if (custom.has(id)) return rulesetDef(id);
+    const own = manifests.find((m) => m.ruleset === id && m.id === id) ?? manifests.find((m) => m.ruleset === id && m.name);
+    return { ...rulesetDef(id), name: own?.name ?? id, ...(own?.description ? { about: own.description } : {}) };
+  };
   return [
     ...RULESETS.filter((r) => ids.has(r.id)),
     ...[...ids]
@@ -140,6 +150,23 @@ export function availableRulesets(manifests: { id?: string; ruleset: string; com
       .sort()
       .map(named),
   ];
+}
+
+/** For a long list: those in `used` first, in that order, then the known ones and the rest by name. */
+export function usedFirst(rulesets: RulesetDef[], used: string[]): RulesetDef[] {
+  const place = (r: RulesetDef) => {
+    const n = used.indexOf(r.id);
+    return n >= 0 ? n : used.length + (RULESETS.some((x) => x.id === r.id) ? 0 : 1);
+  };
+  return [...rulesets].sort((a, b) => place(a) - place(b) || (place(a) > used.length ? a.name.localeCompare(b.name) : 0));
+}
+
+/** Every word of the search is in its name or what it says about itself, whatever the accents and capitals. */
+export function matchesRuleset(r: { name: string; about?: string }, query: string): boolean {
+  const text = searchKey(`${r.name} ${r.about ?? ""}`);
+  return searchKey(query)
+    .split(/\s+/)
+    .every((word) => text.includes(word));
 }
 
 /** Does a pack apply to characters of this ruleset? */

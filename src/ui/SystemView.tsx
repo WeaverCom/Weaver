@@ -48,7 +48,8 @@ import { Inventory } from "./Inventory";
 import { AppearanceEditor } from "./Appearance";
 import { Customize, useParts } from "./Arrange";
 import { withEvents } from "../core/activity";
-import { DiceTray, onRoll, rollReport } from "./DiceTray";
+import { DiceTray, onRoll, rollReport, UndoButton } from "./DiceTray";
+import { useUndoHistory } from "./undoHistory";
 import { rollDie } from "./dice";
 import { CompanionsTab, Pips } from "./PlayView";
 import { STORY_FIELDS } from "./fields";
@@ -92,11 +93,23 @@ export function SystemView({ character: c, registry, system: sys, onChange: onSa
   latest.current = c;
   const save = useRef(onSave);
   save.current = onSave;
-  const onChange = useCallback((next: Character) => {
+  const put = useCallback((next: Character) => {
     latest.current = next;
     save.current(next);
   }, []);
-  useEffect(() => onRoll((r) => onChange(withEvents(latest.current, [{ kind: "roll", name: r.label, amount: r.total, detail: r.detail }]))), [onChange]);
+  // Only the fields a change touched go back: what arrived from the campaign meanwhile, and the rolls, stay.
+  const history = useUndoHistory(c.id, c, (next) => put({ ...next, updatedAt: new Date().toISOString() }), ["updatedAt", "log"]);
+  const record = useRef(history.record);
+  record.current = history.record;
+  const onChange = useCallback(
+    (next: Character) => {
+      record.current(next);
+      put(next);
+    },
+    [put],
+  );
+  // Only noted down: there's nothing in a roll to take back.
+  useEffect(() => onRoll((r) => put(withEvents(latest.current, [{ kind: "roll", name: r.label, amount: r.total, detail: r.detail }]))), [put]);
   const { vars } = systemModel(c, sys, registry);
   const sections = sectionsOf(sys).filter((s) => holds(s.when, vars));
   const problems = systemProblems(c, sys, registry);
@@ -128,7 +141,7 @@ export function SystemView({ character: c, registry, system: sys, onChange: onSa
             {problems.length > 0 ? `, ${t("{n} to do", { n: problems.length })}` : ""}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button className={ON_PANEL} aria-pressed={assistantOpen} onClick={onToggleAssistant}>
             <Sparkles /> {assistantOpen ? t("Hide assistant") : t("Ask the assistant")}
           </Button>
@@ -150,7 +163,8 @@ export function SystemView({ character: c, registry, system: sys, onChange: onSa
         </div>
       </header>
 
-      <div className="flex flex-col gap-5 px-4 py-5 md:px-6">
+      {/* Room at the end, so Undo and the dice never cover the last buttons. */}
+      <div className="flex flex-col gap-5 px-4 pt-5 pb-40 md:px-6">
         <div className="flex flex-wrap items-center gap-3">
           <Tabs
             label={t("Character sections")}
@@ -180,7 +194,10 @@ export function SystemView({ character: c, registry, system: sys, onChange: onSa
         </div>
 
         {current === BUILD ? <BuildTab {...ctx} problems={problems} /> : section && <SectionPage {...ctx} section={section} />}
-        <DiceTray checks={[]} />
+        <DiceTray
+          checks={[]}
+          undo={<UndoButton onUndo={history.undo} canUndo={history.canUndo} onRedo={history.redo} canRedo={history.canRedo} hint={t("Takes back your last change to this character")} />}
+        />
       </div>
     </div>
   );

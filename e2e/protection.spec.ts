@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { newCharacter } from "./menus";
 
 /** Every value stored in one of Weaver's IndexedDB stores, as JSON text. */
 async function stored(page: Page, db: string): Promise<string[]> {
@@ -43,7 +44,7 @@ async function protect(page: Page, password: string): Promise<string> {
 
 test("a password seals what's stored, locks on reload and opens only with the password", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await expect(page.getByRole("tab", { name: /Build/ })).toBeVisible();
   expect((await stored(page, "weaver-characters")).join()).toContain("New hero");
 
@@ -85,7 +86,7 @@ test("a password seals what's stored, locks on reload and opens only with the pa
 
 test("the recovery code opens Weaver when the password is forgotten, and asks for a new one", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   const code = await protect(page, "lantern copper wolf meadow");
   expect(code).toMatch(/^([A-Z0-9]{5}-){4}[A-Z0-9]{5}$/);
   await page.reload();

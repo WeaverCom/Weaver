@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { campaignSection, pickPlace } from "./menus";
+import { campaignSection, newCharacter, pickPlace } from "./menus";
 import { expect, test } from "@playwright/test";
 
 /** Choosing the languages a character knows, from the packs' language entries. */
@@ -11,7 +11,7 @@ for (const viewport of [
     const phone = viewport.width < 768;
     await page.setViewportSize(viewport);
     await page.goto("./");
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.getByRole("button", { name: "Quick build" }).click();
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: /^Fighter/ }).click();

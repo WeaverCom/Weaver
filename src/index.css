@@ -345,6 +345,13 @@
 :root, [data-accent], [data-app-accent] { --banner: var(--indigo); --on-banner: var(--on-indigo); }
 [data-accent="custom"] { --banner: var(--picked); --on-banner: var(--on-picked); --indigo: var(--picked-light); --on-indigo: #ffffff; --indigo-wash: color-mix(in oklab, var(--picked) 14%, var(--surface)); }
 :root[data-theme="dark"] [data-accent="custom"] { --indigo: var(--picked-dark); --on-indigo: #000000; }
+/* The dice button: yellow, or its two colours swapped where it stands on a yellow bar (phones). */
+:root { --roll: var(--gold-fill); --on-roll: var(--on-gold); }
+@media (max-width: 47.99rem) {
+  [data-yellow], :root[data-theme="dark"] [data-accent="gold"] { --roll: var(--on-gold); --on-roll: var(--gold-fill); }
+}
+/* What is yellow on every panel is black on a yellow one. */
+:is(.panel[data-yellow], [data-yellow] .panel), :root[data-theme="dark"] :is(.panel[data-accent="gold"], [data-accent="gold"] .panel) { --gold-fill: #111118; --on-gold: #ffd034; }
 /* By night Weaver's own blue is deep enough to stay a colour; the lighter one is for text and links. */
 :root[data-theme="dark"][data-look="weaver"]:not([data-app-accent]) { --banner: var(--rail); --on-banner: var(--rail-ink); }
 /* Gold on the rail uses the rail's own gold (bright on the dark rail of the light theme). */

@@ -1,7 +1,7 @@
 // Files saved to pass on: with or without a password, on a computer and on a phone.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { characterList } from "./menus";
+import { characterList, newCharacter } from "./menus";
 
 const PASSWORD = "lantern copper wolf meadow";
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
@@ -40,7 +40,7 @@ for (const [device, use] of [
 
     test("a character file is saved plain or with a password, and opens with it", async ({ page }) => {
       await page.goto("./");
-      await page.getByRole("button", { name: "New character" }).last().click();
+      await newCharacter(page);
       await expect(page.getByRole("tab", { name: /Build/ })).toBeVisible();
 
       const plain = await exportAll(page);
@@ -72,7 +72,7 @@ for (const [device, use] of [
 
 test("several files with passwords ask one after the other, and cancelling skips that file", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await expect(page.getByRole("tab", { name: /Build/ })).toBeVisible();
   const { text } = await exportAll(page, PASSWORD);
   await page

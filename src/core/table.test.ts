@@ -522,6 +522,9 @@ describe("arranging screens", () => {
     expect(accentProps("")).toEqual({});
     expect(accentProps("moss")).toEqual({ "data-accent": "moss" });
     expect(accentProps("#ffff00").style).toMatchObject({ "--picked": "#ffff00", "--on-picked": "#000000", "--picked-dark": "#ffff00" });
+    // A yellow is marked, so what is yellow on every screen can change colour on it.
+    for (const yellow of ["#ffff00", "#ffd034", "#e2b85c", "#ffc000"]) expect(accentProps(yellow)).toHaveProperty("data-yellow");
+    for (const other of ["#1e2246", "#ff7a00", "#835700", "#ffffff", "#808080", "#7ac943", "#c8280a"]) expect(accentProps(other)).not.toHaveProperty("data-yellow");
     expect(accentProps("#1e2246").style).toMatchObject({ "--on-picked": "#ffffff", "--picked-light": "#1e2246" });
     // Words in yellow don't read on a white page, nor in dark blue at night.
     expect(accentProps("#ffff00").style?.["--picked-light"]).not.toBe("#ffff00");

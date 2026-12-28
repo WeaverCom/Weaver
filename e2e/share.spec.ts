@@ -1,6 +1,7 @@
 // A picture to share: made on the device, in both sizes, and saved as a file.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { newCharacter } from "./menus";
 
 async function saved(page: Page) {
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save the picture" }).click()]);
@@ -12,7 +13,7 @@ async function saved(page: Page) {
 test("a character and a campaign become a picture for a post or a story", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await page.getByRole("textbox", { name: "Character name" }).fill("Isla / Fenn");
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Share a picture" }).click();

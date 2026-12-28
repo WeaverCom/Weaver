@@ -25,7 +25,7 @@ export interface Look {
   "data-accent"?: string;
   style?: CSSProperties;
 }
-const dyed = (dye: string, ink = "var(--on-dye)"): Look => ({ style: { "--banner": dye, "--on-banner": ink } as CSSProperties });
+export const dyed = (dye: string, ink = "var(--on-dye)"): Look => ({ style: { "--banner": dye, "--on-banner": ink } as CSSProperties });
 
 export const characterLook = (c: Character, registry: ContentRegistry): Look => (c.accent ? (accentProps(c.accent) as Look) : dyed(dyeOf(c, registry)));
 export const campaignLook = (c: Pick<Campaign, "id">): Look => dyed(dyeFor(c.id));

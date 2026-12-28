@@ -5,6 +5,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { newCharacter } from "./menus";
 
 const dist = join(import.meta.dirname, "../dist");
 const types: Record<string, string> = {
@@ -176,7 +177,12 @@ test.describe("installing", () => {
 
   test("a phone is told to install, with the browser's prompt when there is one", async ({ page }) => {
     await page.goto("./");
-    await expect(hint(page)).toContainText("Add to Home screen");
+    // One line, with how to do it a press away.
+    expect((await hint(page).boundingBox())!.height).toBeLessThan(60);
+    await hint(page).getByRole("button", { name: "How" }).click();
+    await expect(page.getByText(/Add to Home screen/).last()).toBeVisible();
+    await page.screenshot({ path: "e2e-screenshots/install-how.png" });
+    await page.keyboard.press("Escape");
     // One notice at a time.
     await expect(page.getByText("Your data stays in this browser")).toHaveCount(0);
     await page.evaluate(() => {
@@ -187,14 +193,14 @@ test.describe("installing", () => {
       window.dispatchEvent(e);
     });
     await page.screenshot({ path: "e2e-screenshots/install-phone.png" });
-    await hint(page).getByRole("button", { name: "Install Weaver" }).click();
+    await hint(page).getByRole("button", { name: "Install", exact: true }).click();
     await expect(hint(page)).toHaveCount(0);
   });
 
   test("dismissed, it stays away", async ({ page }) => {
     await page.goto("./");
     await hint(page).getByRole("button", { name: "Dismiss" }).click();
-    await page.getByRole("button", { name: "New character" }).click();
+    await newCharacter(page);
     await expect(page.getByText("Your data stays in this browser")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Your data stays in this browser")).toBeVisible();
@@ -205,7 +211,8 @@ test.describe("installing", () => {
     test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
     test("is told about Share, and to take its data along", async ({ page }) => {
       await page.goto("./");
-      await expect(hint(page)).toContainText("save a backup first");
+      await hint(page).getByRole("button", { name: "How" }).click();
+      await expect(page.getByText(/save a backup first/).last()).toBeVisible();
       await page.screenshot({ path: "e2e-screenshots/install-iphone.png" });
     });
   });

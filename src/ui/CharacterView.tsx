@@ -4,8 +4,9 @@ import { PhoneMenu } from "./PhoneMenu";
 import { Badge, Button, Clamp, cx, inputClass, Note, ON_PANEL, Tabs, SelectBox } from "./kit";
 import { ask } from "./confirm";
 import { dropClass, dropSubclass, removeLevel } from "../core/levelDown";
-import { UNDO_SLOT, UndoButton } from "./DiceTray";
+import { Corner, UndoButton } from "./DiceTray";
 import { loadUndo, saveUndo } from "./undoStore";
+import { changedKeys, MERGE_MS } from "./undoHistory";
 import { useUndoKeys } from "./undoKeys";
 import { Check, ChevronLeft, ChevronRight, Dices, Download, Ellipsis, Flag, ImageDown, ImagePlus, Lock, Printer, Sparkles, Trash2, Zap } from "lucide-react";
 import { NotebookView } from "./NotebookView";
@@ -168,23 +169,30 @@ export function CharacterView({
   /** Set to the new level on a level up: once the saved character reaches it, go to the next open choice. */
   const [jumpAt, setJumpAt] = useState<number | null>(null);
   /**
-   * Undo for Build and Sheet: the character as it was before each change, newest last. Kept for this browser
+   * Undo for Build, Sheet and Notebook: the character as it was before each change, newest last. Kept for this browser
    * tab (survives a reload).
    * Play keeps its own history, so its changes are saved without passing through here.
    */
   const history = useRef<{ id: string; states: Character[] }>({ id: c.id, states: loadUndo<Character>("build", c.id) });
   if (history.current.id !== c.id) history.current = { id: c.id, states: loadUndo<Character>("build", c.id) };
   const [, setDepth] = useState(0);
+  const typed = useRef<{ place: Element | null; keys: string; at: number }>({ place: null, keys: "", at: 0 });
   const remember = (states: Character[]) => {
     history.current.states = states;
     setDepth(states.length);
     saveUndo("build", c.id, states);
   };
   const onChange = (next: Character) => {
-    remember([...history.current.states.slice(-29), c]);
+    // Letters typed one after another in the same place are one step.
+    const place = document.activeElement?.matches("input[type=text], input:not([type]), textarea, [contenteditable=true]") ? document.activeElement : null;
+    const keys = changedKeys(c, next, ["updatedAt"]).join();
+    const goesOn = place && typed.current.place === place && typed.current.keys === keys && Date.now() - typed.current.at < MERGE_MS && history.current.states.length > 0;
+    typed.current = { place, keys, at: Date.now() };
+    if (!goesOn) remember([...history.current.states.slice(-29), c]);
     save(keepWorking(c, next, mode === "build" ? step : null, registry, campaign));
   };
   const undo = () => {
+    typed.current.place = null;
     const prev = history.current.states.at(-1);
     // Undo only takes back changes the GM's lock allowed. A change from before the lock (or a lock that
     // came later) can't be undone, and neither can anything older.
@@ -197,8 +205,12 @@ export function CharacterView({
     if (prev) save({ ...prev, updatedAt: new Date().toISOString() });
   };
   const canUndo = history.current.states.length > 0;
-  // Ctrl+Z in Build (the Sheet's Undo button and Play's own history answer it there).
+  // Ctrl+Z in Build (elsewhere the Undo button answers it, or Play's own history).
   useUndoKeys(mode === "build" ? { undo, canUndo } : undefined);
+  /** Play has its own, above the dice. */
+  const undoButton = (look: "banner" | "row" | "corner") => (
+    <UndoButton look={look} keys={mode !== "build"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />
+  );
   // The campaign's structured house rules (hit point method, carrying rules) apply to every character in it.
   useEffect(() => {
     if (isFrozen(c)) return;
@@ -707,7 +719,7 @@ export function CharacterView({
           <Likeness portrait={c.appearance} creature={creatureOf(c)} className="size-full" />
         </span>
       ) : appearance.embroidery === "on" ? (
-        <Creature name={creatureOf(c)} className="absolute inset-0 size-full" />
+        <Creature name={creatureOf(c)} dye={c.accent} className="absolute inset-0 size-full" />
       ) : (
         <span className="absolute inset-0 grid place-items-center">
           <Sigil character={c} registry={registry} size="lg" />
@@ -722,12 +734,7 @@ export function CharacterView({
     <WorldRefsProvider refs={worldRefs}>
       {/* Room at the bottom so the dice button never covers the last buttons.
           Phones: Build, Sheet and Play sit in a bar at the bottom, in thumb reach; --bottom-bar lifts the floating buttons above it. */}
-      <div
-        className={cx(
-          "flex flex-col max-md:[--bottom-bar:4.25rem] max-md:[--dice-bottom:max(0.4rem,env(safe-area-inset-bottom))] md:flex-row",
-          mode === "play" && todo.length === 0 ? "lg:h-full lg:min-h-0" : "md:h-full md:min-h-0",
-        )}
-      >
+      <div className={cx("flex flex-col max-md:[--bottom-bar:4.25rem] md:flex-row", mode === "play" && todo.length === 0 ? "lg:h-full lg:min-h-0" : "md:h-full md:min-h-0")}>
         {/* The character's own colour, with their creature (or portrait), name and pages. */}
         <header
           style={c.accent ? undefined : ({ "--banner": dyeOf(c, registry), "--on-banner": "var(--on-dye)" } as CSSProperties)}
@@ -784,9 +791,7 @@ export function CharacterView({
             {phone && (
               <div className="mt-2 flex flex-wrap gap-2">
                 <AccentButton character={c} own={dyeOf(c, registry)} onChange={onChange} />
-                <div id={UNDO_SLOT} className="contents">
-                  {(mode === "build" || mode === "sheet") && <UndoButton keys={mode === "sheet"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
-                </div>
+                {mode !== "play" && undoButton("banner")}
                 <DropdownMenu>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -874,9 +879,6 @@ export function CharacterView({
                 </button>
               )}
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
-                <div id={UNDO_SLOT} className="contents">
-                  {(mode === "build" || mode === "sheet") && <UndoButton keys={mode === "sheet"} onUndo={undo} canUndo={canUndo} hint={t("Takes back your last change to this character")} />}
-                </div>
                 <Button className={ON_PANEL} aria-pressed={assistantOpen} aria-label={assistantOpen ? t("Hide assistant") : t("Ask the assistant")} onClick={onToggleAssistant}>
                   {t("Assistant")}
                 </Button>
@@ -953,17 +955,18 @@ export function CharacterView({
           <nav
             {...characterLook(c, registry)}
             aria-label={t("View")}
-            // In Play the dice button sits at the bar's right end.
-            className={cx("panel no-print fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]", mode === "play" && todo.length === 0 && "pr-[4.25rem]")}
+            // In Play the dice button stands at the bar's right end.
+            className={cx("panel no-print fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]", mode === "play" && todo.length === 0 && "pr-[4.75rem]")}
           >
             {modeTabs}
           </nav>
         )}
+        {!phone && (mode === "sheet" || mode === "notebook") && <Corner>{undoButton("corner")}</Corner>}
         {/* Room at the bottom so the dice button never covers the last buttons. */}
         <div
           className={cx(
             "flex min-w-0 flex-1 flex-col gap-4 px-4 pt-4 max-md:gap-3 md:px-6 md:pt-5 md:pb-5 print:p-0",
-            mode === "play" && todo.length === 0 ? "max-md:pb-24 md:max-lg:pb-24 lg:min-h-0" : "max-md:pb-24 md:min-h-0",
+            mode === "play" && todo.length === 0 ? "max-md:pb-40 md:max-lg:pb-36 lg:min-h-0" : "max-md:pb-24 md:min-h-0",
           )}
         >
           {error && (
@@ -1059,6 +1062,7 @@ export function CharacterView({
                 statusOf={statusOf}
                 locksNext={locksWhenDone(current)}
                 onDone={() => c.unfinished.includes(current) && save(doneWith(c, current))}
+                undo={phone ? undefined : undoButton("row")}
                 onFinish={() => {
                   if (c.unfinished.length > 0) save(doneWith(c));
                   setFinished(true);
@@ -1131,6 +1135,7 @@ function BuildSteps({
   onDone,
   locksNext = false,
   onFinish,
+  undo,
 }: {
   /** The campaign's rules, beside the step's own. */
   rules?: ReactNode;
@@ -1140,6 +1145,8 @@ function BuildSteps({
   locksNext?: boolean;
   /** The last step's button: the build is done (it can still be changed). */
   onFinish: () => void;
+  /** The Undo button, where it isn't in the banner. */
+  undo?: ReactNode;
   /** Something to offer in the step's header (Quick build for a new character). */
   action?: ReactNode;
   sections: StepSection[];
@@ -1253,6 +1260,7 @@ function BuildSteps({
             ) : (
               <span />
             )}
+            {undo}
             {!stepDone && (
               // What's still missing here, where Next will appear.
               <p className="ml-auto text-right text-sm text-ink-soft">

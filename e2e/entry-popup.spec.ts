@@ -1,6 +1,6 @@
 // A party member's card: names on it open their rules text in a pop-up of its own, once however often they're tapped.
 import { expect, test } from "@playwright/test";
-import { pickPlace } from "./menus";
+import { newCharacter, pickPlace } from "./menus";
 
 for (const [device, viewport] of [
   ["phone", { width: 360, height: 740 }],
@@ -10,7 +10,7 @@ for (const [device, viewport] of [
     await page.setViewportSize({ width: 360, height: 740 });
     await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
     await page.goto("./");
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.getByRole("button", { name: "Quick build" }).click();
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: /^Bard/ }).click();

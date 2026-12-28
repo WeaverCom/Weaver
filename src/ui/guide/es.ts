@@ -384,7 +384,7 @@ const es: GuideText = {
           ol: [
             "**Cambiar unas reglas**: elige las reglas de base (5.ª Edición, o unas tuyas). Todos sus paquetes siguen funcionando; añade tus subclases, conjuros y objetos encima, y elige de dónde vienen los aumentos de característica.",
             "**Tu propio sistema**: empieza de una forma (un d20, 2d6, porcentual, reservas de dados, dados más grandes, vieja escuela, la historia primero, o en blanco). En **Inicio**, haz clic en piezas ya hechas para añadirlas: vida, magia, clases, niveles, estrés, un reloj de peligro, una nave… Las demás pestañas cambian cada parte, y **Pruébalo** muestra la hoja terminada mientras tanto.",
-            "Los nuevos personajes pueden elegirlas en **Reglas para un personaje nuevo**. Los paquetes hechos para ellas son expansiones que cualquiera puede escribir.",
+            "Después aparecen entre las reglas que eliges al pulsar **Nuevo personaje**. Los paquetes hechos para ellas son expansiones que cualquiera puede escribir.",
           ],
         },
         {

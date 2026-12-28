@@ -382,7 +382,7 @@ const pt: GuideText = {
           ol: [
             "**Alterar umas regras**: escolha as regras de base (5.ª Edição, ou umas suas). Todos os pacotes delas continuam a funcionar; junte as suas subclasses, magias e itens por cima, e escolha de onde vêm os aumentos de atributos.",
             "**O seu próprio sistema**: comece de uma forma (um d20, 2d6, percentagens, reservas de dados, dados maiores, à moda antiga, a história primeiro, ou em branco). Em **Início**, clique em peças já feitas para as adicionar: vida, magia, classes, níveis, stress, um relógio de perigo, uma nave… Os outros separadores mudam cada parte, e **Experimentar** mostra a ficha terminada enquanto o faz.",
-            "As novas personagens podem depois escolhê-las em **Regras para uma nova personagem**. Os pacotes feitos para elas são expansões que qualquer pessoa pode escrever.",
+            "Depois aparecem entre as regras a escolher quando carrega em **Nova personagem**. Os pacotes feitos para elas são expansões que qualquer pessoa pode escrever.",
           ],
         },
         {

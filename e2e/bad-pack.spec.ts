@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { newCharacter } from "./menus";
 
 const srd = JSON.parse(readFileSync(new URL("../packs/srd-5-2/pack.json", import.meta.url), "utf8"));
 
@@ -32,7 +33,7 @@ for (const viewport of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     // The core rules of the same edition are still there.
     await page.goto("./");
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await expect(page.getByRole("listbox").getByRole("option").first()).toBeVisible();
   });
 }

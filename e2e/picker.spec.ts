@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { newCharacter } from "./menus";
 
 /**
  * The builder's picker (species, background, class) splits a long list into pages that each fit whole above
@@ -66,7 +67,7 @@ for (const viewport of [
     await page.goto("./");
     await importBooks(page, 9);
     await page.goto("./");
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.getByRole("listbox").waitFor();
     // Pick one, then "Change": the list comes back (it wasn't on screen when the picker first measured).
     await page.getByRole("option").first().click();

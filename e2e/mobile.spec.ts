@@ -1,6 +1,6 @@
 // The website on a phone: every main screen fits the width (no sideways scrolling) and is usable through the
 // menu. Screenshots of each screen go to the CI artifact.
-import { pickPlace } from "./menus";
+import { newCharacter, pickPlace } from "./menus";
 import { expect, test, type Page } from "@playwright/test";
 
 // Reduced motion so screenshots never catch a sheet or dialog halfway through its fade-in.
@@ -68,7 +68,7 @@ test("main screens fit a phone", async ({ page }) => {
   await fits(page, "Welcome");
   await page.screenshot({ path: `${shots}/phone-welcome.png` });
 
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await expect(page.getByRole("tab", { name: /Build/ })).toBeVisible();
   await fits(page, "Character builder");
   await page.screenshot({ path: `${shots}/phone-character.png`, fullPage: true });

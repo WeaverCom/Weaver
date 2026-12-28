@@ -1,6 +1,6 @@
 // A GM forbids a single class: the builder follows, and the GM can make an exception.
 import { expect, type Page, test } from "@playwright/test";
-import { campaignSection, pickPlace } from "./menus";
+import { campaignSection, newCharacter, pickPlace } from "./menus";
 
 const nav = async (page: Page, name: RegExp) => {
   if (page.viewportSize()!.width < 768) await page.getByRole("button", { name: "Open menu" }).click();
@@ -20,7 +20,7 @@ for (const [device, viewport] of [
     await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
     await page.goto("./");
     // A finished Bard, made before the rules.
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.getByRole("button", { name: "Quick build" }).click();
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: /^Bard/ }).click();
@@ -88,7 +88,7 @@ for (const [device, viewport] of [
     await page.setViewportSize(viewport);
     await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
     await page.goto("./");
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.getByRole("button", { name: "Quick build" }).click();
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: /^Fighter/ }).click();
@@ -137,7 +137,7 @@ for (const [device, viewport] of [
 test("a page with every character, and a way to make another", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   const name = page.getByRole("textbox", { name: "Character name" });
   await name.fill("Ada");
   await name.press("Tab");
@@ -150,7 +150,7 @@ test("a page with every character, and a way to make another", async ({ page }) 
     await expect(page.getByRole("button", { name: "All characters" })).toHaveCount(1);
     await page.getByRole("button", { name: "All characters" }).click();
     await expect(page.getByRole("heading", { name: "Characters" }).last()).toBeVisible();
-    await page.getByRole("main").getByRole("button", { name: "New character" }).click();
+    await newCharacter(page, { from: page.getByRole("main") });
     await expect(name).toHaveValue("New hero");
     await name.fill(hero);
     await name.press("Tab");

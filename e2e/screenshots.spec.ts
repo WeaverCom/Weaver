@@ -1,5 +1,6 @@
 // Screenshots of the main screens, for the README and to see each change at a glance (CI artifact).
 import { test, type Page } from "@playwright/test";
+import { newCharacter } from "./menus";
 
 const shots = "e2e-screenshots";
 const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${name}`) });
@@ -13,7 +14,7 @@ for (const scheme of ["dark", "light"] as const) {
     await page.goto("./");
     await page.getByRole("heading", { name: "The whole table, one thread." }).waitFor();
     await page.screenshot({ path: `${shots}/${scheme}-welcome.png` });
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${shots}/${scheme}-character.png` });
     await nav(page, "Compendium").click();
@@ -38,7 +39,7 @@ for (const scheme of ["dark", "light"] as const) {
 test("undo in the banner, dice button in the corner", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Fighter/ }).click();
