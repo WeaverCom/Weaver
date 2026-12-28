@@ -39,7 +39,9 @@ jobs:
             args: ""
           - platform: windows-latest
             args: ""
-          - platform: macos-latest
+          # An Intel Mac: GitHub often has none of the others free, and cancels the job after a while. The app it builds
+          # is for both kinds.
+          - platform: macos-15-intel
             args: "--target universal-apple-darwin"
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 60
@@ -53,7 +55,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.platform == 'macos-15-intel' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       # No cache: one made for a tag can't be read by the next tag, and what people install is best built from nothing.
       - name: System libraries (Linux)
         if: startsWith(matrix.platform, 'ubuntu')
