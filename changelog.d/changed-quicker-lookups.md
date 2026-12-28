@@ -1,0 +1,1 @@
+- Opening a sheet and every change in Play take less work, most of all with many packs: the rules are looked up by kind instead of read from end to end.
