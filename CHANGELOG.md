@@ -5,6 +5,18 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-28
+
+### Changed
+- A new character starts with a page to choose the rules. With more than four rulesets they become small tiles that can be searched, with the ones you use first. The rules lists beside "New character" are gone. Characters made in a campaign use the campaign's rules without asking.
+- **Weaver**, in the top bar, opens the first page at any time. From there, "Back to" takes you to the character you had open.
+- On phones, the notices about installing Weaver and about where your data is take a single line.
+- In Play, the button that opens the dice tray is a yellow block that says **Roll**. On phones it stands at the end of the bottom bar without blending into it. It turns black for a yellow character.
+
+### Fixed
+- Undo is a button with its name: in Play above the dice button, clear of the dice tray, and in the other pages in the same corner or beside the step's buttons. It is there for characters made with your own rulesets too, and in the Notebook. Letters typed one after another are taken back together.
+- The number of choices left can be read on a yellow character. With motion turned off, a character's creature changes with their colour at once.
+
 ## [0.5.1] - 2026-12-27
 
 ### Added

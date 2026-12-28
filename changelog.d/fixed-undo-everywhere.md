@@ -1,1 +1,0 @@
-- Undo is a button with its name: in Play above the dice button, clear of the dice tray, and in the other pages in the same corner or beside the step's buttons. It is there for characters made with your own rulesets too, and in the Notebook. Letters typed one after another are taken back together.

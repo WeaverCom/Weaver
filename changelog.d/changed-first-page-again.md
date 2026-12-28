@@ -1,3 +1,0 @@
-- **Weaver**, in the top bar, opens the first page at any time. From there, "Back to" takes you to the character you had open.
-- On phones, the notices about installing Weaver and about where your data is take a single line.
-- In Play, the button that opens the dice tray is a yellow block that says **Roll**. On phones it stands at the end of the bottom bar without blending into it. It turns black for a yellow character.
