@@ -53,6 +53,8 @@ function compareVersions(a: string, b: string): number {
 export class ContentRegistry {
   private packs = new Map<string, PackManifest>();
   private entities = new Map<string, IndexedEntity>();
+  /** The same entries by kind: lists are asked for many times on every change, and only ever for one kind. */
+  private kinds = new Map<string, IndexedEntity[]>();
   /** Which packs' entries are offered in lists and searches; every pack still resolves by ref. */
   private listed: (packId: string) => boolean = () => true;
   /** Which entries lists and searches offer, among the listed packs (a campaign's rules: contentRules.ts). */
@@ -66,6 +68,7 @@ export class ContentRegistry {
     const reg = new ContentRegistry();
     reg.packs = this.packs;
     reg.entities = this.entities;
+    reg.kinds = this.kinds;
     reg.listed = listed;
     reg.offered = this.offered;
     return reg;
@@ -122,6 +125,9 @@ export class ContentRegistry {
     }
 
     for (const e of reg.entities.values()) {
+      const alike = reg.kinds.get(e.kind);
+      if (alike) alike.push(e);
+      else reg.kinds.set(e.kind, [e]);
       if (e.kind === "subclass") {
         const target = reg.entities.get(qualify(e.classRef, e.packId));
         if (target?.kind !== "class") problems.push({ packId: e.packId, kind: "broken", message: `subclass "${e.ref}" points to unknown class "${e.classRef}"` });
@@ -181,7 +187,8 @@ export class ContentRegistry {
 
   /** Every entry of the listed packs, also those that may not be chosen: for finding what a text or a pack names. */
   known<K extends EntityKind>(kind: K): IndexedEntity<K>[] {
-    return [...this.entities.values()].filter((e): e is IndexedEntity<K> => e.kind === kind && this.listed(e.packId));
+    // Always a list of its own: whoever asked may sort it.
+    return (this.kinds.get(kind) ?? []).filter((e): e is IndexedEntity<K> => this.listed(e.packId));
   }
 
   /** Subclasses from every enabled pack that attach to the given class. */
@@ -204,8 +211,8 @@ export class ContentRegistry {
   search(query: string, kind?: EntityKind, limit = 20): IndexedEntity[] {
     const q = query.trim().toLowerCase();
     const out: IndexedEntity[] = [];
-    for (const e of this.entities.values()) {
-      if ((kind && e.kind !== kind) || !this.listed(e.packId) || !this.offered(e)) continue;
+    for (const e of kind ? (this.kinds.get(kind) ?? []) : this.entities.values()) {
+      if (!this.listed(e.packId) || !this.offered(e)) continue;
       const hay = `${e.name} ${e.tags.join(" ")} ${e.description}`.toLowerCase();
       if (!q || hay.includes(q)) out.push(e);
       if (out.length >= limit) break;
