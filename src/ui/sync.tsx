@@ -20,7 +20,7 @@ import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectF
 import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import { ask } from "./confirm";
 import { askIfTaken } from "./firebaseOwner";
-import { ConnectWizard } from "./guide/ConnectWizard";
+import { ConnectWizard } from "./screens";
 import { t } from "@/i18n";
 
 interface State {

@@ -1,8 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { accentProps } from "../core/layout";
 import { findSystem } from "../core/system";
-import { CharacterView } from "./CharacterView";
-import { SystemView } from "./SystemView";
+import { CharacterView, ScreenLoader, SystemView } from "./screens";
 
 /**
  * Opens a character in the right view: a character of a homebrew game system (its packs define a `system`)
@@ -13,7 +12,7 @@ export function CharacterScreen(props: ComponentProps<typeof CharacterView>) {
   /** The character's accent colour tints everything inside. */
   const wrap = (node: ReactNode) => (
     <div {...accentProps(props.character.accent)} className="md:h-full md:min-h-0">
-      {node}
+      <ScreenLoader>{node}</ScreenLoader>
     </div>
   );
   if (system) {

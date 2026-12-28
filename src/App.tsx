@@ -1,4 +1,4 @@
-import { announceCampaign, askToShow, DisplayScreen, displayedCampaign, useCampaignChanges, useDisplayAsks } from "./ui/DisplayScreen";
+import { announceCampaign, askToShow, displayedCampaign, useCampaignChanges, useDisplayAsks } from "./ui/displayLink";
 import type { NewerRecord } from "./core/sync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { installFocusRescue } from "./ui/focusRescue";
@@ -14,9 +14,7 @@ import { db, type StoredPack } from "./storage/db";
 import type { ProviderSettings } from "./agent/types";
 import { CharacterScreen } from "./ui/CharacterScreen";
 import type { SettingsSection } from "./ui/SettingsView";
-import { AssistantPanel } from "./ui/AssistantPanel";
 import { ImportReview } from "./ui/ImportReview";
-import { Compendium } from "./ui/Compendium";
 import { exportCharacters, fileNameFor, ImportError, packsUsed, parseCharacterFile, type ParsedImport } from "./core/exchange";
 import { FilePasswordHost, openShared, saveShared } from "./ui/filePassword";
 import { importPackFile } from "./platform/packs";
@@ -32,7 +30,7 @@ import { FirstPage } from "./ui/FirstPage";
 import { Sigil } from "./ui/Sigil";
 import { ask, AskHost, choose } from "./ui/confirm";
 import { FlagHost, openFlags, useFlags } from "./ui/flags";
-import { CampaignsView, HelpView, PacksView, preloadScreens, ScreenLoader, SettingsView, Workshop } from "./ui/screens";
+import { AssistantPanel, CampaignsView, Compendium, DisplayScreen, HelpView, PacksView, preloadScreens, ScreenLoader, SettingsView, Workshop } from "./ui/screens";
 import { isSyncSetUp, namesOf, registerSync, scheduleSync, SyncStatus, useSyncState } from "./ui/sync";
 import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
 import { RulesetPage } from "./ui/RulesetPage";
@@ -68,27 +66,32 @@ const BACKUP_KEY = "weaver.changesSinceBackup";
 const BACKUP_EVERY = 25;
 
 /** Bundled core packs, one per ruleset Weaver ships. Loaded lazily: they're large, so each lives in its own chunk. */
-const BUNDLED = [() => import("../packs/srd-5-2/pack.json"), () => import("../packs/srd-5-1/pack.json")];
+const BUNDLED: Record<string, () => Promise<{ default: unknown }>> = {
+  "srd-5-2": () => import("../packs/srd-5-2/pack.json"),
+  "srd-5-1": () => import("../packs/srd-5-1/pack.json"),
+};
 
-/** Make sure the bundled SRD packs are installed and current. */
-async function ensureBundledPacks(): Promise<void> {
+/** The packs on this device, with the bundled ones installed and current. Those are only fetched when they aren't. */
+async function installedPacks(): Promise<StoredPack[]> {
   const installed = await db.listPacks();
-  for (const load of BUNDLED) {
-    const pack = Pack.parse((await load()).default);
-    const existing = installed.find((p) => p.pack.manifest.id === pack.manifest.id);
-    if (!existing || existing.pack.manifest.version !== pack.manifest.version) {
-      await db.savePack({ pack, sha256: "bundled", enabled: existing?.enabled ?? true, source: "bundled", importedAt: new Date().toISOString() });
-    }
+  let changed = false;
+  for (const { folder, id, version } of __BUNDLED_PACKS__) {
+    const existing = installed.find((p) => p.pack.manifest.id === id);
+    if (existing?.pack.manifest.version === version) continue;
+    const pack = Pack.parse((await BUNDLED[folder]()).default);
+    await db.savePack({ pack, sha256: "bundled", enabled: existing?.enabled ?? true, source: "bundled", importedAt: new Date().toISOString() });
+    changed = true;
   }
-  await ensureExtraPacks(installed);
+  if (await ensureExtraPacks(installed)) changed = true;
+  return changed ? db.listPacks() : installed;
 }
 
-/** Install packs baked into this build (portable build only), once per build. */
-async function ensureExtraPacks(installed: StoredPack[]): Promise<void> {
-  if (!EXTRA_PACKS.length) return;
+/** Install packs baked into this build (portable build only), once per build. Says whether it did. */
+async function ensureExtraPacks(installed: StoredPack[]): Promise<boolean> {
+  if (!EXTRA_PACKS.length) return false;
   const key = "weaver.extraPacks";
   try {
-    if (localStorage.getItem(key) === EXTRA_PACKS_ID) return;
+    if (localStorage.getItem(key) === EXTRA_PACKS_ID) return false;
   } catch {
     /* storage blocked: install again */
   }
@@ -110,6 +113,7 @@ async function ensureExtraPacks(installed: StoredPack[]): Promise<void> {
   } catch {
     /* ignore */
   }
+  return true;
 }
 
 const RECENT_KEY = "weaver.recentCharacters";
@@ -215,8 +219,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        await ensureBundledPacks();
-        const [p, c, s, camps] = await Promise.all([db.listPacks(), db.listCharacters(), db.getAssistantSettings(), db.listCampaigns()]);
+        const [p, c, s, camps] = await Promise.all([installedPacks(), db.listCharacters(), db.getAssistantSettings(), db.listCampaigns()]);
         // Saved by a newer Weaver (this one is older): kept as they are, not opened, and the person is told.
         void db.listNewer().then((list) => {
           setNewer(list);
@@ -798,12 +801,14 @@ export default function App() {
     const shown = campaigns.find((x) => x.id === displayId);
     if (shown)
       return (
-        <DisplayScreen
-          campaign={shown}
-          registry={campaignViewRegistry(shown)}
-          onShow={shown.role === "dm" ? (display) => void showOnDisplay(shown.id, display) : undefined}
-          onClose={() => window.close()}
-        />
+        <ScreenLoader>
+          <DisplayScreen
+            campaign={shown}
+            registry={campaignViewRegistry(shown)}
+            onShow={shown.role === "dm" ? (display) => void showOnDisplay(shown.id, display) : undefined}
+            onClose={() => window.close()}
+          />
+        </ScreenLoader>
       );
   }
   if (startupError)
@@ -1146,26 +1151,28 @@ export default function App() {
                   </FirstPage>
                 ))}
               {tab === "compendium" && (
-                <Compendium
-                  key={compendiumRuleset}
-                  registry={registryFor(compendiumRuleset)}
-                  ruleset={compendiumRuleset}
-                  packs={packs}
-                  campaigns={campaigns.filter((x) => x.role === "dm" && x.ruleset === compendiumRuleset)}
-                  onSaveCampaign={saveCampaign}
-                  onSavePack={saveAuthoredPack}
-                  rulesetPicker={
-                    rulesets.length > 1 && (
-                      <SelectBox
-                        aria-label={t("Rules edition")}
-                        className="w-auto"
-                        value={compendiumRuleset}
-                        onValueChange={setCompendiumRuleset}
-                        options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))}
-                      />
-                    )
-                  }
-                />
+                <ScreenLoader>
+                  <Compendium
+                    key={compendiumRuleset}
+                    registry={registryFor(compendiumRuleset)}
+                    ruleset={compendiumRuleset}
+                    packs={packs}
+                    campaigns={campaigns.filter((x) => x.role === "dm" && x.ruleset === compendiumRuleset)}
+                    onSaveCampaign={saveCampaign}
+                    onSavePack={saveAuthoredPack}
+                    rulesetPicker={
+                      rulesets.length > 1 && (
+                        <SelectBox
+                          aria-label={t("Rules edition")}
+                          className="w-auto"
+                          value={compendiumRuleset}
+                          onValueChange={setCompendiumRuleset}
+                          options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))}
+                        />
+                      )
+                    }
+                  />
+                </ScreenLoader>
               )}
               <ScreenLoader key={tab}>
                 {tab === "packs" && <PacksView packs={packs} onChange={updatePacks} />}
@@ -1196,15 +1203,17 @@ export default function App() {
         </main>
 
         {showAssistant && (
-          <AssistantPanel
-            key={selected.id}
-            character={selected}
-            campaign={campaignOf(selected)}
-            registry={characterRegistry(selected)}
-            settings={assistant}
-            onChange={saveCharacter}
-            onClose={() => setAssistantOpen(false)}
-          />
+          <ScreenLoader quiet>
+            <AssistantPanel
+              key={selected.id}
+              character={selected}
+              campaign={campaignOf(selected)}
+              registry={characterRegistry(selected)}
+              settings={assistant}
+              onChange={saveCharacter}
+              onClose={() => setAssistantOpen(false)}
+            />
+          </ScreenLoader>
         )}
       </div>
 

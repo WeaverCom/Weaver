@@ -1,13 +1,19 @@
 /**
- * The screens that aren't needed to open a character, each fetched on its own so Weaver starts sooner
+ * The screens that aren't needed for the first page, each fetched on its own so Weaver starts sooner
  * (on phones most of all). They are fetched in the background right after the start, so opening one doesn't wait.
  */
-import { Component, lazy, Suspense, type ReactNode } from "react";
+import { Component, type ComponentProps, lazy, Suspense, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { t } from "@/i18n";
 import { Button, Note } from "./kit";
 
 const load = {
+  character: () => import("./CharacterView"),
+  system: () => import("./SystemView"),
+  compendium: () => import("./Compendium"),
+  assistant: () => import("./AssistantPanel"),
+  display: () => import("./DisplayScreen"),
+  connect: () => import("./guide/ConnectWizard"),
   campaigns: () => import("./CampaignsView"),
   packs: () => import("./PacksView"),
   workshop: () => import("./Workshop"),
@@ -15,6 +21,19 @@ const load = {
   help: () => import("./HelpView"),
 };
 
+export const CharacterView = lazy(() => load.character().then((m) => ({ default: m.CharacterView })));
+export const SystemView = lazy(() => load.system().then((m) => ({ default: m.SystemView })));
+export const Compendium = lazy(() => load.compendium().then((m) => ({ default: m.Compendium })));
+export const AssistantPanel = lazy(() => load.assistant().then((m) => ({ default: m.AssistantPanel })));
+export const DisplayScreen = lazy(() => load.display().then((m) => ({ default: m.DisplayScreen })));
+const Wizard = lazy(() => load.connect().then((m) => ({ default: m.ConnectWizard })));
+/** The step-by-step guide to connecting, fetched the first time it's opened. */
+export const ConnectWizard = (props: ComponentProps<typeof Wizard>) =>
+  props.kind && (
+    <ScreenLoader quiet>
+      <Wizard {...props} />
+    </ScreenLoader>
+  );
 export const CampaignsView = lazy(() => load.campaigns().then((m) => ({ default: m.CampaignsView })));
 export const PacksView = lazy(() => load.packs().then((m) => ({ default: m.PacksView })));
 export const Workshop = lazy(() => load.workshop().then((m) => ({ default: m.Workshop })));
@@ -51,14 +70,17 @@ class ScreenBoundary extends Component<{ children: ReactNode }, { error?: unknow
   }
 }
 
-export function ScreenLoader({ children }: { children: ReactNode }) {
+/** `quiet`: nothing is shown while it's fetched (a dialog, or a panel beside the page). */
+export function ScreenLoader({ children, quiet }: { children: ReactNode; quiet?: boolean }) {
   return (
     <ScreenBoundary>
       <Suspense
         fallback={
-          <p role="status" className="flex items-center gap-2 p-6 text-ink-soft">
-            <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden /> {t("Loading…")}
-          </p>
+          quiet ? null : (
+            <p role="status" className="flex items-center gap-2 p-6 text-ink-soft">
+              <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden /> {t("Loading…")}
+            </p>
+          )
         }
       >
         {children}
