@@ -1,0 +1,1 @@
+- The bird on the first page has both its feet, and all of its left wing. The missing stitches were read again from the 1597 pattern.
