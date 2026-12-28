@@ -115,12 +115,17 @@ jobs:
         # Installing the browser's system libraries and fonts sometimes fails when the runner can't reach
         # the Ubuntu package archive. Refresh the package lists and retry up to twice. This only retries the
         # install; a test that fails still fails. It usually takes half a minute; now and then it hangs, so each
-        # attempt has a time limit.
+        # attempt has a time limit. The limit can't stop apt, which runs as root and would keep its lock, so what is
+        # left of it is stopped before the next attempt.
         run: |
           for attempt in 1 2 3; do
             timeout 60 sudo apt-get update && timeout 180 npx playwright install --with-deps ${{ matrix.browser }} && exit 0
             echo "::warning::Browser install failed (attempt $attempt of 3)"
-            [ "$attempt" -lt 3 ] && sleep 30
+            [ "$attempt" -lt 3 ] || break
+            sudo pkill -x 'apt-get|dpkg' || true
+            sleep 30
+            sudo pkill -KILL -x 'apt-get|dpkg' || true
+            sudo timeout 60 dpkg --configure -a || true
           done
           exit 1
       - name: Website build
