@@ -141,7 +141,7 @@ export function PhoneBar<T extends string>({
   const button = (on: boolean) => cx("flex h-12 w-full items-center justify-center px-0.5 text-[min(1rem,4.1vw)] leading-tight", on && CHOSEN_ON_BAR);
   const elsewhere = !main.some((m) => m.id === value);
   return (
-    <nav {...look} aria-label={label} className="panel no-print fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+    <nav {...look} data-foot aria-label={label} className="panel no-print fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
       <ul className="grid auto-cols-fr grid-flow-col gap-1">
         {main.map(({ id, short }) => {
           const p = places.find((x) => x.id === id);

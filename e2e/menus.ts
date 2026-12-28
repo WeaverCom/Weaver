@@ -52,8 +52,11 @@ export async function campaignSection(page: Page, name: string) {
   const nav = page.getByRole("navigation", { name: "Campaign sections" });
   const word = nav.getByRole("button", { name, exact: true });
   await expect(nav).toBeVisible();
+  // A window that was just made wider shows a phone's bar for a moment, which has another "More".
+  const more = nav.getByRole("button", { name: "More", exact: true }).and(page.locator(":not([data-places])"));
+  await expect(word.or(more).first()).toBeVisible();
   if (await word.count()) return word.click();
-  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await more.click();
   await page.getByRole("menuitem", { name }).click();
 }
 

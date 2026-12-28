@@ -1224,14 +1224,8 @@ export default function App() {
       <CampaignConnectionHost campaigns={campaigns} />
       <FilePasswordHost />
       <FlagHost />
-      {/* On phones, under the top bar: over it, a message would cover the menu and search until it fades. On computers, above the row a step of Build ends with ("Next"). */}
-      <Toaster
-        position={roomy ? "bottom-right" : "top-center"}
-        offset={roomy ? (tab === "character" ? { bottom: "8.25rem" } : undefined) : { top: "3.75rem" }}
-        mobileOffset={{ top: "3.75rem" }}
-        richColors={false}
-        closeButton
-      />
+      {/* On phones, just above what stays at the bottom (see footRoom): at the top a message would cover names, the menu or whose turn it is. On computers, above the row a step of Build ends with ("Next"). */}
+      <Toaster position={roomy ? "bottom-right" : "bottom-center"} offset={roomy ? (tab === "character" ? { bottom: "8.25rem" } : undefined) : undefined} richColors={false} closeButton />
     </TooltipProvider>
   );
 }

@@ -23,10 +23,16 @@ export default defineConfig({
     trace: "on-first-retry",
     // A button that isn't there fails the test in seconds, not at the end of its time.
     actionTimeout: process.env.CI ? 20_000 : 8_000,
-    launchOptions: { executablePath: process.env.WEAVER_CHROMIUM || undefined },
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } }],
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, launchOptions: { executablePath: process.env.WEAVER_CHROMIUM || undefined } },
+    },
+    // Safari's engine, which every browser on an iPhone uses. Only when asked for: WEAVER_WEBKIT=1 npm run e2e -- --project=webkit
+    ...(process.env.WEAVER_WEBKIT ? [{ name: "webkit", timeout: 60_000, expect: { timeout: 15_000 }, use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 800 } } }] : []),
+  ],
   webServer: {
     command: "npx vite preview --base / --port 4173 --strictPort",
     url: "http://localhost:4173/",

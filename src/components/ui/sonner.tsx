@@ -1,5 +1,5 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { useEffect, useRef, type FocusEvent } from "react"
+import { useEffect, useRef, type FocusEvent, type RefObject } from "react"
 import { useTheme } from "@/ui/theme"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
@@ -43,9 +43,54 @@ function useMessageFocus() {
   }
 }
 
+/**
+ * How much of a phone's bottom edge is taken by what stays there (marked `data-foot`): bars across the screen lift a
+ * message, buttons in the corner make it narrower. What stands on a bar counts too, such as a step's "Next".
+ */
+function footRoom(): { bottom: number; right: number } {
+  const across: DOMRect[] = []
+  const corner: DOMRect[] = []
+  for (const el of document.querySelectorAll("[data-foot]")) {
+    const box = el.getBoundingClientRect()
+    if (box.width && box.top < window.innerHeight) (box.width > window.innerWidth / 2 ? across : corner).push(box)
+  }
+  let floor = window.innerHeight
+  // From the bottom up; one that isn't at the edge or on another has scrolled away from it.
+  for (const box of across.sort((a, b) => b.bottom - a.bottom)) if (box.bottom >= floor - 16) floor = Math.min(floor, box.top)
+  const right = Math.max(0, ...corner.filter((box) => box.top < floor).map((box) => window.innerWidth - box.left))
+  return { bottom: window.innerHeight - floor, right }
+}
+
+/** Keeps `--foot` and `--foot-right` true while a message shows, as pages change under it. */
+function useFootRoom(box: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    let timer: number | undefined
+    const place = () => {
+      if (!el.querySelector("[data-sonner-toast]")) {
+        window.clearInterval(timer)
+        timer = undefined
+        return
+      }
+      const { bottom, right } = footRoom()
+      el.style.setProperty("--foot", `${bottom}px`)
+      el.style.setProperty("--foot-right", `${right}px`)
+      timer ??= window.setInterval(place, 250)
+    }
+    const observer = new MutationObserver(place)
+    observer.observe(el, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      window.clearInterval(timer)
+    }
+  }, [box])
+}
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme } = useTheme()
   const focus = useMessageFocus()
+  useFootRoom(focus.ref)
   return (
     <div className="contents" {...focus}>
       <Sonner

@@ -31,13 +31,27 @@ export function useWebsiteUpdate(): boolean {
 
 export const reloadToUpdate = () => location.reload();
 
+const isFont = (url: URL) => url.origin === location.origin && url.pathname.endsWith(".woff2");
+
+/** Fonts that arrive later, as in Safari, which says they're all ready before it asks for the last ones. */
+function keepLaterFonts() {
+  new PerformanceObserver((list) => {
+    const fonts = list
+      .getEntries()
+      .map((r) => new URL(r.name))
+      .filter(isFont)
+      .map((url) => url.pathname);
+    if (fonts.length) navigator.serviceWorker.controller?.postMessage({ type: "weaver-fonts", fonts });
+  }).observe({ type: "resource", buffered: true });
+}
+
 /** Asks an offline worker whether this page is of its build. If so, it also takes over, keeps the page's fonts and clears what older builds left. */
 async function isWorkersBuild(worker: ServiceWorker): Promise<boolean> {
   await document.fonts.ready;
   const fonts = performance
     .getEntriesByType("resource")
     .map((r) => new URL(r.name))
-    .filter((url) => url.origin === location.origin && url.pathname.endsWith(".woff2"))
+    .filter(isFont)
     .map((url) => url.pathname);
   const files = [...document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src], link[rel="stylesheet"]')]
     .map((el) => new URL("src" in el ? el.src : el.href))
@@ -60,6 +74,8 @@ async function register() {
     ready = !(await isWorkersBuild(worker));
     for (const l of listeners) l();
   };
+  if (container.controller) keepLaterFonts();
+  else container.addEventListener("controllerchange", keepLaterFonts, { once: true });
   container.addEventListener("controllerchange", () => {
     if (container.controller) void offer(container.controller);
   });

@@ -144,8 +144,12 @@ export const db = {
   /** As it was saved: SoundBox reads it (and refuses one from a newer Weaver). */
   getSounds: () => getOne<unknown>("sounds", sounds, "box"),
   saveSounds: (box: SoundBox) => put("sounds", sounds, "box", box),
-  getAudio: (id: string) => get<Blob>(id, audio),
-  saveAudio: (id: string, file: Blob) => set(id, file, audio),
+  /** Kept as plain bytes: Safari's private windows can't keep a Blob, as Weaver did until 0.5.2. */
+  async getAudio(id: string): Promise<Blob | undefined> {
+    const kept = await get<Blob | { type: string; bytes: ArrayBuffer }>(id, audio);
+    return kept && !(kept instanceof Blob) ? new Blob([kept.bytes], { type: kept.type }) : kept;
+  },
+  saveAudio: async (id: string, file: Blob) => set(id, { type: file.type, bytes: await file.arrayBuffer() }, audio),
   deleteAudio: (id: string) => del(id, audio),
 
   async listFlags(): Promise<Flag[]> {

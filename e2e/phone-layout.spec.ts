@@ -3,7 +3,7 @@
 // everything out, so one overflowing line spoils the whole screen.
 import { campaignSection, newCharacter, pickRules, pickPlace, placesOf } from "./menus";
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const PHONES = [
   { width: 360, height: 740, size: "normal", font: "storybook" },
@@ -451,7 +451,7 @@ test("a character whose packs aren't on this phone: names in words, and nothing 
   }
 });
 
-test("a message on a phone leaves the menu and search in reach", async ({ page }) => {
+test("a message on a phone covers neither the name, the menu nor the buttons at the bottom", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
@@ -466,11 +466,24 @@ test("a message on a phone leaves the menu and search in reach", async ({ page }
   await page.getByRole("option", { name: "Prone" }).click();
   const message = page.locator("[data-sonner-toast]").first();
   await expect(message).toContainText("Now Prone");
-  // Once it has slid into place.
-  await expect.poll(async () => (await message.boundingBox())!.y).toBeGreaterThan(0);
-  await message.evaluate((e) => Promise.allSettled(e.getAnimations().map((a) => a.finished)));
-  const bar = (await page.locator("header").first().boundingBox())!;
-  expect((await message.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  // Above the bar at the bottom and beside the buttons in its corner, clear of the character's name. Asked again
+  // until it has slid into place.
+  const boxes = async () => {
+    const box = async (l: Locator) => (await l.boundingBox())!;
+    return {
+      message: await box(message),
+      bar: await box(page.getByRole("navigation", { name: "View" })),
+      undo: await box(page.getByRole("button", { name: "Undo", exact: true })),
+      name: await box(page.locator("header.panel")),
+    };
+  };
+  await expect(async () => {
+    const at = await boxes();
+    expect(at.message.y + at.message.height).toBeLessThanOrEqual(at.bar.y);
+    expect(at.message.x + at.message.width).toBeLessThanOrEqual(at.undo.x);
+    expect(at.message.y).toBeGreaterThanOrEqual(at.name.y + at.name.height);
+  }).toPass({ timeout: 3000 });
+  await page.screenshot({ path: "e2e-screenshots/phone-message.png" });
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 });

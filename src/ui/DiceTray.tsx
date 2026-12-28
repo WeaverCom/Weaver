@@ -316,6 +316,7 @@ export function UndoButton({
   return (
     <button
       type="button"
+      data-foot={look === "corner" || undefined}
       onClick={onUndo}
       disabled={!canUndo}
       aria-label={t("Undo")}
@@ -488,7 +489,7 @@ export function DiceTray({
           </motion.section>
         )}
       </AnimatePresence>
-      <div className="flex flex-col items-stretch gap-1.5">
+      <div data-foot className="flex flex-col items-stretch gap-1.5">
         {undo}
         <button
           type="button"

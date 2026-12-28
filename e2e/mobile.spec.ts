@@ -14,6 +14,7 @@ async function go(page: Page, name: string) {
     .getByRole("navigation", { name: "Main" })
     .getByRole("button", { name: new RegExp(`^${name}`) })
     .click();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
 }
 
 /** Nothing wider than the screen: the page itself never scrolls sideways. */
@@ -151,4 +152,27 @@ test("main screens fit a phone", async ({ page }) => {
     await reachable(page, name);
   }
   await page.screenshot({ path: `${shots}/phone-settings.png`, fullPage: true });
+});
+
+test("a long pick list moves with a finger", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("./");
+  await newCharacter(page);
+  await page.getByRole("button", { name: "Quick build" }).click();
+  await page.getByRole("combobox", { name: "Class for a quick start" }).tap();
+  const list = page.locator("[data-radix-select-viewport]");
+  await expect(list).toBeVisible();
+  // A finger moves it a little at a time, with nothing under a pointer.
+  const left = () =>
+    list.evaluate(async (e) => {
+      for (let i = 0; i < 30; i++) {
+        e.scrollTop += 8;
+        await new Promise(requestAnimationFrame);
+      }
+      return e.scrollHeight - e.clientHeight - e.scrollTop;
+    });
+  expect(await list.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(8);
+  expect(await left()).toBeLessThan(2);
+  await page.getByRole("option", { name: "Wizard" }).tap();
+  await expect(page.getByRole("combobox", { name: "Class for a quick start" })).toContainText("Wizard");
 });

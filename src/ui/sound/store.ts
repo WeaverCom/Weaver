@@ -112,8 +112,7 @@ export async function addFiles(chosen: File[], use: OwnFile["use"]): Promise<Own
         continue;
       }
       const own: OwnFile = { id: crypto.randomUUID(), name, use, seconds };
-      // A copy of its bytes, not the file on the disk, which may be moved.
-      await db.saveAudio(own.id, new Blob([await file.arrayBuffer()], { type: file.type }));
+      await db.saveAudio(own.id, file);
       added.push(own);
     } catch (e) {
       console.error("Audio not added", e);
