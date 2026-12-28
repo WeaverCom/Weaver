@@ -5,7 +5,6 @@
  */
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { createPortal } from "react-dom";
 import { Undo2, X } from "lucide-react";
 import { formatFormula, parseDice, rollD20, rollFormula, type D20Mode, type D20Result, type DiceFormula, type RollResult } from "../core/dice";
 import type { RollAbout } from "../core/rollHints";
@@ -158,18 +157,18 @@ function useTray() {
 // ---------- pieces ----------
 
 /** A d20 seen face-on: hexagon outline with the inner triangle of facets. */
-function D20Shape({ value, className, tone = "indigo" }: { value: ReactNode; className?: string; tone?: "indigo" | "gold" | "madder" }) {
-  const fill = { indigo: "var(--indigo)", gold: "var(--gold)", madder: "var(--madder)" }[tone];
+function D20Shape({ value, className, tone = "indigo" }: { value: ReactNode; className?: string; tone?: "indigo" | "gold" | "madder" | "ink" }) {
+  const fill = { indigo: "var(--indigo)", gold: "var(--gold)", madder: "var(--madder)", ink: "var(--on-roll)" }[tone];
   return (
     <span className={cx("relative inline-grid place-items-center", className)}>
       <svg viewBox="0 0 100 104" className="absolute inset-0 size-full" aria-hidden>
         <polygon points="50,3 93,27 93,77 50,101 7,77 7,27" fill={fill} />
-        <g fill="none" stroke="var(--surface)" strokeOpacity="0.45" strokeWidth="2.2" strokeLinejoin="round">
+        <g fill="none" stroke={tone === "ink" ? "var(--roll)" : "var(--surface)"} strokeOpacity="0.45" strokeWidth="2.2" strokeLinejoin="round">
           <polygon points="50,22 80,72 20,72" />
           <path d="M50 3 L50 22 M93 27 L80 72 M93 77 L80 72 M50 101 L80 72 M50 101 L20 72 M7 77 L20 72 M7 27 L20 72 M7 27 L50 22 M93 27 L50 22" />
         </g>
       </svg>
-      <span className="relative font-serif font-bold text-on-indigo tabular-nums">{value}</span>
+      <span className={cx("relative font-serif font-bold tabular-nums", tone === "ink" ? "text-(--roll)" : "text-on-indigo")}>{value}</span>
     </span>
   );
 }
@@ -282,7 +281,17 @@ function DieGlyph({ die }: { die: number }) {
 
 // ---------- floating buttons ----------
 
-/** Undo, an icon in the character's banner, so it's always in reach and covers nothing. */
+const UNDO_LOOKS = {
+  /** A solid block, as wide as the dice button it stands on: dark on light pages, light on dark ones, greyer with nothing to undo. */
+  corner:
+    "h-11 gap-2 bg-ink px-4 font-bold text-ground shadow-md hover:opacity-90 disabled:bg-[color-mix(in_srgb,var(--ink)_65%,var(--ground))] disabled:opacity-100 max-md:h-14 max-md:min-w-[4.5rem] max-md:flex-col max-md:gap-0.5 max-md:px-1 max-md:text-sm max-md:leading-tight",
+  /** Among a page's own buttons. */
+  row: "h-9 gap-1.5 rounded-md border border-line-strong px-3 font-medium hover:border-ink disabled:opacity-65",
+  /** An icon in the character's banner, on phones. */
+  banner: "size-9 rounded-md border border-current/45 text-current hover:border-current disabled:opacity-65",
+};
+
+/** Undo: in Play above the dice button, elsewhere in the same corner or beside the page's own buttons. */
 export function UndoButton({
   onUndo,
   canUndo,
@@ -290,6 +299,7 @@ export function UndoButton({
   onRedo,
   canRedo,
   keys = true,
+  look = "corner",
 }: {
   onUndo: () => void;
   canUndo: boolean;
@@ -299,6 +309,7 @@ export function UndoButton({
   canRedo?: boolean;
   /** Ctrl+Z works too; off where the screen already listens for it. */
   keys?: boolean;
+  look?: keyof typeof UNDO_LOOKS;
 }) {
   // Ctrl+Z does the same as the button.
   useUndoKeys(keys ? { undo: onUndo, canUndo, redo: onRedo, canRedo } : undefined);
@@ -309,21 +320,17 @@ export function UndoButton({
       disabled={!canUndo}
       aria-label={t("Undo")}
       title={canUndo ? `${hint} (Ctrl+Z)` : t("Nothing to undo yet")}
-      className="no-print grid size-9 shrink-0 place-items-center rounded-md border border-current/45 text-current hover:border-current disabled:opacity-50"
+      className={cx("no-print flex shrink-0 items-center justify-center", UNDO_LOOKS[look])}
     >
-      <Undo2 className="size-5 md:size-4" aria-hidden />
+      <Undo2 className={look === "banner" ? "size-5" : "size-4 shrink-0"} aria-hidden />
+      {look !== "banner" && <span>{t("Undo")}</span>}
     </button>
   );
 }
 
-/** Where Undo shows: a place in the character's banner. */
-export const UNDO_SLOT = "character-undo-slot";
-
-/** Play's Undo, put in the banner's slot; renders nothing until the slot is there. */
-export function BannerUndo(props: Parameters<typeof UndoButton>[0]) {
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => setSlot(document.getElementById(UNDO_SLOT)), []);
-  return slot ? createPortal(<UndoButton {...props} />, slot) : null;
+/** The bottom right corner of the window. What stands in it is one column, so nothing there covers anything else there. */
+export function Corner({ children }: { children: ReactNode }) {
+  return <div className="no-print fixed right-0 bottom-0 z-40 flex flex-col items-end gap-3 md:right-4 md:bottom-4">{children}</div>;
 }
 
 // ---------- tray ----------
@@ -354,12 +361,15 @@ export function DiceTray({
   checks,
   hintsFor,
   onlyOpen,
+  undo,
 }: {
   checks: { label: string; options: TrayCheck[] }[];
   /** What may change a roll: offered, never applied by itself. */
   hintsFor?: (about: RollAbout) => TrayHint[];
   /** No floating die to open it: it shows up with a roll. */
   onlyOpen?: boolean;
+  /** The Undo button, between the tray and the die. */
+  undo?: ReactNode;
 }) {
   const { rolls: list, open: isOpen, mode: m } = useTray();
   const [check, setCheck] = useState("");
@@ -370,7 +380,7 @@ export function DiceTray({
     ["disadvantage", t("Disadvantage"), t("Roll two and keep the lower: a d20 test, or a die from the bag.")],
   ];
   return (
-    <div className="no-print fixed right-4 bottom-[var(--dice-bottom,calc(1rem+var(--bottom-bar,0px)))] z-40 flex flex-col items-end gap-3 max-md:right-3">
+    <Corner>
       <AnimatePresence>
         {isOpen && (
           <motion.section
@@ -380,10 +390,10 @@ export function DiceTray({
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ duration: 0.16 }}
             className={cx(
-              "flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3.5 shadow-2xl",
-              "max-h-[min(40rem,calc(100vh-7.5rem))]",
+              "flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto max-md:mr-3 rounded-2xl border border-line bg-surface p-3.5 shadow-2xl",
+              undo ? "max-h-[min(40rem,calc(100vh-11rem))]" : "max-h-[min(40rem,calc(100vh-7.5rem))]",
               // Phones: below the top bar, so the menu and search stay in reach while it's open.
-              "max-md:max-h-[calc(100dvh-10rem)]",
+              undo ? "max-md:max-h-[calc(100dvh-13.75rem)]" : "max-md:max-h-[calc(100dvh-10rem)]",
             )}
           >
             <header className="flex items-center justify-between">
@@ -478,17 +488,25 @@ export function DiceTray({
           </motion.section>
         )}
       </AnimatePresence>
-      <button
-        type="button"
-        hidden={onlyOpen && !isOpen}
-        onClick={() => setOpen(!isOpen)}
-        aria-expanded={isOpen}
-        className="group grid size-13 place-items-center rounded-md bg-rail hover:bg-rail-raised md:size-16 [&[hidden]]:hidden"
-      >
-        {/* The name is the hidden text plus the number on the die, so what's seen is also what's announced. */}
-        <span className="sr-only">{isOpen ? t("Close the dice tray") : t("Open the dice tray")}</span>
-        <D20Shape value={last ? last.result.total : 20} tone="gold" className="size-10 text-lg md:size-12 md:text-xl [&_span]:text-rail" />
-      </button>
-    </div>
+      <div className="flex flex-col items-stretch gap-1.5">
+        {undo}
+        <button
+          type="button"
+          hidden={onlyOpen && !isOpen}
+          onClick={() => setOpen(!isOpen)}
+          aria-expanded={isOpen}
+          // The brightest thing on the screen. Phones: a block in the corner, standing taller than the bar it shares.
+          className={cx(
+            "flex items-center justify-center bg-(--roll) font-bold text-(--on-roll) max-md:border-t-2 max-md:border-l-2 max-md:border-gold-fill hover:brightness-105 [&[hidden]]:hidden",
+            "max-md:w-[4.5rem] max-md:flex-col max-md:gap-0.5 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] md:h-14 md:gap-2.5 md:pr-5 md:pl-3 md:text-lg",
+          )}
+        >
+          {/* The name is the hidden text plus the number on the die, so what's seen is also what's announced. */}
+          <span className="sr-only">{isOpen ? t("Close the dice tray") : t("Open the dice tray")}</span>
+          <D20Shape value={last ? last.result.total : 20} tone="ink" className="size-9 text-base md:size-10 md:text-lg" />
+          <span className="leading-tight max-md:text-sm">{isOpen ? t("Close") : t("Roll")}</span>
+        </button>
+      </div>
+    </Corner>
   );
 }

@@ -77,6 +77,9 @@ const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "
 async function quickBuild(page: Page, cls: string) {
   await tabTo(page, page.getByRole("button", { name: "New character" }).last());
   await page.keyboard.press("Enter");
+  // The keyboard is already on the first of the rules.
+  await expect(page.getByRole("button", { name: /2024 rules/ })).toBeFocused();
+  await page.keyboard.press("Enter");
   await tabTo(page, page.getByRole("button", { name: "Quick build" }));
   await page.keyboard.press("Enter");
   await choose(page, page.getByRole("combobox").filter({ hasText: "Choose a class" }), cls);
@@ -203,7 +206,7 @@ test("Tab goes past a message that pops up, both ways, and closing it gives focu
   // The message comes after everything else on the page, so the page's first control comes next.
   const close = page.getByRole("button", { name: "Close toast" });
   const last = page.getByRole("button", { name: "Mark as dead" });
-  const first = page.getByRole("button", { name: "Characters", exact: true });
+  const first = page.getByRole("button", { name: "Weaver", exact: true });
   await tabTo(page, close);
   // Past the end of the page focus may stop at the browser itself once, before it starts over.
   await tabTo(page, first, 2);

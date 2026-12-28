@@ -9,8 +9,10 @@
 [![SRD content: CC-BY-4.0](https://img.shields.io/badge/SRD%20content-CC--BY--4.0-lightgrey.svg)](#legal)
 [![Latest release](https://img.shields.io/github/v/release/WeaverCom/Weaver?sort=semver&include_prereleases)](https://github.com/WeaverCom/Weaver/releases)
 
-**A free, local-first character builder for 5th Edition fantasy games**, with community content packs,
-campaign tools for the game master and an optional assistant that uses your own AI key.
+**The whole table, one thread.** Heroes; villains who scheme between sessions; rumours, some of them lies; foes with
+tactics; secrets for one player's eyes; game systems of your own; no account.
+
+Weaver is a free character builder and campaign manager for 5th Edition fantasy games. Everything stays on your device.
 
 > ⚠️ **Built with heavy use of AI coding tools.** See [Made with a lot of AI help](#made-with-a-lot-of-ai-help) for what that
 > means for you.
@@ -22,11 +24,12 @@ campaign tools for the game master and an optional assistant that uses your own 
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/character-builder.png" alt="Building a character: step-by-step choices with the rules shown next to each option" width="49%">
-  <img src="docs/screenshots/combat.png" alt="A campaign's combat tracker with a monster added from the compendium" width="49%">
+  <img src="docs/screenshots/first-page.png" alt="The first page: a cross-stitched bird standing on the word Weaver" width="49%">
+  <img src="docs/screenshots/characters.png" alt="Four characters, each with a colour and a cross-stitched creature of their own" width="49%">
 </p>
 <p align="center">
-  <img src="docs/screenshots/compendium.png" alt="The compendium showing the Fireball spell" width="70%">
+  <img src="docs/screenshots/play.png" alt="Playing a character: hit points as a ball of yarn with two crossing threads, and what can be done this turn" width="49%">
+  <img src="docs/screenshots/combat.png" alt="A fight: everyone in order with their hit points, and whoever's turn it is filling the side of the screen" width="49%">
 </p>
 
 ## What it does

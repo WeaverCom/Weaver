@@ -1,6 +1,6 @@
 // Accessibility: every main screen is scanned with axe (WCAG 2.2 A and AA rules, and headings) in light and dark.
 // Serious and critical problems fail the test; the report lists each one with the element it's on.
-import { pickPlace, placesOf } from "./menus";
+import { newCharacter, pickPlace, placesOf } from "./menus";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -28,7 +28,7 @@ for (const scheme of ["light", "dark"] as const) {
     const problems: string[] = [];
     problems.push(...(await scan(page, "welcome")));
 
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.getByRole("button", { name: "Quick build" }).click();
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: /^Fighter/ }).click();
@@ -87,7 +87,7 @@ for (const scheme of ["light", "dark"] as const)
         }
       };
 
-      await page.getByRole("button", { name: "New character" }).last().click();
+      await newCharacter(page);
       await page.getByRole("button", { name: "Quick build" }).click();
       await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
       await page.getByRole("option", { name: /^Wizard/ }).click();

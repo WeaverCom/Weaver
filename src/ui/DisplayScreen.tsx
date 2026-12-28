@@ -224,7 +224,7 @@ function Lineup({ party, registry, now, top }: { party: Character[]; registry: C
             {ch.appearance.portrait ? (
               <PortraitPicture look={ch.appearance} className="-z-20" />
             ) : (
-              <Creature name={creatureOf(ch)} className="absolute inset-x-5 top-5 -z-20 h-[62%] w-[calc(100%-2.5rem)]" />
+              <Creature name={creatureOf(ch)} dye={ch.accent} className="absolute inset-x-5 top-5 -z-20 h-[62%] w-[calc(100%-2.5rem)]" />
             )}
             <div className="on-shade relative px-6 pt-28 pb-6">
               {/* The picture blurs and darkens under the words, little by little. */}

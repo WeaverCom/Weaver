@@ -378,7 +378,7 @@ const en: GuideText = {
           ol: [
             "**Change a ruleset**: pick the one it builds on (5th Edition, or one of yours). All of its packs keep working; add your own subclasses, spells and items on top, and choose where ability increases come from.",
             "**Your own game system**: start from a shape (a d20, 2d6, percentile, dice pools, bigger dice, old-school, story first, or blank). In **Start**, click ready-made pieces to add them: health, magic, classes, levels, stress, a danger clock, a ship… The other tabs change every part of it, and **Try it** shows the finished sheet as you go.",
-            "New characters can then pick it under **Rules for a new character**. Packs made for it are expansions anyone can write.",
+            "It is then one of the rules offered when you press **New character**. Packs made for it are expansions anyone can write.",
           ],
         },
         {

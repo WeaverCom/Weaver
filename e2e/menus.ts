@@ -1,5 +1,5 @@
 // The menus phones have instead of side lists (src/ui/PhoneMenu.tsx).
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 const panel = (page: Page) => page.getByRole("dialog").filter({ has: page.locator("[data-place]") });
 
@@ -56,3 +56,11 @@ export async function campaignSection(page: Page, name: string) {
   await nav.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name }).click();
 }
+
+/** Makes a new character with the button in `from`, choosing the rules first. */
+export async function newCharacter(page: Page, { rules = /2024/, from = page }: { rules?: RegExp; from?: Page | Locator } = {}) {
+  await from.getByRole("button", { name: "New character" }).last().click();
+  await pickRules(page, rules);
+}
+
+export const pickRules = (page: Page, rules = /2024/) => page.getByRole("list", { name: "Choose the rules" }).getByRole("button", { name: rules }).click();

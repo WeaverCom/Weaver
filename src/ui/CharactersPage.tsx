@@ -2,11 +2,10 @@ import { useRef } from "react";
 import { Ellipsis } from "lucide-react";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
-import type { RulesetDef } from "../core/rulesets";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { t } from "@/i18n";
 import { creatureOf } from "./Creature";
-import { Button, cx, ON_PANEL, SelectBox } from "./kit";
+import { Button, cx, ON_PANEL } from "./kit";
 import { Likeness } from "./Likeness";
 import { characterLook, PageHeader, SOLID_ON_PANEL } from "./panels";
 
@@ -16,32 +15,19 @@ interface Props {
   /** Level, class and where they play, in a line. */
   lineOf: (c: Character) => string;
   onOpen: (id: string) => void;
-  /** The rules a new character uses; asked only when there's more than one. */
-  rulesets: RulesetDef[];
-  ruleset: string;
-  onRuleset: (id: string) => void;
   onNew: () => void;
   onImport: (file: File) => void;
   onExportAll: () => void;
 }
 
 /** Everyone the player has, each in their own colour, and the way to make another. */
-export function CharactersPage({ characters, registryOf, lineOf, onOpen, rulesets, ruleset, onRuleset, onNew, onImport, onExportAll }: Props) {
+export function CharactersPage({ characters, registryOf, lineOf, onOpen, onNew, onImport, onExportAll }: Props) {
   const file = useRef<HTMLInputElement>(null);
   return (
     <div className="flex flex-col gap-6 px-4 pt-4 pb-4 md:h-full md:min-h-0 md:px-6 md:pt-6">
       <PageHeader page="characters" title={t("Characters")}>
         {(band) => (
           <div className="flex flex-wrap items-center gap-2">
-            {rulesets.length > 1 && (
-              <SelectBox
-                aria-label={t("Rules for a new character")}
-                value={ruleset}
-                onValueChange={onRuleset}
-                options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))}
-                className={cx("w-auto max-md:order-last", band ? cx(ON_PANEL, "dark:bg-transparent [&_svg]:text-current!") : "h-11!")}
-              />
-            )}
             <Button size={band ? "md" : "lg"} variant="primary" className={cx(band && SOLID_ON_PANEL)} onClick={onNew}>
               {t("New character")}
             </Button>

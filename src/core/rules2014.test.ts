@@ -8,7 +8,7 @@ import { featOptions, featSlots } from "./feats";
 import { convertDataFiles } from "./formats/importCommunity";
 import { resources } from "./play";
 import { ContentRegistry } from "./registry";
-import { availableRulesets, packFitsRuleset, rulesetDef } from "./rulesets";
+import { availableRulesets, matchesRuleset, packFitsRuleset, rulesetDef, usedFirst } from "./rulesets";
 import { Pack } from "./schema";
 import { castingSources, spellSlots } from "./spellcasting";
 
@@ -75,6 +75,13 @@ describe("rulesets are data", () => {
   it("lists rulesets from packs and matches compatible packs", () => {
     const manifests = [{ ruleset: "5e-2024" }, { ruleset: "5e-2014" }, { ruleset: "my-rules", compatibleWith: ["5e-2024"] }];
     expect(availableRulesets(manifests).map((r) => r.id)).toEqual(["5e-2024", "5e-2014", "my-rules"]);
+    // Each says in a line what sets it apart; one people made says what its pack does.
+    const made = { id: "my-rules", ruleset: "my-rules", name: "Mine", description: "Short and silly." };
+    expect(availableRulesets([...manifests, made]).map((r) => r.about)).toEqual([expect.any(String), expect.any(String), "Short and silly."]);
+    // Among many, those in use come first, and a search takes any words in any order.
+    const many = ["zeta", "Órbita", "alfa"].map((name) => ({ id: name, name, abilityIncreases: "background" as const }));
+    expect(usedFirst([...many, rulesetDef("5e-2014")], ["zeta", "zeta"]).map((r) => r.id)).toEqual(["zeta", "5e-2014", "alfa", "Órbita"]);
+    expect(["orb", "SPACE orbita", "", "alfa"].map((q) => matchesRuleset({ name: "Órbita", about: "Lost in space" }, q))).toEqual([true, true, true, false]);
     expect(packFitsRuleset(manifests[2], "5e-2024")).toBe(true);
     expect(packFitsRuleset(manifests[1], "5e-2024")).toBe(false);
   });

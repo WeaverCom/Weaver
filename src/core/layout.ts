@@ -127,15 +127,30 @@ export function readable(hex: string, on: "light" | "dark"): string {
   return on === "light" ? "#000000" : "#ffffff";
 }
 
+/** Bright yellow, the colour of what matters most on a screen: such a thing needs another colour to stand on it. */
+export function isYellow(hex: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const spread = max - Math.min(r, g, b);
+  // Between orange and lime, red and green lead and blue is far behind.
+  if (max < 0.65 || spread < 0.25 * max || b >= Math.min(r, g)) return false;
+  const hue = max === r ? (60 * (g - b)) / spread : 120 + (60 * (b - r)) / spread;
+  return hue >= 32 && hue <= 72;
+}
+
 /**
  * Attributes for an element showing a character's screens in its accent: a named accent is a data attribute
  * index.css colours; a custom colour also carries its colours as CSS variables
  * (as picked for areas, and in shades that read as words on light and dark pages).
  */
-export function accentProps(accent: string): { "data-accent"?: string; style?: Record<string, string> } {
+export function accentProps(accent: string): { "data-accent"?: string; "data-yellow"?: string; style?: Record<string, string> } {
   if (!accent) return {};
   if (!isCustomAccent(accent)) return { "data-accent": accent };
-  return { "data-accent": "custom", style: { "--picked": accent, "--on-picked": inkOn(accent), "--picked-light": readable(accent, "light"), "--picked-dark": readable(accent, "dark") } };
+  return {
+    "data-accent": "custom",
+    ...(isYellow(accent) && { "data-yellow": "" }),
+    style: { "--picked": accent, "--on-picked": inkOn(accent), "--picked-light": readable(accent, "light"), "--picked-dark": readable(accent, "dark") },
+  };
 }
 
 /** Pins (or unpins) something at the top of Play. */

@@ -115,10 +115,13 @@ export function Note({
   title,
   children,
   onDismiss,
+  slim,
   className,
   ...rest
 }: {
   "data-notice"?: boolean;
+  /** On phones, one line: the title and what to press, side by side. */
+  slim?: boolean;
   tone?: Tone;
   title?: ReactNode;
   children?: ReactNode;
@@ -127,14 +130,18 @@ export function Note({
 }) {
   const Icon = TONE_ICONS[tone];
   return (
-    <div {...rest} role={tone === "error" ? "alert" : "status"} className={cx("flex items-start gap-3 rounded-lg border px-3.5 py-2.5", TONES[tone], className)}>
-      <Icon aria-hidden className="mt-[0.2rem] size-[1.05rem] shrink-0" />
-      <div className="min-w-0 flex-1">
-        {title && <p className="font-bold">{title}</p>}
+    <div
+      {...rest}
+      role={tone === "error" ? "alert" : "status"}
+      className={cx("flex items-start gap-3 rounded-lg border px-3.5 py-2.5", slim && "max-md:items-center max-md:gap-2 max-md:py-1.5 max-md:pl-3", TONES[tone], className)}
+    >
+      <Icon aria-hidden className={cx("mt-[0.2rem] size-[1.05rem] shrink-0", slim && "max-md:hidden")} />
+      <div className={cx("min-w-0 flex-1", slim && "max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between max-md:gap-x-3 max-md:gap-y-1")}>
+        {title && <p className={cx("font-bold", slim && "max-md:min-w-0 max-md:flex-1 max-md:text-sm max-md:leading-tight")}>{title}</p>}
         {children}
       </div>
       {onDismiss && (
-        <button type="button" onClick={onDismiss} aria-label={t("Dismiss")} className="-mr-1 rounded p-1 text-ink-soft hover:bg-ink/5 hover:text-ink">
+        <button type="button" onClick={onDismiss} aria-label={t("Dismiss")} className={cx("-mr-1 rounded p-1 text-ink-soft hover:bg-ink/5 hover:text-ink", slim && "max-md:p-2")}>
           <X className="size-4" />
         </button>
       )}

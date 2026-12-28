@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { newCharacter } from "./menus";
 
 const nav = (page: import("@playwright/test").Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${name}`) });
 
@@ -26,4 +27,18 @@ test("Ctrl+Z and the Undo button take back a campaign change, Ctrl+Shift+Z does 
   await expect(goblin).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(goblin).toBeHidden();
+});
+
+test("the Notebook has Undo as well", async ({ page }) => {
+  await page.goto("./");
+  await newCharacter(page);
+  await page.getByRole("tab", { name: "Notebook" }).click();
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await expect(undo).toBeDisabled();
+  const story = page.getByRole("textbox", { name: "Backstory" });
+  await story.pressSequentially("Raised by owls.", { delay: 20 });
+  await story.blur();
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(story).toHaveValue("");
 });

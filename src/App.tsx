@@ -35,6 +35,7 @@ import { FlagHost, openFlags, useFlags } from "./ui/flags";
 import { CampaignsView, HelpView, PacksView, preloadScreens, ScreenLoader, SettingsView, Workshop } from "./ui/screens";
 import { isSyncSetUp, namesOf, registerSync, scheduleSync, SyncStatus, useSyncState } from "./ui/sync";
 import { UpdateNotice, useUpdateWatcher } from "./ui/updates";
+import { RulesetPage } from "./ui/RulesetPage";
 import { CharactersPage } from "./ui/CharactersPage";
 import { useInstallHint } from "./ui/InstallApp";
 import { CampaignConnectionHost } from "./ui/CampaignConnection";
@@ -141,7 +142,22 @@ export default function App() {
       live = false;
     };
   }, [locale]);
-  const [tab, setTab] = useState<Tab>("character");
+  const [tab, showTab] = useState<Tab>("character");
+  /** The first page, opened again from "Weaver" in the top bar; going anywhere leaves it. */
+  const [home, setHome] = useState(false);
+  /** A new character starts by choosing the rules; kept is where "Back" leads. */
+  const [choosing, setChoosing] = useState<{ tab: Tab; home: boolean }>();
+  const setTab = useCallback((t: Tab) => {
+    setHome(false);
+    setChoosing(undefined);
+    showTab(t);
+  }, []);
+  const goHome = () => {
+    setTab("character");
+    setHome(true);
+    setMenuOpen(false);
+    setPeopleOpen(false);
+  };
   /** Which Settings section opens next (a notice can point at Backup or Updates). */
   const [settingsStart, setSettingsStart] = useState<{ section: SettingsSection; at: number }>();
   useUpdateWatcher();
@@ -421,7 +437,6 @@ export default function App() {
     return fullRegistry.withListing((id) => own.has(id));
   };
   const campaignOf = (c: Character | null) => (c?.campaignId ? campaigns.find((x) => x.id === c.campaignId) : undefined);
-  const [newRuleset, setNewRuleset] = useState(DEFAULT_RULESET);
   const [compendiumRuleset, setCompendiumRuleset] = useState(DEFAULT_RULESET);
 
   /** The page with every character, instead of the one that's open. */
@@ -622,8 +637,19 @@ export default function App() {
   const latest = useRef<Character[]>([]);
   latest.current = characters;
 
-  async function createCharacter(campaign?: Campaign) {
-    let c: Character = { ...newCharacter(t("New hero"), campaign?.ruleset ?? newRuleset), ...(campaign && { campaignId: campaign.id }) };
+  /** Asks for the rules first; a campaign's characters use the campaign's, and nothing is asked when there's only one. */
+  function startCharacter() {
+    if (rulesets.length < 2) return void createCharacter(rulesets[0]?.id ?? DEFAULT_RULESET);
+    if (!choosing) {
+      setTab("character");
+      setChoosing({ tab, home });
+    }
+    setMenuOpen(false);
+    setPeopleOpen(false);
+  }
+
+  async function createCharacter(ruleset: string, campaign?: Campaign) {
+    let c: Character = { ...newCharacter(t("New hero"), ruleset), ...(campaign && { campaignId: campaign.id }) };
     // Start with an ability score method the campaign allows.
     const methods = campaignAbilityMethods(campaign);
     const gen = abilityGenOf(c);
@@ -746,7 +772,7 @@ export default function App() {
   };
   const goTo = (t: Tab) => {
     // "Characters" goes back to the one that's open; from there, to all of them.
-    setListing(t === "character" && tab === "character");
+    setListing(t === "character" && tab === "character" && !home && !choosing);
     setCampaignTarget(undefined);
     setStartRuleset(false);
     setTab(t);
@@ -831,18 +857,7 @@ export default function App() {
         </button>
       )}
       <div className="mt-3 flex flex-col gap-2">
-        {rulesets.length > 1 && (
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-rail-soft">{t("Rules for a new character")}</span>
-            <SelectBox
-              value={newRuleset}
-              onValueChange={setNewRuleset}
-              options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))}
-              className="border-rail-line bg-rail-raised text-sm text-rail-ink shadow-none focus-visible:border-gold focus-visible:ring-gold/30 dark:bg-rail-raised [&_svg]:text-rail-soft!"
-            />
-          </label>
-        )}
-        <Button size="lg" className="bg-rail-ink text-rail hover:bg-rail-soft" onClick={() => createCharacter()}>
+        <Button size="lg" className="bg-rail-ink text-rail hover:bg-rail-soft" onClick={startCharacter}>
           {t("New character")}
         </Button>
       </div>
@@ -873,11 +888,21 @@ export default function App() {
       </div>
     </div>
   );
-  /** Nothing made yet: the first page, which is only a title, a creature and where to start. */
-  const first = tab === "character" && !selected;
-  const list = listing && !!selected;
+  /** Nothing made yet, or asked for: the first page, which is only a title, a creature and where to start. */
+  const first = tab === "character" && !choosing && (home || !selected);
+  const list = listing && !!selected && !first && !choosing;
+  /** The name in the top bar, which goes to the first page (there, the title is sewn). */
+  const weaver = first ? (
+    t("Weaver")
+  ) : (
+    <button type="button" title={t("Go to the first page")} onClick={goHome} aria-label={t("Weaver")} className="underline-offset-4 hover:underline">
+      {/* Between a phone and a computer, the pages' names need the room. */}
+      <span className="md:max-lg:hidden">{t("Weaver")}</span>
+      <span className="hidden md:max-lg:inline">W</span>
+    </button>
+  );
 
-  const showAssistant = tab === "character" && !!selected && !list && assistantOpen;
+  const showAssistant = tab === "character" && !!selected && !first && !list && !choosing && assistantOpen;
   return (
     <TooltipProvider key={locale} delayDuration={300}>
       <div className="print-flat relative min-h-screen max-md:overflow-x-clip md:grid md:h-screen md:grid-rows-[auto_minmax(0,1fr)] md:overflow-hidden">
@@ -886,7 +911,7 @@ export default function App() {
         <FestiveScene on="gust" className="fixed inset-x-0 top-13 -z-10 h-lvh md:top-14 md:bottom-0 md:h-auto" />
         {/* Small screens: a top bar, with everything else in a menu. */}
         <header className="no-print sticky top-0 z-30 flex h-13 items-center gap-1 bg-ground pr-2 pl-4 md:hidden">
-          <h1 className={cx("font-serif text-2xl font-bold", first && "sr-only")}>{t("Weaver")}</h1>
+          <h1 className={cx("font-serif text-2xl font-bold", first && "sr-only")}>{weaver}</h1>
           {/* The first page has its title sewn, so its bar has room for the two pages people look at first. */}
           {first ? (
             <span className="flex min-w-0 flex-1 gap-3.5 font-medium max-[22rem]:[&>button+button]:hidden max-[23rem]:text-[0.95rem]">
@@ -896,7 +921,7 @@ export default function App() {
                 </button>
               ))}
             </span>
-          ) : tab === "character" && !list ? (
+          ) : tab === "character" && !list && !choosing ? (
             <h2 className="ml-2 min-w-0 flex-1">
               <button type="button" aria-label={t("All characters")} onClick={() => setListing(true)} className="flex h-10 max-w-full items-center gap-0.5 text-ink-soft">
                 <ChevronLeft aria-hidden className="size-4 shrink-0" /> <span className="truncate">{t("Characters")}</span>
@@ -951,7 +976,7 @@ export default function App() {
 
         {/* Computers: one line of words along the top. */}
         <header className="no-print hidden h-14 min-w-0 items-center gap-x-5 pr-4 pl-6 md:flex lg:gap-x-6">
-          <h1 className={cx("shrink-0 font-serif text-[1.65rem] leading-none font-bold max-lg:sr-only", first && "sr-only")}>{t("Weaver")}</h1>
+          <h1 className={cx("shrink-0 font-serif text-[1.65rem] leading-none font-bold", first && "sr-only")}>{weaver}</h1>
           <nav aria-label={t("Main")} className="flex min-w-0 items-center gap-x-4 overflow-x-auto py-1 [scrollbar-width:none] lg:gap-x-6">
             {PAGES.map(([id, label]) => (
               <span key={id} className="flex shrink-0 items-center">
@@ -984,8 +1009,8 @@ export default function App() {
             ))}
           </nav>
           <span className="ml-auto flex shrink-0 items-center gap-x-3">
-            {tab === "character" && !first && !list && (
-              <Button variant="primary" className="max-xl:hidden" onClick={() => createCharacter()}>
+            {tab === "character" && !first && !list && !choosing && (
+              <Button variant="primary" className="max-xl:hidden" onClick={startCharacter}>
                 {t("New character")}
               </Button>
             )}
@@ -1014,11 +1039,11 @@ export default function App() {
               )}
             >
               {/* One notice at a time: installing comes first, because an iPhone keeps the installed app's data apart. */}
-              {installHint && !first && <div data-notice>{installHint}</div>}
-              {!installHint && webNotice && !first && sync.loaded && !isSyncSetUp(sync) && (
-                <Note tone="info" data-notice className="no-print" title={isTauri() ? t("Your data stays on this computer") : t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                    <p className="min-w-60 flex-1 text-sm">
+              {installHint && !first && !choosing && <div data-notice>{installHint}</div>}
+              {!installHint && webNotice && !first && !choosing && sync.loaded && !isSyncSetUp(sync) && (
+                <Note tone="info" slim data-notice className="no-print" title={isTauri() ? t("Your data stays on this computer") : t("Your data stays in this browser")} onDismiss={dismissWebNotice}>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 max-md:contents">
+                    <p className="min-w-60 flex-1 text-sm max-md:hidden">
                       {isTauri()
                         ? t("Weaver has no server: characters and campaigns are saved only here. Set up sync to have them on all your devices.")
                         : t("Weaver has no server: characters and campaigns are saved only here, and clearing your browsing data deletes them. Set up sync to keep them safe and on all your devices.")}
@@ -1027,16 +1052,19 @@ export default function App() {
                       <Button
                         size="sm"
                         variant="primary"
+                        className="max-md:h-8 max-md:px-2.5"
                         onClick={() => {
                           dismissWebNotice();
                           setSettingsStart({ section: "sync", at: Date.now() });
                           setTab("settings");
                         }}
                       >
-                        <RefreshCw /> {t("Set up sync")}
+                        <RefreshCw className="max-md:hidden" /> <span className="max-md:hidden">{t("Set up sync")}</span>
+                        <span className="md:hidden">{t("Sync")}</span>
                       </Button>
                       <Button
                         size="sm"
+                        className="max-md:hidden"
                         onClick={() => {
                           dismissWebNotice();
                           setSettingsStart({ section: "backup", at: Date.now() });
@@ -1060,20 +1088,27 @@ export default function App() {
                 </div>
               )}
               {tab === "character" &&
-                (list ? (
+                (choosing ? (
+                  <RulesetPage
+                    rulesets={rulesets}
+                    used={byRecent.map((c) => c.ruleset)}
+                    onPick={(id) => void createCharacter(id)}
+                    onBack={() => {
+                      setTab(choosing.tab);
+                      setHome(choosing.home);
+                    }}
+                  />
+                ) : list ? (
                   <CharactersPage
                     characters={byRecent}
                     registryOf={(c) => fullRegistry ?? registryFor(c.ruleset)}
                     lineOf={characterLabel}
                     onOpen={openCharacter}
-                    rulesets={rulesets}
-                    ruleset={newRuleset}
-                    onRuleset={setNewRuleset}
-                    onNew={() => createCharacter()}
+                    onNew={startCharacter}
                     onImport={onImportFile}
                     onExportAll={() => exportFile(characters)}
                   />
-                ) : selected ? (
+                ) : selected && !first ? (
                   <CharacterScreen
                     key={selected.id}
                     character={selected}
@@ -1095,8 +1130,9 @@ export default function App() {
                   />
                 ) : (
                   <FirstPage
-                    onNew={() => createCharacter()}
+                    onNew={startCharacter}
                     others={[
+                      ...(selected ? [[t("Back to {name}", { name: selected.name }), () => openCharacter(selected.id)] as [string, () => void]] : []),
                       [t("I'm running a game"), () => goToCampaigns({ create: true })],
                       [t("I'm joining a game"), () => goToCampaigns({ join: true })],
                     ]}
@@ -1146,7 +1182,7 @@ export default function App() {
                     onSave={saveCampaign}
                     onSavePack={saveAuthoredPack}
                     onDelete={deleteCampaign}
-                    onNewCharacter={(c) => void createCharacter(c)}
+                    onNewCharacter={(c) => void createCharacter(c.ruleset, c)}
                     onOpenCharacter={openCharacter}
                     onAssign={(id, campaignId) => void assignCharacter(id, campaignId)}
                     onUpdateCharacter={(ch) => void saveCharacter(ch)}
@@ -1191,7 +1227,7 @@ export default function App() {
       {/* On phones, under the top bar: over it, a message would cover the menu and search until it fades. On computers, above the row a step of Build ends with ("Next"). */}
       <Toaster
         position={roomy ? "bottom-right" : "top-center"}
-        offset={roomy ? (tab === "character" ? { bottom: "4.75rem" } : undefined) : { top: "3.75rem" }}
+        offset={roomy ? (tab === "character" ? { bottom: "8.25rem" } : undefined) : { top: "3.75rem" }}
         mobileOffset={{ top: "3.75rem" }}
         richColors={false}
         closeButton

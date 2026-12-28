@@ -2,7 +2,7 @@
 // Play. And the GM's side of a fight: several foes at once, and what's asked of the players.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { campaignSection, pickPlace, openCharacter } from "./menus";
+import { campaignSection, newCharacter, openCharacter, pickPlace } from "./menus";
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
@@ -526,7 +526,7 @@ for (const size of [PC, PHONE]) {
     const phone = size.width < 768;
     await page.setViewportSize(size);
     await page.goto("./");
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.getByRole("button", { name: "Quick build" }).click();
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: /^Fighter/ }).click();

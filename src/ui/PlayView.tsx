@@ -61,7 +61,7 @@ import { Customize, useParts } from "./Arrange";
 import { LOOKUP_KINDS, LookupButton } from "./Lookup";
 import { loadUndo, saveUndo } from "./undoStore";
 import { rollDie } from "./dice";
-import { BannerUndo, DiceTray, noteRoll, onRoll, rollDice, rollTest, type TrayCheck, type TrayHint } from "./DiceTray";
+import { Corner, DiceTray, noteRoll, onRoll, rollDice, rollTest, type TrayCheck, type TrayHint, UndoButton } from "./DiceTray";
 import { Rollable } from "./rollable";
 import { RollButton, SpellControls } from "./spellControls";
 import { ItemActions, lengthText } from "./itemActions";
@@ -335,11 +335,10 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
   ];
   const shownTabs = tabs.filter(([id]) => tabsArr.visible.some((p) => p.id === id)).sort((a, b) => tabsArr.all.findIndex((p) => p.id === a[0]) - tabsArr.all.findIndex((p) => p.id === b[0]));
   const current: PlayTab = shownTabs.some(([id]) => id === tab) ? tab : (shownTabs[0]?.[0] ?? "actions");
-  const undoHint = t("Takes back the last change to hit points, slots, uses, conditions or what you carry");
+  const undoButton = <UndoButton onUndo={undo} canUndo={canUndo} hint={t("Takes back the last change to hit points, slots, uses, conditions or what you carry")} />;
   return (
     <div className="flex flex-col gap-5 lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]">
-      <BannerUndo onUndo={undo} canUndo={canUndo} hint={undoHint} />
-      {partsArr.visible.some((p) => p.id === "dice") && <DiceTray checks={checks} hintsFor={hintsFor} />}
+      {partsArr.visible.some((p) => p.id === "dice") ? <DiceTray checks={checks} hintsFor={hintsFor} undo={undoButton} /> : <Corner>{undoButton}</Corner>}
       {/* Desktop: hit points and numbers in a column on the left, the sections on the right; each scrolls inside itself, the page doesn't. */}
       <div className="@container relative flex min-w-0 flex-col gap-5 lg:min-h-0 lg:overflow-y-auto">
         <AskCards
@@ -382,7 +381,7 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
           </span>
         </div>
         {/* A key for each section: it opens at its top, not where the last one was scrolled to. */}
-        <div key={current} className="relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 lg:pb-28">
+        <div key={current} className="relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 lg:pb-36">
           {current === "actions" && <ActionsTab c={c} registry={registry} onChange={onChange} />}
           {current === "spells" && <SpellsTab c={c} registry={registry} onChange={onChange} spells={spells} />}
           {current === "features" && <FeaturesTab c={c} registry={registry} onChange={onChange} />}

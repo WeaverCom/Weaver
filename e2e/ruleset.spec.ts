@@ -1,5 +1,6 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { newCharacter } from "./menus";
 
 /** Making a game of one's own in the Workshop: naming it, adding pieces, designing and trying it out. */
 
@@ -116,3 +117,64 @@ for (const [size, viewport] of [
     await expect(page.getByRole("combobox", { name: "Applies to" }).last()).toBeVisible();
   });
 }
+
+test("with many rulesets, the page to choose one is compact and can be searched", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Packs" }).click();
+  const example = JSON.parse(readFileSync("examples/packs/tiny-heroes/pack.json", "utf8"));
+  const pack = (n: number) => {
+    const id = `game-${n}`;
+    const text = JSON.stringify(example).replaceAll("tiny-heroes", id);
+    const made = JSON.parse(text);
+    Object.assign(made.manifest, { name: `Game ${n}`, description: n === 7 ? "Órbita: lost in space." : "One of many." });
+    return { name: `${id}.json`, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(made)) };
+  };
+  await page.locator("input[type=file][multiple]").setInputFiles(Array.from({ length: 20 }, (_, n) => pack(n)));
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: /^Import \d+ packs$/ })
+    .click();
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Characters", exact: true }).click();
+  await page.getByRole("button", { name: "New character" }).click();
+  const rules = page.getByRole("list", { name: "Choose the rules" }).getByRole("button");
+  await expect(rules).toHaveCount(22);
+  const search = page.getByRole("searchbox", { name: "Search the rules" });
+  await expect(search).toBeFocused();
+  // Many fit in the window at once, and the page itself doesn't scroll.
+  expect((await rules.nth(11).boundingBox())!.y).toBeLessThan(800);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  await page.setViewportSize(phone);
+  expect(await fits(page)).toBe(true);
+  await search.fill("nothing like it");
+  await expect(page.getByText("Nothing matches “nothing like it”.")).toBeVisible();
+  await search.fill("space orbita");
+  await expect(rules).toHaveCount(1);
+  await rules.click();
+  await page.getByRole("button", { name: "All characters" }).click();
+
+  // The ones in use come first.
+  await page.getByRole("button", { name: "New character" }).click();
+  await expect(rules.first()).toContainText("Game 7");
+});
+
+test("a character of another game system has Undo too, and typing is taken back in one go", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Packs" }).click();
+  await page.locator("input[type=file][multiple]").setInputFiles("examples/packs/tiny-heroes/pack.json");
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: /^Import( pack| this pack| \d+ packs?)?$/ })
+    .click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Characters", exact: true }).click();
+  await newCharacter(page, { rules: /Tiny/ });
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  const name = page.getByRole("textbox", { name: "Character name" });
+  await expect(undo).toBeDisabled();
+  await name.selectText();
+  await name.pressSequentially("Pip the Bold", { delay: 20 });
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(name).toHaveValue("New hero");
+  await expect(undo).toBeDisabled();
+});

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { characterList } from "./menus";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { characterList, newCharacter } from "./menus";
 
 /** Fails the test on any error in the page: uncaught exceptions, console errors, CSP violations. */
 function watchErrors(page: Page) {
@@ -23,7 +23,7 @@ test("loads without errors, explains where data lives and recommends sync", asyn
   await page.reload();
   // Nothing to lose yet, so nothing in the way of starting.
   await expect(page.getByText("Your data stays in this browser")).toHaveCount(0);
-  await page.getByRole("button", { name: "New character" }).click();
+  await newCharacter(page);
   await expect(page.getByText("Your data stays in this browser")).toBeVisible();
   await page.getByRole("button", { name: "Set up sync" }).click();
   await expect(page.getByRole("heading", { name: "Sync between devices" })).toBeVisible();
@@ -34,7 +34,7 @@ test("loads without errors, explains where data lives and recommends sync", asyn
 
 test("creates a character and opens its views", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await expect(page.getByRole("tab", { name: /Build/ })).toBeVisible();
   await page.getByRole("tab", { name: /Sheet/ }).click();
   await expect(page.getByRole("tab", { name: /Sheet/ })).toHaveAttribute("aria-selected", "true");
@@ -76,7 +76,7 @@ test("runs a fight: adds monsters from the compendium and a timed condition", as
 });
 
 test("saves a backup file with everything in it", async ({ page }) => {
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await nav(page, "Settings").click();
   await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Backup" }).click();
   const download = page.waitForEvent("download");
@@ -92,7 +92,7 @@ test("saves a backup file with everything in it", async ({ page }) => {
 
 test("levels up, removes the level, and undoes the removal", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   // Quick build: a ready level 1 fighter.
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
@@ -120,7 +120,7 @@ test("levels up, removes the level, and undoes the removal", async ({ page }) =>
 });
 
 test("undo stays clear of the dice tray when it opens", async ({ page }) => {
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Fighter/ }).click();
@@ -130,12 +130,14 @@ test("undo stays clear of the dice tray when it opens", async ({ page }) => {
   const tray = await page.getByRole("region", { name: "Dice tray" }).boundingBox();
   const undo = await page.getByRole("button", { name: "Undo" }).boundingBox();
   expect(tray && undo).toBeTruthy();
-  // On the character's panel, not hidden behind the tray.
-  expect(undo!.x + undo!.width).toBeLessThanOrEqual(tray!.x + 1);
+  // Between the tray and the die, under neither.
+  const die = await page.getByRole("button", { name: "Close the dice tray" }).last().boundingBox();
+  expect(tray!.y + tray!.height).toBeLessThanOrEqual(undo!.y);
+  expect(undo!.y + undo!.height).toBeLessThanOrEqual(die!.y);
 });
 
 test("undo survives a reload", async ({ page }) => {
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Fighter/ }).click();
@@ -151,7 +153,7 @@ for (const [name, subclassLevel] of [
 ] as const)
   test(`a ${name} levels up to ${subclassLevel} in their own class and is offered a subclass`, async ({ page }) => {
     const errors = watchErrors(page);
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.getByRole("button", { name: "Quick build" }).click();
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: new RegExp(`^${name}`) }).click();
@@ -170,9 +172,7 @@ for (const [name, subclassLevel] of [
 test("a quick build with the 2014 rules is ready to play", async ({ page }) => {
   const errors = watchErrors(page);
   const rail = await characterList(page);
-  await rail.getByRole("combobox").first().click();
-  await page.getByRole("option", { name: /2014/ }).click();
-  await rail.getByRole("button", { name: "New character" }).click();
+  await newCharacter(page, { rules: /2014/, from: rail });
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   // Clerics also take their subclass at level 1 in these rules.
@@ -192,4 +192,95 @@ test("the notices that travel with the app can be read in it", async ({ page }) 
   for (const text of ["System Reference Document 5.2.1", "SIL OPEN FONT LICENSE", "## react - "]) await expect(notices).toContainText(text);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Weaver in the top bar opens the first page, and leads back to the character", async ({ page }) => {
+  const title = page.getByRole("heading", { name: "The whole table, one thread." });
+  await newCharacter(page);
+  const name = page.getByRole("textbox", { name: "Character name" });
+  await name.fill("Ada");
+  await name.press("Tab");
+  for (const [width, height] of [
+    [1280, 800],
+    [800, 900],
+    [360, 740],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole("button", { name: "Weaver", exact: true }).click();
+    await expect(title).toBeVisible();
+    await page.getByRole("button", { name: "Back to Ada" }).click();
+    await expect(name).toHaveValue("Ada");
+  }
+  // From another page too, and "Characters" goes on with the one that's open.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await nav(page, "Compendium").click();
+  await page.getByRole("button", { name: "Weaver", exact: true }).click();
+  await expect(title).toBeVisible();
+  await nav(page, "Characters").click();
+  await expect(name).toHaveValue("Ada");
+});
+
+test("a yellow character: the dice button, the creature and the choices left still show", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await newCharacter(page);
+  const colour = (at: Locator, what: "color" | "backgroundColor") => at.evaluate((e, k) => getComputedStyle(e)[k], what);
+  const bar = page.getByRole("navigation", { name: "View" });
+  await page.getByRole("button", { name: "Change the colour" }).click();
+  await page.locator("input[type=color]").fill("#ffd034");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => colour(bar, "backgroundColor")).toBe("rgb(255, 208, 52)");
+  expect(await colour(bar.locator(".bg-gold-fill"), "backgroundColor")).toBe("rgb(17, 17, 24)");
+  // Sewn anew in the ink that reads on yellow, also when it holds still.
+  await expect
+    .poll(() =>
+      page.locator("header canvas[data-stitched]").evaluate((e) => {
+        const canvas = e as HTMLCanvasElement;
+        const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+        let brightest = -1;
+        for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) brightest = Math.max(brightest, data[i]);
+        return brightest;
+      }),
+    )
+    .toBe(0);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(await colour(page.getByRole("button", { name: "5 choices to make" }), "backgroundColor")).toBe("rgb(17, 17, 24)");
+  await page.setViewportSize({ width: 360, height: 740 });
+
+  await page.getByRole("button", { name: "Quick build" }).click();
+  await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
+  await page.getByRole("option", { name: /^Fighter/ }).click();
+  await page.getByRole("button", { name: "Build me a ready character" }).click();
+  await page.getByRole("tab", { name: /^Play/ }).click();
+  const roll = page.getByRole("button", { name: "Open the dice tray" });
+  expect(await colour(roll, "backgroundColor")).toBe("rgb(17, 17, 24)");
+  // On a computer it stands on the page, not on the bar.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(() => colour(roll, "backgroundColor")).toBe("rgb(255, 208, 52)");
+});
+
+test("a new character starts by choosing the rules, and going back makes nobody", async ({ page }) => {
+  const title = page.getByRole("heading", { name: "The whole table, one thread." });
+  const rules = page.getByRole("list", { name: "Choose the rules" });
+  await page.getByRole("button", { name: "New character" }).click();
+  await expect(rules.getByRole("button")).toHaveCount(2);
+  await page.screenshot({ path: "e2e-screenshots/choose-rules.png" });
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(title).toBeVisible();
+
+  await newCharacter(page, { rules: /2014/ });
+  await expect(page.getByText("Not started, 5th Edition (2014 rules)")).toBeVisible();
+  // It's asked nowhere else: neither beside the characters nor in their list.
+  await page.getByRole("button", { name: "All characters" }).click();
+  await expect(page.getByRole("main").getByRole("combobox")).toHaveCount(0);
+  await expect((await characterList(page)).getByRole("combobox")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
+  // From another page, "Back" goes there again.
+  await nav(page, "Compendium").click();
+  await (await characterList(page)).getByRole("button", { name: "New character" }).click();
+  await expect(rules).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(nav(page, "Compendium")).toHaveAttribute("aria-current", "page");
 });

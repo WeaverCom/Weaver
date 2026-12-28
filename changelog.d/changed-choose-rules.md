@@ -1,0 +1,1 @@
+- A new character starts with a page to choose the rules. With more than four rulesets they become small tiles that can be searched, with the ones you use first. The rules lists beside "New character" are gone. Characters made in a campaign use the campaign's rules without asking.

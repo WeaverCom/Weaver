@@ -113,6 +113,8 @@ test("on a phone the festive scene holds together while the page scrolls and the
   expect((await canvas("land").evaluate((c: HTMLCanvasElement) => c.toDataURL())) === land, "scrolling leaves the land as it was").toBe(true);
 
   // The menu's scene stays inside the menu, scrolls with it and isn't cut anew on the way.
+  // A low window, where the menu has more than fits.
+  await page.setViewportSize({ width: 360, height: 540 });
   await page.getByRole("button", { name: "Open menu" }).click();
   const menu = page.getByRole("dialog");
   const scene = menu.locator("[data-scene=cloth]");

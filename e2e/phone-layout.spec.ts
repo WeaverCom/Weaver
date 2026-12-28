@@ -1,7 +1,7 @@
 // Every screen on small phones, with bigger text and wider fonts: nothing runs off the screen or widens the page,
 // before, while and after each dropdown and menu is open. A page wider than the phone makes the browser zoom
 // everything out, so one overflowing line spoils the whole screen.
-import { campaignSection, pickPlace, placesOf } from "./menus";
+import { campaignSection, newCharacter, pickRules, pickPlace, placesOf } from "./menus";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -110,7 +110,11 @@ for (const { width, height, size, font } of PHONES)
         await page.getByRole("option", { name: /^Wizard/ }).click();
         await page.getByRole("button", { name: "Build me a ready character" }).click();
       };
-      const newCharacter = () => page.getByRole("button", { name: "New character" }).last().click();
+      const makeCharacter = async () => {
+        await page.getByRole("button", { name: "New character" }).last().click();
+        await screen("Choose the rules");
+        await pickRules(page);
+      };
       /** A campaign with someone in the party, a fight and the world: empty sections hide what overflows. */
       const campaign = async () => {
         await page.getByRole("button", { name: "New campaign" }).first().click();
@@ -135,12 +139,12 @@ for (const { width, height, size, font } of PHONES)
       };
 
       await page.goto("./");
-      return { fits, screen, choose, optionsOf, go, wizard, newCharacter, campaign };
+      return { fits, screen, choose, optionsOf, go, wizard, makeCharacter, campaign };
     };
 
     test("building and playing a character stays on the screen", async ({ page }) => {
-      const { screen, choose, optionsOf, wizard, newCharacter } = await start(page);
-      await newCharacter();
+      const { screen, choose, optionsOf, wizard, makeCharacter } = await start(page);
+      await makeCharacter();
       await screen("New character");
       await wizard();
       for (const step of await optionsOf("Build step")) {
@@ -180,8 +184,8 @@ for (const { width, height, size, font } of PHONES)
     });
 
     test("a campaign stays on the screen", async ({ page }) => {
-      const { fits, screen, choose, optionsOf, go, wizard, newCharacter, campaign } = await start(page);
-      await newCharacter();
+      const { fits, screen, choose, optionsOf, go, wizard, makeCharacter, campaign } = await start(page);
+      await makeCharacter();
       await wizard();
       await go("Campaigns");
       await screen("Campaigns");
@@ -215,8 +219,8 @@ for (const { width, height, size, font } of PHONES)
     // Portuguese and Spanish words run longer. Parts are found by their place, as their names change.
     for (const language of ["pt", "es"])
       test(`a character and a campaign stay on the screen in another language (${language})`, async ({ page }) => {
-        const { fits, go, wizard, newCharacter, campaign } = await start(page);
-        await newCharacter();
+        const { fits, go, wizard, makeCharacter, campaign } = await start(page);
+        await makeCharacter();
         await wizard();
         await go("Campaigns");
         await campaign();
@@ -257,7 +261,7 @@ test("the party on a computer: buttons in sight, and the same numbers after its 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Wizard/ }).click();
@@ -308,7 +312,7 @@ for (const [width, size] of [
       localStorage.setItem("weaver.appearance", JSON.stringify({ size }));
     }, size);
     await page.goto("./");
-    await page.getByRole("button", { name: "New character" }).last().click();
+    await newCharacter(page);
     await page.getByRole("button", { name: "Quick build" }).click();
     await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
     await page.getByRole("option", { name: /^Wizard/ }).click();
@@ -370,7 +374,7 @@ test("Play on a computer: the hit point buttons share one line and no label is c
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Cleric/ }).click();
@@ -387,7 +391,7 @@ test("a quick build on a phone: every step shows what was picked, in whole words
   await page.setViewportSize({ width: 360, height: 740 });
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Cleric/ }).click();
@@ -451,7 +455,7 @@ test("a message on a phone leaves the menu and search in reach", async ({ page }
   await page.setViewportSize({ width: 360, height: 740 });
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
-  await page.getByRole("button", { name: "New character" }).last().click();
+  await newCharacter(page);
   await page.getByRole("button", { name: "Quick build" }).click();
   await page.getByRole("combobox").filter({ hasText: "Choose a class" }).click();
   await page.getByRole("option", { name: /^Cleric/ }).click();

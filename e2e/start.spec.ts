@@ -1,6 +1,6 @@
 // Weaver starts with only what's needed: your language, not the others, and the other screens after the start.
 import { expect, test } from "@playwright/test";
-import { characterList } from "./menus";
+import { characterList, newCharacter } from "./menus";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
@@ -62,7 +62,7 @@ test("Weaver opens with the character used last, whichever was made first", asyn
   const name = page.getByRole("textbox", { name: "Character name" });
   for (const hero of ["Ada", "Bryn"]) {
     await list();
-    await rail.getByRole("button", { name: "New character" }).click();
+    await newCharacter(page, { from: rail });
     await expect(name).toHaveValue("New hero");
     await name.fill(hero);
     await list();

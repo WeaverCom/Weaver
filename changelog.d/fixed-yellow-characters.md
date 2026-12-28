@@ -1,0 +1,1 @@
+- The number of choices left can be read on a yellow character. With motion turned off, a character's creature changes with their colour at once.
