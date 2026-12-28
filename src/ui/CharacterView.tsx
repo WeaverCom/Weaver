@@ -955,6 +955,7 @@ export function CharacterView({
           <nav
             {...characterLook(c, registry)}
             aria-label={t("View")}
+            data-foot
             // In Play the dice button stands at the bar's right end.
             className={cx("panel no-print fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]", mode === "play" && todo.length === 0 && "pr-[4.75rem]")}
           >
@@ -1252,7 +1253,10 @@ function BuildSteps({
           {/* A step that fills it (a picker) doesn't scroll; a longer one does, here and nowhere inside. */}
           <div className="relative bg-surface py-1 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto">{sec.node}</div>
           {/* At the end of the step; on phones it stays in reach just above the bottom bar. */}
-          <footer className="no-print flex flex-wrap items-center gap-2 pt-3 max-md:bg-surface max-md:sticky max-md:bottom-[calc(var(--bottom-bar)+env(safe-area-inset-bottom))] max-md:z-20 max-md:py-2">
+          <footer
+            data-foot
+            className="no-print flex flex-wrap items-center gap-2 pt-3 max-md:bg-surface max-md:sticky max-md:bottom-[calc(var(--bottom-bar)+env(safe-area-inset-bottom))] max-md:z-20 max-md:py-2"
+          >
             {prev ? (
               <Button onClick={() => onStep(prev.id)} aria-label={t("Back: {step}", { step: prev.title })}>
                 <ChevronLeft /> <span className="max-sm:hidden">{t("Back")}</span>

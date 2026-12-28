@@ -4,7 +4,8 @@ import { characterList, newCharacter } from "./menus";
 /** Fails the test on any error in the page: uncaught exceptions, console errors, CSP violations. */
 function watchErrors(page: Page) {
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
+  // Safari reports this when something is measured again within one frame; it changes nothing.
+  page.on("pageerror", (e) => e.message.startsWith("ResizeObserver loop") || errors.push(`page error: ${e.message}`));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(`console: ${m.text()}`);
   });

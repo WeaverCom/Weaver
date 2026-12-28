@@ -61,6 +61,8 @@ function Stitches({
     let visible = true;
     let touched = performance.now();
 
+    /** The colour of the last drawing. */
+    let thread = "";
     const draw = () => {
       if (!pitch) return;
       const ratio = canvas.width / w;
@@ -72,7 +74,7 @@ function Stitches({
         g.fillStyle = caretColor;
         for (const [i, j, length] of cloth) g.fillRect(left + (i - 0.5) * pitch, top + (j - 0.5) * pitch, (length + 1) * pitch, 2 * pitch);
       }
-      g.strokeStyle = color;
+      g.strokeStyle = thread = color;
       g.lineCap = "square";
       const sizes: Path2D[] = [];
       for (const [i, j] of stitches) {
@@ -112,9 +114,20 @@ function Stitches({
       near += ((pointed ? 1 : 0) - near) * Math.min(1, dt * 9);
       draw();
     };
+    let look = 0;
     const wake = () => {
       touched = performance.now();
       if (!frame && moving()) frame = requestAnimationFrame(tick);
+      if (frame) return;
+      // Holding still: Safari can tell the old colour until the colour picker has closed, so it's asked again, twice.
+      const again = () => {
+        if (getComputedStyle(canvas).color !== thread) draw();
+      };
+      window.clearTimeout(look);
+      look = window.setTimeout(() => {
+        again();
+        look = window.setTimeout(again, 1000);
+      }, 300);
     };
     let pointed = false;
     const point = (e: PointerEvent) => {
@@ -175,6 +188,7 @@ function Stitches({
       palette.disconnect();
       redye.disconnect();
       window.clearTimeout(dyed);
+      window.clearTimeout(look);
       still.removeEventListener("change", calm);
       window.removeEventListener("pointermove", point);
       window.removeEventListener("pointerdown", point);

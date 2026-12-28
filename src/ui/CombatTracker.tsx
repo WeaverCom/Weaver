@@ -377,6 +377,7 @@ export function CombatTracker({
   /** What happens to whoever's ticked. */
   const bar = chosen.length > 0 && (
     <div
+      data-foot
       role="group"
       aria-label={t("Selected fighters")}
       className="sticky bottom-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border-2 border-ink bg-card p-2 max-md:bottom-[calc(var(--bottom-bar,0px)+4.25rem)] max-md:gap-1.5"

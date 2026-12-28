@@ -87,13 +87,21 @@ jobs:
         run: npm run srd-audit
 
   e2e-shard:
-    name: Browser tests (${{ matrix.shard }} of 3)
+    name: ${{ matrix.browser == 'webkit' && 'Safari tests' || 'Browser tests' }} (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        # Safari's engine is slower, so its tests are split over more machines.
+        include:
+          - { browser: chromium, shard: 1/3 }
+          - { browser: chromium, shard: 2/3 }
+          - { browser: chromium, shard: 3/3 }
+          - { browser: webkit, shard: 1/4 }
+          - { browser: webkit, shard: 2/4 }
+          - { browser: webkit, shard: 3/4 }
+          - { browser: webkit, shard: 4/4 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -109,7 +117,7 @@ jobs:
         # install; a test that fails still fails.
         run: |
           for attempt in 1 2 3; do
-            sudo apt-get update && npx playwright install --with-deps chromium && exit 0
+            sudo apt-get update && npx playwright install --with-deps ${{ matrix.browser }} && exit 0
             echo "::warning::Browser install failed (attempt $attempt of 3)"
             [ "$attempt" -lt 3 ] && sleep 30
           done
@@ -117,12 +125,14 @@ jobs:
       - name: Website build
         run: npm run build:pages
       - name: Tests and screenshots
-        run: npm run e2e -- --shard=${{ matrix.shard }}/3
+        env:
+          WEAVER_WEBKIT: ${{ matrix.browser == 'webkit' && '1' || '' }}
+        run: npm run e2e -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}
       - name: Screenshots and report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-${{ github.run_id }}-${{ matrix.shard }}
+          name: e2e-${{ github.run_id }}-${{ matrix.browser }}-${{ strategy.job-index }}
           path: |
             e2e-screenshots/
             playwright-report/

@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Select as SelectPrimitive } from "radix-ui"
-import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
+import { ChevronDownIcon, CheckIcon } from "lucide-react"
 
 function Select({
   ...props
@@ -56,6 +56,38 @@ function SelectTrigger({
   )
 }
 
+/**
+ * The mark that the list goes on, over its last line until the end is reached. Instead of Radix's arrows: the one at
+ * the top scrolls the focused option back into view when it appears, so moved with a finger the list jumped back to its
+ * start at every try.
+ */
+function MoreBelow() {
+  const mark = React.useRef<HTMLDivElement>(null)
+  const [more, setMore] = React.useState(false)
+  React.useEffect(() => {
+    const list = mark.current?.parentElement?.querySelector("[data-radix-select-viewport]")
+    if (!list) return
+    const look = () => setMore(list.scrollTop + list.clientHeight < list.scrollHeight - 4)
+    look()
+    list.addEventListener("scroll", look, { passive: true })
+    const size = new ResizeObserver(look)
+    size.observe(list)
+    return () => {
+      list.removeEventListener("scroll", look)
+      size.disconnect()
+    }
+  }, [])
+  return (
+    <div
+      ref={mark}
+      aria-hidden
+      className={cn("pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-8 items-end justify-center bg-linear-to-t from-popover from-40% to-transparent pb-0.5 [&_svg]:size-4", !more && "hidden")}
+    >
+      <ChevronDownIcon />
+    </div>
+  )
+}
+
 function SelectContent({
   className,
   children,
@@ -73,17 +105,16 @@ function SelectContent({
         align={align}
         {...props}
       >
-        <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           data-position={position}
           className={cn(
-            "data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)",
+            "[scrollbar-width:thin]! data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)",
             position === "popper" && ""
           )}
         >
           {children}
         </SelectPrimitive.Viewport>
-        <SelectScrollDownButton />
+        <MoreBelow />
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   )
@@ -139,52 +170,12 @@ function SelectSeparator({
   )
 }
 
-function SelectScrollUpButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
-  return (
-    <SelectPrimitive.ScrollUpButton
-      data-slot="select-scroll-up-button"
-      className={cn(
-        "z-10 flex cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
-      {...props}
-    >
-      <ChevronUpIcon
-      />
-    </SelectPrimitive.ScrollUpButton>
-  )
-}
-
-function SelectScrollDownButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
-  return (
-    <SelectPrimitive.ScrollDownButton
-      data-slot="select-scroll-down-button"
-      className={cn(
-        "z-10 flex cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
-      {...props}
-    >
-      <ChevronDownIcon
-      />
-    </SelectPrimitive.ScrollDownButton>
-  )
-}
-
 export {
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
   SelectLabel,
-  SelectScrollDownButton,
-  SelectScrollUpButton,
   SelectSeparator,
   SelectTrigger,
   SelectValue,

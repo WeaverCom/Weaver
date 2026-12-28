@@ -5,7 +5,8 @@ test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
 const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${name}`) });
 
-test("a campaign from a newer Weaver is listed, not opened", async ({ page }) => {
+test("a campaign from a newer Weaver is listed, not opened", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Safari can't open a shared folder");
   await page.addInitScript(() => {
     localStorage.setItem("weaver.webNoticeSeen", "1");
     // The browser's own private folder stands in for the one a person picks.

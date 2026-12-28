@@ -21,10 +21,22 @@ function previousFocusable(doc: Document, el: Element): HTMLElement | undefined 
 
 export function installFocusRescue(doc: Document = document): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let last: Element | null = null;
+  const onFocusIn = (e: FocusEvent) => {
+    last = e.target instanceof Element ? e.target : null;
+  };
   const onFocusOut = (e: FocusEvent) => {
     // Focus moved somewhere: nothing to do.
-    if (e.relatedTarget) return;
-    const gone = e.target;
+    if (!e.relatedTarget) rescue(e.target);
+  };
+  // Safari and Firefox say nothing when the focused control is taken off the page: seen from what's missing.
+  const removed = new MutationObserver(() => {
+    if (!last || last.isConnected) return;
+    const gone = last;
+    last = null;
+    rescue(gone);
+  });
+  const rescue = (gone: EventTarget | null) => {
     clearTimeout(timer);
     // Let the view finish changing (and a closing dialog try to give focus back) before deciding.
     timer = setTimeout(() => {
@@ -43,9 +55,13 @@ export function installFocusRescue(doc: Document = document): () => void {
       target.focus({ preventScroll: true });
     }, 50);
   };
+  doc.addEventListener("focusin", onFocusIn, true);
   doc.addEventListener("focusout", onFocusOut, true);
+  removed.observe(doc.body, { childList: true, subtree: true });
   return () => {
     clearTimeout(timer);
+    removed.disconnect();
+    doc.removeEventListener("focusin", onFocusIn, true);
     doc.removeEventListener("focusout", onFocusOut, true);
   };
 }

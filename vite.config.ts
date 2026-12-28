@@ -94,7 +94,12 @@ self.addEventListener("activate", (e) => {
 });
 // A page sends the paths of the scripts and styles it runs on, and is told whether they are this build's.
 // Its fonts are kept too: on a first visit they load before this worker can see them.
+const keepFonts = async (fonts) => {
+  const cache = await caches.open(CACHE);
+  await Promise.all(fonts.map(async (f) => (await cache.match(f)) || cache.add(f).catch(() => undefined)));
+};
 self.addEventListener("message", (e) => {
+  if (e.data?.type === "weaver-fonts") e.waitUntil(keepFonts(e.data.fonts));
   if (e.data?.type !== "weaver-build" || !e.ports[0]) return;
   const mine = new Set(FILES.map((f) => new URL(f, self.registration.scope).pathname));
   const current = e.data.files.every((f) => mine.has(f));
@@ -104,8 +109,7 @@ self.addEventListener("message", (e) => {
   self.skipWaiting();
   e.waitUntil(
     (async () => {
-      const cache = await caches.open(CACHE);
-      await Promise.all(e.data.fonts.map(async (f) => (await cache.match(f)) || cache.add(f).catch(() => undefined)));
+      await keepFonts(e.data.fonts);
       if (self.registration.waiting || (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).length > 1) return;
       for (const k of await caches.keys()) if (k.startsWith("weaver-") && k !== CACHE) await caches.delete(k);
     })(),
