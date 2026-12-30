@@ -12,7 +12,7 @@ import { difficulty, fighting } from "../core/difficulty";
 import { addEncounterMember, encounterFromCombat, loadEncounter, newEncounter, removeEncounter, updateEncounter } from "../core/campaignTools";
 import { npcToCombatant } from "../core/bridge";
 import { tacticKey } from "../core/tactics";
-import { systemCombat, type findSystem } from "../core/system";
+import { findSystem, systemCombat } from "../core/system";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -60,19 +60,37 @@ export function DifficultyLine({ encounter: e, party, registry, short }: { encou
   );
 }
 
+/** Puts a prepared fight in the tracker, asking first when something is there already. False when they'd rather not. */
+export async function loadFight(c: Campaign, enc: Encounter, registry: ContentRegistry, onSave: Save): Promise<boolean> {
+  const active = !!c.combat?.active;
+  if (active) {
+    if (!(await ask({ title: t("Add {name} to the fight in progress?", { name: enc.name }), body: t("Its foes join without initiative: roll or type theirs."), action: t("Add") }))) return false;
+  } else if (c.combat?.combatants.length) {
+    if (!(await ask({ title: t("Load {name}?", { name: enc.name }), body: t("It replaces the list in the tracker."), action: t("Load") }))) return false;
+  }
+  const system = findSystem(registry, c.ruleset);
+  onSave(
+    loadEncounter(
+      c,
+      enc.id,
+      c.party.map((p) => partyCombatant(p, system, registry)),
+    ),
+  );
+  toast.success(active ? t("{name} joined the fight.", { name: enc.name }) : t("Loaded {name}. Roll initiative when you're ready.", { name: enc.name }));
+  return true;
+}
+
 const foes = (e: Encounter) => e.members.reduce((n, m) => n + m.count, 0);
 
 /** The row of prepared fights above the tracker. */
 export function PreparedFights({
   campaign: c,
   registry,
-  system,
   onSave,
   tactics,
 }: {
   campaign: Campaign;
   registry: ContentRegistry;
-  system: ReturnType<typeof findSystem>;
   onSave: Save;
   /** Opens the first one, at its tactic cards. */
   tactics?: boolean;
@@ -82,21 +100,7 @@ export function PreparedFights({
   const tracked = (c.combat?.combatants ?? []).filter((x) => !x.characterId).length;
 
   const load = async (enc: Encounter) => {
-    const active = !!c.combat?.active;
-    if (active) {
-      if (!(await ask({ title: t("Add {name} to the fight in progress?", { name: enc.name }), body: t("Its foes join without initiative: roll or type theirs."), action: t("Add") }))) return;
-    } else if (c.combat?.combatants.length) {
-      if (!(await ask({ title: t("Load {name}?", { name: enc.name }), body: t("It replaces the list in the tracker."), action: t("Load") }))) return;
-    }
-    onSave(
-      loadEncounter(
-        c,
-        enc.id,
-        c.party.map((p) => partyCombatant(p, system, registry)),
-      ),
-    );
-    setEditing(null);
-    toast.success(active ? t("{name} joined the fight.", { name: enc.name }) : t("Loaded {name}. Roll initiative when you're ready.", { name: enc.name }));
+    if (await loadFight(c, enc, registry, onSave)) setEditing(null);
   };
 
   return (

@@ -301,6 +301,9 @@ const en: GuideText = {
           },
         },
         { p: "Without a connection, players send their character file to the GM (**⋯ > Export to a file**) and the GM adds it with **Add character files…** in the **Party** tab." },
+        {
+          p: "**Starting from an adventure.** **New campaign** also offers **The Drowned Bell**, a short adventure that comes with Weaver, and any adventure file you're given (**An adventure from a file…**). Everything is prepared: **Sessions > Scenes** walks you through it, with words to read out, who's there and the fight at hand. To share a campaign of yours the same way, open its **⋯** menu and choose **Make an adventure of it**.",
+        },
       ],
     },
     {

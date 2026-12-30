@@ -5,11 +5,11 @@ import { importPackFile } from "../platform/packs";
 import { convertDataFiles, isCommunityData } from "../core/formats/importCommunity";
 import { Registries } from "./Registries";
 import { availableRulesets, DEFAULT_RULESET, RULESETS, rulesetDef } from "../core/rulesets";
-import { describeRole, packRole } from "../core/packRole";
+import { describeRole, isAdventurePack, packRole } from "../core/packRole";
 import { db, type StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
 import { Badge, Button, cx, Disclosure, inputClass, Note, SelectBox, Paged } from "./kit";
-import { Search } from "lucide-react";
+import { Play, Search } from "lucide-react";
 import { openShared } from "./filePassword";
 import { ask } from "./confirm";
 import { Switch } from "@/components/ui/switch";
@@ -41,6 +41,7 @@ const KIND_PLURAL: Record<string, [string, string]> = {
   language: msgn("{n} language", "{n} languages"),
   table: msgn("{n} random table", "{n} random tables"),
   system: msgn("{n} game system", "{n} game systems"),
+  adventure: msgn("{n} adventure", "{n} adventures"),
 };
 function contentsOf(pack: Pack): [string, number, string[]][] {
   const by = new Map<string, string[]>();
@@ -54,6 +55,8 @@ const plural = (kind: string, n: number) => (KIND_PLURAL[kind] ? tn(n, ...KIND_P
 interface Props {
   packs: StoredPack[];
   onChange: (packs: StoredPack[]) => void;
+  /** Start a campaign from one of a pack's adventures (`pack:id`). */
+  onPlay: (adventure: string) => void;
 }
 
 /** What the safety checks found worth a look. Dangerous files never get here: they are stopped at import. */
@@ -117,7 +120,7 @@ function InstalledCheck({ packs }: { packs: StoredPack[] }) {
   );
 }
 
-export function PacksView({ packs, onChange }: Props) {
+export function PacksView({ packs, onChange, onPlay }: Props) {
   const [query, setQuery] = useState("");
   const [rulesetFilter, setRulesetFilter] = useState("all");
   const [trustFilter, setTrustFilter] = useState("all");
@@ -596,7 +599,7 @@ export function PacksView({ packs, onChange }: Props) {
                               <Badge tone={tone} title={t(meaning)}>
                                 {t(label)}
                               </Badge>
-                              <Badge tone="neutral">{packRole(p.pack) === "ruleset" ? t("Ruleset") : t("Expansion")}</Badge>
+                              <Badge tone="neutral">{packRole(p.pack) === "ruleset" ? t("Ruleset") : isAdventurePack(p.pack) ? t("Adventure") : t("Expansion")}</Badge>
                             </div>
                             <p className="text-sm text-ink-soft">
                               {p.registry
@@ -605,6 +608,14 @@ export function PacksView({ packs, onChange }: Props) {
                             </p>
                             <p className="mt-1 text-sm">{contents.map(([k, n]) => plural(k, n)).join(", ") || t("No content yet")}</p>
                             {m.description && <p className="mt-1 max-w-[72ch] text-sm text-ink-soft">{m.description}</p>}
+                            {p.enabled &&
+                              p.pack.content
+                                .filter((e) => e.kind === "adventure")
+                                .map((e) => (
+                                  <Button key={e.id} size="sm" className="mt-2 mr-2" onClick={() => onPlay(`${m.id}:${e.id}`)}>
+                                    <Play /> {t("Start {name}", { name: e.name })}
+                                  </Button>
+                                ))}
                             <Disclosure className="mt-1" summary={<span className="text-sm font-bold">{t("Details and full contents")}</span>}>
                               <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
                                 <dt className="text-ink-soft">{t("Needs")}</dt>

@@ -12,6 +12,7 @@
  * Always shows the SHA-256 so users can compare it with what the publisher lists.
  */
 import { unzipSync } from "fflate";
+import { checkAdventure } from "./adventure";
 import { blockMessage, scanAsset, scanPack, scanValue, type Finding } from "./packSecurity";
 import { Pack, PACK_FORMAT } from "./schema";
 import { isNewer } from "./versions";
@@ -70,6 +71,12 @@ export function parsePackJson(bytes: Uint8Array, opts: { bundled?: boolean } = {
   const packFindings = scanPack(parsed.data, opts);
   const blockedPack = blockMessage(packFindings, "This pack");
   if (blockedPack) throw new PackImportError(blockedPack);
+  // An adventure that can't be started is found now, not when the GM sits down to play it.
+  for (const e of parsed.data.content)
+    if (e.kind === "adventure") {
+      const [problem] = checkAdventure(e, parsed.data.manifest.ruleset);
+      if (problem) throw new PackImportError(`${e.name}: ${problem}`);
+    }
   return { pack: parsed.data, findings: [...rawFindings, ...packFindings] };
 }
 

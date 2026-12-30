@@ -741,6 +741,11 @@ export default function App() {
   }
 
   /** Saves one of the player's own (authored) packs, as the Workshop does: used when an entry is saved to a pack from elsewhere. */
+  async function addPack(stored: StoredPack) {
+    await db.savePack(stored);
+    setPacks((all) => [...all.filter((p) => p.pack.manifest.id !== stored.pack.manifest.id), stored]);
+  }
+
   async function saveAuthoredPack(pack: Pack) {
     const existing = packs.find((p) => p.pack.manifest.id === pack.manifest.id);
     const stored: StoredPack = { pack, sha256: "authored", enabled: existing?.enabled ?? true, source: "authored", importedAt: new Date().toISOString() };
@@ -1175,7 +1180,7 @@ export default function App() {
                 </ScreenLoader>
               )}
               <ScreenLoader key={tab}>
-                {tab === "packs" && <PacksView packs={packs} onChange={updatePacks} />}
+                {tab === "packs" && <PacksView packs={packs} onChange={updatePacks} onPlay={(adventure) => goToCampaigns({ create: true, adventure })} />}
                 {tab === "workshop" && <Workshop packs={packs} onChange={updatePacks} assistant={assistant} startRuleset={startRuleset} />}
                 {tab === "help" && <HelpView />}
                 {tab === "campaigns" && (
@@ -1188,6 +1193,7 @@ export default function App() {
                     registryFor={campaignViewRegistry}
                     onSave={saveCampaign}
                     onSavePack={saveAuthoredPack}
+                    onAddPack={addPack}
                     onDelete={deleteCampaign}
                     onNewCharacter={(c) => void createCharacter(c.ruleset, c)}
                     onOpenCharacter={openCharacter}

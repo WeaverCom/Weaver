@@ -1,6 +1,6 @@
 {
   "manifest": {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "tiny-heroes",
     "name": "Tiny Heroes",
     "version": "1.0.0",

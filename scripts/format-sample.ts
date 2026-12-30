@@ -143,6 +143,7 @@ const campaign = fixed({
       events: [{ id: "event-1", round: 2, every: 2, text: "The bridge sways" }],
     },
   ],
+  scenes: [{ id: "scene-1", title: "The mill", read: "Rain on the wheel.", notes: "She lies.", entryIds: ["bell-1"], encounterIds: ["fight-1"], handoutIds: [], done: true }],
   sessions: [{ id: "session-1", date: "2026-12-01", title: "Session 1", notes: "They met.", worldDate: day, recap: "They met." }],
   tactics: [{ key: "srd-5-2:creature-wolf", opening: "Circle them.", next: "Bite the smallest.", hurt: "Run.", hurtAt: 40 }],
   living: {

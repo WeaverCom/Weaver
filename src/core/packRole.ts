@@ -21,11 +21,16 @@ export function packRole(pack: Pick<Pack, "manifest" | "content">): PackRole {
   return "expansion";
 }
 
+/** Holds adventures, and nothing else a player would choose from. */
+export const isAdventurePack = (pack: Pick<Pack, "content">): boolean =>
+  pack.content.some((e) => e.kind === "adventure") && pack.content.every((e) => e.kind === "adventure" || e.kind === "creature" || e.kind === "table");
+
 /** What an install will do, in a short phrase for the review screen. */
 export function describeRole(pack: Pick<Pack, "manifest" | "content">): { role: PackRole; summary: string } {
   const role = packRole(pack);
   const sys = pack.content.find((e) => e.kind === "system");
   if (sys) return { role, summary: t("A new game system: it adds its own choice when you start a character or a campaign.") };
+  if (isAdventurePack(pack)) return { role, summary: t("An adventure: a prepared campaign, ready to start as its GM.") };
   if (role === "ruleset") return { role, summary: t("A new set of rules: it adds its own choice when you start a character or a campaign.") };
   return { role, summary: t("An expansion: it adds options (subclasses, species, spells, items…) to the rules it builds on.") };
 }

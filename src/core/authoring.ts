@@ -3,6 +3,7 @@
  * the app will use it (schema, dependencies, references against the user's other packs) plus
  * quality hints. Works for any kind in the schema; the UI edits entries as JSON with live checks.
  */
+import { checkAdventure } from "./adventure";
 import { tableGaps } from "./tables";
 import { checkEffects, checkSystem, checkUse } from "./system";
 import { ContentRegistry, pointsInto, RegistryError } from "./registry";
@@ -28,6 +29,7 @@ export const KIND_LABELS: Record<EntityKind, string> = {
   rule: "Rule",
   table: "Random table",
   lore: "Lore",
+  adventure: "Adventure",
 };
 
 /** A minimal valid entry of each kind to start from. */
@@ -77,6 +79,8 @@ export function template(kind: EntityKind, id: string, opts: { classRef?: string
       return { ...base, kind, category: "loot", rows: [{ text: "First result" }, { text: "Second result", weight: 2 }] };
     case "lore":
       return { ...base, kind, target: opts.classRef ?? "srd-5-2:fighter" };
+    case "adventure":
+      return { ...base, kind, campaign: {} };
     case "system":
       return {
         ...base,
@@ -250,6 +254,7 @@ export function validatePack(raw: unknown, others: Pack[]): ValidationReport {
       else if (gaps?.missing.length) warnings.push(t("{entry}: no result for {numbers}.", { entry: where, numbers: gaps.missing.slice(0, 10).join(", ") }));
       if (gaps && gaps !== "dice" && gaps.twice.length) warnings.push(t("{entry}: more than one result for {numbers}.", { entry: where, numbers: gaps.twice.slice(0, 10).join(", ") }));
     }
+    if (e.kind === "adventure") for (const problem of checkAdventure(e, m.ruleset)) errors.push(`${where}: ${problem}`);
     if (e.kind === "subclass" && !e.playstyle) warnings.push(t("{entry}: add playstyle hints so the assistant can recommend it.", { entry: where }));
     if ((e.kind === "class" || e.kind === "subclass") && e.features.some((f) => !f.description)) warnings.push(t("{entry}: some features have no text.", { entry: where }));
     if (e.kind === "background" && backgroundGivesNothing(e)) warnings.push(t("{entry} gives nothing to play with: add a feature, skills, tools, ability increases or a feat.", { entry: where }));

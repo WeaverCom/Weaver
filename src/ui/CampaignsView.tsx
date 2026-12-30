@@ -12,7 +12,7 @@ import { plainMentions } from "../core/mentions";
 import { SharePicture } from "./share/SharePicture";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FestiveScene } from "./festive/FestiveScene";
-import { Lock, LockOpen, ChevronDown, ChevronLeft, Download, Ellipsis, ImageDown, KeyRound, Plus, Trash2, UserPlus } from "lucide-react";
+import { BookOpen, Lock, LockOpen, ChevronDown, ChevronLeft, Download, Ellipsis, ImageDown, KeyRound, Plus, Trash2, UserPlus } from "lucide-react";
 import { startingKinds } from "../core/languages";
 import { categoryName, languageName } from "./languageName";
 import { toast } from "sonner";
@@ -40,6 +40,7 @@ import { ENCUMBRANCE_NAMES } from "./Inventory";
 import { ImportError, parseCharacterFile } from "../core/exchange";
 import { nameFromRef, type ContentRegistry } from "../core/registry";
 import { AbilityMethod } from "../core/abilities";
+import { adventureContents, startAdventure } from "../core/adventure";
 import { DEFAULT_RULESET, packFitsRuleset, rulesetDef, rulesetShort, type RulesetDef } from "../core/rulesets";
 import type { StoredPack } from "../storage/db";
 import type { Pack } from "../core/schema";
@@ -52,7 +53,9 @@ import { SessionZeroPage } from "./SessionZero";
 import { ShopFront, ShopsEditor } from "./Shops";
 import { DowntimeCard, DowntimePage } from "./Downtime";
 import { LivingWorldView } from "./LivingWorld";
+import { EMPTY, MakeAdventure, SAMPLE, StartFrom, useAdventures } from "./Adventures";
 import { PreparePage } from "./Prepare";
+import { ScenesPage, StoryCard } from "./Scenes";
 import { RumoursPage } from "./Rumours";
 import { SecretsPage } from "./Secrets";
 import { TravelPage } from "./Travel";
@@ -101,6 +104,8 @@ interface Props {
   onSave: (c: Campaign) => Promise<void>;
   /** Save one of the player's own packs (entries saved from a campaign land there). */
   onSavePack: (pack: Pack) => Promise<void>;
+  /** Add a pack that was read from a file (an adventure). */
+  onAddPack: (p: StoredPack) => Promise<void>;
   /** What this device holds from a newer Weaver; its campaigns are listed, to say why they don't open. */
   newer?: NewerRecord[];
   onDelete: (id: string) => Promise<void>;
@@ -126,6 +131,8 @@ export interface CampaignTarget {
   join?: boolean;
   /** Or make the one to look around in, and open it at `section`. */
   sample?: boolean;
+  /** With `create`: the adventure to start from (`pack:id`). */
+  adventure?: string;
   at: number;
 }
 
@@ -264,9 +271,14 @@ export function CampaignsView(props: Props) {
     <>
       {joining && <JoinDialog campaigns={campaigns} text="" onSave={onSave} onJoined={setOpenId} onClose={() => setJoining(false)} />}
       <NewCampaignDialog
+        key={entry?.adventure ? entry.at : 0}
         open={creating}
+        start={entry?.adventure}
         onClose={() => setCreating(false)}
         rulesets={props.rulesets}
+        packs={props.packs}
+        sample={() => sampleCampaign(props.registryFor)}
+        onAddPack={props.onAddPack}
         onCreate={async (c) => {
           await onSave(c);
           setCreating(false);
@@ -411,39 +423,90 @@ function WayIn({ dye, creature, title, text, children }: { dye: string; creature
   );
 }
 
-function NewCampaignDialog({ open, onClose, rulesets, onCreate }: { open: boolean; onClose: () => void; rulesets: RulesetDef[]; onCreate: (c: Campaign) => void }) {
+function NewCampaignDialog({
+  open,
+  start,
+  onClose,
+  rulesets,
+  packs,
+  sample,
+  onAddPack,
+  onCreate,
+}: {
+  open: boolean;
+  /** The adventure chosen before the dialog opened. */
+  start?: string;
+  onClose: () => void;
+  rulesets: RulesetDef[];
+  packs: StoredPack[];
+  sample: () => Campaign;
+  onAddPack: (p: StoredPack) => Promise<void>;
+  onCreate: (c: Campaign) => void;
+}) {
+  const adventures = useAdventures(packs);
   const [name, setName] = useState("");
   const [ruleset, setRuleset] = useState(rulesets[0]?.id ?? DEFAULT_RULESET);
+  const [from, setFrom] = useState(start ?? EMPTY);
+  const [heroes, setHeroes] = useState(true);
+  const found = adventures.find((a) => a.ref === from);
+  const contents = found && adventureContents(found.adventure, found.ruleset);
   const create = () => {
-    onCreate(newCampaign(name.trim() || t("New campaign"), ruleset));
-    setName("");
+    if (found?.missing.length) return;
+    try {
+      const called = name.trim();
+      if (found) onCreate(startAdventure(found.adventure, found.ruleset, { name: called, heroes }));
+      else if (from === SAMPLE) {
+        const c = sample();
+        onCreate({ ...c, name: called || c.name });
+      } else onCreate(newCampaign(called || t("New campaign"), ruleset));
+      setName("");
+      setFrom(EMPTY);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
   };
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[92vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">{t("New campaign")}</DialogTitle>
           <DialogDescription>{t("You'll be its GM. You can change everything later.")}</DialogDescription>
         </DialogHeader>
+        <StartFrom value={from} onChange={setFrom} adventures={adventures} packs={packs} onAddPack={onAddPack} />
         <Field label={t("Name")}>
           <input
             autoFocus
             className={inputClass}
             value={name}
-            placeholder={t("For example: The Lantern Road")}
+            maxLength={200}
+            placeholder={found ? found.adventure.name : from === SAMPLE ? t("The Drowned Bell") : t("For example: The Lantern Road")}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && create()}
           />
         </Field>
-        {rulesets.length > 1 && (
+        {from === EMPTY && rulesets.length > 1 && (
           <Field label={t("Rules")}>
             <SelectBox value={ruleset} onValueChange={setRuleset} options={rulesets.map((r) => ({ value: r.id, label: t(r.name) }))} />
           </Field>
         )}
+        {!!contents?.heroes.length && (
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1 size-4 shrink-0" checked={heroes} onChange={(e) => setHeroes(e.target.checked)} />
+            <span className="min-w-0">
+              {tn(contents.heroes.length, "Bring its ready hero", "Bring its {n} ready heroes")}
+              <span className="block text-sm text-ink-soft [overflow-wrap:anywhere]">{contents.heroes.join(", ")}</span>
+            </span>
+          </label>
+        )}
+        {!!found?.missing.length && (
+          <Note tone="warn" title={t("It needs packs you don't have, or that are off")}>
+            {found.missing.join(", ")}
+          </Note>
+        )}
         <DialogFooter>
           <Button onClick={onClose}>{t("Cancel")}</Button>
-          <Button variant="primary" onClick={create}>
-            <Plus /> {t("Create")}
+          <Button variant="primary" onClick={create} disabled={!!found?.missing.length}>
+            <Plus /> {found || from === SAMPLE ? t("Start") : t("Create")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -482,6 +545,7 @@ function CampaignPage({
   /** Room for a panel beside the page: who's in the campaign, or whose turn it is. */
   const spacious = useMedia("(min-width: 64rem)");
   const [sharing, setSharing] = useState(false);
+  const [making, setMaking] = useState(false);
   const [beside, setBeside] = useState<HTMLElement | null>(null);
   const withPanel = section === "overview" || (section === "combat" && dm && !!c.combat?.active);
   /** Not there yet on the first pass: the panel waits for it instead of showing in the page for a moment. */
@@ -612,6 +676,11 @@ function CampaignPage({
           <DropdownMenuItem onSelect={() => setSharing(true)}>
             <ImageDown /> {t("Share a picture")}
           </DropdownMenuItem>
+          {dm && (
+            <DropdownMenuItem onSelect={() => setMaking(true)}>
+              <BookOpen /> {t("Make an adventure of it")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem variant="destructive" onSelect={remove}>
             <Trash2 /> {t("Delete campaign")}
           </DropdownMenuItem>
@@ -666,6 +735,7 @@ function CampaignPage({
                 look={campaignLook(c)}
                 poster={{ creature: creatureOf(c), title: c.name, line: sessionDate(c), text: plainMentions(c.description) }}
               />
+              {making && <MakeAdventure campaign={c} packs={packs} onSavePack={onSavePack} onClose={() => setMaking(false)} />}
               {!dm && <ShownMapNotice campaign={c} characters={mine} />}
               {dm && !acting && <GmPhoneHint />}
               {roomy && nav}
@@ -793,6 +863,7 @@ function CampaignPage({
                     label={t("Sessions")}
                     pages={[
                       { id: "prepare", name: t("Prepare"), page: <PreparePage campaign={c} registry={registry} onSave={save} onGo={go} /> },
+                      { id: "scenes", name: t("Scenes"), page: <ScenesPage campaign={c} registry={registry} onSave={save} onFight={() => go("combat")} /> },
                       { id: "notes", name: t("Session notes"), page: <Sessions campaign={c} registry={registry} onSave={save} /> },
                       { id: "secrets", name: t("Secrets & clues"), page: <SecretsPage campaign={c} onSave={save} /> },
                     ]}
@@ -876,7 +947,7 @@ function Overview({
   mine: Character[];
   registry: ContentRegistry;
   onSave: (c: Campaign) => void;
-  onGo: (s: Section) => void;
+  onGo: (s: Section, page?: string) => void;
   onShare: () => Promise<void>;
   onOpenCharacter: (id: string) => void;
   onUpdateCharacter: (c: Character) => void;
@@ -901,6 +972,7 @@ function Overview({
   return (
     <div className="flex flex-col gap-6">
       {beside ? createPortal(panel, beside) : beside === null && panel}
+      {dm && <StoryCard campaign={c} onOpen={() => onGo("sessions", "scenes")} />}
       {dm ? (
         <label className="flex flex-col gap-1">
           <span className="font-serif text-xl font-bold">{t("Description")}</span>

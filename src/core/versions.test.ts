@@ -223,7 +223,7 @@ describe("packs from before effects could say these numbers (step 4)", () => {
         },
       ],
     });
-    expect(pack.manifest.schemaVersion).toBe(4);
+    expect(pack.manifest.schemaVersion).toBe(PACK_FORMAT.current);
     const [item, sub] = pack.content;
     expect(item.kind === "item" && item.modifiers).toEqual([{ target: "score", ability: "int", value: 19, op: "minimum" }]);
     expect(sub.kind === "subclass" && sub.features[0].modifiers).toEqual([{ target: "critical", value: 1 }]);

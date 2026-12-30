@@ -38,6 +38,7 @@ export const KIND_NAMES: Record<EntityKind, string> = {
   table: msg("Random table"),
   lore: msg("Lore"),
   system: msg("Game system"),
+  adventure: msg("Adventure"),
 };
 
 /** Abilities by name, joined the way the language does it ("Strength, Dexterity and Wisdom"; "Strength or Dexterity"). */

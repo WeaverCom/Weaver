@@ -3,7 +3,7 @@
   "version": 1,
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 12,
+    "v": 13,
     "readableFrom": 10,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
@@ -162,6 +162,7 @@
     "rumours": [],
     "standings": [],
     "secrets": [],
+    "scenes": [],
     "ledger": [],
     "display": {
       "show": "auto",
