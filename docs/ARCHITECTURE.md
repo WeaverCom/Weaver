@@ -9,7 +9,7 @@ Weaver is a local-first character builder for 5th Edition fantasy games. It has 
 ## Principles
 
 - **Local-first.** Characters, packs and settings live on the device (IndexedDB inside the Tauri webview). There is no Weaver server and no account.
-- **Connecting is the user's choice.** Devices sync, and campaigns connect, through a folder or a Firebase project the user owns (`platform/syncFolder.ts`, `platform/firebase.ts`). What goes there is sealed first (`core/seal.ts`).
+- **Connecting is the user's choice.** Devices sync, and campaigns connect, through a folder or a Firebase project the user owns (`platform/syncFolder.ts`, `platform/firebase.ts`). What goes there is sealed first (`core/seal.ts`). For an evening in one room, devices connect to each other instead, with no server (`platform/table.ts`).
 - **Content is data, never code.** Packs can't run anything. This is the main security boundary.
 - **The assistant is grounded.** It only recommends what the enabled packs contain, and it can't change the character; the user applies choices.
 
@@ -180,6 +180,8 @@ Weapon proficiency is matched against proficiency **text**, so "Martial weapons"
 ## Invitations
 
 `core/invite.ts`. A campaign connected through Firebase has a link (and its QR code) that players join with. It carries the campaign's id, name, rules edition, project, encryption key and the GM's public key, and nothing else about it: the rest arrives, signed by that key, once the GM approves the device. All of it sits after the `#`, which browsers never send to a server, and Weaver takes it out of the address as soon as it's read. A link that's cut short is refused, never read in part. Raise `VERSION` there when an older Weaver couldn't read a new link.
+
+Tonight's table is the same sync over a connection between two browsers. `core/tableCode.ts` writes and reads the two codes people scan (what a signalling server would pass on: address, certificate fingerprint, identity key, plus a secret), `core/tableWire.ts` checks both signatures and carries encrypted messages (pictures once, and only the newest campaign when they queue up), and `core/tableHub.ts` makes the GM's device the `CampaignTransport` everyone shares. `platform/table.ts` is the only file that touches WebRTC, and `ui/table/` the screens. Who may change what is still decided in `core/campaignSync.ts`. Rounds with the table (`syncTableNow` in `ui/campaignSync.tsx`) run on every change and merge with whatever was saved meanwhile. `iceServers` stays empty: `npm run audit:network` fails on a STUN or TURN server.
 
 ## Assistant
 

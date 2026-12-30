@@ -12,11 +12,11 @@ import { plainMentions } from "../core/mentions";
 import { SharePicture } from "./share/SharePicture";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FestiveScene } from "./festive/FestiveScene";
-import { BookOpen, Lock, LockOpen, ChevronDown, ChevronLeft, Download, Ellipsis, ImageDown, KeyRound, Plus, Trash2, UserPlus } from "lucide-react";
+import { Armchair, BookOpen, Lock, LockOpen, ChevronDown, ChevronLeft, Download, Ellipsis, ImageDown, KeyRound, Plus, Trash2, UserPlus } from "lucide-react";
 import { startingKinds } from "../core/languages";
 import { categoryName, languageName } from "./languageName";
 import { toast } from "sonner";
-import { campaignFile, CampaignFileError, characterLocked, joinCampaign, mergeParty, newCampaign, parseCampaignFile, touch, type Campaign, type SessionNote } from "../core/campaign";
+import { campaignFile, CampaignFileError, characterLocked, joinCampaign, linkedOnline, mergeParty, newCampaign, parseCampaignFile, touch, type Campaign, type SessionNote } from "../core/campaign";
 import { currentCombatant } from "../core/campaignTools";
 import { deriveSheet } from "../core/sheet";
 import { currentHp } from "../core/play";
@@ -56,6 +56,8 @@ import { LivingWorldView } from "./LivingWorld";
 import { EMPTY, MakeAdventure, SAMPLE, StartFrom, useAdventures } from "./Adventures";
 import { PreparePage } from "./Prepare";
 import { ScenesPage, StoryCard } from "./Scenes";
+import { openTable, showTable } from "./table/tonight";
+import { tableSupported } from "../platform/table";
 import { RumoursPage } from "./Rumours";
 import { SecretsPage } from "./Secrets";
 import { TravelPage } from "./Travel";
@@ -321,6 +323,11 @@ export function CampaignsView(props: Props) {
             <Button size="lg" className={SOLID_ON_PANEL} onClick={() => setJoining(true)}>
               {t("Join with a link…")}
             </Button>
+            {tableSupported() && (
+              <Button size="lg" className={ON_PANEL} onClick={() => showTable("join")}>
+                {t("Sit at a table")}
+              </Button>
+            )}
             <Button size="lg" className={ON_PANEL} onClick={() => joinFile.current?.click()}>
               {t("Join with a file…")}
             </Button>
@@ -343,6 +350,7 @@ export function CampaignsView(props: Props) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-auto min-w-52">
+                {tableSupported() && <DropdownMenuItem onSelect={() => showTable("join")}>{t("Sit at a table")}</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => setJoining(true)}>{t("Join with a link…")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => joinFile.current?.click()}>{t("Join with a file…")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => transferFile.current?.click()}>{t("Take over as GM…")}</DropdownMenuItem>
@@ -377,7 +385,12 @@ export function CampaignsView(props: Props) {
                       )}
                       {tooNew.has(c.id) && <span className="text-sm text-madder">{t("This is an older copy: a newer version of Weaver saved it since. Update Weaver to get it.")}</span>}
                       <span className="text-sm text-ink-soft">
-                        {[c.role === "dm" ? t("You're the GM") : t("You're a player"), rulesetShort(c.ruleset), tn(count, "{n} character", "{n} characters"), c.link && t("Party connected")]
+                        {[
+                          c.role === "dm" ? t("You're the GM") : t("You're a player"),
+                          rulesetShort(c.ruleset),
+                          tn(count, "{n} character", "{n} characters"),
+                          linkedOnline(c.link) && t("Party connected"),
+                        ]
                           .filter(Boolean)
                           .join(", ")}
                       </span>
@@ -647,7 +660,7 @@ function CampaignPage({
             {others.map(([id, label]) => (
               <DropdownMenuItem key={id} onSelect={() => go(id)} className="text-base">
                 {label}
-                {id === "connection" && c.link && <span className="ml-auto pl-4 text-sm text-ink-soft">{t("Connected")}</span>}
+                {id === "connection" && linkedOnline(c.link) && <span className="ml-auto pl-4 text-sm text-ink-soft">{t("Connected")}</span>}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
@@ -885,7 +898,7 @@ function CampaignPage({
                 look={look}
                 label={t("Campaign sections")}
                 all={t("All sections")}
-                places={sections.map(([id, label]) => ({ id, label, ...(id === "connection" && c.link ? { note: t("Connected") } : {}) }))}
+                places={sections.map(([id, label]) => ({ id, label, ...(id === "connection" && linkedOnline(c.link) ? { note: t("Connected") } : {}) }))}
                 main={
                   dm
                     ? [{ id: "overview" }, { id: "party" }, { id: "world" }, { id: "combat" }]
@@ -998,11 +1011,20 @@ function Overview({
         <div className="flex flex-wrap items-center gap-3">
           {/* Wide enough to read; on a phone the button wraps under it instead of squeezing it to a word a line. */}
           <span className="min-w-[min(100%,12rem)] flex-1">
-            {c.link ? t("The party is connected: characters and rule changes travel by themselves.") : t("Not connected: players send you their character files by hand.")}
+            {linkedOnline(c.link)
+              ? t("The party is connected: characters and rule changes travel by themselves.")
+              : tableSupported()
+                ? t("Playing in the same room? Open a table, and everyone's screen follows the game.")
+                : t("Not connected: players send you their character files by hand.")}
           </span>
+          {tableSupported() && (
+            <Button size="sm" variant={linkedOnline(c.link) ? "secondary" : "primary"} onClick={() => void openTable(c, onSave)}>
+              <Armchair /> {t("Open tonight's table")}
+            </Button>
+          )}
           <InviteButton size="sm" campaign={c} />
           <Button size="sm" onClick={() => onGo("connection")}>
-            {c.link ? t("Manage") : t("Connect the party")}
+            {linkedOnline(c.link) ? t("Manage") : t("Connect the party")}
           </Button>
         </div>
       ) : (

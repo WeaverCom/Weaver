@@ -315,6 +315,9 @@ const es: GuideText = {
       title: "Conectar tu grupo",
       body: [
         {
+          p: "**¿Jugáis en la misma sala?** Haz clic en **Abrir la mesa de hoy** en la primera página de tu campaña. Cada jugador escanea el código de tu pantalla con la cámara del móvil, y tú escaneas el que les sale. Desde ese momento todas las pantallas siguen la partida: tiradas, puntos de golpe, turnos y mapas. Todos tienen que estar en el mismo wifi (el punto de acceso de un móvil también sirve), nada pasa por internet, y termina cuando la cierras. La aplicación para Linux aún no puede hacerlo: usa ahí la web.",
+        },
+        {
           p: "Conectar hace que los personajes y los cambios de reglas viajen solos, sin intercambiar archivos. Solo el GM lo configura: abre tu campaña y haz clic en una de las dos opciones del cuadro amarillo **Conectar el grupo**. Se abre una guía paso a paso.",
         },
         {

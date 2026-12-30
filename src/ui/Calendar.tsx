@@ -23,7 +23,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { Campaign } from "../core/campaign";
+import { linkedOnline, type Campaign } from "../core/campaign";
 import type { Character } from "../core/character";
 import { googleCalendarLink, sessionFile } from "../core/calendarExport";
 import { boardOf } from "../core/party";
@@ -278,7 +278,7 @@ export function CalendarSection({
           )}
           {!dm && !open.length && <p className="text-ink-soft">{t("Your GM isn't asking for dates right now.")}</p>}
           {!dm && open.length > 0 && !mine.length && <Note>{t("Add a character to this campaign (Your characters) to answer.")}</Note>}
-          {!c.link && open.length > 0 && (dm || mine.length > 0) && (
+          {!linkedOnline(c.link) && open.length > 0 && (dm || mine.length > 0) && (
             <Note>{dm ? t("Share the campaign file so your players can answer; they send you their character files.") : t("When you're done, send your character file to your GM.")}</Note>
           )}
           {views.map((v) => (

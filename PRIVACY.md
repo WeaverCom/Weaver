@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 24 December 2026_
+_Last updated: 30 December 2026_
 
 Weaver is a free, open-source app for tabletop role-playing games. This policy covers the desktop app, the
 portable version and the website ([weavercom.github.io](https://weavercom.github.io/)).
@@ -22,6 +22,7 @@ portable version and the website ([weavercom.github.io](https://weavercom.github
 | Update check | Desktop and portable versions, about once a week, on by default; can be turned off in Settings | A request for the latest release, which includes your IP address | GitHub |
 | AI assistant and AI translation | Only after you add your own API key and use them | Your messages, plus the character sheet, its story and the pack content needed to answer | The AI provider you chose (for example Anthropic, OpenAI, Google, OpenRouter, or a server you run) |
 | Campaign sync with Firebase | Only if your GM sets it up and you join | Your display name, an anonymous sign-in ID and your campaign data, encrypted with the campaign key | The GM's own Firebase project (Google) |
+| Tonight's table | Only while your GM keeps a table open and you sit at it | Your display name, your character and what you do in the game, encrypted | The GM's device, directly over your local network. Nothing goes through the internet, to us or to anyone else |
 | Personal sync | Only if you link your own Firebase project or choose a sync folder | Your data, encrypted (with your password too, when protection is on) | Your own Firebase project (Google), or the folder service you chose |
 | Shared campaign folder | Only if your GM uses one | Campaign files, encrypted | The folder service you and your GM use (for example Google Drive, Dropbox, OneDrive) |
 | Add a session to Google Calendar | Only when you click it | The session's title, campaign name, time and note, in the link that opens | Google |
@@ -56,6 +57,8 @@ records, are never added to the app or shared, and are kept only as long as tax 
   chats, identity and your own packs are then stored encrypted, and so are your sync folder and backups.
   Only your password or your personal recovery code opens them: nobody else can, including the Weaver
   project, so we can't recover your data if you lose both.
+- Tonight's table and joining one ask for your camera, to read the code on the other screen. The picture is
+  looked at on your device and is never kept or sent. You can refuse, and paste the code instead.
 - Audio files you add for your campaign's sounds stay on this device. With a password, their names are
   encrypted, but the audio itself is not, and backups leave it out.
 - Each time you save a file to pass on (a character, a campaign, a pack, a backup), you choose whether it

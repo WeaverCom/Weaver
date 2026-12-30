@@ -36,12 +36,21 @@ the content of packs people choose to install (report those under "Report conten
 
 - Packs are data only. Every import is checked against the schema and a security scan (no markup, scripts,
   links or unsafe images; size, depth and count limits; zip bombs stopped while unpacking).
-- No server and no telemetry. Weaver listens on no port and exposes no endpoint, on the website or the
-  desktop app. Network calls go only to services the user sets up: their AI provider, their Firebase
+- No server and no telemetry. Weaver exposes no endpoint, on the website or the desktop app. The one time a
+  device accepts a connection is while someone holds or sits at tonight's table (below). Network calls go only to services the user sets up: their AI provider, their Firebase
   project, registries they add, plus the update check (a read from GitHub, which can be turned off). Requests
   that write to a server go only to the user's own Firebase (and the AI provider, through its SDK). A CI
   check (`npm run audit:network`) fails if network code appears anywhere else, or if the desktop app gains
   sockets or HTTP libraries.
+- Tonight's table connects devices in the same room straight to each other (WebRTC), with no server of any
+  kind: no signalling, STUN or TURN server, and codes that lead outside the local network are refused. Two
+  codes that people scan from each other's screens replace the server. Each carries the device's
+  certificate fingerprint and its identity key, so nobody on the Wi-Fi can put themselves in between, and the
+  player's proves it was made from that very GM's code. Both devices then sign everything the two codes said,
+  and messages are encrypted a second time (AES-GCM) with keys made from a secret that only ever appeared on
+  the GM's screen; a changed, repeated or missing message ends the connection. A code lets in one device,
+  once, and only when the GM scans that device's code. Players still accept only what's signed by a GM they know.
+  Sending the codes through a chat instead of scanning them is as safe as that chat.
 - Shared campaign data is encrypted with a key that is only in the campaign file, and signed by its writer.
 - Optional password protection (Settings → Password). A random 256-bit data key encrypts the person's
   records (AES-GCM, each bound to where it's stored): characters, campaigns, notes, assistant chats, their

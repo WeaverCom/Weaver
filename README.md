@@ -39,7 +39,8 @@ Weaver is a free character builder and campaign manager for 5th Edition fantasy 
 - **Run campaigns**: the GM sets the allowed books and house rules, sees the party, tracks combat (initiative,
   timed conditions, notes, how hard a fight is, how each foe fights), loot, shops, random tables, handouts,
   the world and its own calendar, rivals whose schemes move on between sessions, journeys, downtime, rumours
-  and secrets, and session notes with a page to prepare the next one, plus a second screen for the table. The party can connect through a shared folder or the GM's own Firebase project,
+  and secrets, and session notes with a page to prepare the next one, plus a second screen for the table. At the same table, players scan a code and every
+  screen follows the game at once, with no server and no account. From afar, the party can connect through a shared folder or the GM's own Firebase project,
   encrypted end to end.
 - **Start from an adventure**: a prepared campaign in one file, followed scene by scene. One comes with Weaver,
   and any campaign of yours can become one.

@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import { WifiOff } from "lucide-react";
 import { toast } from "sonner";
-import type { Campaign } from "../core/campaign";
+import { linkedOnline, type Campaign } from "../core/campaign";
 import { Note } from "./kit";
 import { useCampaignConnection } from "./campaignSync";
 import { getLocale, t } from "@/i18n";
@@ -18,7 +18,7 @@ const effect = (names: string[]) =>
 /** Rendered once at the app root. */
 export function CampaignConnectionHost({ campaigns }: { campaigns: Campaign[] }) {
   const state = useCampaignConnection();
-  const linked = campaigns.filter((c) => c.link).map((c) => c.name);
+  const linked = campaigns.filter((c) => linkedOnline(c.link)).map((c) => c.name);
   const names = useRef(linked);
   names.current = linked;
   const any = linked.length > 0;
@@ -39,6 +39,6 @@ export function CampaignConnectionHost({ campaigns }: { campaigns: Campaign[] })
 /** On a connected campaign's page, while it can't get updates. */
 export function CampaignConnectionNote({ campaign: c }: { campaign: Campaign }) {
   const state = useCampaignConnection();
-  if (state === "ok" || !c.link) return null;
+  if (state === "ok" || !linkedOnline(c.link)) return null;
   return <Note tone="warn">{state === "offline" ? t("You're offline: no updates from this campaign for now.") : t("Can't reach this campaign: no updates for now.")}</Note>;
 }

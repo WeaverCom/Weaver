@@ -43,6 +43,8 @@ import { campaignNews, reminders, topicOf } from "./core/notifications";
 import { closeNotifications, forgetNotifications, NotificationBell, notify, startNotifications } from "./ui/notifications";
 import type { CampaignTarget } from "./ui/CampaignsView";
 import { InviteHost } from "./ui/Invite";
+import { TableButton, TableHost, useTableButton } from "./ui/table/TonightsTable";
+import { registerTable } from "./ui/table/tonight";
 import { newEvents } from "./core/activity";
 import { offeredTo } from "./core/contentRules";
 import { mixedEntries, mixStatus, openSections } from "./core/mixing";
@@ -292,6 +294,7 @@ export default function App() {
     })();
   }, []);
 
+  const atTable = useTableButton();
   const [campaignTarget, setCampaignTarget] = useState<CampaignTarget>();
   /** The Workshop opens on making a ruleset. */
   const [startRuleset, setStartRuleset] = useState(false);
@@ -492,6 +495,19 @@ export default function App() {
     scheduleSync();
     scheduleCampaignSync();
   }
+
+  // The table reads and saves like the rest of the app, with this moment's functions.
+  useEffect(() => {
+    registerTable({
+      getCampaigns: () => db.listCampaigns(),
+      getCharacters: () => db.listCharacters(),
+      saveCampaign,
+      saveCharacter,
+      registryFor,
+      onSeated: (id) => goToCampaigns({ id }),
+      onHero: (c) => openCharacter(c.id),
+    });
+  });
 
   // The place where a character spent its background follows the campaign's world, whoever changed it and however it
   // arrived: a language the GM gives the place becomes one the character speaks.
@@ -934,13 +950,14 @@ export default function App() {
           ) : tab === "character" && !list && !choosing ? (
             <h2 className="ml-2 min-w-0 flex-1">
               <button type="button" aria-label={t("All characters")} onClick={() => setListing(true)} className="flex h-10 max-w-full items-center gap-0.5 text-ink-soft">
-                <ChevronLeft aria-hidden className="size-4 shrink-0" /> <span className="truncate">{t("Characters")}</span>
+                <ChevronLeft aria-hidden className="size-4 shrink-0" /> <span className={cx("truncate", atTable && "max-[26rem]:sr-only")}>{t("Characters")}</span>
               </button>
             </h2>
           ) : (
-            <h2 className="ml-2 min-w-0 flex-1 truncate text-ink-soft">{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
+            <h2 className={cx("ml-2 min-w-0 flex-1 truncate text-ink-soft", atTable && "max-[26rem]:text-transparent")}>{t(PAGES.find(([id]) => id === tab)?.[1] ?? "")}</h2>
           )}
           {!roomy && <SoundButton covered={menuOpen || searchOpen} />}
+          {!roomy && <TableButton />}
           {!roomy && <NotificationBell />}
           <button type="button" aria-label={t("Search")} onClick={() => setSearchOpen(true)} className="grid size-10 shrink-0 place-items-center">
             <Search className="size-5" />
@@ -1032,6 +1049,7 @@ export default function App() {
               <span className="text-sm max-lg:hidden pointer-coarse:hidden">{navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} K</span>
             </button>
             {roomy && <SoundButton covered={searchOpen} className="text-ink-soft" />}
+            {roomy && <TableButton className="text-ink-soft" />}
             {roomy && <NotificationBell className="text-ink-soft" />}
           </span>
         </header>
@@ -1235,6 +1253,7 @@ export default function App() {
         onCampaign={(id, entry) => goToCampaigns({ id, section: entry ? "world" : "overview", entry })}
       />
       <AskHost />
+      <TableHost ready={!loading} characters={characters} />
       <InviteHost ready={!loading} campaigns={campaigns} onSave={saveCampaign} onJoined={(id) => goToCampaigns({ id })} />
       <CampaignConnectionHost campaigns={campaigns} />
       <FilePasswordHost />
