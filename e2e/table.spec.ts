@@ -20,11 +20,11 @@ const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
 async function shots(page: Page, name: string, phoneToo = true) {
-  await page.screenshot({ path: `e2e-screenshots/table-${name}.png` });
+  await page.screenshot({ path: `e2e-screenshots/tonight-${name}.png` });
   if (!phoneToo) return;
   await page.setViewportSize({ width: 360, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  await page.screenshot({ path: `e2e-screenshots/table-${name}-phone.png` });
+  await page.screenshot({ path: `e2e-screenshots/tonight-${name}-phone.png` });
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 
@@ -56,10 +56,10 @@ test("a player sits at the GM's table, takes a hero, and both screens follow eac
   await expect.poll(() => ana.url()).not.toContain("table=");
   const sit = ana.getByRole("dialog", { name: "Sit at a table" });
   await sit.getByRole("textbox", { name: "Your name" }).fill("Ana");
-  await ana.screenshot({ path: "e2e-screenshots/table-sit-phone.png" });
+  await ana.screenshot({ path: "e2e-screenshots/tonight-sit-phone.png" });
   await sit.getByRole("button", { name: "Sit down" }).click();
   await expect(ana.getByRole("img", { name: "Your code for the GM" })).toBeVisible();
-  await ana.screenshot({ path: "e2e-screenshots/table-show-phone.png" });
+  await ana.screenshot({ path: "e2e-screenshots/tonight-show-phone.png" });
   await ana.getByRole("button", { name: /copy the code/ }).click();
   const code = await clipboard(ana);
 
@@ -77,7 +77,7 @@ test("a player sits at the GM's table, takes a hero, and both screens follow eac
 
   const who = ana.getByRole("dialog", { name: "Who will you be?" });
   await expect(who.getByRole("list", { name: "Ready heroes" }).getByRole("listitem")).toHaveCount(4);
-  await ana.screenshot({ path: "e2e-screenshots/table-heroes-phone.png" });
+  await ana.screenshot({ path: "e2e-screenshots/tonight-heroes-phone.png" });
   await who.getByRole("button", { name: "Play Isla Fenn" }).click();
   await expect(ana.getByText("You're Isla Fenn now.")).toBeVisible();
   await expect(page.getByText("Ana plays Isla Fenn.")).toBeVisible();
@@ -87,7 +87,7 @@ test("a player sits at the GM's table, takes a hero, and both screens follow eac
   await table.getByRole("button", { name: "Back to the campaign" }).click();
   const isla = page.getByRole("main").getByText("Isla Fenn").first();
   await expect(isla).toBeVisible();
-  await ana.screenshot({ path: "e2e-screenshots/table-hero-phone.png" });
+  await ana.screenshot({ path: "e2e-screenshots/tonight-hero-phone.png" });
   await ana
     .getByRole("tab", { name: "Play" })
     .or(ana.getByRole("button", { name: "Play", exact: true }))
@@ -109,7 +109,7 @@ test("a player sits at the GM's table, takes a hero, and both screens follow eac
   await scenes.getByRole("button", { name: "The Choir at low tide" }).click();
   await page.getByRole("button", { name: "Start the fight" }).first().click();
   await expect(ana.getByText(/Round 1/).first()).toBeVisible({ timeout: 3000 });
-  await ana.screenshot({ path: "e2e-screenshots/table-fight-phone.png" });
+  await ana.screenshot({ path: "e2e-screenshots/tonight-fight-phone.png" });
 
   // The GM closes the table: the player keeps everything.
   await page.getByRole("button", { name: "Tonight's table, 1 player here" }).click();
@@ -145,7 +145,13 @@ test("the GM's camera reads the player's code, and a player who lost the table c
   film(wall, undefined, true);
   const browser = await chromium.launch({
     executablePath: process.env.WEAVER_CHROMIUM || undefined,
-    args: ["--disable-features=WebRtcHideLocalIpsWithMdns", "--webrtc-ip-handling-policy=default", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${wall}`],
+    args: [
+      "--disable-features=WebRtcHideLocalIpsWithMdns",
+      "--webrtc-ip-handling-policy=default",
+      "--use-fake-ui-for-media-stream",
+      "--use-fake-device-for-media-stream",
+      `--use-file-for-fake-video-capture=${wall}`,
+    ],
   });
   const open = async (width: number, permissions: string[]) => {
     const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width, height: 800 }, permissions, baseURL: "http://localhost:4173/", serviceWorkers: "block" });
@@ -181,7 +187,7 @@ test("the GM's camera reads the player's code, and a player who lost the table c
       film(wall, undefined);
     };
     await sit();
-    await gm.screenshot({ path: "e2e-screenshots/table-camera.png" });
+    await gm.screenshot({ path: "e2e-screenshots/tonight-camera.png" });
     await ana.getByRole("button", { name: "Play Pip Underbridge" }).click();
     await expect(ana.getByText("You're Pip Underbridge now.")).toBeVisible();
 
