@@ -37,7 +37,8 @@
         "rare"
       ],
       "shareRolls": false,
-      "haggling": "gm"
+      "haggling": "gm",
+      "tokenMoves": "turn"
     },
     "party": [],
     "sessions": [],
@@ -215,7 +216,8 @@
       "active": true,
       "round": 2,
       "turn": 0,
-      "combatants": []
+      "combatants": [],
+      "areas": []
     },
     "downtime": {
       "id": "free-1",

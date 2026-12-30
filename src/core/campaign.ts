@@ -20,6 +20,8 @@ import { Ruleset, TableRow } from "./schema";
 import { Downtime, FightEvent, Journey, LedgerEntry, Prep, Rumour, Scene, Secret, Standing } from "./gmRecords";
 import { withChanges } from "./ledger";
 import { shopForPlayers } from "./standing";
+import { applyMoves, areasOf } from "./battle";
+import { BattleArea } from "./battleRecords";
 import { sharedCalendar, WorldCalendar, WorldDate } from "./worldCalendar";
 import { partyRolls } from "./rollLog";
 import { emptyLore, Lore, RoleDef, shareableLore } from "./lore";
@@ -64,6 +66,8 @@ export const CampaignRules = z.object({
   shareRolls: z.boolean().default(false),
   /** Who lowers a shop's price: the players type what was agreed at the table, or only the GM gives discounts (Shop.deals). */
   haggling: z.enum(["players", "gm"]).default("players"),
+  /** When players may move their own token on the battle map: in their turn, whenever they like, or never. */
+  tokenMoves: z.enum(["turn", "free", "off"]).default("turn"),
 });
 export type CampaignRules = z.infer<typeof CampaignRules>;
 
@@ -224,6 +228,8 @@ export const Combatant = z.object({
   joined: z.number().int().min(0).optional(),
   /** Where its token stands on the battle map, in % of the picture. */
   pos: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).optional(),
+  /** When its player's last move was dealt with (core/battle.ts). */
+  moved: z.string().max(40).optional(),
   /** GM only: the players don't know it's there. */
   hidden: z.boolean().optional(),
   /** GM only: limited uses spent, by action name (core/foeUses.ts). */
@@ -240,6 +246,13 @@ export const Combat = z.object({
   combatants: z.array(Combatant).default([]),
   /** The world map entry the fight happens on, when it has one: tokens show there. */
   mapId: z.string().optional(),
+  /** What the GM said to the damage and areas players sent (core/battle.ts), newest last. */
+  answers: z
+    .array(z.object({ id: z.string().max(100), taken: z.boolean() }))
+    .max(200)
+    .optional(),
+  /** Only in what players get: the areas everyone laid on the map. The GM's device reads them off the characters. */
+  areas: z.array(BattleArea).max(100).optional(),
   /** GM only: what happens at which round, and who joins then (core/fightEvents.ts). */
   events: z.array(FightEvent).max(100).optional(),
   waves: z
@@ -329,7 +342,7 @@ export const CAMPAIGN_RECORD = defineFormat({
     // Nothing to change: the display follows the game as before. Players never get it.
     { to: 12, what: "The party's characters, or a map in any fight, on the table display (display.scene)", up: (c) => c, older: true },
     // Nothing to change: it starts empty. Players never get it.
-    { to: 13, what: "The story, scene by scene (scenes)", up: (c) => c, older: true },
+    { to: 13, what: "The story, scene by scene (scenes); players at tonight's table (link) and on the battle map (combat.answers, .areas, rules.tokenMoves)", up: (c) => c, older: true },
   ],
 });
 
@@ -493,6 +506,7 @@ const CampaignShape = z.object({
     startingLanguages: [],
     shareRolls: false,
     haggling: "players",
+    tokenMoves: "turn",
   }),
   /** The GM's copies of the party's characters (from their character files). */
   party: z.array(Character).default([]),
@@ -658,7 +672,7 @@ export function mergeParty(
       updated++;
     } else skipped++;
   }
-  return { campaign: added || updated ? touch({ ...c, party, ledger }) : c, added, updated, skipped, kept };
+  return { campaign: added || updated ? applyMoves(touch({ ...c, party, ledger })) : c, added, updated, skipped, kept };
 }
 
 /** The file players import: the rules only, never the party or the GM's session notes. */
@@ -670,7 +684,7 @@ export const sharedCampaign = (c: Campaign): Campaign => ({
   sessions: [],
   keys: {},
   stash: { items: [], gp: 0 },
-  combat: c.combat ? sharedCombat(c.combat) : undefined,
+  combat: c.combat ? { ...sharedCombat(c.combat), areas: areasOf(c) } : undefined,
   asks: c.asks.map(({ dc: _, ...a }) => a),
   pinned: [],
   lore: c.veiled ? emptyLore(c.lore) : shareableLore(c.lore),

@@ -6,6 +6,8 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Layers as LayersIcon, MapPin, Maximize, Minus, Plus } from "lucide-react";
 import type { Combatant } from "../../core/campaign";
+import { areaCorners, battleDistance, battleScale, fromSelf } from "../../core/battle";
+import type { BattleArea } from "../../core/battleRecords";
 import { ancestors, type LoreEntry, type Pin, type PinTone } from "../../core/lore";
 import { declutter } from "./declutter";
 import { centroid, compactFog, describeLength, distance, pathLength, regionAt, regionShown, round2, snapToGrid, type FogStroke, type MapData, type MapPoint } from "../../core/mapData";
@@ -87,6 +89,7 @@ function PinMark({ pin, target, partyName, face, selected }: { pin: Pin; target?
 type Drag =
   /** `fixed`: picked but not moved (locked in place, or a pin clicked while looking around). */
   | { kind: "pin" | "label" | "token"; id: string; x: number; y: number; moved: boolean; fixed?: boolean }
+  | { kind: "area"; id: string; x: number; y: number; angle: number; from: MapPoint; moved: boolean }
   | { kind: "vertex"; shape: "region" | "route"; id: string; index: number; x: number; y: number; moved: boolean }
   | { kind: "fog"; strokes: FogStroke[] };
 
@@ -114,11 +117,22 @@ export interface StageProps {
   tokens: Combatant[];
   currentToken?: string;
   onMoveToken?: (id: string, pos: { x: number; y: number }) => void;
+  /** A player's own tokens they may move now. The GM moves every one. */
+  movable?: ReadonlySet<string>;
+  /** How far a token may go, to compare what a drag covers with. */
+  reach?: number;
+  /** A player choosing who they hit: a tap on a token, and those chosen so far. */
+  onPickToken?: (id: string) => void;
+  targets?: ReadonlySet<string>;
+  /** Spells' areas on the map, and the one this player moves. */
+  areas?: BattleArea[];
+  ownArea?: string;
+  onMoveArea?: (id: string, to: Pick<BattleArea, "x" | "y" | "angle">) => void;
   /** Looking: a pin or region was clicked. */
   onOpenPin: (pin: Pin) => void;
   onOpenEntry: (id: string) => void;
   /** Bumped to centre the view on a point. */
-  focus?: { x: number; y: number; n: number; zoom?: boolean };
+  focus?: { x: number; y: number; n: number; zoom?: boolean | number };
   /** The picture's shape, once known (height / width). */
   onAspect?: (aspect: number) => void;
   /** Kinds whose pins show only when zoomed in. */
@@ -152,7 +166,7 @@ export function MapStage(p: StageProps) {
     if (!f || !r || !size.w) return;
     const whole = Math.min(r.width / size.w, r.height / size.h) * 0.95;
     setView((v) => {
-      const s = f.zoom ? Math.min(12, Math.max(v.s, whole * DETAIL_ZOOM * 1.3)) : v.s;
+      const s = f.zoom ? Math.min(12, Math.max(v.s, whole * (typeof f.zoom === "number" ? f.zoom : DETAIL_ZOOM * 1.3))) : v.s;
       return { s, x: r.width / 2 - (f.x / 100) * size.w * s, y: r.height / 2 - (f.y / 100) * size.h * s };
     });
   }, [p.focus, size, setView, pz.box]);
@@ -189,6 +203,15 @@ export function MapStage(p: StageProps) {
       if (Math.hypot(pt[0] - last.x, (pt[1] - last.y) * aspect) > p.brush / 3) setDrag({ kind: "fog", strokes: [...drag.strokes, { op: last.op, x: pt[0], y: pt[1], r: p.brush }] });
       return;
     }
+    if (drag.kind === "area") {
+      const a = p.areas?.find((k) => k.id === drag.id);
+      if (!a) return;
+      // A cone or a line turns around whoever makes it; the others go where they're dragged.
+      const next = fromSelf(a)
+        ? { angle: Math.round((Math.atan2((pt[1] - a.y) * aspect, pt[0] - a.x) * 180) / Math.PI) }
+        : { x: round2(Math.min(100, Math.max(0, a.x + pt[0] - drag.from[0]))), y: round2(Math.min(100, Math.max(0, a.y + pt[1] - drag.from[1]))) };
+      return setDrag({ ...drag, ...next, moved: true });
+    }
     if ("fixed" in drag && drag.fixed) return;
     const moved = drag.moved || Math.abs(pt[0] - drag.x) + Math.abs(pt[1] - drag.y) > 0.3;
     setDrag({ ...drag, x: pt[0], y: pt[1], moved });
@@ -198,8 +221,10 @@ export function MapStage(p: StageProps) {
     const d = drag;
     setDrag(null);
     if (d.kind === "fog") return setMap({ fog: { ...map.fog, on: true, strokes: compactFog([...map.fog.strokes, ...d.strokes], aspect) } });
+    if (d.kind === "area") return d.moved ? p.onMoveArea?.(d.id, { x: d.x, y: d.y, angle: d.angle }) : undefined;
     if (!d.moved) {
       if (d.kind === "vertex") return;
+      if (d.kind === "token" && p.onPickToken) return p.onPickToken(d.id);
       if (d.kind === "pin") {
         const pin = entry.pins.find((x) => x.id === d.id);
         if (pin && tool === "look") p.onOpenPin(pin);
@@ -236,8 +261,10 @@ export function MapStage(p: StageProps) {
    * locked in place is only picked.
    */
   const grab = (e: ReactPointerEvent, kind: "pin" | "label" | "token", id: string, x: number, y: number, locked?: boolean) => {
-    const movable = editing && (tool === "select" || (kind === "token" && tool === "look"));
-    if (!movable && !(kind === "pin" && tool === "look")) return;
+    const movable = kind === "token" && !editing ? tool === "look" && !!p.movable?.has(id) : editing && (tool === "select" || (kind === "token" && tool === "look"));
+    // A player taps whoever they hit, also when there's nothing to move.
+    const picks = kind === "token" && tool === "look" && !!p.onPickToken;
+    if (!movable && !picks && !(kind === "pin" && tool === "look")) return;
     e.stopPropagation();
     const canMove = movable && !locked;
     if (canMove) e.currentTarget.setPointerCapture(e.pointerId);
@@ -266,6 +293,15 @@ export function MapStage(p: StageProps) {
     }
   };
 
+  /** The areas as they are now, with the one in hand where it's being dragged. */
+  const areas = (p.areas ?? []).map((a) => (drag?.kind === "area" && drag.id === a.id ? { ...a, x: drag.x, y: drag.y, angle: drag.angle } : a));
+  /** A token on its way: how far from where it stood. */
+  const walking = drag?.kind === "token" && drag.moved ? p.tokens.find((x) => x.id === drag.id && x.pos) : undefined;
+  const walk = (() => {
+    if (!walking?.pos || drag?.kind !== "token") return undefined;
+    const [x, y] = map.grid ? snapToGrid([drag.x, drag.y], map.grid, aspect) : [drag.x, drag.y];
+    return { from: walking.pos, to: { x, y }, far: battleDistance(walking.pos, { x, y }, map, aspect) };
+  })();
   const fogStrokes = drag?.kind === "fog" ? [...map.fog.strokes, ...drag.strokes] : map.fog.strokes;
   const posOf = (kind: string, id: string, x: number, y: number) => (drag && drag.kind === kind && "id" in drag && drag.id === id ? { x: drag.x, y: drag.y } : { x, y });
   const pointsOf = (shape: "region" | "route", id: string, pts: MapPoint[]) =>
@@ -476,6 +512,55 @@ export function MapStage(p: StageProps) {
               {map.grid?.show && layers.grid && <rect x={0} y={0} width={100} height={H} fill={`url(#${gridId})`} pointerEvents="none" />}
               {fogged && <rect x={0} y={0} width={100} height={H} fill="var(--rail)" fillOpacity={gm ? 0.55 : 1} mask={`url(#${fogId})`} pointerEvents={gm ? "none" : "auto"} />}
 
+              {layers.tokens &&
+                areas.map((a) => {
+                  const own = a.id === p.ownArea && tool === "look";
+                  const look = {
+                    fill: "var(--gold-fill)",
+                    fillOpacity: 0.35,
+                    stroke: "var(--gold)",
+                    strokeWidth: own ? 3 : 2,
+                    vectorEffect: "non-scaling-stroke",
+                    className: own ? "cursor-move" : undefined,
+                    pointerEvents: own ? undefined : ("none" as const),
+                    onPointerDown: own
+                      ? (e: ReactPointerEvent) => {
+                          e.stopPropagation();
+                          (e.currentTarget as Element).setPointerCapture(e.pointerId);
+                          setDrag({ kind: "area", id: a.id, x: a.x, y: a.y, angle: a.angle, from: at(e.clientX, e.clientY), moved: false });
+                        }
+                      : undefined,
+                    onClick: (e: ReactMouseEvent) => e.stopPropagation(),
+                  };
+                  return (
+                    <g key={a.id} data-area={a.shape}>
+                      {a.shape === "circle" ? (
+                        <circle cx={a.x} cy={a.y * aspect} r={a.size} {...look} />
+                      ) : (
+                        <polygon
+                          points={areaCorners(a, aspect)
+                            .map((c) => c.join(","))
+                            .join(" ")}
+                          {...look}
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+              {walk && (
+                <line
+                  x1={walk.from.x}
+                  y1={walk.from.y * aspect}
+                  x2={walk.to.x}
+                  y2={walk.to.y * aspect}
+                  stroke={p.reach !== undefined && walk.far > p.reach ? "var(--madder)" : "var(--indigo)"}
+                  strokeWidth={3}
+                  strokeDasharray="6 4"
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
+                />
+              )}
+
               {/* What's being drawn, the selected shape's corners, the measuring line, the brush. */}
               {p.draft.length > 0 && (
                 <polyline
@@ -586,8 +671,24 @@ export function MapStage(p: StageProps) {
                     type="button"
                     title={x.name}
                     aria-label={x.name}
+                    aria-pressed={p.onPickToken ? !!p.targets?.has(x.id) : undefined}
                     onPointerDown={(e) => grab(e, "token", x.id, pos.x, pos.y)}
                     onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+                      if (step && x.pos && (editing || p.movable?.has(x.id))) {
+                        // One cell at a time, or a fiftieth of the map without a grid.
+                        const by = cell || 2;
+                        const to: MapPoint = [Math.min(100, Math.max(0, x.pos.x + step[0] * by)), Math.min(100, Math.max(0, x.pos.y + (step[1] * by) / aspect))];
+                        const [nx, ny] = map.grid ? snapToGrid(to, map.grid, aspect) : to;
+                        e.preventDefault();
+                        return p.onMoveToken?.(x.id, { x: round2(nx), y: round2(ny) });
+                      }
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      if (p.onPickToken) p.onPickToken(x.id);
+                      else p.onSelect({ kind: "token", id: x.id });
+                    }}
                     style={
                       cellPx
                         ? { left: `${pos.x}%`, top: `${pos.y}%`, width: cellPx * 0.85, height: cellPx * 0.85, fontSize: cellPx * 0.3, transform: "translate(-50%, -50%)" }
@@ -603,8 +704,10 @@ export function MapStage(p: StageProps) {
                           : "overflow-hidden border-2 border-surface bg-madder text-surface shadow-md",
                       now && "ring-4 ring-indigo",
                       sel?.kind === "token" && sel.id === x.id && "outline-3 outline-offset-2 outline-indigo",
+                      p.targets?.has(x.id) && "outline-4 outline-offset-2 outline-gold-fill",
                       down && "opacity-50 grayscale",
-                      editing && "cursor-move",
+                      (editing || p.movable?.has(x.id)) && "cursor-move",
+                      !editing && p.onPickToken && !p.movable?.has(x.id) && "cursor-pointer",
                     )}
                   >
                     {look ? <Portrait look={look} size="fill" /> : <span className="leading-none">{initials(x.name) || "?"}</span>}
@@ -614,6 +717,18 @@ export function MapStage(p: StageProps) {
         </div>
       </div>
 
+      {walk && (
+        <div
+          role="status"
+          className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-md bg-surface/95 px-3 py-1.5 text-sm font-semibold whitespace-nowrap shadow-md"
+          // Over the token, clear of the finger that drags it.
+          style={{ left: pz.view.x + (walk.to.x / 100) * size.w * pz.view.s, top: pz.view.y + (walk.to.y / 100) * size.h * pz.view.s - Math.max(28, (cellPx * pz.view.s) / 2 + 8) }}
+        >
+          <span className={cx(p.reach !== undefined && walk.far > p.reach && "text-madder")}>
+            {p.reach === undefined ? `${walk.far} ${battleScale(map).unit}` : t("{n} of {max} {unit}", { n: walk.far, max: p.reach, unit: battleScale(map).unit })}
+          </span>
+        </div>
+      )}
       {measuring.length === 2 && (
         <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-surface/95 px-3 py-1.5 text-sm font-semibold shadow-md">
           {[map.width ? lengthText(measuring) : "", map.grid ? tn(Math.round(distance(measuring[0], measuring[1], aspect, map.grid.cells)), "{n} cell", "{n} cells") : ""].filter(Boolean).join(", ") ||

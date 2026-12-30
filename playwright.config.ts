@@ -39,7 +39,7 @@ export default defineConfig({
           {
             name: "webkit",
             // Two devices at one table need Chromium's switches: a camera that isn't there, and addresses it would hide.
-            testIgnore: ["a11y.spec.ts", "screenshots.spec.ts", "table.spec.ts"],
+            testIgnore: ["a11y.spec.ts", "screenshots.spec.ts", "table.spec.ts", "battle.spec.ts"],
             timeout: 60_000,
             expect: { timeout: 15_000 },
             use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 800 } },

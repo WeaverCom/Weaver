@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MentionText } from "./mentions";
 import { MentionArea } from "./mentions";
 import { AlertTriangle, ChevronRight, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
@@ -380,7 +380,7 @@ export function HandoutsReader({ campaign: c, characterIds }: { campaign: Campai
 // ---------- combat ----------
 
 /** Players' view of the fight: whose turn it is. */
-export function CombatBanner({ campaign, characterId }: { campaign?: Campaign; characterId: string }) {
+export function CombatBanner({ campaign, characterId, children }: { campaign?: Campaign; characterId: string /** What to do about it. */; children?: ReactNode }) {
   const combat = campaign?.combat;
   const now = currentCombatant(combat);
   if (!combat?.active || !now) return null;
@@ -391,6 +391,7 @@ export function CombatBanner({ campaign, characterId }: { campaign?: Campaign; c
         <strong>{t("Round {n}", { n: combat.round })}</strong>
         {mine ? t("It's your turn!") : t("{name} is acting.", { name: now.name })}
         <span className="text-sm text-ink-soft">{t("Next: {name}", { name: turnOrder(combat)[(combat.turn + 1) % combat.combatants.length]?.name ?? "" })}</span>
+        {children}
       </span>
     </Note>
   );

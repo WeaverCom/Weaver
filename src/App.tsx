@@ -43,6 +43,8 @@ import { campaignNews, reminders, topicOf } from "./core/notifications";
 import { closeNotifications, forgetNotifications, NotificationBell, notify, startNotifications } from "./ui/notifications";
 import type { CampaignTarget } from "./ui/CampaignsView";
 import { InviteHost } from "./ui/Invite";
+import { waitingHits } from "./core/battle";
+import { hitsWatched } from "./ui/world/hitsWatch";
 import { TableButton, TableHost, useTableButton } from "./ui/table/TonightsTable";
 import { registerTable } from "./ui/table/tonight";
 import { newEvents } from "./core/activity";
@@ -255,6 +257,15 @@ export default function App() {
                 return was ? [{ name: m.name, events: newEvents(was.log, m.log) }] : [];
               });
               announceToDm(news, registryForRef.current(camp.ruleset), () => setTab("campaigns"));
+              // Damage a player sent waits in the fight: said once, unless the GM is looking at it.
+              const known = new Set(old ? waitingHits(old).map((w) => w.hit.id) : []);
+              const hit = waitingHits(camp)
+                .filter((w) => !known.has(w.hit.id))
+                .at(-1);
+              if (hit && !hitsWatched())
+                toast(hit.hit.heals ? t("{name} heals {n}.", { name: hit.by.name, n: hit.hit.amount }) : t("{name} hits for {n}.", { name: hit.by.name, n: hit.hit.amount }), {
+                  action: { label: t("Look"), onClick: () => goToCampaigns({ id: camp.id, section: "combat" }) },
+                });
               // New entries from another edition waiting for the GM's decision.
               const full = fullRegistryRef.current;
               if (full) {

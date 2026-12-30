@@ -5,12 +5,12 @@
  */
 import { useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, ChevronRight, Eye, EyeOff, Lock, LockOpen, MapPin, PenLine, Plus, Route as RouteIcon, Search, Shapes, Swords, Trash2, Type, X } from "lucide-react";
-import type { Combatant } from "../../core/campaign";
+import type { CampaignRules, Combatant } from "../../core/campaign";
 import { PIN_TONES, type EntryType, type FieldReveal, type LoreEntry, type Pin, type PinTone } from "../../core/lore";
 import { KindMenu } from "./KindMenu";
 import { centroid, describeLength, pathLength, pinTree, type MapData, type PinNode, type MapLabel, type Region, type Route } from "../../core/mapData";
 import { Switch } from "@/components/ui/switch";
-import { Button, Chip, cx, inputClass, SelectBox, usePaged } from "../kit";
+import { Button, Chip, Field, cx, inputClass, SelectBox, usePaged } from "../kit";
 import type { PartyFace } from "../Portrait";
 import { RevealControl, type RevealOptions } from "./RevealControl";
 import { colorValue, TONE_CLASS, TYPE_ICONS } from "./icons";
@@ -577,6 +577,8 @@ export function MapSettings({
   battle,
   onBattle,
   onPlaceTokens,
+  tokenMoves,
+  onTokenMoves,
   newLevel,
   replacePicture,
 }: {
@@ -590,6 +592,8 @@ export function MapSettings({
   battle: boolean;
   onBattle?: (on: boolean) => void;
   onPlaceTokens?: () => void;
+  tokenMoves?: CampaignRules["tokenMoves"];
+  onTokenMoves?: (v: CampaignRules["tokenMoves"]) => void;
   newLevel: ReactNode;
   replacePicture: ReactNode;
 }) {
@@ -744,6 +748,20 @@ export function MapSettings({
               <Button size="sm" className="w-fit" onClick={onPlaceTokens}>
                 {t("Put the fighters on the map")}
               </Button>
+            )}
+            {battle && onTokenMoves && (
+              <Field label={t("Players move their own token")}>
+                <SelectBox
+                  size="sm"
+                  value={tokenMoves ?? "turn"}
+                  onValueChange={(v) => onTokenMoves(v as CampaignRules["tokenMoves"])}
+                  options={[
+                    { value: "turn", label: t("In their turn") },
+                    { value: "free", label: t("Any time") },
+                    { value: "off", label: t("Never") },
+                  ]}
+                />
+              </Field>
             )}
           </>,
         )}

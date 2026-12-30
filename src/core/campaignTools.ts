@@ -93,12 +93,23 @@ export { turnOrder };
 
 const withCombat = (c: Campaign, combat: Combat): Campaign => touch({ ...c, combat });
 
-/** What the fight still has in store, kept when it starts. */
-const pending = (combat: Combat | undefined): Pick<Combat, "events" | "waves"> => ({ ...(combat?.events ? { events: combat.events } : {}), ...(combat?.waves ? { waves: combat.waves } : {}) });
+/** What a fight being set up already has, kept when it starts: what it has in store, its map, and what was settled before. */
+const pending = (combat: Combat | undefined): Pick<Combat, "events" | "waves" | "mapId" | "answers"> => ({
+  ...(combat?.events ? { events: combat.events } : {}),
+  ...(combat?.waves ? { waves: combat.waves } : {}),
+  ...(combat?.mapId ? { mapId: combat.mapId } : {}),
+  ...(combat?.answers ? { answers: combat.answers } : {}),
+});
 
 export const startCombat = (c: Campaign, combatants: Combatant[] = c.combat?.combatants ?? []): Campaign =>
   withCombat(c, joinWaves({ ...pending(c.combat), active: true, round: 1, turn: 0, combatants }));
-export const endCombat = (c: Campaign): Campaign => (c.combat ? withCombat(c, { ...c.combat, active: false, round: 0, turn: 0, events: undefined, waves: undefined }) : c);
+export function endCombat(c: Campaign): Campaign {
+  if (!c.combat) return c;
+  // What players still had on the map or waiting is over with it: it mustn't come back in the next fight.
+  const over = c.party.flatMap((p) => [...(p.battle.area ? [p.battle.area.id] : []), ...p.battle.hits.map((h) => h.id)]).map((id) => ({ id, taken: false }));
+  const answers = over.length ? [...(c.combat.answers ?? []), ...over].slice(-200) : c.combat.answers;
+  return withCombat(c, { ...c.combat, active: false, round: 0, turn: 0, events: undefined, waves: undefined, answers });
+}
 
 /** After a fight: the foes go, the party stays, ready for the next one. */
 export const clearFoes = (c: Campaign): Campaign =>
@@ -259,7 +270,7 @@ export function loadEncounter(c: Campaign, id: string, party: NewCombatant[]): C
   const events = enc.events.map((e) => ({ ...e, id: crypto.randomUUID(), round: e.round + shift }));
   if (c.combat?.active)
     return foes.reduce<Campaign>((next, x) => addCombatant(next, x), { ...c, combat: { ...c.combat, events: [...(c.combat.events ?? []), ...events], waves: [...(c.combat.waves ?? []), ...waves] } });
-  const empty: Campaign = { ...c, combat: { active: false, round: 0, turn: 0, combatants: [], events, waves } };
+  const empty: Campaign = { ...c, combat: { ...pending(c.combat), active: false, round: 0, turn: 0, combatants: [], events, waves } };
   return [...(enc.party ? party : []), ...foes].reduce((next, x) => addCombatant(next, x), empty);
 }
 

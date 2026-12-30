@@ -69,6 +69,7 @@ import { LookupPanel } from "../Lookup";
 import { SaveToPack } from "../Bridge";
 import { RevealControl, type RevealOptions } from "./RevealControl";
 import { EntryTree } from "./EntryTree";
+import { askReveal, gmBattle, type MapBattle, revealed } from "./Battle";
 import { MapView } from "./MapView";
 import { RelationGraph } from "./RelationGraph";
 import { isPartyNode, PartySide, withParty } from "./partyGraph";
@@ -328,7 +329,10 @@ export function WorldReader({
   members = [],
   ties = [],
   startEntry,
+  battle,
 }: {
+  /** What the player does on the fight's map (Battle.tsx). */
+  battle?: MapBattle;
   /** The entry to open at first, when a search or link names one. */
   startEntry?: string;
   lore: Lore;
@@ -374,7 +378,7 @@ export function WorldReader({
               <span className="flex-1" />
               <FullButton full={full} onToggle={setFull} hidden={mode === "map"} />
             </div>
-            {mode === "map" && <MapView key={mapStart} entries={lore.entries} party={party} startId={mapStart} onOpenEntry={openEntry} combat={combat} showingId={showingId} />}
+            {mode === "map" && <MapView key={mapStart} entries={lore.entries} party={party} startId={mapStart} onOpenEntry={openEntry} combat={combat} battle={battle} showingId={showingId} />}
             {mode === "graph" && (
               <RelationGraph
                 entries={graph.entries}
@@ -454,7 +458,10 @@ export function WorldEditor({
   packs = [],
   onSavePack,
   startEntry,
+  own,
 }: {
+  /** Characters on this device: their players needn't be asked over the campaign's connection. */
+  own: ReadonlySet<string>;
   /** The entry to open at first, when a search or link names one. */
   startEntry?: string;
   campaign: Campaign;
@@ -682,7 +689,14 @@ export function WorldEditor({
             replacePicture={(id) => <ImagePicker label={t("Replace picture")} onPick={(image) => updateEntry(id, { image })} />}
             combat={c.combat}
             onMoveToken={(id, pos) => onSave(moveToken(c, id, pos))}
-            onBattle={(id) => onSave(setBattleMap(c, id))}
+            onBattle={async (id) => {
+              const map = lore.entries.find((e) => e.id === id);
+              const seen = map?.reveal.mode === "hidden" && (await askReveal(map.name)) ? revealed(c, map.id) : c;
+              onSave(setBattleMap(seen, id));
+            }}
+            battle={gmBattle(c, own, onSave)}
+            tokenMoves={c.rules.tokenMoves}
+            onTokenMoves={(tokenMoves) => onSave(touch({ ...c, rules: { ...c.rules, tokenMoves } }))}
             onPlaceTokens={() => onSave(placeTokens(c))}
             showingId={c.showing?.entryId}
             onShow={(id, reveal) =>

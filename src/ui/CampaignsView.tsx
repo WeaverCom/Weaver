@@ -71,6 +71,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { CharacterCard } from "./CharacterCard";
 import { WorldEditor, WorldReader } from "./world/WorldView";
 import { revealContext } from "../core/worldSearch";
+import { usePlayerBattle } from "./world/Battle";
 import { ShownMapNotice } from "./world/ShownMap";
 import { CharacterRoles, PartyRoles, RolesEditor } from "./world/Roles";
 import { playerView } from "../core/lore";
@@ -575,6 +576,8 @@ function CampaignPage({
     return onSave(touch(next));
   };
   const registry = registryFor(c);
+  /** A player's own part in the fight, on its map. */
+  const fight = usePlayerBattle(dm ? undefined : c, mine, registry, (ch) => void onUpdateCharacter(ch));
   /** On the band's page of a fight, everything is in the colour of whoever acts, as on the table's display. */
   const acting = band && section === "combat" && dm && c.combat?.active ? currentCombatant(c.combat) : undefined;
   const look = acting
@@ -749,7 +752,7 @@ function CampaignPage({
                 poster={{ creature: creatureOf(c), title: c.name, line: sessionDate(c), text: plainMentions(c.description) }}
               />
               {making && <MakeAdventure campaign={c} packs={packs} onSavePack={onSavePack} onClose={() => setMaking(false)} />}
-              {!dm && <ShownMapNotice campaign={c} characters={mine} />}
+              {!dm && <ShownMapNotice campaign={c} characters={mine} registry={registry} onChange={(ch) => void onUpdateCharacter(ch)} />}
               {dm && !acting && <GmPhoneHint />}
               {roomy && nav}
               <section className="flex min-w-0 flex-1 flex-col gap-4 max-md:gap-3">
@@ -805,7 +808,16 @@ function CampaignPage({
                   ))}
                 {section === "world" &&
                   (dm ? (
-                    <WorldEditor startEntry={start?.id === c.id ? start.entry : undefined} campaign={c} party={c.party} onSave={save} registry={registry} packs={packs} onSavePack={onSavePack} />
+                    <WorldEditor
+                      own={new Set(mine.map((m) => m.id))}
+                      startEntry={start?.id === c.id ? start.entry : undefined}
+                      campaign={c}
+                      party={c.party}
+                      onSave={save}
+                      registry={registry}
+                      packs={packs}
+                      onSavePack={onSavePack}
+                    />
                   ) : (
                     <WorldReader
                       startEntry={start?.id === c.id ? start.entry : undefined}
@@ -813,7 +825,8 @@ function CampaignPage({
                       party={mine.map(partyFace)}
                       members={c.board.members}
                       ties={visibleTies({ board: c.board, mine }, new Set(mine.map((m) => m.id)))}
-                      combat={c.combat}
+                      combat={fight?.combat ?? c.combat}
+                      battle={fight?.battle}
                       showingId={c.showing?.entryId}
                       empty={
                         <p className="text-ink-soft">
