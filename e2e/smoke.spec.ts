@@ -265,7 +265,7 @@ test("a new character starts by choosing the rules, and going back makes nobody"
   const title = page.getByRole("heading", { name: "The whole table, one thread." });
   const rules = page.getByRole("list", { name: "Choose the rules" });
   await page.getByRole("button", { name: "New character" }).click();
-  await expect(rules.getByRole("button")).toHaveCount(2);
+  await expect(rules.getByRole("button")).toHaveCount(3);
   await page.screenshot({ path: "e2e-screenshots/choose-rules.png" });
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(title).toBeVisible();

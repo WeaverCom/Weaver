@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dices, Lightbulb, NotebookPen, ScrollText, Shuffle, Skull, Swords, Trash2, UserRound, Zap, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
+import type { Character } from "../core/character";
 import type { Campaign } from "../core/campaign";
 import { loadEncounter, newEncounter, updateEncounter } from "../core/campaignTools";
 import { totalLevel } from "../core/character";
@@ -66,6 +67,7 @@ export function StoryPage({
   onSave,
   onNewHero,
   onBring,
+  onPlay,
   onGo,
 }: {
   campaign: Campaign;
@@ -75,6 +77,8 @@ export function StoryPage({
   onNewHero: () => void;
   /** Characters already made could join instead. */
   onBring?: () => void;
+  /** Opens a hero's own sheet; nothing for one that's played on someone else's device. */
+  onPlay: (hero: Character) => (() => void) | undefined;
   onGo: (section: "combat" | "sessions", page?: string) => void;
 }) {
   const scene = currentScene(c);
@@ -107,6 +111,7 @@ export function StoryPage({
             </div>
           </section>
         )}
+        <Heroes party={fighting(c.party)} onPlay={onPlay} />
         <Oracle campaign={c} registry={registry} onSave={say} />
         <Draw campaign={c} registry={registry} onSave={onSave} onSay={say} onFight={() => onGo("combat")} />
         <Said lines={c.story.lines.filter((l) => said.includes(l.id))} />
@@ -253,6 +258,25 @@ function Said({ lines }: { lines: StoryLine[] }) {
   );
 }
 
+/** Who's playing: each hero opens their own sheet. */
+function Heroes({ party, onPlay }: { party: Character[]; onPlay: (hero: Character) => (() => void) | undefined }) {
+  const mine = party.flatMap((p) => {
+    const open = onPlay(p);
+    return open ? [{ p, open }] : [];
+  });
+  if (!mine.length) return null;
+  return (
+    <section aria-label={t("Your heroes")} className="flex flex-wrap items-center gap-2">
+      <h3 className="mr-1 font-serif text-xl font-bold">{t("Your heroes")}</h3>
+      {mine.map(({ p, open }) => (
+        <Button key={p.id} onClick={open} title={t("Open {name}'s sheet", { name: p.name })}>
+          <UserRound className="text-indigo" /> {p.name}
+        </Button>
+      ))}
+    </section>
+  );
+}
+
 /** What to reach for when nobody knows what comes next. */
 function Draw({ campaign: c, registry, onSave, onSay, onFight }: { campaign: Campaign; registry: ContentRegistry; onSave: Save; onSay: Save; onFight: () => void }) {
   const draws: { kind: StoryLine["kind"]; label: string; draw: () => string }[] = [
@@ -293,6 +317,8 @@ function FightButton({ campaign: c, registry, onSave, onFight }: { campaign: Cam
     setHard(level);
     setMembers(draftFight(registry, party.map(totalLevel), level, rollDie));
   };
+  // A game with no creatures of its own fights another way (a goal on the sheet, a roll).
+  if (!registry.all("creature").length) return null;
   // Without numbers for how hard a fight is, the tracker is the place to pick foes.
   if (!levels.length || !party.length)
     return (

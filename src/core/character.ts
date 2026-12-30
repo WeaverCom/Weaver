@@ -55,6 +55,21 @@ export const CustomAttack = z.object({
   notes: z.string().max(500).default(""),
 });
 
+/** A goal of a game system (SystemGoal in schema.ts): its kind, how hard it is (1 for the first rank), how far along. */
+export const CharacterGoal = z.object({
+  id: z.string().max(100),
+  kind: z.string().max(40),
+  name: z.string().max(200),
+  rank: z.number().int().min(1).max(10).default(1),
+  ticks: z.number().int().min(0).max(1000).default(0),
+  /** The kind's `flag`: who has the upper hand. */
+  flag: z.boolean().default(false),
+  note: z.string().max(2000).default(""),
+  /** How it ended ("Kept"). Unset while it goes on. */
+  ended: z.string().max(40).optional(),
+});
+export type CharacterGoal = z.infer<typeof CharacterGoal>;
+
 // biome-ignore lint/suspicious/noExplicitAny: older saved shapes, read field by field
 type Old = Record<string, any>;
 
@@ -167,7 +182,12 @@ export const CHARACTER_RECORD = defineFormat({
     // The sessions still in its log are sewn already.
     { to: 16, what: "Its tapestry: what each session left on it (tapestry)", up: (c: Old) => (c.tapestry || !Array.isArray(c.log) ? c : { ...c, tapestry: weave([], c.log, 0) }), older: true },
     // Nothing to change: nothing done on a battle map yet.
-    { to: 17, what: "What its player does on the battle map: a move, a spell's area, damage sent to the GM (battle)", up: (c: Old) => c, older: true },
+    {
+      to: 17,
+      what: "What its player does on the battle map: a move, a spell's area, damage sent to the GM (battle). What it works towards in a game system (sys.goals)",
+      up: (c: Old) => c,
+      older: true,
+    },
   ],
 });
 
@@ -373,10 +393,12 @@ export const Character = z.preprocess(
         /** Features taken from the system's groups. */
         picks: z.array(z.object({ group: z.string(), ref: Ref })).default([]),
         /** Current value of each track by id. Unset = at its start. */
-        tracks: z.record(z.string(), z.number().int().min(0).max(100_000)).default({}),
+        tracks: z.record(z.string(), z.number().int().min(-100_000).max(100_000)).default({}),
         level: z.number().int().min(1).max(100).default(1),
+        /** What it works towards: vows, journeys, fights (the system's `goals`), newest last. */
+        goals: z.array(CharacterGoal).max(500).default([]),
       })
-      .default({ stats: {}, values: {}, ranks: {}, picks: [], tracks: {}, level: 1 }),
+      .default({ stats: {}, values: {}, ranks: {}, picks: [], tracks: {}, level: 1, goals: [] }),
     /** Familiars, mounts, summons and wild-shape forms. */
     companions: z.array(Companion).default([]),
     /** Class taken at each level, in order (for comparing earlier levels). Older characters fall back to class order. */

@@ -62,6 +62,7 @@ for (const [size, viewport] of [
     await shot("start");
     await page.getByRole("button", { name: /^Magic and mana/ }).click();
     await page.getByRole("button", { name: /^Luck/ }).click();
+    await page.getByRole("button", { name: /^Something to work towards/ }).click();
     const tryIt = page.getByRole("region", { name: "Try it" });
     await expect(tryIt.getByText("Mana", { exact: true }).first()).toBeVisible();
     expect(await fits(page)).toBe(true);
@@ -97,7 +98,7 @@ for (const [size, viewport] of [
     await expect(tray.getByText(/Mana −1|Spark/).first()).toBeVisible();
     await shot("rolled");
     await tray.getByRole("button", { name: "Close the dice tray" }).click();
-    for (const name of ["Stats", "Tracks", "Rolls", "Skills", "Levels", "Fields", "Sheet", "GM's table"]) {
+    for (const name of ["Stats", "Tracks", "Rolls", "Goals", "Skills", "Levels", "Fields", "Sheet", "GM's table"]) {
       await part(name);
       await shot(name.toLowerCase().replace(/\W+/g, "-"));
       expect(await fits(page), name).toBe(true);
@@ -138,7 +139,7 @@ test("with many rulesets, the page to choose one is compact and can be searched"
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Characters", exact: true }).click();
   await page.getByRole("button", { name: "New character" }).click();
   const rules = page.getByRole("list", { name: "Choose the rules" }).getByRole("button");
-  await expect(rules).toHaveCount(22);
+  await expect(rules).toHaveCount(23);
   const search = page.getByRole("searchbox", { name: "Search the rules" });
   await expect(search).toBeFocused();
   // Many fit in the window at once, and the page itself doesn't scroll.

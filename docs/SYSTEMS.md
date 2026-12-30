@@ -19,10 +19,11 @@ content.
 | `rests` | Moments that refill tracks whole, or give back a part (`restores`) | "A night's sleep", "A new session" |
 | `rolls` | A button using the dice tray. Kinds: **sum** (dice plus a bonus), **pool** (roll N dice, count those that reach a target), **under** (succeed at or below a number), **best** (roll N dice, keep the highest or lowest; N = 0 can mean "roll two, keep the lowest"), **action** (no dice, just does what it says). Options: exploding dice, ones that cancel successes, advantage, a difficulty to type in, and **outcome bands** that say what the result means (up to 100, so a roll can be a random table). See "Rolls that do things" | 2d6 + `@brawn`: 10+ success, 7–9 with a cost, 6− trouble |
 | `skills`, `skillRanks`, `skillRoll` | Optional skills with ranks (a maximum, and a budget of points, which may be a formula). `skillRoll` is a roll every skill gets, with `@stat` (the skill's stat) and `@rank` in its formulas | Climb (Brawn): best of Brawn d20 + 5 per rank |
+| `goals` | Things to work towards bit by bit: a vow, a journey, a fight. Each kind has boxes, ranks that say what a mark is worth, ready examples, a roll that begins it and, if you like, a yes or no that changes as it goes | "Vows": 10 boxes, 5 ranks |
 | `fields` | Your own fields: text, long text, choice, tick box, number, counter. Numbers, counters and tick boxes can be read in formulas as `@field_id` | "Marbles" counter 0–10 |
 | `groups` | What a character picks from the system's feats: a name, the feat categories it draws from, how many (a formula), and when it is offered (`when`) | "Perks": 2 from category `perk` |
 | `levels` | Highest level, how it is shown (`display`: level 5 as 25%), the XP needed for each level, and what each level gives: extra stat points, skill ranks, picks in a group, a note | level 3: one more perk |
-| `sections` | The pages of the sheet, each made of **widgets**: stats, derived, tracks, rolls, rests, skills, features, fields, items, conditions, companions, story, appearance, or a block of your own text. A widget can show only some ids; pages and widgets can appear only `when` something is true | "Hero", "About", "Gear" |
+| `sections` | The pages of the sheet, each made of **widgets**: stats, derived, tracks, rolls, rests, skills, features, fields, goals, items, conditions, companions, story, appearance, or a block of your own text. A widget can show only some ids; pages and widgets can appear only `when` something is true | "Hero", "About", "Gear" |
 | `steps` | The steps of making a character, in order: level, stats, skills, a group, some fields | "Your stats" → "Choose your perks" → "Who are you?" |
 | `labels` | The words the screens use: `sheet`, `build`, `stats`, `rolls`, `tracks`… | `rolls` → "Moves" |
 | `combat`, `tableSummary` | For the GM: which track is health, which number is defense, the initiative formula; and up to six numbers shown for each character in the party table | health, defense, luck |
@@ -92,6 +93,58 @@ A roll can spend tracks first (`costs`) and change them afterwards (`changes`), 
 `when` is false isn't shown. `dice` takes formulas in braces (`{@might + 1}d6`, `1d{4 + @might * 2}`) and can
 keep only the best or worst dice: `4d6k3`, `2d20kl1`.
 
+### Rolls against dice
+
+With `"mode": "versus"`, your dice and bonus make a score, and other dice are rolled against it. Each one lower than
+the score is beaten (a tie isn't), and the result is how many were:
+
+```json
+{
+  "id": "face_danger", "name": "Face danger", "mode": "versus", "dice": "1d6",
+  "versus": { "count": 2, "die": 10, "cap": 10, "void": "0 - @momentum", "burn": { "track": "momentum", "reset": "@fresh_start" } },
+  "ways": [{ "name": "With force", "bonus": "@iron" }, { "name": "By stealth", "bonus": "@shadow" }],
+  "adds": true,
+  "outcomes": [
+    { "min": 2, "label": "Strong hit", "changes": [{ "track": "momentum", "amount": "1" }] },
+    { "min": 1, "label": "Weak hit", "options": [
+      { "label": "You lose time", "changes": [{ "track": "momentum", "amount": "-1" }] },
+      { "label": "It hurts", "changes": [{ "track": "health", "amount": "-1" }] }
+    ] },
+    { "max": 0, "label": "Miss", "next": ["pay_the_price"] }
+  ]
+}
+```
+
+- `cap` is the most the score counts for. When your die shows what `void` says, it's worth nothing.
+- `burn` lets the player spend a whole track after the roll, to cancel every die lower than it. It then goes to `reset`.
+- Without `dice`, the score is the bonus alone.
+
+### Rolls that ask something
+
+These work with every kind of roll. The sheet opens such a roll in a window of its own, step by step.
+
+- `ways`: the player says how they do it. A way adds a `bonus`, and can do something to tracks first (`changes`).
+- `adds`: the player can add a number of their own, for help or a good idea.
+- An outcome's `options`: what the player picks afterwards, `choose` of them (1 if left out).
+- `next`, on an outcome or an option: rolls offered next, by id.
+
+A change can also name a condition: `on_wounded` with 1 gives it, with -1 takes it away.
+
+### Goals
+
+A roll with `on` is made on a goal of that kind, and its buttons are on the goal. Its formulas can read
+`@goal_boxes` (full boxes), `@goal_ticks`, `@goal_rank` (1 for the easiest) and `@goal_flag`. Its changes can use
+`goal` (so many marks, each worth what the rank says), `goal_ticks`, `goal_rank` and `goal_flag`. An outcome or
+option with `ends` finishes the goal, with a word for how: "Kept".
+
+### Tracks that behave differently
+
+- `min`: the lowest it goes, when that isn't 0. `startAt`: where it starts, when that's neither full nor empty.
+- `spill`: another track that pays for what this one can't lose.
+
+A group with `flat` counts every pick as one, whatever its price: three free talents at the start, from the same
+options that cost experience later.
+
 Features are ordinary `feat` entries whose `category` matches a group. Items, conditions and creatures are the
 ordinary kinds too, so the compendium, the loot stash, handouts, the combat tracker and campaigns all work.
 
@@ -129,7 +182,8 @@ reported under "Check and export".
 3. In the Characters tab choose your ruleset when you start a character, or run a campaign in it.
 
 `examples/packs/tiny-heroes/pack.json` is a complete small example: three stats, 2d6 rolls, health and luck
-tracks, two rests and a group of perks.
+tracks, two rests and a group of perks. `packs/vow-and-thread/pack.json`, which comes with Weaver, is a whole game: rolls
+against dice, vows and journeys, talents that lead to others, tables for playing alone, and a first adventure.
 
 ## Telling others how to expand your system
 

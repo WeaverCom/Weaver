@@ -2,6 +2,7 @@
  * What an entry is and what it gives, for any kind of content. Used by the Compendium and by the
  * builder's pickers, so a player can read an option before taking it.
  */
+import { findSystem } from "../core/system";
 import type { ReactNode } from "react";
 import { abilityModifier } from "../core/character";
 import { ABILITY_NAMES } from "../core/abilities";
@@ -216,6 +217,8 @@ export function EntityBrief({
   const facts: [string, string][] = [];
   /** `full`: the whole text, when the overview shows only its start. */
   const points: { name: string; text: string; full?: string }[] = [];
+  /** More of an option's own text, after its first sentence. */
+  let rest = "";
   const first = (text: string) => firstSentence(firstLine(text) ?? text, 150);
   const point = (name: string, description: string) => {
     const text = first(description);
@@ -264,6 +267,20 @@ export function EntityBrief({
     if (e.range) facts.push([t("Range"), e.range]);
     if (e.components.length) facts.push([t("Components"), e.components.join(", ")]);
     if (e.duration) facts.push([t("Duration"), [e.duration, e.concentration && t("concentration")].filter(Boolean).join(", ")]);
+  } else if (e.kind === "feat" && findSystem(registry, registry.rulesetOf(e.packId) ?? "")) {
+    // An option of a game with its own system is short: all of it is read here, and what can be built on it.
+    const start = blurb(entry, registry, !original);
+    if (!e.summary && e.description.startsWith(start)) rest = e.description.slice(start.length).trim();
+    const has = new RegExp(`@has_${e.id.replace(/-/g, "_")}(?!\\w)`);
+    for (const f of registry.all("feat"))
+      if (f.packId === entry.packId && f.systemRequires && has.test(f.systemRequires)) {
+        const its = original ? f : tx(f);
+        // "Shield: the wall" is only "The wall" under Shield.
+        point(
+          its.name.replace(`${e.name}: `, "").replace(/^./, (x) => x.toUpperCase()),
+          its.description,
+        );
+      }
   }
   return (
     <article className={cx("flex min-w-0 flex-col gap-4", fit && "min-h-0 flex-1")}>
@@ -280,6 +297,11 @@ export function EntityBrief({
         <p {...fitPart()} className="max-w-[60ch] font-serif text-xl leading-snug">
           {blurb(entry, registry, !original)}
         </p>
+        {rest && (
+          <p {...fitPart()} className="max-w-[65ch] whitespace-pre-line">
+            {rest}
+          </p>
+        )}
         {facts.length > 0 && (
           <dl {...fitPart()} className="flex flex-wrap gap-x-6 gap-y-2">
             {facts.map(([k, v]) => (
@@ -293,7 +315,15 @@ export function EntityBrief({
         {points.length > 0 && (
           <div>
             <h4 {...fitPart(true)} className="mb-1 text-sm font-bold text-ink-soft">
-              {e.kind === "species" ? t("What you get") : e.kind === "background" ? t("Your feat") : e.kind === "item" ? t("Weapon mastery") : t("First features")}
+              {e.kind === "species"
+                ? t("What you get")
+                : e.kind === "background"
+                  ? t("Your feat")
+                  : e.kind === "item"
+                    ? t("Weapon mastery")
+                    : e.kind === "feat"
+                      ? t("What it leads to")
+                      : t("First features")}
             </h4>
             <ul className="flex flex-col gap-2">
               {points.map((p) => (

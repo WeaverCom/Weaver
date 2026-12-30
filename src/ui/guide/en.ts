@@ -400,6 +400,23 @@ const en: GuideText = {
       ],
     },
     {
+      id: "vow",
+      title: "Another game: Vow and Thread",
+      body: [
+        { p: "Weaver also comes with **Vow and Thread**, a small game about promises, made to play alone or without a GM. Your hero swears a vow, ties a red thread round their wrist, and sets out." },
+        {
+          ol: [
+            "The quickest start: in **Campaigns**, **Play without a GM**, then **The Silent Well**. Two heroes are ready.",
+            "Or make your own: **New character**, **Vow and Thread**. A line about who they are, five numbers and three talents.",
+            "Under **Vows**, click **New** and promise something. Whenever you overcome what stands in the way, **A step closer** marks it.",
+            "Is it risky? Pick the move that fits. Your die and a number have to beat two other dice, one by one: both is a strong hit, one costs you something, none is trouble.",
+            "**Momentum** is your luck so far. When it would beat the dice that you didn't, you can spend all of it.",
+          ],
+        },
+        { tip: "**Your heroes**, on a story's page, opens each hero's sheet, and brings you back." },
+      ],
+    },
+    {
       id: "rules",
       title: "Your own rules (Workshop)",
       body: [

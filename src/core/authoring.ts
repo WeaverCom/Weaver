@@ -232,7 +232,8 @@ export function validatePack(raw: unknown, others: Pack[]): ValidationReport {
   const authoring = authoringOf(m.ruleset, [...others, pack]);
   const allowed = authoring.kinds;
   for (const e of pack.content) {
-    if (!allowed.includes(e.kind)) {
+    // The pack that defines a game holds its system, whatever it asks of packs that add to it.
+    if (!allowed.includes(e.kind) && !(e.kind === "system" && m.id === m.ruleset)) {
       const msg = t("{entry} doesn't belong in a pack for {ruleset}.", { entry: `${t(KIND_LABELS[e.kind])} "${e.name}"`, ruleset: t(rulesetDef(m.ruleset).name) });
       // A ruleset that declares what its expansions hold is enforced; the built-in guidance only warns.
       (authoring.source === "pack" ? errors : warnings).push(msg);

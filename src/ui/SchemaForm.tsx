@@ -101,7 +101,25 @@ interface Ctx {
 }
 
 /** Fields that hold a formula in a game system. */
-const FORMULAS = new Set(["formula", "max", "count", "bonus", "amount", "value", "when", "dc", "target", "statBudgetFormula", "budgetFormula", "initiative", "systemRequires"]);
+const FORMULAS = new Set([
+  "formula",
+  "max",
+  "count",
+  "bonus",
+  "amount",
+  "value",
+  "when",
+  "dc",
+  "target",
+  "statBudgetFormula",
+  "budgetFormula",
+  "initiative",
+  "systemRequires",
+  "min",
+  "startAt",
+  "reset",
+  "void",
+]);
 
 type Named = { id: string; name: string };
 const asOptions = (list: readonly Named[]) => list.map((x) => ({ value: x.id, label: x.name }));
@@ -118,8 +136,29 @@ function refGroups(name: string, node: Node, ctx: Ctx): { label: string; options
     case "recharge":
       return one(t("Rests"), asOptions(sys.rests));
     case "track":
+      // A change can also move the goal a roll is made on, and give a condition.
+      if (!ctx.parent || !("amount" in ctx.parent)) return one(t("Tracks"), asOptions(sys.tracks));
+      return [
+        { label: t("Tracks"), options: asOptions(sys.tracks) },
+        {
+          label: t("The goal it's made on"),
+          options: sys.goals.length
+            ? [
+                { value: "goal", label: t("Progress") },
+                { value: "goal_ticks", label: t("Progress, tick by tick") },
+                { value: "goal_rank", label: t("How hard it is") },
+                { value: "goal_flag", label: t("The yes or no") },
+              ]
+            : [],
+        },
+        { label: t("Conditions"), options: (ctx.registry?.all("condition") ?? []).filter((x) => x.packId === sys.packId).map((x) => ({ value: `on_${x.id.replace(/-/g, "_")}`, label: x.name })) },
+      ].filter((g) => g.options.length);
     case "health":
+    case "spill":
       return one(t("Tracks"), asOptions(sys.tracks));
+    case "on":
+      return one(t("Goals"), asOptions(sys.goals));
+    case "first":
     case "defense":
       return one(t("Numbers"), asOptions(sys.derived));
     case "roll":
@@ -146,6 +185,7 @@ function idOptions(name: string, ctx: Ctx): { value: string; label: string }[] |
   const sys = ctx.system?.sys;
   if (!sys) return undefined;
   if (name === "tableSummary") return asOptions([...sys.stats, ...sys.derived, ...sys.tracks]);
+  if (name === "next") return rollOptions(sys);
   if (name !== "ids") return undefined;
   const lists: Record<string, { value: string; label: string }[]> = {
     stats: asOptions(sys.stats),
@@ -154,6 +194,7 @@ function idOptions(name: string, ctx: Ctx): { value: string; label: string }[] |
     rolls: rollOptions(sys).filter((r) => !r.value.startsWith("skill_")),
     skills: asOptions(sys.skills),
     fields: asOptions(sys.fields),
+    goals: asOptions(sys.goals),
     features: asOptions(sys.groups),
     group: asOptions(sys.groups),
   };
@@ -186,12 +227,14 @@ function irrelevant(key: string, value: Record<string, unknown>, ctx: Ctx): bool
   const mode = "outcomes" in value || "dice" in value ? value.mode : undefined;
   if (mode) {
     const onlyFor: Record<string, string[]> = {
-      dice: ["sum", "under"],
-      bonus: ["sum", "best"],
+      dice: ["sum", "under", "versus"],
+      bonus: ["sum", "best", "versus"],
+      versus: ["versus"],
       pool: ["pool"],
       best: ["best"],
       target: ["under"],
       explode: ["sum", "pool", "under"],
+      advantage: ["sum", "under", "best"],
       askTarget: ["sum", "best"],
     };
     if (onlyFor[key]) return !onlyFor[key].includes(String(mode));
@@ -778,7 +821,7 @@ function ObjectInput({
     else next[k] = v;
     // A new kind of roll needs its own settings.
     if (ctx.system && k === "mode")
-      for (const need of ["pool", "best", "target"]) if (props[need] && next[need] === undefined && !irrelevant(need, next, ctx)) next[need] = starter(props[need], need, ctx);
+      for (const need of ["pool", "best", "target", "versus"]) if (props[need] && next[need] === undefined && !irrelevant(need, next, ctx)) next[need] = starter(props[need], need, ctx);
     onChange(next);
   };
   /** In a game system, what still holds its default waits under "Add", so each part shows only what matters to it. */
@@ -794,10 +837,12 @@ function ObjectInput({
   // Always shown: required fields with no default, and anything that has a value.
   const shown = sorted.filter((k) => present(k) || (required.has(k) && props[k].default === undefined));
   const missing = sorted.filter((k) => !shown.includes(k));
+  // A roll made on a goal also reads that goal.
+  const extra = "mode" in value && value.on ? [...(ctx.extra ?? []), "goal_boxes", "goal_ticks", "goal_rank", "goal_flag"] : ctx.extra;
   const childCtx = (k: string): Ctx => ({
     ...ctx,
     parent: value,
-    extra: k === "skillRoll" ? ["stat", "rank"] : k === "changes" ? [...(ctx.extra ?? []), "total", "success"] : ctx.extra,
+    extra: k === "skillRoll" ? ["stat", "rank"] : k === "changes" ? [...(extra ?? []), "total", "success"] : extra,
   });
   const row = (k: string, compact: boolean) => {
     const child = props[k];

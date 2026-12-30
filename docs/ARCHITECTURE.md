@@ -74,6 +74,7 @@ src/
   storage/db.ts    IndexedDB persistence
   ui/              React views
 packs/srd-5-2/     bundled official pack (SRD sample)
+packs/vow-and-thread/  bundled game with its own system (docs/SYSTEMS.md)
 examples/packs/    example community pack (template for authors)
 schema/            generated JSON Schema for pack authors (npm run schema)
 src-tauri/         desktop shell (Rust); hosts the webview only for now
@@ -198,6 +199,8 @@ A campaign can be played without a GM (`Campaign.story.on`). Its owner is still 
 ## Rulesets
 
 `src/core/rulesets.ts`. A pack declares `manifest.ruleset` (any id) and optionally `compatibleWith`; each character has one ruleset and only sees packs that fit it (one content registry per ruleset). Edition differences are flags on a ruleset definition (e.g. `abilityIncreases: "background" | "species"`), plus data in packs (caster type `half` vs `half-floor`, `preparedFormula`, species `abilityBonuses`, feat slots...). Known: `5e-2024` (core: SRD 5.2) and `5e-2014` (core: SRD 5.1). Unknown ids (a future revision, a homebrew system) work with the newest rules as defaults; adding a revision = one definition + its core pack.
+
+A game that isn't 5e has no definition in the code: its pack holds a `system` entry (docs/SYSTEMS.md) and says the rest. Vow and Thread, bundled with Weaver, is one, and nothing in the code knows it by name except the list of bundled packs (`scripts/build-constants.ts`, `src/App.tsx`). Its rules come from an openly licensed System Reference Document; `src/core/vowAndThread.test.ts` plays it from the first step to the last and checks that the credit its licence asks for is in the pack, in the game and in `THIRD_PARTY_NOTICES.md`.
 
 The community data format converters take an edition (`2024` prefers 2024 entries and skips reprints; `2014` prefers classic entries and reads the `srd` flag), so the 2014 core, 2024 core and user imports of either edition all go through the same tested code.
 
