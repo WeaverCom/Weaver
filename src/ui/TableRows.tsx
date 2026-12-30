@@ -15,6 +15,10 @@ const CATEGORY_NAMES: Record<string, string> = {
   name: msg("Names"),
   weather: msg("Weather"),
   event: msg("Events"),
+  scene: msg("Scenes to play"),
+  person: msg("People to meet"),
+  twist: msg("Twists"),
+  idea: msg("Ideas"),
   other: msg("Other"),
 };
 export const tableCategory = (id: string) => (CATEGORY_NAMES[id] ? t(CATEGORY_NAMES[id]) : id);

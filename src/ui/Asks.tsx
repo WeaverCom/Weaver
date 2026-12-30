@@ -5,17 +5,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Dices, HeartPulse, Hourglass, Megaphone, Moon, Sparkles, Swords, X, Zap, type LucideIcon } from "lucide-react";
 import { ABILITIES, ABILITY_NAMES } from "../core/abilities";
-import { answerOf, ask, canAsk, dropAsk, openRolls } from "../core/asks";
+import { accept, answerOf, answerRoll, ask, asksFor, canAsk, dropAsk, openRolls, turnDown } from "../core/asks";
 import type { Ask, Campaign } from "../core/campaign";
 import type { Character } from "../core/character";
 import type { ContentRegistry } from "../core/registry";
 import type { Ability } from "../core/schema";
+import { deriveSheet } from "../core/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { t } from "@/i18n";
 import { txName } from "@/i18n/content";
 import { Button, Chip, cx, fmtMod, Field, inputClass, SelectBox } from "./kit";
 import type { TrayCheck } from "./DiceTray";
 import { setLiveSync } from "./campaignSync";
+import { rollDie } from "./dice";
 import { TypedRoll } from "./typedRoll";
 
 /** "Dexterity save", "Perception", "Initiative": what a roll asked for is. */
@@ -43,6 +45,31 @@ function askText(a: Ask, reg: ContentRegistry): string {
 }
 const ICONS: Record<Ask["kind"], LucideIcon> = { roll: Dices, damage: Swords, heal: HeartPulse, condition: Zap, xp: Sparkles, rest: Moon };
 
+/**
+ * Without a GM, in the fight: what this device's own characters have to take or roll, answered on the spot instead of
+ * on each sheet.
+ */
+export function OwnAsks({ campaign: c, mine, registry, onChange }: { campaign: Campaign; mine: Character[]; registry: ContentRegistry; onChange: (c: Character) => void }) {
+  const waiting = mine.flatMap((ch) => {
+    const asks = asksFor(c, ch).filter((a) => a.kind !== "rest");
+    return asks.length ? [{ ch, asks }] : [];
+  });
+  return waiting.map(({ ch, asks }) => (
+    <section key={ch.id} aria-label={ch.name} className="flex flex-col gap-1.5">
+      <h4 className="font-serif text-lg font-bold">{ch.name}</h4>
+      <AskCards
+        label={t("What happens to {name}", { name: ch.name })}
+        asks={asks}
+        checks={deriveSheet(ch, registry).abilities.map((a) => ({ value: `save:${a.ability}`, label: "", name: rollName(`save:${a.ability}`), bonus: a.save }))}
+        registry={registry}
+        onRoll={(a, check, d20) => onChange(answerRoll(ch, a, (d20 ?? rollDie(20)) + (check?.bonus ?? 0)))}
+        onTake={(a, amount) => onChange(accept(ch, a, registry, amount))}
+        onDrop={(a) => onChange(turnDown(ch, a))}
+      />
+    </section>
+  ));
+}
+
 /** Play: what the GM asks for, waiting for a tap. */
 export function AskCards({
   asks,
@@ -51,7 +78,9 @@ export function AskCards({
   onRoll,
   onTake,
   onDrop,
+  label = t("From your GM"),
 }: {
+  label?: string;
   asks: Ask[];
   checks: TrayCheck[];
   registry: ContentRegistry;
@@ -62,7 +91,7 @@ export function AskCards({
 }) {
   if (!asks.length) return null;
   return (
-    <ul aria-label={t("From your GM")} className="flex flex-col gap-2">
+    <ul aria-label={label} className="flex flex-col gap-2">
       {asks.map((a) => {
         const Icon = ICONS[a.kind];
         const check = checks.find((x) => x.value === a.what);

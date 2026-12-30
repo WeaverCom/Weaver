@@ -385,6 +385,27 @@ const es: GuideText = {
       ],
     },
     {
+      id: "solo",
+      title: "Jugar sin GM",
+      body: [
+        { p: "¿Sin GM, o sin nadie con quien jugar? Weaver puede responder por el mundo mientras juegas con los héroes, solo o en grupo." },
+        {
+          ol: [
+            "En **Campañas**, elige **Jugar sin GM**, o marca **Se juega sin GM** en las **Reglas** de una campaña. Empieza de cero, o con una aventura.",
+            "Elige **Crear un héroe**, o trae uno que ya tengas. Después usa **Saca una escena** y juégala: di qué hacen tus héroes, y tira los dados en sus fichas.",
+            "Cuando solo un GM podría saber algo, usa **Pregunta al oráculo** con una pregunta de sí o no, y di qué tan probable es un sí. A veces la respuesta trae un giro.",
+            "¿Sin ideas? Saca **Una idea**, **Alguien** a quien conocer, **Un giro**, o **Un combate** que el grupo aguante.",
+            "**Un villano** tiene un plan que nadie puede leer. Avanza solo a medida que las escenas llevan tiempo. Cada vez que lo estropees, haz clic en **Nos interpusimos**.",
+            "En un combate, haz clic en **Tirar su turno** en un enemigo: elige un objetivo, va hasta allí en el mapa de combate y tira. Nada cuenta hasta que lo aceptas.",
+          ],
+        },
+        {
+          tip: "**Terminar la sesión** escribe lo que pasó en **Sesiones** y te da una página en blanco. Tus tablas aleatorias, o las de un paquete, de escenas, gente, giros o ideas se usan en lugar de las de Weaver.",
+        },
+        { warn: "Las escenas de una aventura lista tienen notas para el GM. Abre **Qué hay en ella** solo después de haber estado allí." },
+      ],
+    },
+    {
       id: "rules",
       title: "Tus propias reglas (Taller)",
       body: [

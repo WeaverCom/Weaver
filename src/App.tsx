@@ -199,6 +199,8 @@ export default function App() {
   const [packs, setPacks] = useState<StoredPack[]>([]);
   const [characters, setCharacters] = useState<Character[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const campaignsRef = useRef(campaigns);
+  campaignsRef.current = campaigns;
   /** Kept on this device but saved by a newer Weaver: named, not opened. */
   const [newer, setNewer] = useState<NewerRecord[]>([]);
   // A window opened as the table's display: it shows one campaign and reloads it when the GM's window saves.
@@ -494,7 +496,8 @@ export default function App() {
     await db.saveCharacter(c);
     // A character this device runs in its own campaign: the GM's party copy follows it here (and it joins the
     // party when it's put in the campaign), without waiting for a sync.
-    const own = campaigns.find((x) => x.id === c.campaignId && x.role === "dm");
+    // As it is by now, not as it was before the write: a fight may have moved on in the same tap.
+    const own = campaignsRef.current.find((x) => x.id === c.campaignId && x.role === "dm");
     if (own) {
       const merged = mergeParty(own, [c], (ch) => openSections(ch, fullRegistryRef.current ?? registryForRef.current(own.ruleset), own)).campaign;
       if (merged !== own) {

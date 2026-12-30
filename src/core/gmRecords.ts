@@ -131,6 +131,26 @@ export const FightEvent = z.object({
 });
 export type FightEvent = z.infer<typeof FightEvent>;
 
+/** Playing without a GM (core/oracle.ts): what was asked, what the dice said and what came of it. */
+export const StoryLine = z.object({
+  id: Id,
+  at: z.string().max(40),
+  kind: z.enum(["answer", "twist", "idea", "person", "scene", "fight", "villain", "note"]),
+  text: z.string().max(2_000),
+  /** The question an answer is to. */
+  asked: z.string().max(300).optional(),
+  answer: z.enum(["yesAnd", "yes", "yesBut", "noBut", "no", "noAnd"]).optional(),
+});
+export type StoryLine = z.infer<typeof StoryLine>;
+export const Story = z.object({
+  /** This campaign is played without a GM: its owner is a player too. */
+  on: z.boolean().default(false),
+  /** How likely the next question brings a twist, out of ten. */
+  tension: z.number().int().min(1).max(10).default(1),
+  lines: z.array(StoryLine).max(1_000).default([]),
+});
+export type Story = z.infer<typeof Story>;
+
 export const LEDGER_KINDS = [
   // Deals
   "bought",

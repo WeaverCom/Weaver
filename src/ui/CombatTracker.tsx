@@ -40,7 +40,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { t, tn } from "@/i18n";
 import { txName } from "@/i18n/content";
-import { AskParty, AskResults } from "./Asks";
+import { AskParty, AskResults, OwnAsks } from "./Asks";
 import { setLiveSync } from "./campaignSync";
 import { rollDie } from "./dice";
 import { partyCombatant, PreparedFights } from "./Encounters";
@@ -50,6 +50,8 @@ import { FighterSheet } from "./FighterSheet";
 import { UseDots } from "./foeUses";
 import { Badge, Button, cx, Disclosure, inputClass, SelectBox } from "./kit";
 import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
+import { FoeTurn } from "./FoeTurn";
+import type { FoeTurn as Turn } from "../core/foeTurn";
 import { HpYarn } from "./HpYarn";
 import { fighterLook, TurnPanel } from "./panels";
 import { TacticLine } from "./Tactics";
@@ -60,7 +62,8 @@ interface SaveMark {
   total: number;
   passed: boolean;
 }
-type Saves = { ability: Ability; dc: number; marks: Record<string, SaveMark>; askId?: string };
+/** `none`: a save means no damage at all, not half. */
+type Saves = { ability: Ability; dc: number; marks: Record<string, SaveMark>; askId?: string; none?: boolean };
 
 export function CombatTracker({
   campaign: c,
@@ -69,7 +72,10 @@ export function CombatTracker({
   onSave,
   beside,
   tactics,
+  solo,
 }: {
+  /** Played without a GM: this device's own characters answer for themselves here. */
+  solo?: { mine: Character[]; onChange: (c: Character) => void; onOpen: (id: string) => void };
   campaign: Campaign;
   own: ReadonlySet<string>;
   registry: ContentRegistry;
@@ -129,12 +135,15 @@ export function CombatTracker({
     return saves.marks[x.id] ?? (total === undefined ? undefined : { total, passed: total >= saves.dc });
   };
 
+  /** Without a GM they're asked right here, in plain sight. */
+  const sent = () => !solo && toast(t("Sent to the players."));
+
   /** Damage (or healing, `sign` -1) for everyone ticked: half for those who made the save. */
   const apply = (sign: 1 | -1) => {
     let next = c;
     const byAmount = new Map<number, string[]>();
     for (const x of chosen) {
-      const own = sign > 0 && markOf(x)?.passed ? Math.floor(n / 2) : n;
+      const own = sign > 0 && markOf(x)?.passed ? (saves?.none ? 0 : Math.floor(n / 2)) : n;
       const p = asked(x);
       if (p) byAmount.set(own, [...(byAmount.get(own) ?? []), p.id]);
       else {
@@ -146,10 +155,38 @@ export function CombatTracker({
     }
     for (const [value, to] of byAmount) if (value) next = askPlayers(next, { to, kind: sign > 0 ? "damage" : "heal", amount: value });
     onSave(next);
-    if (byAmount.size) toast(t("Sent to the players."));
+    if (byAmount.size) sent();
     setAmount("");
     setSaves(null);
     setPicked([]);
+  };
+
+  /** What a foe's own roll comes to: it walks, spends what it used, and hurts; a save goes to the bar, to roll and halve. */
+  const doTurn = (x: Combatant, turn: Turn) => {
+    let next = updateCombatant(c, x.id, { ...(turn.move ? { pos: { x: turn.move.x, y: turn.move.y } } : {}), ...(turn.used ? { used: turn.used } : {}) });
+    if (turn.save) {
+      setAmount(String(turn.damage));
+      setPicked(turn.targets);
+      return rollSaves(turn.save.ability, turn.save.dc, { from: next, who: turn.targets, half: turn.save.half });
+    }
+    if (turn.damage) next = hurt(next, turn.targets, turn.damage);
+    onSave(next);
+  };
+  const hurt = (from: Campaign, ids: string[], value: number): Campaign => {
+    let next = from;
+    const to: string[] = [];
+    for (const x of order.filter((k) => ids.includes(k.id))) {
+      const p = asked(x);
+      if (p) to.push(p.id);
+      else {
+        const s = stats(x);
+        if (x.hp === undefined && s.hp !== undefined) next = updateCombatant(next, x.id, { hp: s.hp, hpMax: s.hpMax });
+        next = hurtCombatant(next, x.id, value);
+      }
+    }
+    if (!to.length) return next;
+    sent();
+    return askPlayers(next, { to, kind: "damage", amount: value });
   };
 
   const putCondition = (name: string, rounds: number) => {
@@ -161,9 +198,11 @@ export function CombatTracker({
     setPicked([]);
   };
 
-  const rollSaves = (ability: Ability, dc: number) => {
+  const rollSaves = (ability: Ability, dc: number, foe?: { from: Campaign; who: string[]; half: boolean }) => {
     const marks: Saves["marks"] = {};
-    for (const x of chosen) {
+    const those = foe ? order.filter((x) => foe.who.includes(x.id)) : chosen;
+    const now = foe?.from ?? c;
+    for (const x of those) {
       if (asked(x)) continue;
       const def = creature(x);
       const p = member(x);
@@ -179,10 +218,10 @@ export function CombatTracker({
       const total = rollDie(20) + bonus;
       marks[x.id] = { total, passed: total >= dc };
     }
-    const to = chosen.flatMap((x) => asked(x)?.id ?? []);
-    const next = to.length ? askPlayers(c, { to, kind: "roll", what: `save:${ability}`, dc }) : c;
+    const to = those.flatMap((x) => asked(x)?.id ?? []);
+    const next = to.length ? askPlayers(now, { to, kind: "roll", what: `save:${ability}`, dc }) : now;
     if (next !== c) onSave(next);
-    setSaves({ ability, dc, marks, askId: next === c ? undefined : next.asks.at(-1)?.id });
+    setSaves({ ability, dc, marks, none: foe && !foe.half, askId: next === now ? undefined : next.asks.at(-1)?.id });
     amountRef.current?.focus();
   };
 
@@ -326,7 +365,7 @@ export function CombatTracker({
               onClick={() => setSaves({ ...saves!, marks: { ...saves!.marks, [x.id]: { ...mark, passed: !mark.passed } } })}
               className={cx("rounded-md px-2 py-0.5 text-xs font-semibold", mark.passed ? "bg-moss/15 text-moss" : "bg-madder-wash text-madder")}
             >
-              {mark.total}: {mark.passed ? t("saved, half") : t("failed")}
+              {mark.total}: {mark.passed ? (saves?.none ? t("saved") : t("saved, half")) : t("failed")}
             </button>
           )}
         </span>
@@ -361,7 +400,20 @@ export function CombatTracker({
             </button>
           )}
         </span>
-        {isNow && !x.characterId && <TacticLine campaign={c} foe={x} registry={registry} round={combat?.round ?? 1} onOpen={() => setSheet({ id: x.id, tab: "tactics" })} />}
+        {isNow && solo?.mine.some((m) => m.id === x.characterId) && (
+          <span className="basis-full">
+            <Button size="sm" onClick={() => solo.onOpen(x.characterId!)}>
+              {t("Open the sheet")}
+            </Button>
+          </span>
+        )}
+        {isNow && !x.characterId && (
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
+            <TacticLine campaign={c} foe={x} registry={registry} round={combat?.round ?? 1} onOpen={() => setSheet({ id: x.id, tab: "tactics" })} />
+            {/* A new turn starts without the last one's roll. */}
+            {x.hp !== 0 && <FoeTurn key={`${x.id} ${combat?.round}`} campaign={c} foe={x} standing={order.map((k) => ({ ...k, ...stats(k) }))} registry={registry} onDo={(turn) => doTurn(x, turn)} />}
+          </div>
+        )}
         {uses.length > 0 && (
           <span className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {uses.map((u) => (
@@ -457,6 +509,7 @@ export function CombatTracker({
       {!active && order.length > 0 && <p className="text-xs text-ink-soft">{t("Players see the fight once you start it.")}</p>}
       {combat && <RoundNews combat={combat} />}
       {active && <HitsWaiting campaign={c} own={own} onSave={onSave} />}
+      {solo && active && <OwnAsks campaign={c} mine={solo.mine} registry={registry} onChange={solo.onChange} />}
       {active && <AskResults campaign={c} onSave={onSave} />}
       {order.length > 0 && <ol className="flex flex-col">{order.map(fighter)}</ol>}
       {bar}

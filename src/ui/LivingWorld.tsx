@@ -218,7 +218,10 @@ export function LivingWorldView({ campaign: c, registry, onSave }: { campaign: C
               scheme={s}
               cal={cal}
               who={c.lore.entries.find((e) => e.id === s.entryId)?.name}
-              onEdit={() => setEditing(s)}
+              onEdit={async () => {
+                if (s.secret && !(await ask({ title: t("Look at the whole plan?"), body: t("You'd read what comes next, and that's no surprise anymore."), action: t("Look") }))) return;
+                setEditing(s);
+              }}
               onPause={() => patch(s, { paused: !s.paused, last: cal.today })}
               onStep={() => onSave(stepNow(c, s.id, rollDie))}
               onBack={() => onSave(stepBack(c, s.id))}
@@ -293,7 +296,13 @@ function SchemeCard({
           )
         ) : (
           <>
-            <span className="text-ink-soft">{t("Next:")}</span> <MentionText text={s.steps[s.done]} />
+            {s.secret ? (
+              <span className="text-ink-soft">{t("Nobody knows what comes next.")}</span>
+            ) : (
+              <>
+                <span className="text-ink-soft">{t("Next:")}</span> <MentionText text={s.steps[s.done]} />
+              </>
+            )}
             <span className="block text-xs text-ink-soft">{s.paused ? t("Paused") : next && t("Around {date}", { date: worldDateText(cal, next) })}</span>
           </>
         )}

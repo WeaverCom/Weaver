@@ -17,7 +17,7 @@ import { AbilityMethod, scoresWithFeats } from "./abilities";
 import { Character, HpMethod, Limit, Offer, totalLevel } from "./character";
 import { ContentRule } from "./contentRules";
 import { Ruleset, TableRow } from "./schema";
-import { Downtime, FightEvent, Journey, LedgerEntry, Prep, Rumour, Scene, Secret, Standing } from "./gmRecords";
+import { Downtime, FightEvent, Journey, LedgerEntry, Prep, Rumour, Scene, Secret, Standing, Story } from "./gmRecords";
 import { withChanges } from "./ledger";
 import { shopForPlayers } from "./standing";
 import { applyMoves, areasOf } from "./battle";
@@ -342,7 +342,12 @@ export const CAMPAIGN_RECORD = defineFormat({
     // Nothing to change: the display follows the game as before. Players never get it.
     { to: 12, what: "The party's characters, or a map in any fight, on the table display (display.scene)", up: (c) => c, older: true },
     // Nothing to change: it starts empty. Players never get it.
-    { to: 13, what: "The story, scene by scene (scenes); players at tonight's table (link) and on the battle map (combat.answers, .areas, rules.tokenMoves)", up: (c) => c, older: true },
+    {
+      to: 13,
+      what: "The story, scene by scene (scenes); players at tonight's table (link) and on the battle map (combat.answers, .areas, rules.tokenMoves); playing without a GM (story, schemes with secret steps)",
+      up: (c) => c,
+      older: true,
+    },
   ],
 });
 
@@ -442,6 +447,8 @@ export const Scheme = z.object({
   every: z.number().int().min(1).max(10_000).default(7),
   chance: z.number().int().min(1).max(100).default(75),
   paused: z.boolean().default(false),
+  /** Its next steps aren't shown to anyone: nobody at the table is the GM (core/oracle.ts). */
+  secret: z.boolean().optional(),
   /** What they think of the party makes its steps work more or less often (core/standing.ts). */
   swayed: z.boolean().default(false),
   /** The day of its last turn. */
@@ -479,6 +486,7 @@ const NOTHING_OF_THE_GM = {
   scenes: [],
   journey: undefined,
   ledger: [],
+  story: { on: false, tension: 1, lines: [] },
 };
 
 const CampaignShape = z.object({
@@ -572,6 +580,8 @@ const CampaignShape = z.object({
   /** GM only: the story, in the order it's likely to happen. */
   scenes: z.array(Scene).max(200).default([]),
   journey: Journey.optional(),
+  /** GM only: the story as it was played without a GM. */
+  story: Story.default({ on: false, tension: 1, lines: [] }),
   /** GM only: what players bought, sold, gave and changed by hand (core/ledger.ts), newest last. */
   ledger: z.array(LedgerEntry).max(1_000).default([]),
   /** Free days for the characters (core/downtime.ts). Players get the results once they're over. */
@@ -691,6 +701,8 @@ export const sharedCampaign = (c: Campaign): Campaign => ({
   handouts: c.veiled ? [] : c.handouts.filter((h) => !h.hidden),
   board: { ...partyBoard(c.party), rolls: c.rules.shareRolls ? partyRolls(c.party) : [] },
   ...NOTHING_OF_THE_GM,
+  // Without a GM there's nothing to keep from anyone: only what already happened is in it.
+  ...(c.story.on ? { story: c.story } : {}),
   downtime: c.downtime && { ...c.downtime, results: c.downtime.done ? c.downtime.results : [] },
   shops: c.shops.filter((s) => s.open).map((s) => shopForPlayers(c, s)),
   worldCalendar: c.worldCalendar && sharedCalendar(c.worldCalendar, c.veiled),
@@ -721,7 +733,7 @@ export function parseCampaignFile(text: string): Campaign {
   if (isNewer(CAMPAIGN_RECORD, env.data.campaign)) throw new CampaignFileError(msg("This campaign file was made by a newer Weaver. Update Weaver to open it."));
   const parsed = Campaign.safeParse(env.data.campaign);
   if (!parsed.success) throw new CampaignFileError(msg("The campaign file is damaged or incomplete."));
-  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, ...NOTHING_OF_THE_GM };
+  return { ...parsed.data, role: "player", party: [], sessions: [], keys: {}, ...NOTHING_OF_THE_GM, ...(parsed.data.story.on ? { story: parsed.data.story } : {}) };
 }
 
 /** Joining again (an updated rules file) keeps what the player has locally and takes the new rules. */
@@ -753,6 +765,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     worldCalendar: incoming.worldCalendar,
     rolls: incoming.rolls,
     zero: incoming.zero,
+    story: incoming.story,
     // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
     updatedAt: incoming.updatedAt > existing.updatedAt ? incoming.updatedAt : existing.updatedAt,
   };

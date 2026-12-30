@@ -1531,6 +1531,11 @@
           "done": true
         }
       ],
+      "story": {
+        "on": false,
+        "tension": 1,
+        "lines": []
+      },
       "ledger": [
         {
           "id": "buy-1",

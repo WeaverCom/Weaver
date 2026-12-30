@@ -383,6 +383,27 @@ const pt: GuideText = {
       ],
     },
     {
+      id: "solo",
+      title: "Jogar sem Mestre",
+      body: [
+        { p: "Sem Mestre, ou sem ninguém com quem jogar? O Weaver pode responder pelo mundo enquanto joga com os heróis, só ou em grupo." },
+        {
+          ol: [
+            "Em **Campanhas**, escolha **Jogar sem Mestre**, ou marque **Jogada sem Mestre** nas **Regras** de uma campanha. Comece do zero, ou por uma aventura.",
+            "Escolha **Criar um herói**, ou traga um que já tenha. Depois use **Tirar uma cena** e jogue-a: diga o que os seus heróis fazem, e lance os dados nas fichas deles.",
+            "Quando só um Mestre poderia saber algo, use **Perguntar ao oráculo** com uma pergunta de sim ou não, e diga quão provável é um sim. Às vezes a resposta traz uma reviravolta.",
+            "Sem ideias? Tire **Uma ideia**, **Alguém** para conhecer, **Uma reviravolta**, ou **Um combate** que o grupo aguente.",
+            "**Um vilão** tem um plano que ninguém pode ler. Avança sozinho à medida que as cenas levam tempo. Sempre que o estragarem, clique em **Atravessámo-nos no caminho**.",
+            "Num combate, clique em **Lançar o turno** num inimigo: ele escolhe um alvo, vai até lá no mapa de combate e lança os dados. Nada conta até aceitar.",
+          ],
+        },
+        {
+          tip: "**Terminar a sessão** escreve o que aconteceu em **Sessões** e dá-lhe uma página em branco. As tabelas aleatórias suas, ou de um pacote, de cenas, pessoas, reviravoltas ou ideias são usadas em vez das do Weaver.",
+        },
+        { warn: "As cenas de uma aventura pronta têm notas para o Mestre. Abra **O que há nela** só depois de lá ter estado." },
+      ],
+    },
+    {
       id: "rules",
       title: "As suas próprias regras (Oficina)",
       body: [

@@ -164,6 +164,11 @@
     "standings": [],
     "secrets": [],
     "scenes": [],
+    "story": {
+      "on": false,
+      "tension": 1,
+      "lines": []
+    },
     "ledger": [],
     "display": {
       "show": "auto",
