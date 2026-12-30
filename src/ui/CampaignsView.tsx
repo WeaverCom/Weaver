@@ -20,7 +20,7 @@ import { campaignFile, CampaignFileError, characterLocked, joinCampaign, linkedO
 import { currentCombatant } from "../core/campaignTools";
 import { deriveSheet } from "../core/sheet";
 import { currentHp } from "../core/play";
-import { findSystem, tableSummary } from "../core/system";
+import { characterLine, findSystem, tableSummary } from "../core/system";
 import { acceptTransfer } from "../core/handover";
 import { partyRecap } from "../core/recap";
 import { isFrozen } from "../core/progress";
@@ -535,7 +535,8 @@ function NewCampaignDialog({
             {found.missing.join(", ")}
           </Note>
         )}
-        <DialogFooter>
+        {/* Within reach however long the list of adventures is. */}
+        <DialogFooter className="sticky -bottom-4 z-10 bg-sunken">
           <Button onClick={onClose}>{t("Cancel")}</Button>
           <Button variant="primary" onClick={create} disabled={!!found?.missing.length}>
             <Plus /> {found || from === SAMPLE ? t("Start") : t("Create")}
@@ -592,6 +593,18 @@ function CampaignPage({
   const save = (next: Campaign) => {
     history.record(next);
     return onSave(touch(next));
+  };
+  /**
+   * Opens a party member's own sheet, from a table without a GM. A ready hero that came with an adventure becomes one
+   * of this device's characters the first time; one sent from another device stays with whoever plays it.
+   */
+  const playerOf = (ch: Character) => {
+    const own = characters.some((x) => x.id === ch.id);
+    if (!own && c.keys[ch.id]) return undefined;
+    return () => {
+      if (!own) onUpdateCharacter({ ...ch, campaignId: c.id, updatedAt: new Date().toISOString() });
+      onOpenCharacter(ch.id);
+    };
   };
   const registry = registryFor(c);
   /** A player's own part in the fight, on its map. */
@@ -801,6 +814,7 @@ function CampaignPage({
                       onSave={save}
                       onNewHero={() => onNewCharacter(c)}
                       onBring={characters.some((x) => x.ruleset === c.ruleset) ? () => go("party") : undefined}
+                      onPlay={playerOf}
                       onGo={go}
                     />
                   ) : (
@@ -833,6 +847,7 @@ function CampaignPage({
                     <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} onNew={solo ? () => onNewCharacter(c) : undefined} />
                   ) : (
                     <PlayerCharacters
+                      registry={registry}
                       campaign={c}
                       characters={characters}
                       onNewCharacter={onNewCharacter}
@@ -1139,14 +1154,17 @@ function PlayerCharacters({
   onOpenCharacter,
   onAssign,
   onUpdateCharacter,
+  registry,
 }: {
   campaign: Campaign;
   characters: Character[];
+  registry: ContentRegistry;
   onNewCharacter: (c: Campaign) => void;
   onOpenCharacter: (id: string) => void;
   onAssign: (id: string, campaignId: string | undefined) => void;
   onUpdateCharacter: (c: Character) => void;
 }) {
+  const system = findSystem(registry, c.ruleset);
   const mine = characters.filter((x) => x.campaignId === c.id);
   const others = characters.filter((x) => x.ruleset === c.ruleset && x.campaignId !== c.id);
   return (
@@ -1163,7 +1181,7 @@ function PlayerCharacters({
               <button type="button" className="font-serif text-lg font-bold text-indigo hover:underline" onClick={() => onOpenCharacter(ch.id)}>
                 {ch.name}
               </button>
-              <span className="text-sm text-ink-soft">{totalLevel(ch) ? t("Level {n}", { n: totalLevel(ch) }) : t("Not started")}</span>
+              <span className="text-sm text-ink-soft">{system ? characterLine(ch, system) : totalLevel(ch) ? t("Level {n}", { n: totalLevel(ch) }) : t("Not started")}</span>
               <Button size="sm" onClick={() => onAssign(ch.id, undefined)}>
                 {t("Remove from campaign")}
               </Button>
@@ -1294,7 +1312,7 @@ function Party({
             const e = registry.get(cl.classRef);
             return `${e ? txName(e) : nameFromRef(cl.classRef)} ${cl.level}`;
           })
-          .join(" / ") || t("Not started")}
+          .join(" / ") || (system ? characterLine(ch, system) : t("Not started"))}
         {isFrozen(ch) ? `, ${ch.status === "dead" ? t("dead") : t("retired")}` : ""}, {t("updated {date}", { date: ch.updatedAt.slice(0, 10) })}
       </span>
     </>

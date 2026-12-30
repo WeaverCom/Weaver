@@ -47,7 +47,8 @@ Weaver is a free character builder and campaign manager for 5th Edition fantasy 
 - **Look anything up**: the compendium, and search-and-add right where you need it (in a fight, in the loot…).
 - **Make content** in the Workshop: subclasses, species, spells, items, creatures, or a whole homebrew game
   system, all as data. Each ruleset says how to expand it, and every pack is checked as you write it.
-- **Rules are data.** The SRD 5.2 (2024 rules) and SRD 5.1 (2014 rules) are bundled; other rules come from packs.
+- **Rules are data.** The SRD 5.2 (2024 rules) and SRD 5.1 (2014 rules) are bundled, and so is **Vow and Thread**, a small game about promises
+  to play alone or without a GM. Other rules come from packs.
 
 ## Built to be extended, far beyond one game
 
@@ -72,8 +73,8 @@ Edition rules.
 
 That makes Weaver a good home for **games released under open licenses** (Creative Commons and similar), for
 homebrew systems, and for anything in between. A complete small example is
-`examples/packs/tiny-heroes/pack.json`; the full guide is [docs/SYSTEMS.md](docs/SYSTEMS.md). Weaver bundles only
-the SRD; other games come from packs that their authors make and share.
+`examples/packs/tiny-heroes/pack.json`; the full guide is [docs/SYSTEMS.md](docs/SYSTEMS.md). Weaver itself
+comes only with rules under open licenses; other games come from packs that their authors make and share.
 
 ## Private by design
 
@@ -154,4 +155,7 @@ help is in [SUPPORT.md](SUPPORT.md). Translators: [docs/TRANSLATING.md](docs/TRA
 Code: [GNU AGPL-3.0-or-later](LICENSE). You may use, study, change and share Weaver, also commercially, as long as every copy and every modified version, including one offered as a website, stays under the same license with its full source available. Includes material from the System Reference Documents 5.1 and 5.2.1 by Wizards of the Coast
 LLC, licensed under CC-BY-4.0. Weaver is an independent project. It is not affiliated with, endorsed or sponsored
 by Wizards of the Coast or D&D Beyond. "Dungeons & Dragons" and "D&D" are trademarks of Wizards of the Coast LLC;
-Weaver uses no logos or artwork of theirs. Full notices for third-party material: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Weaver uses no logos or artwork of theirs. Vow and Thread is based on
+Ironsworn (found at www.ironswornrpg.com), created by Shawn Tomkin, and licensed for our use under the Creative Commons
+Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/); it is not an official Ironsworn
+product. Full notices for third-party material: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

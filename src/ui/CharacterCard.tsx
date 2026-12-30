@@ -14,6 +14,8 @@ import type { LedgerEntry } from "../core/gmRecords";
 import { ActivityFeed } from "./activity";
 import type { Character } from "../core/character";
 import type { ContentRegistry, IndexedEntity } from "../core/registry";
+import { characterLine, fieldValue, findSystem, systemModel, trackStates, type SystemEntry } from "../core/system";
+import { StitchedBoxes } from "./SystemGoals";
 import { deriveSheet, type Named, type SheetModel } from "../core/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button, cx, fmtMod, RulesText, spellLevelName, Tabs } from "./kit";
@@ -126,6 +128,63 @@ function EntryPopup({ entry, registry, back, onClose }: { entry: IndexedEntity |
   );
 }
 
+/** A character of a game with its own system, at a glance: its numbers, what it works towards, what it took and wrote. */
+function SystemSummary({ c, sys, registry }: { c: Character; sys: SystemEntry; registry: ContentRegistry }) {
+  const { vars, derived } = systemModel(c, sys, registry);
+  const tracks = trackStates(c, sys, registry);
+  const goals = c.sys.goals.filter((g) => !g.ended);
+  const written = sys.fields.flatMap((f) => {
+    const v = fieldValue(c, sys, f.id);
+    return typeof v === "string" && v.trim() ? [{ id: f.id, name: f.name, text: v }] : [];
+  });
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {sys.stats.map((s) => (
+          <Stat key={s.id} strong label={s.name} value={vars[s.id] ?? 0} />
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {tracks.map((x) => (
+          <Stat key={x.id} label={x.name} value={`${x.current} / ${x.max}`} />
+        ))}
+        {derived.map((d) => (
+          <Stat key={d.id} label={d.name} value={d.value ?? "–"} />
+        ))}
+      </div>
+      {goals.length > 0 && (
+        <Section title={t("Goals")}>
+          <ul className="flex flex-col gap-2">
+            {goals.map((g) => {
+              const kind = sys.goals.find((k) => k.id === g.kind);
+              return (
+                <li key={g.id}>
+                  <span className="font-medium">{g.name}</span>
+                  {kind && <StitchedBoxes ticks={g.ticks} kind={kind} small />}
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      )}
+      {c.sys.picks.length > 0 && (
+        <Section title={t("Features")}>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            {c.sys.picks.map((p, i) => (
+              <Entry key={i} item={{ name: nameFromRef(p.ref), ref: p.ref }} />
+            ))}
+          </p>
+        </Section>
+      )}
+      {written.map((f) => (
+        <Section key={f.id} title={f.name}>
+          <p className="whitespace-pre-line">{f.text}</p>
+        </Section>
+      ))}
+    </>
+  );
+}
+
 export function CharacterCard({
   character,
   registry,
@@ -159,6 +218,7 @@ export function CharacterCard({
   };
 
   const header = sheet?.header;
+  const system = character ? findSystem(registry, character.ruleset) : undefined;
   const story = character
     ? [
         ...STORY_FIELDS.filter(([k]) => character.story[k]?.trim()).map(([k, label]) => ({ key: k as string, title: t(label), text: character.story[k] })),
@@ -192,7 +252,9 @@ export function CharacterCard({
                               )}
                             </span>
                           ))
-                        : t("Not started")}
+                        : system
+                          ? characterLine(character, system)
+                          : t("Not started")}
                       {header.level > 0 && <span className="text-ink-soft">, {t("Level {n}", { n: header.level })}</span>}
                     </p>
                   )}
@@ -215,7 +277,11 @@ export function CharacterCard({
                 </div>
               </header>
 
-              {!sheet ? (
+              {system ? (
+                <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-5">
+                  <SystemSummary c={character} sys={system} registry={registry} />
+                </div>
+              ) : !sheet ? (
                 <p className="p-5 text-ink-soft">{t("This character uses content that isn't installed here, so its numbers can't be shown.")}</p>
               ) : (
                 <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-5">

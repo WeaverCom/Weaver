@@ -149,7 +149,10 @@ export function CharacterView({
   const [pickedClass, setLevelUpClass] = useState<string | null>(null);
   const levelUpClass = pickedClass ?? c.classes[0]?.classRef ?? classes[0]?.ref ?? "";
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<"build" | "sheet" | "play" | "notebook">("build");
+  const [mode, setMode] = useState<"build" | "sheet" | "play" | "notebook">(() =>
+    // Someone finished, from a story without a GM, is opened to be played.
+    campaign?.story.on && totalLevel(c) > 0 && !choicesToMake(c, registry, campaign).length ? "play" : "build",
+  );
   const worldRefs = useMemo(() => worldRefsOf(campaign), [campaign]);
   useGiftsArrive(c, campaign, registry, save);
   useOffersSettle(c, campaign, save);

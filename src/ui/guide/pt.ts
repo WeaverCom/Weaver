@@ -404,6 +404,25 @@ const pt: GuideText = {
       ],
     },
     {
+      id: "vow",
+      title: "Outro jogo: Vow and Thread",
+      body: [
+        {
+          p: "O Weaver traz também **Vow and Thread**, um pequeno jogo sobre promessas, feito para jogar só ou sem Mestre. Por agora, os textos do jogo estão em inglês. O seu herói faz um voto (vow), ata um fio vermelho (thread) ao pulso e parte.",
+        },
+        {
+          ol: [
+            "O começo mais rápido: em **Campanhas**, **Jogar sem Mestre**, e depois **The Silent Well**. Há dois heróis prontos.",
+            "Ou crie o seu: **Nova personagem**, **Vow and Thread**. Uma linha sobre quem é, cinco números e três talentos.",
+            "Em **Vows**, clique em **Novo** e prometa algo. Sempre que vencer o que está no caminho, **A step closer** marca-o.",
+            "É arriscado? Escolha a jogada que serve. O seu dado e um número têm de superar outros dois dados, um a um: os dois é um sucesso em cheio, um custa-lhe algo, nenhum são sarilhos.",
+            "**Momentum** é a sorte que já juntou. Quando supera os dados que não conseguiu superar, pode gastá-la toda.",
+          ],
+        },
+        { tip: "**Os seus heróis**, na página de uma história, abre a ficha de cada herói e traz de volta." },
+      ],
+    },
+    {
       id: "rules",
       title: "As suas próprias regras (Oficina)",
       body: [

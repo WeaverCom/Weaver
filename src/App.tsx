@@ -69,10 +69,11 @@ type Tab = Page;
 const BACKUP_KEY = "weaver.changesSinceBackup";
 const BACKUP_EVERY = 25;
 
-/** Bundled core packs, one per ruleset Weaver ships. Loaded lazily: they're large, so each lives in its own chunk. */
+/** The packs that come with Weaver, one per ruleset. Loaded lazily: they're large, so each lives in its own chunk. */
 const BUNDLED: Record<string, () => Promise<{ default: unknown }>> = {
   "srd-5-2": () => import("../packs/srd-5-2/pack.json"),
   "srd-5-1": () => import("../packs/srd-5-1/pack.json"),
+  "vow-and-thread": () => import("../packs/vow-and-thread/pack.json"),
 };
 
 /** The packs on this device, with the bundled ones installed and current. Those are only fetched when they aren't. */
@@ -1165,6 +1166,7 @@ export default function App() {
                     assistantOpen={assistantOpen}
                     onToggleAssistant={() => setAssistantOpen((o) => !o)}
                     campaign={campaignOf(selected)}
+                    onStory={campaignOf(selected)?.story.on ? () => goToCampaigns({ id: selected.campaignId, section: "story" }) : undefined}
                     campaigns={campaigns.filter((x) => x.ruleset === selected.ruleset)}
                     onCampaign={(campaignId) => void assignCharacter(selected.id, campaignId)}
                     openStep={openStep?.characterId === selected.id ? openStep.step : undefined}

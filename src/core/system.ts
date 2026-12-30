@@ -4,12 +4,12 @@
  * file works out the numbers from the character's choices, using the safe formula calculator, and applies
  * the changes players make (setting stats, spending a track, resting, picking features).
  */
-import type { Character } from "./character";
+import type { Character, CharacterGoal } from "./character";
 import { rulesetBases } from "./rulesets";
 import { parseDice, rollFormula } from "./dice";
 import { evalFormula, formulaNames, MAYBE } from "./formula";
-import type { SystemEffect, SystemUse, TrackChange } from "./schema";
-import { performRoll, type ResolvedRoll, type Roller, type RollReport } from "./systemRoll";
+import { GOAL_CHANGES, type SystemEffect, type SystemUse, type TrackChange } from "./schema";
+import { outcomeOf, performRoll, type ResolvedRoll, type Roller, type RollReport } from "./systemRoll";
 import type { ContentRegistry, IndexedEntity } from "./registry";
 import { t } from "../i18n";
 
@@ -101,6 +101,21 @@ export interface SystemModel {
 export const formulaName = (prefix: "has" | "on", entryId: string) => `${prefix}_${entryId.replace(/-/g, "_")}`;
 const idOf = (ref: string) => ref.slice(ref.indexOf(":") + 1);
 
+/** Where a track starts and the lowest it goes, for the maximum it has now. */
+function trackRange(tr: SystemEntry["tracks"][number], max: number, vars: Record<string, number>): { min: number; start: number } {
+  const num = (f: string | undefined, fallback: number) => {
+    const x = f?.trim() ? evalFormula(f, vars) : undefined;
+    return x?.ok ? x.value : fallback;
+  };
+  const min = Math.min(max, num(tr.min, 0));
+  return { min, start: Math.max(min, Math.min(max, num(tr.startAt, tr.start === "full" ? max : min))) };
+}
+/** What a track holds now: what's saved, kept inside its limits, or where it starts. */
+function trackNow(c: Character, tr: SystemEntry["tracks"][number], max: number, vars: Record<string, number>): number {
+  const { min, start } = trackRange(tr, max, vars);
+  return Math.max(min, Math.min(max, c.sys.tracks[tr.id] ?? start));
+}
+
 /** Does something with a condition show? Yes without one, and when the condition itself has a mistake (so it can be found). */
 export function holds(when: string | undefined, vars: Record<string, number>): boolean {
   if (!when?.trim()) return true;
@@ -135,7 +150,7 @@ function applyOp(op: Op, x: number, v: number): number {
  * ranks; then derived numbers; then effects on derived numbers, track maximums and roll bonuses.
  */
 export function systemModel(c: Character, sys: SystemEntry, reg?: ContentRegistry): SystemModel {
-  const vars: Record<string, number> = { ...haveVars(c, reg), level: c.sys.level, ...fieldVars(c, sys) };
+  const vars: Record<string, number> = { ...haveVars(c, reg), ...noGoal(sys), level: c.sys.level, ...fieldVars(c, sys) };
   for (const s of sys.stats) vars[s.id] = statValue(c, sys, s.id);
   for (const k of sys.skills) vars[`rank_${k.id}`] = c.sys.ranks[k.id] ?? 0;
   // Tracks as they stand before effects: effects may depend on them.
@@ -143,7 +158,7 @@ export function systemModel(c: Character, sys: SystemEntry, reg?: ContentRegistr
     const max = evalFormula(t.max, vars);
     const base = max.ok ? Math.max(0, max.value) : 0;
     vars[`${t.id}_max`] = base;
-    vars[t.id] = Math.max(0, Math.min(base, c.sys.tracks[t.id] ?? (t.start === "full" ? base : 0)));
+    vars[t.id] = trackNow(c, t, base, vars);
   }
 
   const applied: AppliedEffect[] = [];
@@ -175,7 +190,7 @@ export function systemModel(c: Character, sys: SystemEntry, reg?: ContentRegistr
       const max = evalFormula(t.max, vars);
       const final = max.ok ? Math.max(0, change(`track:${t.id}`, max.value)) : 0;
       vars[`${t.id}_max`] = final;
-      vars[t.id] = Math.max(0, Math.min(final, c.sys.tracks[t.id] ?? (t.start === "full" ? final : 0)));
+      vars[t.id] = trackNow(c, t, final, vars);
     }
   };
 
@@ -216,6 +231,7 @@ export function systemValues(c: Character, sys: SystemEntry, reg?: ContentRegist
 export interface TrackState {
   id: string;
   name: string;
+  min: number;
   max: number;
   current: number;
   style: SystemEntry["tracks"][number]["style"];
@@ -228,19 +244,26 @@ export function trackStates(c: Character, sys: SystemEntry, reg?: ContentRegistr
   return sys.tracks.map((t) => {
     const max = vars[`${t.id}_max`] ?? 0;
     const r = evalFormula(t.max, vars);
-    const start = t.start === "full" ? max : 0;
-    const current = Math.max(0, Math.min(max, c.sys.tracks[t.id] ?? start));
-    return { id: t.id, name: t.name, max, current, style: t.style, ...(t.recharge ? { recharge: t.recharge } : {}), ...(r.ok ? {} : { error: r.error }) };
+    return {
+      id: t.id,
+      name: t.name,
+      min: trackRange(t, max, vars).min,
+      max,
+      current: trackNow(c, t, max, vars),
+      style: t.style,
+      ...(t.recharge ? { recharge: t.recharge } : {}),
+      ...(r.ok ? {} : { error: r.error }),
+    };
   });
 }
 
 const touch = (c: Character, sys: Partial<Character["sys"]>): Character => ({ ...c, sys: { ...c.sys, ...sys }, updatedAt: new Date().toISOString() });
 
-/** Sets a track to a value (kept between 0 and its maximum). */
+/** Sets a track to a value (kept between its lowest, usually 0, and its maximum). */
 export function setTrack(c: Character, sys: SystemEntry, id: string, value: number, reg?: ContentRegistry): Character {
   const t = trackStates(c, sys, reg).find((x) => x.id === id);
   if (!t) return c;
-  return touch(c, { tracks: { ...c.sys.tracks, [id]: Math.max(0, Math.min(t.max, Math.round(value))) } });
+  return touch(c, { tracks: { ...c.sys.tracks, [id]: Math.max(t.min, Math.min(t.max, Math.round(value))) } });
 }
 
 export const adjustTrack = (c: Character, sys: SystemEntry, id: string, delta: number, reg?: ContentRegistry): Character => {
@@ -248,27 +271,122 @@ export const adjustTrack = (c: Character, sys: SystemEntry, id: string, delta: n
   return t ? setTrack(c, sys, id, t.current + delta, reg) : c;
 };
 
-/** Changes tracks by formulas (`extra`: values only these can read, such as @total). Says what really changed. */
-function changeTracks(c: Character, sys: SystemEntry, changes: readonly TrackChange[], reg?: ContentRegistry, extra: Record<string, number> = {}): { character: Character; changed: TrackNote[] } {
-  const vars = { ...systemModel(c, sys, reg).vars, ...extra };
+/**
+ * Changes tracks by formulas (`extra`: values only these can read, such as @total), and the goal a roll was made on
+ * (`goal`, by its id). Says what really changed. What a track can't lose goes to the one it spills into.
+ */
+function changeTracks(
+  c: Character,
+  sys: SystemEntry,
+  changes: readonly TrackChange[],
+  reg?: ContentRegistry,
+  extra: Record<string, number> = {},
+  goal?: string,
+): { character: Character; changed: TrackNote[] } {
+  const vars = { ...systemModel(c, sys, reg).vars, ...goalVars(c, sys, goal), ...extra };
   const changed: TrackNote[] = [];
   let next = c;
+  const move = (id: string, by: number, spilled = false): void => {
+    const before = trackStates(next, sys, reg).find((x) => x.id === id);
+    if (!before) return;
+    next = setTrack(next, sys, id, before.current + by, reg);
+    const after = trackStates(next, sys, reg).find((x) => x.id === id)!.current;
+    if (after !== before.current) changed.push({ track: id, name: before.name, by: after - before.current });
+    const spill = sys.tracks.find((x) => x.id === id)?.spill;
+    const left = by - (after - before.current);
+    if (spill && spill !== id && !spilled && by < 0 && left < 0) move(spill, left, true);
+  };
   for (const ch of changes) {
-    const before = trackStates(next, sys, reg).find((x) => x.id === ch.track);
     const v = evalFormula(ch.amount, vars);
-    if (!before || !v.ok) continue;
-    next = setTrack(next, sys, ch.track, before.current + v.value, reg);
-    const after = trackStates(next, sys, reg).find((x) => x.id === ch.track)!.current;
-    if (after !== before.current) changed.push({ track: ch.track, name: before.name, by: after - before.current });
+    if (!v.ok) continue;
+    if (ch.track.startsWith("on_") && !sys.tracks.some((x) => x.id === ch.track)) {
+      const cond = reg?.all("condition").find((x) => formulaName("on", x.id) === ch.track);
+      const has = !!cond && next.play.conditions.includes(cond.ref);
+      if (!cond || v.value === 0 || has === v.value > 0) continue;
+      next = { ...next, play: { ...next.play, conditions: has ? next.play.conditions.filter((x) => x !== cond.ref) : [...next.play.conditions, cond.ref] } };
+      changed.push({ track: ch.track, name: cond.name, by: v.value, text: has ? t("over") : t("marked") });
+      continue;
+    }
+    if ((GOAL_CHANGES as readonly string[]).includes(ch.track)) {
+      const done = goal ? changeGoal(next, sys, goal, ch.track as GoalChange, v.value) : undefined;
+      if (!done) continue;
+      next = done.character;
+      if (done.note) changed.push(done.note);
+    } else move(ch.track, v.value);
   }
   return { character: next, changed };
 }
 
-/** A track that moved, and by how much. */
+/** A track that moved, and by how much. `text` says it in words, for what isn't a number (a goal's boxes). */
 export interface TrackNote {
   track: string;
   name: string;
   by: number;
+  text?: string;
+}
+
+// ---------- goals ----------
+
+type GoalChange = (typeof GOAL_CHANGES)[number];
+export type GoalKind = SystemEntry["goals"][number];
+
+/** What formulas read outside a goal: nothing to go on. */
+const noGoal = (sys: Pick<Checked, "goals">): Record<string, number> => ({ ...NO_GOAL, ...Object.fromEntries((sys.goals ?? []).map((g) => [`goal_is_${g.id}`, 0])) });
+const NO_GOAL = { goal_boxes: 0, goal_ticks: 0, goal_rank: 0, goal_flag: 0 };
+
+export const goalKind = (sys: SystemEntry, id: string): GoalKind | undefined => sys.goals.find((g) => g.id === id);
+
+function goalVars(c: Character, sys: SystemEntry, id: string | undefined): Record<string, number> {
+  const g = id ? c.sys.goals.find((x) => x.id === id) : undefined;
+  const kind = g && goalKind(sys, g.kind);
+  return g && kind ? { goal_boxes: Math.floor(g.ticks / kind.ticks), goal_ticks: g.ticks, goal_rank: g.rank, goal_flag: g.flag ? 1 : 0, [`goal_is_${g.kind}`]: 1 } : {};
+}
+
+const putGoal = (c: Character, id: string, patch: Partial<CharacterGoal>): Character => touch(c, { goals: c.sys.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) });
+
+/** Starts working towards something. */
+export function addGoal(c: Character, sys: SystemEntry, kind: string, goal: { name: string; rank: number; note?: string }): { character: Character; id: string } {
+  const k = goalKind(sys, kind);
+  if (!k) throw new Error("That kind of goal doesn't exist.");
+  const id = crypto.randomUUID();
+  const made: CharacterGoal = {
+    id,
+    kind,
+    name: goal.name.trim().slice(0, 200) || k.name,
+    rank: Math.max(1, Math.min(k.ranks.length, goal.rank)),
+    ticks: 0,
+    flag: k.flag?.start ?? false,
+    note: goal.note ?? "",
+  };
+  return { character: touch(c, { goals: [...c.sys.goals, made] }), id };
+}
+export const removeGoal = (c: Character, id: string): Character => touch(c, { goals: c.sys.goals.filter((g) => g.id !== id) });
+/** By hand: its ticks, its flag, its name, its notes, or how it ended (undefined takes it up again). */
+export function setGoal(c: Character, sys: SystemEntry, id: string, patch: Partial<Omit<CharacterGoal, "id" | "kind">>): Character {
+  const g = c.sys.goals.find((x) => x.id === id);
+  const k = g && goalKind(sys, g.kind);
+  if (!k) return c;
+  return putGoal(c, id, { ...patch, ...(patch.ticks !== undefined ? { ticks: Math.max(0, Math.min(k.boxes * k.ticks, Math.round(patch.ticks))) } : {}) });
+}
+/** So many marks, each worth what the rank says. */
+export const markGoal = (c: Character, sys: SystemEntry, id: string, marks: number): Character => changeGoal(c, sys, id, "goal", marks)?.character ?? c;
+
+function changeGoal(c: Character, sys: SystemEntry, id: string, what: GoalChange, by: number): { character: Character; note?: TrackNote } | undefined {
+  const g = c.sys.goals.find((x) => x.id === id);
+  const k = g && goalKind(sys, g.kind);
+  if (!g || !k) return undefined;
+  const note = (text: string): { note: TrackNote } => ({ note: { track: what, name: g.name, by, text } });
+  if (what === "goal_flag") {
+    const flag = by > 0;
+    return flag === g.flag ? { character: c } : { character: putGoal(c, id, { flag }), ...(k.flag ? note(flag ? k.flag.yes : k.flag.no) : {}) };
+  }
+  if (what === "goal_rank") {
+    const rank = Math.max(1, Math.min(k.ranks.length, g.rank + by));
+    return rank === g.rank ? { character: c } : { character: putGoal(c, id, { rank }), ...note(k.ranks[rank - 1].name) };
+  }
+  const ticks = Math.max(0, Math.min(k.boxes * k.ticks, g.ticks + (what === "goal" ? by * (k.ranks[g.rank - 1]?.ticks ?? k.ticks) : by)));
+  if (ticks === g.ticks) return { character: c };
+  return { character: putGoal(c, id, { ticks }), ...note(t("{n} of {max} boxes", { n: Math.floor(ticks / k.ticks), max: k.boxes })) };
 }
 
 /** A rest: every track that comes back after it is refilled to its maximum, then the ones it changes by an amount. */
@@ -381,6 +499,18 @@ export function statProblems(c: Character, sys: SystemEntry): string[] {
 
 // ---------- fields ----------
 
+/** A character in a few words: the first line they wrote about themselves, or the game they're from. */
+export function characterLine(c: Character, sys: SystemEntry): string {
+  const first = sys.fields.find((f) => f.type === "text");
+  return (
+    (first &&
+      String(fieldValue(c, sys, first.id))
+        .trim()
+        .replace(/\.$/, "")) ||
+    sys.name
+  );
+}
+
 /** Sets one of the system's own fields, keeping it inside what the field allows. */
 export function setField(c: Character, sys: SystemEntry, id: string, value: string | number | boolean): Character {
   const f = sys.fields.find((x) => x.id === id);
@@ -404,20 +534,29 @@ export interface RollSpec extends ResolvedRoll {
   costs: UseCost[];
   affordable: boolean;
   changes: TrackChange[];
+  /** The ways to make it that are open now, with what each adds. */
+  ways: { name: string; description: string; bonus: number; index: number }[];
+  /** The player can add a number of their own. */
+  adds: boolean;
+  /** Made on a goal of this kind. */
+  on?: string;
+  /** What can be spent after it to beat the challenge dice lower than it. */
+  burn?: { track: string; name: string; value: number; reset: number };
   /** Its condition doesn't hold: not on the sheet (a feature can still use it). */
   hidden: boolean;
 }
 
 /** Every roll with its numbers worked out from this character (bonus, dice count, target), after effects. */
-export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry): RollSpec[] {
+export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry, goal?: string): RollSpec[] {
   const m = systemModel(c, sys, reg);
+  Object.assign(m.vars, goalVars(c, sys, goal));
   const tracks = trackStates(c, sys, reg);
   type Body = SystemEntry["rolls"][number];
   const resolve = (id: string, name: string, r: Omit<Body, "id" | "name">, vars: Record<string, number>): RollSpec => {
     const errors: string[] = [];
-    const num = (formula: string | undefined, fallback = 0) => {
+    const num = (formula: string | undefined, fallback = 0, at = vars) => {
       if (!formula) return fallback;
-      const x = evalFormula(formula, vars);
+      const x = evalFormula(formula, at);
       if (!x.ok) errors.push(x.error);
       return x.ok ? x.value : fallback;
     };
@@ -429,6 +568,18 @@ export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry)
     const dice = r.dice.replace(/\{([^{}]*)\}/g, (_, f: string) => String(num(f)));
     const costs = costsOf(r.costs ?? [], tracks, vars);
     const best = r.mode === "best" && r.best ? { count: num(r.best.count), die: r.best.die, keep: r.best.keep, zeroRule: r.best.zeroRule } : undefined;
+    const burnt = r.mode === "versus" ? r.versus?.burn : undefined;
+    const burning = burnt && tracks.find((x) => x.id === burnt.track);
+    const versus =
+      r.mode === "versus" && r.versus
+        ? { count: r.versus.count, die: r.versus.die, ...(r.versus.cap ? { cap: r.versus.cap } : {}), ...(r.versus.void ? { void: num(r.versus.void) } : {}) }
+        : undefined;
+    const ways = (r.ways ?? []).flatMap((w, index) => {
+      if (!holds(w.when, vars)) return [];
+      // What a way does comes before the dice: its bonus reads what's left.
+      const after = w.changes?.length ? { ...systemModel(changeTracks(c, sys, w.changes, reg, {}, goal).character, sys, reg).vars, ...goalVars(c, sys, goal) } : vars;
+      return [{ name: w.name, description: w.description, bonus: num(w.bonus, 0, after), index }];
+    });
     const sign = (n: number) => (n ? (n > 0 ? `+${n}` : String(n)) : "");
     const text =
       r.mode === "action"
@@ -439,7 +590,9 @@ export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry)
             ? `${dice} ≤ ${target}`
             : r.mode === "best" && best
               ? `${best.count <= 0 && best.zeroRule ? 2 : best.count}d${best.die} ${best.count <= 0 && best.zeroRule ? "lowest" : best.keep}${sign(bonus)}`
-              : `${dice}${sign(bonus)}`;
+              : r.mode === "versus" && !dice.trim()
+                ? String(bonus)
+                : `${dice}${sign(bonus)}`;
     return {
       id,
       name,
@@ -449,6 +602,11 @@ export function rollSpecs(c: Character, sys: SystemEntry, reg?: ContentRegistry)
       ...(pool ? { pool } : {}),
       ...(target !== undefined ? { target } : {}),
       ...(best ? { best } : {}),
+      ...(versus ? { versus } : {}),
+      ways,
+      adds: r.adds ?? false,
+      ...(r.on ? { on: r.on } : {}),
+      ...(burnt && burning ? { burn: { track: burnt.track, name: burning.name, value: burning.current, reset: num(burnt.reset) } } : {}),
       askTarget: r.askTarget,
       explode: r.explode,
       advantage: r.advantage,
@@ -478,27 +636,85 @@ export interface RollDone {
   changed: TrackNote[];
 }
 
-/** Makes one of the system's rolls: pays what it costs, rolls, then does what the roll and its result do to tracks. Throws when it can't be paid. */
-export function makeRoll(
+/** A roll on the table, before its result is taken: there may be something to spend, or to choose. */
+export interface Thrown {
+  spec: RollSpec;
+  report: RollReport;
+  /** The character with only what came before the dice: costs, and what the way to roll did. */
+  character: Character;
+  changed: TrackNote[];
+  goal?: string;
+  /** Every value as it stands now, for what's only offered sometimes. */
+  vars: Record<string, number>;
+  /** What the result becomes if the track is spent, when that beats more of the challenge dice. */
+  burned?: RollReport;
+}
+
+/** Throws the dice of one of the system's rolls: pays what it costs first. Throws an error when it can't be paid. */
+export function throwRoll(
   c: Character,
   sys: SystemEntry,
   reg: ContentRegistry | undefined,
   id: string,
   roller: Roller,
-  opts: { advantage?: "advantage" | "disadvantage"; dc?: number } = {},
-): RollDone | undefined {
-  const spec = rollSpecs(c, sys, reg).find((r) => r.id === id);
-  if (!spec) return undefined;
-  mustAfford(spec.costs);
+  opts: { advantage?: "advantage" | "disadvantage"; dc?: number; way?: number; add?: number; goal?: string } = {},
+): Thrown | undefined {
+  const first = rollSpecs(c, sys, reg, opts.goal).find((r) => r.id === id);
+  if (!first) return undefined;
+  mustAfford(first.costs);
   const paid = changeTracks(
     c,
     sys,
-    spec.costs.map((k) => ({ track: k.track, amount: String(-k.amount) })),
+    first.costs.map((k) => ({ track: k.track, amount: String(-k.amount) })),
     reg,
   );
+  const way = first.ways.find((w) => w.index === opts.way);
+  const def = way && sys.rolls.find((r) => r.id === id)?.ways?.[way.index];
+  const before = def?.changes?.length ? changeTracks(paid.character, sys, def.changes, reg, {}, opts.goal) : { character: paid.character, changed: [] };
+  // What the way did can change what there is to spend, and the number that spoils the die.
+  const now = def?.changes?.length ? (rollSpecs(before.character, sys, reg, opts.goal).find((r) => r.id === id) ?? first) : first;
+  const more = (way?.bonus ?? 0) + (now.adds ? (opts.add ?? 0) : 0);
+  // Rolling under a number: what helps raises the number.
+  const spec: RollSpec = { ...now, costs: first.costs, ...(now.mode === "under" ? { target: (now.target ?? 0) + more } : { bonus: now.bonus + more }) };
   const report = performRoll(spec, roller, opts.advantage, opts.dc);
-  const after = changeTracks(paid.character, sys, [...spec.changes, ...(report.outcome?.changes ?? [])], reg, { total: report.total, success: (report.passed ?? report.success) ? 1 : 0 });
-  return { character: after.character, report, spec, changed: [...paid.changed, ...after.changed] };
+  const burn = spec.burn;
+  const beaten = burn && report.against ? report.against.filter((d) => report.total > d || d < burn.value).length : 0;
+  const outcome = outcomeOf(spec, beaten);
+  return {
+    spec,
+    report,
+    character: before.character,
+    changed: [...paid.changed, ...before.changed],
+    vars: { ...systemModel(before.character, sys, reg).vars, ...goalVars(before.character, sys, opts.goal) },
+    ...(opts.goal ? { goal: opts.goal } : {}),
+    ...(burn && beaten > report.value ? { burned: { ...report, value: beaten, success: true, ...(outcome ? { outcome } : {}) } } : {}),
+  };
+}
+
+/** Takes a roll's result: spends the track that beats more dice if the player wants, then does what the result and what they chose do. */
+export function settleRoll(thrown: Thrown, sys: SystemEntry, reg: ContentRegistry | undefined, opts: { burn?: boolean; options?: number[] } = {}): RollDone {
+  const { spec, goal } = thrown;
+  const burn = opts.burn && thrown.burned ? spec.burn : undefined;
+  const report = burn ? thrown.burned! : thrown.report;
+  const picked = (opts.options ?? []).slice(0, report.outcome?.choose ?? 1).flatMap((i) => report.outcome?.options?.[i] ?? []);
+  const spent = burn ? changeTracks(thrown.character, sys, [{ track: burn.track, amount: String(burn.reset - burn.value) }], reg) : { character: thrown.character, changed: [] };
+  const after = changeTracks(
+    spent.character,
+    sys,
+    [...spec.changes, ...(report.outcome?.changes ?? []), ...picked.flatMap((o) => o.changes ?? [])],
+    reg,
+    { total: report.total, success: (report.passed ?? report.success) ? 1 : 0 },
+    goal,
+  );
+  const ends = picked.find((o) => o.ends)?.ends ?? report.outcome?.ends;
+  const character = goal && ends ? putGoal(after.character, goal, { ended: ends }) : after.character;
+  return { character, report, spec, changed: [...thrown.changed, ...spent.changed, ...after.changed] };
+}
+
+/** Makes one of the system's rolls in one go: throws it and takes the result as it is. Throws an error when it can't be paid. */
+export function makeRoll(c: Character, sys: SystemEntry, reg: ContentRegistry | undefined, id: string, roller: Roller, opts: Parameters<typeof throwRoll>[5] = {}): RollDone | undefined {
+  const thrown = throwRoll(c, sys, reg, id, roller, opts);
+  return thrown && settleRoll(thrown, sys, reg);
 }
 
 // ---------- feature groups ----------
@@ -511,6 +727,8 @@ export interface GroupSlot {
   picked: string[];
   /** Picks used: one each, unless a feature has a price of its own. */
   used: number;
+  /** Every pick counts as one here. */
+  flat: boolean;
   options: IndexedEntity<"feat">[];
   /** Options whose requirement isn't met yet. */
   locked: string[];
@@ -533,9 +751,10 @@ export function groupSlots(c: Character, sys: SystemEntry, reg: ContentRegistry)
         id: g.id,
         name: g.name,
         description: g.description,
+        flat: g.flat ?? false,
         count: Math.max(0, m.change(`pick:${g.id}`, (n.ok ? Math.max(0, n.value) : 0) + (gains.picks[g.id] ?? 0))),
         picked,
-        used: picked.reduce((sum, ref) => sum + priceOf(reg, ref), 0),
+        used: g.flat ? picked.length : picked.reduce((sum, ref) => sum + priceOf(reg, ref), 0),
         options,
         locked: options.filter((o) => !holds(o.systemRequires, m.vars)).map((o) => o.ref),
       },
@@ -548,7 +767,7 @@ export function pickFeature(c: Character, sys: SystemEntry, reg: ContentRegistry
   if (!slot) throw new Error("That group doesn't exist.");
   const option = slot.options.find((o) => o.ref === ref);
   if (slot.picked.includes(ref) && !option?.repeatable) return c;
-  const price = priceOf(reg, ref);
+  const price = slot.flat ? 1 : priceOf(reg, ref);
   if (price > 0 && slot.used + price > slot.count) throw new Error(`${slot.name}: you already took ${slot.count}.`);
   if (!option) throw new Error("That isn't one of the options.");
   if (slot.locked.includes(ref)) throw new Error(`${option.name}: its requirement isn't met.`);
@@ -666,6 +885,7 @@ export function sectionsOf(sys: SystemEntry): SectionDef[] {
         ...w("stats", sys.stats.length > 0),
         ...w("derived", sys.derived.length > 0),
         ...w("tracks", sys.tracks.length > 0),
+        ...w("goals", sys.goals.length > 0),
         ...w("rolls", sys.rolls.length > 0),
         ...w("rests", sys.rests.length > 0 || sys.tracks.length > 0),
         ...w("skills", sys.skills.length > 0),
@@ -724,6 +944,7 @@ export function knownNames(sys: Checked): Set<string> {
     "xp",
     "items_count",
     "items_weight",
+    ...Object.keys(noGoal(sys)),
     ...sys.stats.map((s) => s.id),
     ...sys.derived.map((d) => d.id),
     ...sys.skills.map((k) => `rank_${k.id}`),
@@ -748,7 +969,9 @@ export function formulaProblems(formula: string | undefined, known: Set<string>)
 /** Problems with the system's own formulas and references, for authors: unknown names, cycles, syntax. */
 export function checkSystem(
   sys: Pick<SystemEntry, "stats" | "derived" | "tracks" | "rolls" | "groups" | "skills"> &
-    Partial<Pick<SystemEntry, "fields" | "sections" | "steps" | "combat" | "tableSummary" | "levels" | "statBudgetFormula" | "skillRanks" | "skillRoll" | "rests" | "statMethod" | "statDice">>,
+    Partial<
+      Pick<SystemEntry, "goals" | "fields" | "sections" | "steps" | "combat" | "tableSummary" | "levels" | "statBudgetFormula" | "skillRanks" | "skillRoll" | "rests" | "statMethod" | "statDice">
+    >,
 ): string[] {
   const out: string[] = [];
   const fields = sys.fields ?? [];
@@ -758,9 +981,14 @@ export function checkSystem(
   const test = (where: string, formula: string | undefined, extra: string[] = []) => {
     for (const p of formulaProblems(formula, extra.length ? new Set([...known, ...extra]) : known)) out.push(`${where}: ${p}`);
   };
+  const goals = new Set((sys.goals ?? []).map((g) => g.id));
+  const testNext = (where: string, next: string[] | undefined) => {
+    for (const id of next ?? []) if (!sys.rolls.some((r) => r.id === id)) out.push(`${where}: "${id}" isn't a roll.`);
+  };
   const testChanges = (where: string, changes: readonly TrackChange[] | undefined, extra: string[] = []) => {
     for (const ch of changes ?? []) {
-      if (!sys.tracks.some((t) => t.id === ch.track)) out.push(`${where}: "${ch.track}" isn't a track.`);
+      if (!(goals.size && (GOAL_CHANGES as readonly string[]).includes(ch.track)) && !ch.track.startsWith("on_") && !sys.tracks.some((t) => t.id === ch.track))
+        out.push(`${where}: "${ch.track}" isn't a track.`);
       test(where, ch.amount, extra);
     }
   };
@@ -771,11 +999,31 @@ export function checkSystem(
       if (!/\d*d\d+/i.test(r.dice.replace(/\{[^{}]*\}/g, "1"))) out.push(`${where}: "${r.dice}" isn't dice like 2d6.`);
     }
     testChanges(`${where} (cost)`, r.costs, extra);
-    for (const x of [r, ...r.outcomes]) testChanges(where, x.changes, [...extra, "total", "success"]);
+    for (const x of [r, ...r.outcomes, ...r.outcomes.flatMap((o) => o.options ?? [])]) testChanges(where, x.changes, [...extra, "total", "success"]);
+    for (const x of [...r.outcomes, ...r.outcomes.flatMap((o) => o.options ?? [])]) testNext(where, x.next);
+    for (const o of r.outcomes.flatMap((x) => x.options ?? [])) test(`${where} (${o.label})`, o.when, extra);
+    for (const w of r.ways ?? []) {
+      test(`${where} (${w.name})`, w.bonus, extra);
+      test(`${where} (${w.name})`, w.when, extra);
+      testChanges(`${where} (${w.name})`, w.changes, extra);
+    }
+    if (r.mode === "versus") {
+      if (!r.versus) out.push(`${where} is against challenge dice but doesn't say which.`);
+      test(`${where} (worth nothing)`, r.versus?.void, extra);
+      const burn = r.versus?.burn;
+      if (burn && !sys.tracks.some((x) => x.id === burn.track)) out.push(`${where}: "${burn.track}" isn't a track.`);
+      test(`${where} (after spending)`, burn?.reset, extra);
+    }
+    if (r.on && !goals.has(r.on)) out.push(`${where}: "${r.on}" isn't a kind of goal.`);
     test(`${where} (shown when)`, r.when, extra);
   };
   for (const d of sys.derived) test(`Derived "${d.name}"`, d.formula);
-  for (const t of sys.tracks) test(`Track "${t.name}"`, t.max);
+  for (const tr of sys.tracks) {
+    for (const f of [tr.max, tr.min, tr.startAt]) test(`Track "${tr.name}"`, f);
+    if (tr.spill && (tr.spill === tr.id || !sys.tracks.some((x) => x.id === tr.spill))) out.push(`Track "${tr.name}": "${tr.spill}" isn't another track.`);
+  }
+  for (const g of sys.goals ?? []) if (g.first && !sys.rolls.some((r) => r.id === g.first)) out.push(`Goal "${g.name}": "${g.first}" isn't a roll.`);
+  for (const g of sys.goals ?? []) for (const x of g.examples) if (x.rank > g.ranks.length) out.push(`Goal "${g.name}": "${x.name}" has a rank that doesn't exist.`);
   for (const r of sys.rolls) {
     test(`Roll "${r.name}"`, r.bonus);
     if (r.mode === "pool") {
@@ -830,6 +1078,7 @@ export function checkSystem(
     skills: new Set(sys.skills.map((k) => k.id)),
     fields: new Set(fields.map((f) => f.id)),
     features: groupIds,
+    goals,
   };
   for (const sec of sys.sections ?? []) test(`Sheet page "${sec.name}" (shown when)`, sec.when);
   for (const sec of sys.sections ?? []) for (const w of sec.widgets) test(`Sheet page "${sec.name}" (shown when)`, w.when);

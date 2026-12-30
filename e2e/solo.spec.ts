@@ -48,6 +48,12 @@ test("a hero alone: the oracle answers, the story writes itself and foes act on 
   await villains.getByRole("button", { name: "We got in the way" }).click();
   await expect(villains).toHaveCount(0);
 
+  // A ready hero's own sheet is a tap away, and so is the way back.
+  await page.getByRole("region", { name: "Your heroes" }).getByRole("button", { name: "Pip Underbridge" }).click();
+  await expect(page.getByRole("button", { name: "Back to The Drowned Bell" })).toBeVisible();
+  await shot(page, "hero");
+  await page.getByRole("button", { name: "Back to The Drowned Bell" }).click();
+
   // A fight that fits the party, and a foe that rolls its own turn.
   await page.getByRole("button", { name: "A fight" }).click();
   await shot(page, "fight");

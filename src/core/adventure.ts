@@ -148,7 +148,7 @@ function handedOut(ch: Character): Character {
   const { backstory, personality, goals, sections, alignment, backgroundPlace } = ch.story;
   return Character.parse({
     ...Object.fromEntries(HERO.flatMap((k) => (ch[k] === undefined ? [] : [[k, ch[k]]]))),
-    sys: { ...ch.sys, tracks: {} },
+    sys: { ...ch.sys, tracks: {}, goals: [] },
     custom: { ...ch.custom, notes: "" },
     story: { backstory, personality, goals, sections, alignment, ...(backgroundPlace ? { backgroundPlace } : {}) },
   });

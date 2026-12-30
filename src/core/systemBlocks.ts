@@ -9,7 +9,7 @@ import { sectionsOf, type SystemEntry } from "./system";
 
 export type System = Extract<Entity, { kind: "system" }>;
 type SystemInput = Extract<EntityInput, { kind: "system" }>;
-type Lists = "stats" | "derived" | "tracks" | "rests" | "rolls" | "skills" | "groups" | "fields" | "sections";
+type Lists = "stats" | "derived" | "tracks" | "rests" | "rolls" | "skills" | "groups" | "fields" | "goals" | "sections";
 
 /** What a piece adds: entries of the system's lists, a few settings it didn't have, and entries of the pack. */
 interface Piece extends Partial<Pick<SystemInput, Lists | "levels" | "skillRanks" | "skillRoll" | "combat" | "uses" | "tableSummary">> {
@@ -188,6 +188,43 @@ export const SYSTEM_BLOCKS: SystemBlock[] = [
     }),
   },
   {
+    id: "quests",
+    name: msg("Something to work towards"),
+    description: msg("A quest with ten boxes to fill, and a roll that says how it ends."),
+    make: () => ({
+      goals: [
+        {
+          id: "quest",
+          name: t("Quest"),
+          plural: t("Quests"),
+          ranks: [
+            { name: t("Easy"), ticks: 12 },
+            { name: t("Hard"), ticks: 8 },
+            { name: t("Epic"), ticks: 4 },
+          ],
+        },
+      ],
+      rolls: [
+        action("quest_step", t("A step closer"), { on: "quest", changes: [{ track: "goal", amount: "1" }] }),
+        {
+          id: "quest_end",
+          name: t("See it through"),
+          on: "quest",
+          mode: "versus",
+          dice: "",
+          bonus: "@goal_boxes",
+          versus: { count: 2, die: 10 },
+          description: t("Every full box counts."),
+          outcomes: [
+            { min: 2, label: t("Done"), description: t("It ends as you hoped."), ends: t("Done") },
+            { min: 1, label: t("Done, at a price"), description: t("It ends, and something is left to put right."), ends: t("Done") },
+            { max: 0, label: t("Not yet"), description: t("There's more to it than you thought."), changes: [{ track: "goal", amount: "-1" }] },
+          ],
+        },
+      ],
+    }),
+  },
+  {
     id: "wounds",
     name: msg("Conditions that hurt"),
     description: msg("Wounded and exhausted, each making rolls worse."),
@@ -275,9 +312,9 @@ export const SYSTEM_BLOCKS: SystemBlock[] = [
   },
 ];
 
-const LISTS: Lists[] = ["stats", "derived", "tracks", "rests", "rolls", "skills", "groups", "fields", "sections"];
+const LISTS: Lists[] = ["stats", "derived", "tracks", "rests", "rolls", "skills", "groups", "fields", "goals", "sections"];
 /** The part of a sheet's page that shows each list. */
-const WIDGET = { stats: "stats", derived: "derived", tracks: "tracks", rolls: "rolls", skills: "skills", groups: "features", fields: "fields", rests: "rests" } as const;
+const WIDGET = { stats: "stats", derived: "derived", tracks: "tracks", rolls: "rolls", skills: "skills", groups: "features", fields: "fields", rests: "rests", goals: "goals" } as const;
 
 /** Does the system have the piece already (all the parts it brings)? */
 export function hasBlock(sys: System, entries: readonly Entity[], block: SystemBlock): boolean {

@@ -98,7 +98,8 @@
         "ranks": {},
         "picks": [],
         "tracks": {},
-        "level": 1
+        "level": 1,
+        "goals": []
       },
       "companions": [],
       "levelLog": [
@@ -487,7 +488,8 @@
         "ranks": {},
         "picks": [],
         "tracks": {},
-        "level": 1
+        "level": 1,
+        "goals": []
       },
       "companions": [],
       "levelLog": [
@@ -902,7 +904,8 @@
             "ranks": {},
             "picks": [],
             "tracks": {},
-            "level": 1
+            "level": 1,
+            "goals": []
           },
           "companions": [],
           "levelLog": [

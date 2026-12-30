@@ -3,16 +3,17 @@
  * advantage, and result bands ("10 or more: Success"). Takes the die roller as a parameter, so tests
  * (and, one day, other dice) can supply their own.
  */
+import type { z } from "zod";
 import { leftOut, parseDice } from "./dice";
 
-import type { TrackChange } from "./schema";
+import type { RollOption, RollOutcome, TrackChange } from "./schema";
 
 export type Roller = (faces: number) => number;
 
 export interface ResolvedRoll {
   id: string;
   name: string;
-  mode: "sum" | "pool" | "under" | "best" | "action";
+  mode: "sum" | "pool" | "under" | "best" | "action" | "versus";
   dice: string;
   bonus: number;
   /** Pool: how many dice, their faces, and the lowest face that counts. */
@@ -21,12 +22,18 @@ export interface ResolvedRoll {
   target?: number;
   /** Best: how many dice, their faces, and whether the highest or lowest counts. A count of 0 or less (with zeroRule) rolls two and keeps the lowest. */
   best?: { count: number; die: number; keep: "highest" | "lowest"; zeroRule: boolean };
+  /** Versus: the challenge dice, the most the score counts for, and the number that makes your own die worth nothing. */
+  versus?: { count: number; die: number; cap?: number; void?: number };
   /** Ask the player for a difficulty each time. */
   askTarget?: boolean;
   explode: boolean;
   advantage: "none" | "choose";
-  outcomes: { min?: number; max?: number; label: string; description: string; changes?: TrackChange[] }[];
+  outcomes: Outcome[];
 }
+
+type Option = z.infer<typeof RollOption>;
+/** A result band, with only what it says filled in. */
+export type Outcome = Pick<z.infer<typeof RollOutcome>, "min" | "max" | "label" | "description" | "choose" | "next" | "ends"> & { changes?: TrackChange[]; options?: Option[] };
 
 export interface RollReport {
   /** Every die rolled, in order (exploded dice are listed after the one that exploded). */
@@ -36,9 +43,12 @@ export interface RollReport {
   /** The number the bands are matched against (sum: total; pool: successes; under: margin). */
   value: number;
   success?: boolean;
-  outcome?: { label: string; description: string; changes?: TrackChange[] };
+  outcome?: Omit<Outcome, "min" | "max">;
   /** One line saying how it came out. */
   text: string;
+  /** Versus: the challenge dice, and whether they all show the same number. */
+  against?: number[];
+  match?: boolean;
   /** The die that counted, for "best" rolls. */
   kept?: number;
   /** A difficulty was given: whether the total met it, and the number. */
@@ -72,7 +82,7 @@ function once(r: ResolvedRoll, roller: Roller): Omit<RollReport, "outcome" | "te
     const total = kept + r.bonus;
     return { dice: rolled, total, value: total, sum: total, kept };
   }
-  const f = parseDice(r.dice);
+  const f = r.mode === "versus" && !r.dice.trim() ? undefined : parseDice(r.dice);
   const dice: number[] = [];
   let sum = 0;
   for (const term of f?.terms ?? []) {
@@ -92,11 +102,25 @@ function once(r: ResolvedRoll, roller: Roller): Omit<RollReport, "outcome" | "te
     const target = r.target ?? 0;
     return { dice, total: sum, value: target - sum, success: sum <= target, sum };
   }
+  if (r.mode === "versus" && r.versus) {
+    const v = r.versus;
+    if (v.void !== undefined && dice.length === 1 && dice[0] === v.void) sum = 0;
+    const score = Math.min(v.cap ?? Number.POSITIVE_INFINITY, sum + r.bonus);
+    const against = Array.from({ length: v.count }, () => roller(v.die));
+    const beaten = against.filter((d) => score > d).length;
+    return { dice, total: score, value: beaten, success: beaten > 0, sum: score, against, match: v.count > 1 && against.every((d) => d === against[0]) };
+  }
   const total = sum + r.bonus;
   return { dice, total, value: total, sum: total };
 }
 
-const bandOf = (r: ResolvedRoll, value: number) => r.outcomes.find((o) => (o.min === undefined || value >= o.min) && (o.max === undefined || value <= o.max));
+/** What a value means: its band without its limits. */
+export function outcomeOf(r: ResolvedRoll, value: number): RollReport["outcome"] {
+  const band = r.outcomes.find((o) => (o.min === undefined || value >= o.min) && (o.max === undefined || value <= o.max));
+  if (!band) return undefined;
+  const { min: _min, max: _max, ...rest } = band;
+  return rest;
+}
 
 /** Rolls it. `advantage` rolls twice and keeps the better (or worse) of the two. */
 export function performRoll(r: ResolvedRoll, roller: Roller, advantage?: "advantage" | "disadvantage", dc?: number): RollReport {
@@ -114,9 +138,8 @@ export function performRoll(r: ResolvedRoll, roller: Roller, advantage?: "advant
     const dropped = takeFirst ? second : first;
     other = { dice: dropped.dice, total: dropped.total };
   }
-  const band = bandOf(r, kept.value);
-  const outcome = band ? { label: band.label, description: band.description, ...(band.changes ? { changes: band.changes } : {}) } : undefined;
-  const passed = dc !== undefined && r.mode !== "under" && r.mode !== "pool" ? kept.value >= dc : undefined;
+  const outcome = outcomeOf(r, kept.value);
+  const passed = dc !== undefined && r.mode !== "under" && r.mode !== "pool" && r.mode !== "versus" ? kept.value >= dc : undefined;
   const base =
     r.mode === "best"
       ? `${kept.dice.join(", ")} → ${(kept as { kept?: number }).kept}${r.bonus ? ` ${r.bonus >= 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""} = ${kept.total}`
@@ -124,9 +147,17 @@ export function performRoll(r: ResolvedRoll, roller: Roller, advantage?: "advant
         ? `${kept.total} ${kept.total === 1 ? "success" : "successes"} (${kept.dice.join(", ")})`
         : r.mode === "under"
           ? `${kept.dice.join(" + ")} = ${kept.total} against ${r.target ?? 0}: ${kept.success ? "success" : "failure"}`
-          : `${kept.dice.join(" + ")}${r.bonus ? ` ${r.bonus >= 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""} = ${kept.total}`;
+          : r.mode === "versus"
+            ? versusText(kept.dice, r.bonus, kept.total, kept.against ?? [])
+            : `${kept.dice.join(" + ")}${r.bonus ? ` ${r.bonus >= 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""} = ${kept.total}`;
   const { sum: _sum, ...report } = kept;
   void _sum;
   const dcText = passed === undefined ? "" : ` (${dc}: ${passed ? "met" : "missed"})`;
   return { ...report, ...(outcome ? { outcome } : {}), ...(passed !== undefined ? { dc, passed } : {}), text: `${outcome ? `${base}: ${outcome.label}` : base}${dcText}`, ...(other ? { other } : {}) };
+}
+
+/** "4 + 2 = 6 against 3, 8": your dice, what's added, and the dice to beat. */
+function versusText(dice: number[], bonus: number, total: number, against: number[]): string {
+  const own = dice.length ? `${dice.join(" + ")}${bonus ? ` ${bonus >= 0 ? "+" : "−"} ${Math.abs(bonus)}` : ""} = ${total}` : String(total);
+  return `${own} against ${against.join(", ")}`;
 }

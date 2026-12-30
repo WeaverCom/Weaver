@@ -95,7 +95,6 @@ export function FoeTurn({
       {turn.blows.length > 0 && (
         <ul className="flex flex-wrap gap-1.5 text-sm">
           {turn.blows.map((b, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the blows of one roll, replaced whole
             <li key={i} className={cx("rounded-md px-2 py-0.5 font-semibold", b.hit ? "bg-madder text-(--on-dye)" : "bg-sunken text-ink-soft")}>
               {b.critical ? t("{n}: critical, {damage}", { n: b.total, damage: b.damage }) : b.hit ? t("{n}: hits, {damage}", { n: b.total, damage: b.damage }) : t("{n}: misses", { n: b.total })}
             </li>

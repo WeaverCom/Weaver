@@ -20,6 +20,19 @@ Weaver converted this material into structured data and changed it: some names, 
 adapted, and Weaver's own playstyle notes were added. Those changes are not part of the SRDs and are not
 endorsed by Wizards of the Coast.
 
+## Ironsworn System Reference Document
+
+Used in: the bundled game "Vow and Thread" (`packs/vow-and-thread`).
+
+This work is based on Ironsworn (found at www.ironswornrpg.com), created by Shawn Tomkin, and licensed for our use
+under the Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/).
+
+Only the text of the Ironsworn System Reference Document (version .09) was used, and none of its images. Weaver
+changed it: the rules were shortened, reworded and turned into structured data, and some moves and terms were
+renamed. The talents, vows, journeys, foes, places, people, scenes and the adventure in the pack were written for
+Weaver and aren't part of Ironsworn. Vow and Thread is not an official Ironsworn product, and is not endorsed by its
+author. The pack is under the same Creative Commons Attribution 4.0 license.
+
 ## 5e-database
 
 Used in: the SRD 5.2 core pack (`packs/srd-5-2`): classes, subclasses, species and backgrounds were adapted

@@ -37,7 +37,11 @@ export const PACK_FORMAT = defineFormat({
       up: (p) => (Array.isArray(p.content) ? { ...p, content: addRuleNumbers(structuredClone(p.content)) } : p),
     },
     // Nothing to change: no pack had one.
-    { to: 5, what: "Adventures: whole campaigns to start from", up: (p) => p },
+    {
+      to: 5,
+      what: "Adventures: whole campaigns to start from. Game systems: rolls against challenge dice (versus), ways to roll, choices after a roll and moves that follow it; goals with progress to mark; tracks that go below 0, start in the middle or spill into another; groups where every pick counts as one",
+      up: (p) => p,
+    },
   ],
 });
 export const SCHEMA_VERSION = PACK_FORMAT.current;
@@ -809,15 +813,45 @@ export const SystemTrack = z.object({
   start: z.enum(["full", "empty"]).default("full"),
   /** The rest (by id) that refills it. Unset = only by hand. */
   recharge: FormulaId.optional(),
+  /** The lowest it goes, when that isn't 0: a formula ("-6"). */
+  min: z.string().max(200).optional(),
+  /** Where it starts, when that's neither full nor empty: a formula ("2"). */
+  startAt: z.string().max(200).optional(),
+  /** Another track that loses what this one can't (hurt at 0 health costs momentum instead). */
+  spill: FormulaId.optional(),
   /** Drawn as a row of pips (small maximums) or as a number. */
   style: z.enum(["pips", "number", "bar", "clock"]).default("number"),
   description: z.string().max(500).default(""),
 });
-/** A change to a track: a formula, below 0 to lower it. After a roll it can read `@total` (the result) and `@success` (1 or 0). */
+/**
+ * A change to a track: a formula, below 0 to lower it. `on_` and a condition's id ("on_wounded") gives the condition
+ * instead, or takes it away below 0. After a roll it can read `@total` (the result) and `@success` (1 or 0).
+ */
 export const TrackChange = z.object({ track: FormulaId, amount: z.string().min(1).max(200) });
 export type TrackChange = z.infer<typeof TrackChange>;
 /** `restores`: tracks it changes by an amount, besides the ones it refills whole. */
 export const SystemRest = z.object({ id: FormulaId, name: z.string().min(1).max(60), description: z.string().max(500).default(""), restores: z.array(TrackChange).max(20).optional() });
+/** One thing to pick after a roll: "You lose time: −1 momentum". */
+export const RollOption = z.object({
+  label: z.string().min(1).max(120),
+  description: z.string().max(300).default(""),
+  changes: z.array(TrackChange).max(10).optional(),
+  /** Offered only while this formula isn't zero, as things stand once the dice are thrown. */
+  when: z.string().max(200).optional(),
+  next: z.array(FormulaId).max(6).optional(),
+  ends: z.string().min(1).max(40).optional(),
+});
+/** One way to make a roll: "With strength", which adds a stat, or "A bad fall", which hurts before the dice are thrown. */
+export const RollWay = z.object({
+  name: z.string().min(1).max(80),
+  description: z.string().max(300).default(""),
+  /** Added to the dice, besides the roll's own bonus. */
+  bonus: z.string().max(200).optional(),
+  /** Done to tracks before rolling; the bonus sees what's left. */
+  changes: z.array(TrackChange).max(10).optional(),
+  /** Offered only while this formula isn't zero. */
+  when: z.string().max(200).optional(),
+});
 /** A result band for a roll: "10 or more: Success", "7 to 9: Success with a cost". */
 export const RollOutcome = z.object({
   min: z.number().int().min(-1000).max(1000).optional(),
@@ -826,17 +860,25 @@ export const RollOutcome = z.object({
   description: z.string().max(300).default(""),
   /** What this result does to the character's tracks. */
   changes: z.array(TrackChange).max(10).optional(),
+  /** Things the player picks from after this result, and how many of them (1 unless it says so). */
+  options: z.array(RollOption).max(12).optional(),
+  choose: z.number().int().min(1).max(12).optional(),
+  /** Rolls offered next, by id ("Pay the price"). */
+  next: z.array(FormulaId).max(6).optional(),
+  /** On a goal (see SystemGoal): it's over, and this is how ("Kept"). */
+  ends: z.string().min(1).max(40).optional(),
 });
 
 const rollBody = {
   /**
    * sum: roll the dice and add the bonus. pool: roll a number of dice and count the ones that reach a target.
    * under: roll the dice and succeed on a result at or below a target. action: no dice, only what it costs and changes.
+   * versus: roll the dice, add the bonus, and beat as many as you can of the challenge dice rolled against you.
    */
-  mode: z.enum(["sum", "pool", "under", "best", "action"]).default("sum"),
+  mode: z.enum(["sum", "pool", "under", "best", "action", "versus"]).default("sum"),
   /**
    * Dice, as written on the table: "2d6", "1d20", "4d6k3" (keep the highest 3; kl3 the lowest). Formulas in braces
-   * work out a number: "1d{4 + @might * 2}", "{@skill}d10k{@might}". (sum and under)
+   * work out a number: "1d{4 + @might * 2}", "{@skill}d10k{@might}". (sum, under and versus; versus can do without)
    */
   dice: z.string().max(120).default("2d6"),
   /** Formula added to the dice: "@might", "@might + @rank_climb". (sum) */
@@ -859,6 +901,25 @@ const rollBody = {
   best: z
     .object({ count: z.string().min(1).max(200), die: z.number().int().min(2).max(100).default(20), keep: z.enum(["highest", "lowest"]).default("highest"), zeroRule: z.boolean().default(true) })
     .optional(),
+  /** Versus: the dice to beat, each on its own (a tie doesn't beat it). The result is how many were beaten. */
+  versus: z
+    .object({
+      count: z.number().int().min(1).max(5).default(2),
+      die: z.number().int().min(2).max(100).default(10),
+      /** The score never counts for more than this. */
+      cap: z.number().int().min(1).max(1000).optional(),
+      /** A formula: when your die shows this number, it's worth nothing. */
+      void: z.string().max(200).optional(),
+      /** After rolling, a track can be spent to cancel every challenge die lower than it; it's then set to `reset`. */
+      burn: z.object({ track: FormulaId, reset: z.string().min(1).max(200).default("0") }).optional(),
+    })
+    .optional(),
+  /** Different ways to make it; the player picks one. */
+  ways: z.array(RollWay).max(12).optional(),
+  /** The player can add a number of their own ("+1 for a friend's help"). */
+  adds: z.boolean().optional(),
+  /** Made on a goal of this kind (see SystemGoal), from the goal itself. */
+  on: FormulaId.optional(),
   /** Ask for a difficulty number each time; the roll then says whether it met it. */
   askTarget: z.boolean().default(false),
   /** Roll the highest face again and add it (sum and pool dice). */
@@ -878,6 +939,39 @@ const rollBody = {
 export const SystemRollTemplate = z.object(rollBody);
 export const SystemRoll = z.object({ id: FormulaId, name: z.string().min(1).max(60), ...rollBody });
 
+/**
+ * Something a character works towards, bit by bit: a vow, a journey, a fight, a project. The player starts one,
+ * gives it a name and a rank, and marks its boxes; rolls made on it (`on`) can read and change it: `@goal_boxes`
+ * (full boxes), `@goal_ticks`, `@goal_rank` (1 for the first), `@goal_flag`, and `@goal_is_<id>` for its kind; and the changes `goal` (so many marks,
+ * each worth what the rank says), `goal_ticks`, `goal_rank` and `goal_flag`.
+ */
+export const SystemGoal = z.object({
+  id: FormulaId,
+  name: z.string().min(1).max(60),
+  /** More than one of them ("Vows"). */
+  plural: z.string().max(60).optional(),
+  description: z.string().max(500).default(""),
+  boxes: z.number().int().min(1).max(20).default(10),
+  /** How many ticks fill a box. */
+  ticks: z.number().int().min(1).max(8).default(4),
+  /** From easiest to hardest; `ticks` is what one mark is worth. */
+  ranks: z
+    .array(z.object({ name: z.string().min(1).max(40), ticks: z.number().int().min(1).max(160), description: z.string().max(200).default("") }))
+    .min(1)
+    .max(10),
+  /** Something that's either so or not while it lasts: who has the upper hand. */
+  flag: z.object({ yes: z.string().min(1).max(60), no: z.string().min(1).max(60), start: z.boolean().default(false) }).optional(),
+  /** The roll that begins one, by id: it opens as soon as the player starts it. */
+  first: FormulaId.optional(),
+  /** Ready ones to start from. `rank`: 1 for the first. */
+  examples: z
+    .array(z.object({ name: z.string().min(1).max(80), rank: z.number().int().min(1).max(10).default(1), note: z.string().max(500).default("") }))
+    .max(60)
+    .default([]),
+});
+/** Names a change can use besides tracks, on a roll made on a goal. */
+export const GOAL_CHANGES = ["goal", "goal_ticks", "goal_rank", "goal_flag"] as const;
+
 export const SystemGroup = z.object({
   id: FormulaId,
   name: z.string().min(1).max(60),
@@ -885,6 +979,8 @@ export const SystemGroup = z.object({
   categories: z.array(z.string().max(60)).default([]),
   /** How many you take: a formula ("2", "1 + @level"). */
   count: z.string().min(1).max(200).default("1"),
+  /** Every pick counts as one here, whatever its price. */
+  flat: z.boolean().optional(),
   description: z.string().max(500).default(""),
   /** Offered only while this formula isn't zero. */
   when: z.string().max(200).optional(),
@@ -905,7 +1001,7 @@ export const SystemField = z.object({
 });
 
 /** What a part of a system's sheet shows. */
-export const SystemWidgetKind = z.enum(["stats", "derived", "tracks", "rolls", "rests", "skills", "features", "fields", "items", "conditions", "companions", "story", "appearance", "text"]);
+export const SystemWidgetKind = z.enum(["stats", "derived", "tracks", "rolls", "rests", "skills", "features", "fields", "items", "conditions", "companions", "story", "appearance", "text", "goals"]);
 
 /** One block of a system's sheet. `ids` limit which stats, tracks, rolls, fields… it shows (empty = all). */
 export const SystemWidget = z.object({
@@ -975,6 +1071,8 @@ export const SystemDef = EntityBase.extend({
   /** A roll every skill gets. In its formulas `@stat` is the skill's stat and `@rank` its ranks. */
   skillRoll: SystemRollTemplate.optional(),
   groups: z.array(SystemGroup).max(40).default([]),
+  /** What characters work towards, bit by bit: vows, journeys, fights. */
+  goals: z.array(SystemGoal).max(10).default([]),
   /** Whether characters have a level, and how high it goes (formulas can use `@level`). `xp`: points needed for level 2, 3, … */
   levels: z
     .object({

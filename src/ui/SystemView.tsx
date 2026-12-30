@@ -52,8 +52,12 @@ import { DiceTray, onRoll, rollReport, UndoButton } from "./DiceTray";
 import { useUndoHistory } from "./undoHistory";
 import { rollDie } from "./dice";
 import { CompanionsTab, Pips } from "./PlayView";
+import { GoalsWidget } from "./SystemGoals";
+import { changesText, faces, MoveDialog, needsMove } from "./SystemMove";
 import { STORY_FIELDS } from "./fields";
 import { Badge, Button, Chip, cx, Disclosure, inputClass, Note, ON_PANEL, SelectBox, Tabs } from "./kit";
+import { Picker } from "./Picker";
+import { Taken } from "./Spells";
 import { ask } from "./confirm";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { t } from "@/i18n";
@@ -76,6 +80,8 @@ interface Ctx {
   registry: ContentRegistry;
   onChange: (c: Character) => void;
   campaign?: Campaign;
+  /** Opens a roll that asks or offers something (SystemMove.tsx). */
+  onMove?: (roll: string, goal?: string) => void;
 }
 
 const BUILD = "__build";
@@ -113,7 +119,8 @@ export function SystemView({ character: c, registry, system: sys, onChange: onSa
   const { vars } = systemModel(c, sys, registry);
   const sections = sectionsOf(sys).filter((s) => holds(s.when, vars));
   const problems = systemProblems(c, sys, registry);
-  const [tab, setTab] = useState<string>(sections[0]?.id ?? BUILD);
+  // Someone who isn't finished yet opens where they're made.
+  const [tab, setTab] = useState<string>(problems.length ? BUILD : (sections[0]?.id ?? BUILD));
   const tabParts = [...sections.map((s) => ({ id: s.id, label: s.id === "sheet" ? labelOf(sys, "sheet", s.name) : s.name })), { id: BUILD, label: labelOf(sys, "build", t("Build")) }];
   const tabs = useParts(c, "sys.tabs", tabParts);
   const shown = tabs.visible;
@@ -193,9 +200,10 @@ export function SystemView({ character: c, registry, system: sys, onChange: onSa
           </span>
         </div>
 
-        {current === BUILD ? <BuildTab {...ctx} problems={problems} /> : section && <SectionPage {...ctx} section={section} />}
+        {current === BUILD ? <BuildTab {...ctx} problems={problems} stepwise onDone={sections[0] && (() => setTab(sections[0].id))} /> : section && <SectionPage {...ctx} section={section} />}
         <DiceTray
           checks={[]}
+          onlyOpen={current === BUILD}
           undo={<UndoButton onUndo={history.undo} canUndo={history.canUndo} onRedo={history.redo} canRedo={history.canRedo} hint={t("Takes back your last change to this character")} />}
         />
       </div>
@@ -209,11 +217,13 @@ function SectionPage({ section, ...ctx }: Ctx & { section: ReturnType<typeof sec
   const { vars } = systemModel(ctx.c, ctx.sys, ctx.registry);
   const parts = section.widgets.filter((w) => holds(w.when, vars)).map((w) => ({ id: w.id, label: w.title ?? defaultTitle(ctx.sys, w) }));
   const arranged = useParts(ctx.c, screen, parts);
+  const [move, setMove] = useState<{ roll: string; goal?: string } | null>(null);
   return (
     <div className="flex flex-col gap-4">
+      {move && <MoveDialog c={ctx.c} sys={ctx.sys} registry={ctx.registry} onChange={ctx.onChange} start={move.roll} goal={move.goal} onClose={() => setMove(null)} />}
       {arranged.visible.map((p) => {
         const w = section.widgets.find((x) => x.id === p.id)!;
-        return <Widget key={w.id} {...ctx} widget={w} compact={p.compact} />;
+        return <Widget key={w.id} {...ctx} onMove={(roll, goal) => setMove({ roll, goal })} widget={w} compact={p.compact} />;
       })}
       {section.widgets.length === 0 && <p className="text-ink-soft">{t("Nothing on this page yet.")}</p>}
     </div>
@@ -277,6 +287,7 @@ const TITLES: Record<WidgetDef["kind"], string> = {
   story: "Story",
   appearance: "Appearance",
   text: "Notes",
+  goals: "Goals",
 };
 const defaultTitle = (sys: SystemEntry, w: WidgetDef) => {
   const key = w.kind as keyof SystemEntry["labels"];
@@ -297,7 +308,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
       if (!stats.length) return null;
       const m = systemModel(c, sys, registry);
       return (
-        <section className={cx("grid gap-2", compact ? "grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]")} aria-label={title}>
+        <section className={cx("grid gap-2", compact ? "grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]" : "grid-cols-3 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]")} aria-label={title}>
           {stats.map((s) => (
             <div key={s.id} className={cx("rounded-lg border border-line bg-surface text-center", compact ? "p-1.5" : "p-3")} title={s.description || undefined}>
               <p className="font-serif text-sm font-bold text-ink-soft">{s.abbr || s.name}</p>
@@ -346,9 +357,9 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
       const tracks = only(trackStates(c, sys, registry), w.ids);
       if (!tracks.length) return null;
       return (
-        <section className={cx("grid gap-3", !compact && "md:grid-cols-2")} aria-label={title}>
+        <section className={cx("grid gap-3", !compact && "md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]")} aria-label={title}>
           {tracks.map((tr) => (
-            <div key={tr.id} className={card}>
+            <div key={tr.id} className={cx(card, tr.style === "pips" && tr.max <= 6 && "max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-2 max-sm:py-2")}>
               <p className="flex items-baseline justify-between gap-2">
                 <span className="font-serif text-xl font-bold" title={sys.tracks.find((x) => x.id === tr.id)?.description || undefined}>
                   {tr.name}
@@ -357,8 +368,8 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
                   <span className="text-xs text-ink-soft">{t("back after: {rest}", { rest: sys.rests.find((r) => r.id === tr.recharge)!.name })}</span>
                 )}
               </p>
-              {tr.style === "pips" && tr.max <= 20 ? (
-                <div className="mt-2">
+              {tr.style === "pips" && tr.max <= 20 && tr.min === 0 ? (
+                <div className="sm:mt-2">
                   <Pips
                     tone="gold"
                     max={tr.max}
@@ -373,24 +384,24 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
                   {tr.style === "clock" && tr.max > 0 && <Clock now={tr.current} max={tr.max} />}
                   {tr.style === "bar" && (
                     <span aria-hidden className="h-3 basis-full overflow-hidden rounded-full border border-line bg-sunken">
-                      <span className="block h-full rounded-full bg-indigo" style={{ width: `${tr.max ? (tr.current / tr.max) * 100 : 0}%` }} />
+                      <span className="block h-full rounded-full bg-indigo" style={{ width: `${tr.max > tr.min ? ((tr.current - tr.min) / (tr.max - tr.min)) * 100 : 0}%` }} />
                     </span>
                   )}
                   <Button aria-label={t("Lower {name}", { name: tr.name })} onClick={() => onChange(adjustTrack(c, sys, tr.id, -1, registry))}>
                     −
                   </Button>
                   <span className="font-serif leading-none">
-                    <span className={cx("font-bold", compact ? "text-3xl" : "text-5xl", tr.current === 0 ? "text-madder" : "text-ink")}>{tr.current}</span>
+                    <span className={cx("font-bold", compact ? "text-3xl" : "text-5xl", tr.current <= 0 ? "text-madder" : "text-ink")}>{tr.current}</span>
                     <span className="ml-1 text-2xl text-ink-soft">/ {tr.max}</span>
                   </span>
                   <Button aria-label={t("Raise {name}", { name: tr.name })} onClick={() => onChange(adjustTrack(c, sys, tr.id, 1, registry))}>
                     +
                   </Button>
-                  {!compact && (
+                  {!compact && tr.max - tr.min > 20 && (
                     <input
                       aria-label={t("Set {name}", { name: tr.name })}
                       type="number"
-                      min={0}
+                      min={tr.min}
                       max={tr.max}
                       className={cx(inputClass, "w-20")}
                       value={tr.current}
@@ -407,7 +418,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
     }
     case "rolls": {
       const specs = only(
-        rollSpecs(c, sys, registry).filter((r) => !r.hidden && (w.ids.length || !r.id.startsWith("skill_"))),
+        rollSpecs(c, sys, registry).filter((r) => !r.hidden && !r.on && (w.ids.length || !r.id.startsWith("skill_"))),
         w.ids,
       );
       if (!specs.length) return null;
@@ -502,6 +513,8 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
         </section>
       );
     }
+    case "goals":
+      return <GoalsWidget c={c} sys={sys} registry={registry} onChange={onChange} ids={w.ids} compact={compact} onRoll={(roll, goal) => ctx.onMove?.(roll, goal)} />;
     case "fields":
       return <FieldsWidget {...ctx} ids={w.ids} title={title} compact={compact} />;
     case "items":
@@ -540,7 +553,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
 }
 
 /** "Use" for a feature that costs something (a ritual, a power): pays from the tracks and rolls if it says so. */
-function UseButton({ c, sys, registry, onChange, refId }: Ctx & { refId: string }) {
+function UseButton({ c, sys, registry, onChange, onMove, refId }: Ctx & { refId: string }) {
   const info = useInfo(c, sys, registry, refId);
   if (!info) return null;
   const costText = info.costs.map((k) => `${k.amount} ${k.label ?? k.name}`).join(", ");
@@ -554,6 +567,11 @@ function UseButton({ c, sys, registry, onChange, refId }: Ctx & { refId: string 
         onClick={() => {
           try {
             const paid = payUse(c, sys, registry, refId);
+            const spec = rollSpecs(paid.character, sys, registry).find((r) => r.id === paid.info.roll);
+            if (spec && onMove && needsMove(spec)) {
+              onChange(paid.character);
+              return onMove(spec.id);
+            }
             const done = paid.info.roll ? makeRoll(paid.character, sys, registry, paid.info.roll, rollDie, { dc: paid.info.dc }) : undefined;
             onChange(done?.character ?? paid.character);
             if (done) showRoll(done, registry.get(refId)?.name);
@@ -590,19 +608,18 @@ function Clock({ now, max }: { now: number; max: number }) {
   );
 }
 
-const changesText = (changed: { name: string; by: number }[]) => changed.map((x) => `${x.name} ${x.by > 0 ? "+" : "−"}${Math.abs(x.by)}`).join(", ");
-
 /** Shows a roll in the dice tray with what it did to the tracks; one without dice only says what changed. */
 function showRoll(done: NonNullable<ReturnType<typeof makeRoll>>, name = done.spec.name) {
   const moved = changesText(done.changed);
   if (done.spec.mode === "action") toast(moved ? t("{name}: {result}", { name, result: moved }) : name);
-  else rollReport(name, moved ? { ...done.report, text: `${done.report.text}. ${moved}` } : done.report, done.spec.pool?.die ?? done.spec.best?.die ?? 6);
+  else rollReport(name, moved ? { ...done.report, text: `${done.report.text}. ${moved}` } : done.report, faces(done.spec));
 }
 
 /** One roll's button, with the choices it offers: advantage, and a difficulty to compare with. */
-function RollButton({ c, sys, registry, onChange, spec: r, compact, label }: Ctx & { spec: ReturnType<typeof rollSpecs>[number]; compact: boolean; label?: string }) {
+function RollButton({ c, sys, registry, onChange, onMove, spec: r, compact, label }: Ctx & { spec: ReturnType<typeof rollSpecs>[number]; compact: boolean; label?: string }) {
   const [dc, setDc] = useState("");
   const go = (adv?: "advantage" | "disadvantage") => {
+    if (needsMove(r) && onMove) return onMove(r.id);
     const n = parseInt(dc, 10);
     try {
       const done = makeRoll(c, sys, registry, r.id, rollDie, { advantage: adv, ...(r.askTarget && Number.isFinite(n) ? { dc: n } : {}) });
@@ -628,7 +645,7 @@ function RollButton({ c, sys, registry, onChange, spec: r, compact, label }: Ctx
         />
       )}
       <Button size={label ? "sm" : "md"} disabled={!r.affordable} title={(r.affordable ? r.description || r.error : t("Not enough to pay for it")) || undefined} onClick={() => go()}>
-        {r.mode === "action" ? <Zap aria-hidden /> : <Dices aria-hidden />} {label ?? r.name} {!compact && !label && r.text && <span className="text-ink-soft">{r.text}</span>}
+        {r.mode === "action" ? <Zap aria-hidden /> : <Dices aria-hidden />} {label ?? r.name} {!compact && !label && r.text && !needsMove(r) && <span className="text-ink-soft">{r.text}</span>}
         {cost && <span className="text-ink-soft">({cost})</span>}
       </Button>
       {r.advantage === "choose" && (
@@ -646,13 +663,13 @@ function RollButton({ c, sys, registry, onChange, spec: r, compact, label }: Ctx
 }
 
 /** The system's own fields: text boxes, choices, tick boxes, numbers and counters. */
-function FieldsWidget({ c, sys, onChange, ids, title, compact }: Ctx & { ids: string[]; title: string; compact: boolean }) {
+function FieldsWidget({ c, sys, onChange, ids, title, compact, bare }: Ctx & { ids: string[]; title: string; compact: boolean /** Its title is above it already. */; bare?: boolean }) {
   const fields = only(sys.fields, ids);
   if (!fields.length) return null;
   return (
     <section className={card} aria-label={title}>
-      <h3 className="font-serif text-xl font-bold">{title}</h3>
-      <div className={cx("mt-2 grid gap-3", !compact && "sm:grid-cols-2")}>
+      {!bare && <h3 className="mb-2 font-serif text-xl font-bold">{title}</h3>}
+      <div className={cx("grid gap-3", !compact && "sm:grid-cols-2")}>
         {fields.map((f) => {
           const v = fieldValue(c, sys, f.id);
           const set = (x: string | number | boolean) => onChange(setField(c, sys, f.id, x));
@@ -740,11 +757,32 @@ function ConditionsWidget({ c, registry, onChange, title }: { c: Character; regi
 }
 
 /** Building: the system's steps, in order. */
-function BuildTab({ c, sys, registry, onChange, problems }: Ctx & { problems: string[] }) {
-  const steps = stepsOf(sys);
+/** Making a character: one step at a time, or (`stepwise` left out) all of them under each other. */
+function BuildTab({ c, sys, registry, onChange, problems, stepwise, onDone }: Ctx & { problems: string[]; stepwise?: boolean; onDone?: () => void }) {
+  const all = stepsOf(sys);
+  const paged = !!stepwise && all.length > 1;
+  const [at, setAt] = useState(0);
+  const now = Math.min(at, all.length - 1);
+  const steps = paged ? [all[now]] : all;
+  const last = !paged || now === all.length - 1;
+  const top = useRef<HTMLDivElement>(null);
+  const go = (n: number) => {
+    setAt(n);
+    // On a phone the button is at the end of a long step, and the next one starts above it.
+    top.current?.scrollIntoView({ block: "nearest" });
+  };
   return (
-    <div className="flex flex-col gap-5">
-      {problems.length > 0 && (
+    <div ref={top} className="flex scroll-mt-20 flex-col gap-5">
+      {paged && (
+        <nav aria-label={t("Steps")} className="flex flex-wrap gap-1.5">
+          {all.map((st, i) => (
+            <Chip key={st.id} on={i === now} onClick={() => go(i)}>
+              {i + 1}. {st.name}
+            </Chip>
+          ))}
+        </nav>
+      )}
+      {last && problems.length > 0 && (
         <Note tone="warn" title={t("Still to do")}>
           <ul className="list-disc pl-5 text-sm">
             {problems.map((p) => (
@@ -756,16 +794,33 @@ function BuildTab({ c, sys, registry, onChange, problems }: Ctx & { problems: st
       {steps.map((st, i) => (
         <div key={st.id} className="flex flex-col gap-2">
           <h3 className="flex items-baseline gap-2 font-serif text-2xl font-bold">
-            <span className="text-ink-soft">{i + 1}.</span> {st.name}
+            {!paged && <span className="text-ink-soft">{i + 1}.</span>} {st.name}
           </h3>
           {st.description && <p className="max-w-[68ch] text-ink-soft">{st.description}</p>}
           {st.kind === "level" && <LevelStep c={c} sys={sys} onChange={onChange} />}
           {st.kind === "stats" && <StatsStep c={c} sys={sys} onChange={onChange} />}
           {st.kind === "skills" && <SkillsStep c={c} sys={sys} onChange={onChange} />}
           {st.kind === "group" && <GroupStep c={c} sys={sys} registry={registry} onChange={onChange} ids={st.ids} />}
-          {st.kind === "fields" && <FieldsWidget c={c} sys={sys} registry={registry} onChange={onChange} ids={st.ids} title={st.name} compact={false} />}
+          {st.kind === "fields" && <FieldsWidget c={c} sys={sys} registry={registry} onChange={onChange} ids={st.ids} title={st.name} compact={false} bare />}
         </div>
       ))}
+      {(paged || (stepwise && !problems.length)) && (
+        <div className="flex gap-2">
+          {paged && now > 0 && <Button onClick={() => go(now - 1)}>{t("Back")}</Button>}
+          {!last ? (
+            <Button variant="primary" onClick={() => go(now + 1)}>
+              {t("Next")}
+            </Button>
+          ) : (
+            onDone &&
+            !problems.length && (
+              <Button variant="primary" onClick={onDone}>
+                {t("Ready: let's play")}
+              </Button>
+            )
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -923,6 +978,48 @@ function SkillsStep({ c, sys, onChange }: { c: Character; sys: SystemEntry; onCh
   );
 }
 
+/** More options than this are searched and read one by one, in the same list as species and spells. */
+const MANY = 8;
+
+/** A long list to pick several from: what's taken, then those that can still be. */
+function ManyOptions({ c, sys, registry, onChange, slot: g }: Pick<Ctx, "c" | "sys" | "registry" | "onChange"> & { slot: ReturnType<typeof groupSlots>[number] }) {
+  const left = g.count - g.used;
+  const price = (o: (typeof g.options)[number]) => (g.flat ? 1 : (o.systemCost ?? 1));
+  const open = g.options.filter((o) => !g.locked.includes(o.ref) && (o.repeatable || !g.picked.includes(o.ref)) && (price(o) <= 0 || price(o) <= left));
+  return (
+    <div className="mt-2 flex flex-col gap-3">
+      {g.picked.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {g.picked.map((ref, i) => (
+            <Taken key={`${ref}${i}`} name={registry.get(ref)?.name ?? nameFromRef(ref)} onRemove={() => onChange(dropFeature(c, g.id, ref))} />
+          ))}
+        </div>
+      )}
+      {open.length > 0 && (
+        <div className="flex flex-col lg:h-80">
+          <Picker
+            several
+            noun={g.name}
+            items={open}
+            registry={registry}
+            meta={(e) => {
+              const o = open.find((x) => x.ref === e.ref);
+              return g.flat || o?.systemCost === undefined ? undefined : price(o) < 0 ? t("gives {n}", { n: -price(o) }) : t("costs {n}", { n: price(o) });
+            }}
+            onChoose={(ref) => {
+              try {
+                onChange(pickFeature(c, sys, registry, g.id, ref));
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : String(e));
+              }
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function GroupStep({ c, sys, registry, onChange, ids }: { c: Character; sys: SystemEntry; registry: ContentRegistry; onChange: (c: Character) => void; ids: string[] }) {
   const slots = groupSlots(c, sys, registry).filter((g) => !ids.length || ids.includes(g.id));
   return (
@@ -936,52 +1033,58 @@ function GroupStep({ c, sys, registry, onChange, ids }: { c: Character; sys: Sys
             </Badge>
           </h4>
           {g.description && <p className="text-sm text-ink-soft">{g.description}</p>}
-          <ul className="mt-2 flex flex-col gap-2">
-            {g.options.map((o) => {
-              const times = g.picked.filter((x) => x === o.ref).length;
-              const on = times > 0;
-              const price = o.systemCost ?? 1;
-              const locked = g.locked.includes(o.ref);
-              return (
-                <li key={o.ref} className={cx("flex flex-wrap items-start gap-3 rounded-md border p-3", on ? "border-indigo bg-indigo-wash/40" : "border-line")}>
-                  <span className="min-w-0 flex-1 basis-44">
-                    <span className="block font-serif text-lg font-bold">
-                      {o.name}
-                      {times > 1 && <span className="ml-1 text-ink-soft">×{times}</span>}
-                      {o.systemCost !== undefined && <span className="ml-2 font-sans text-sm font-medium text-gold">{price < 0 ? t("gives {n}", { n: -price }) : t("costs {n}", { n: price })}</span>}
+          {g.options.length > MANY ? (
+            <ManyOptions c={c} sys={sys} registry={registry} onChange={onChange} slot={g} />
+          ) : (
+            <ul className="mt-2 flex flex-col gap-2">
+              {g.options.map((o) => {
+                const times = g.picked.filter((x) => x === o.ref).length;
+                const on = times > 0;
+                const price = g.flat ? 1 : (o.systemCost ?? 1);
+                const locked = g.locked.includes(o.ref);
+                return (
+                  <li key={o.ref} className={cx("flex flex-wrap items-start gap-3 rounded-md border p-3", on ? "border-indigo bg-indigo-wash/40" : "border-line")}>
+                    <span className="min-w-0 flex-1 basis-44">
+                      <span className="block font-serif text-lg font-bold">
+                        {o.name}
+                        {times > 1 && <span className="ml-1 text-ink-soft">×{times}</span>}
+                        {!g.flat && o.systemCost !== undefined && (
+                          <span className="ml-2 font-sans text-sm font-medium text-gold">{price < 0 ? t("gives {n}", { n: -price }) : t("costs {n}", { n: price })}</span>
+                        )}
+                      </span>
+                      {(o.prerequisite || locked) && (
+                        <span className={cx("block text-sm", locked ? "text-madder" : "text-ink-soft")}>{t("Needs: {what}", { what: o.prerequisite || o.systemRequires || "" })}</span>
+                      )}
+                      <span className="block text-sm whitespace-pre-line text-ink-soft">{o.description}</span>
+                      {o.systemEffects?.length > 0 && <span className="mt-1 block text-xs text-indigo">{o.systemEffects.map((e) => effectText(e, sys)).join(", ")}</span>}
                     </span>
-                    {(o.prerequisite || locked) && (
-                      <span className={cx("block text-sm", locked ? "text-madder" : "text-ink-soft")}>{t("Needs: {what}", { what: o.prerequisite || o.systemRequires || "" })}</span>
+                    {on && (
+                      <Button size="sm" onClick={() => onChange(dropFeature(c, g.id, o.ref))}>
+                        {t("Remove")}
+                      </Button>
                     )}
-                    <span className="block text-sm whitespace-pre-line text-ink-soft">{o.description}</span>
-                    {o.systemEffects?.length > 0 && <span className="mt-1 block text-xs text-indigo">{o.systemEffects.map((e) => effectText(e, sys)).join(", ")}</span>}
-                  </span>
-                  {on && (
-                    <Button size="sm" onClick={() => onChange(dropFeature(c, g.id, o.ref))}>
-                      {t("Remove")}
-                    </Button>
-                  )}
-                  {(!on || o.repeatable) && (
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      disabled={locked || (price > 0 && g.used + price > g.count)}
-                      onClick={() => {
-                        try {
-                          onChange(pickFeature(c, sys, registry, g.id, o.ref));
-                        } catch {
-                          /* full */
-                        }
-                      }}
-                    >
-                      {t("Choose")}
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-            {g.options.length === 0 && <li className="text-sm text-ink-soft">{t("No options in the enabled packs yet.")}</li>}
-          </ul>
+                    {(!on || o.repeatable) && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        disabled={locked || (price > 0 && g.used + price > g.count)}
+                        onClick={() => {
+                          try {
+                            onChange(pickFeature(c, sys, registry, g.id, o.ref));
+                          } catch {
+                            /* full */
+                          }
+                        }}
+                      >
+                        {t("Choose")}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+              {g.options.length === 0 && <li className="text-sm text-ink-soft">{t("No options in the enabled packs yet.")}</li>}
+            </ul>
+          )}
         </section>
       ))}
     </>

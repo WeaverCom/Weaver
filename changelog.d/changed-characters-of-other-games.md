@@ -1,0 +1,1 @@
+- A character of a game of your own is made one step at a time, long lists of options can be searched and read one by one, and someone unfinished opens where they're made. The GM's summary of such a character shows their numbers, goals and features.

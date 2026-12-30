@@ -126,15 +126,23 @@ export function rollBag(die: number) {
 }
 
 /** A roll from a homebrew system (pool, roll-under, bands…), already worked out: shown in the tray like any other. */
-export function rollReport(label: string, report: { dice: number[]; total: number; text: string; outcome?: { label: string; description: string }; dc?: number; passed?: boolean }, faces = 6) {
+export function rollReport(
+  label: string,
+  report: { dice: number[]; total: number; text: string; outcome?: { label: string; description: string }; dc?: number; passed?: boolean },
+  faces = 6,
+  quiet = false,
+) {
   // Against a difficulty and with no result bands of its own: say whether it was met.
   const outcome = report.outcome ?? (report.passed === undefined ? undefined : { label: report.passed ? t("Success") : t("Failure"), description: t("Difficulty {dc}", { dc: report.dc ?? 0 }) });
+  const was = open;
   push({
     label,
     result: { dice: report.dice.map((value) => ({ die: Math.max(faces, value), value })), modifier: 0, total: report.total },
     note: report.text,
     ...(outcome ? { outcome } : {}),
   });
+  // Shown somewhere else already: only kept with the others.
+  if (quiet) setOpen(was);
 }
 
 const setMode = (m: D20Mode) => {
