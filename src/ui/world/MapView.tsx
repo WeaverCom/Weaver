@@ -26,7 +26,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import type { Combat } from "../../core/campaign";
+import type { CampaignRules, Combat } from "../../core/campaign";
 import { currentCombatant } from "../../core/campaignTools";
 import { ancestors, newId, type EntryType, type LoreEntry, type Pin } from "../../core/lore";
 import { centroid, emptyMap, type MapData, type MapPoint } from "../../core/mapData";
@@ -36,6 +36,7 @@ import { ask } from "../confirm";
 import { setLiveSync } from "../campaignSync";
 import type { RevealOptions } from "./RevealControl";
 import { ALL_LAYERS, inFogClear, MapStage, type Layers, type Selection, type Tool } from "./MapStage";
+import type { MapBattle } from "./Battle";
 import { ItemsList, LayersList, MapSettings, SelectedEditor } from "./MapPanel";
 import { FindBox } from "./FindBox";
 import { EMPTY_HISTORY, redo, undo, record, type MapHistory } from "./mapHistory";
@@ -65,8 +66,13 @@ export interface MapViewProps {
   replacePicture?: (entryId: string) => ReactNode;
   combat?: Combat;
   onMoveToken?: (id: string, pos: { x: number; y: number } | undefined) => void;
+  /** The fight's map: what players do on it themselves, and what the GM sees of it (Battle.tsx). */
+  battle?: MapBattle;
   onBattle?: (entryId: string | undefined) => void;
   onPlaceTokens?: () => void;
+  /** GM: when players may move their own token. */
+  tokenMoves?: CampaignRules["tokenMoves"];
+  onTokenMoves?: (v: CampaignRules["tokenMoves"]) => void;
   /** The map the players are being shown, and (GM) a way to change it. */
   showingId?: string;
   /** `reveal`: the map was hidden, and the GM agreed to reveal it to everyone to show it. */
@@ -124,7 +130,10 @@ export function MapView(props: MapViewProps) {
   const [panel, setPanel] = useState(() => !!props.startFull && wideWindow());
   const [tab, setTab] = useState<"items" | "layers" | "settings">("items");
   const [aspect, setAspect] = useState(1);
-  const [focus, setFocus] = useState<{ x: number; y: number; n: number; zoom?: boolean } | undefined>(() => {
+  const [focus, setFocus] = useState<{ x: number; y: number; n: number; zoom?: boolean | number } | undefined>(() => {
+    // On a phone, a player's fight opens close to their own token: on the whole map it's too small for a finger.
+    const own = props.battle?.self && combat?.mapId === props.startId ? combat?.combatants.find((x) => x.id === props.battle?.self)?.pos : undefined;
+    if (own && window.innerWidth < 768) return { ...own, n: 1, zoom: 2.2 };
     const pin = props.focusEntry ? maps.find((m) => m.id === props.startId)?.pins.find((p) => p.entryId === props.focusEntry) : undefined;
     return pin ? { x: pin.x, y: pin.y, n: 1, zoom: true } : undefined;
   });
@@ -245,6 +254,8 @@ export function MapView(props: MapViewProps) {
   const floors = [root, ...(root.map?.levels ?? []).map((id) => maps.find((m) => m.id === id)).filter((m): m is LoreEntry => !!m)];
   const crumbs = path.map((id) => maps.find((m) => m.id === id)).filter((m): m is LoreEntry => !!m);
   const tokens = combat?.mapId === current.id ? combat.combatants : [];
+  const battle = tokens.length ? props.battle : undefined;
+  const battleBar = battle?.bar?.(map, aspect);
   /** What the search box on the map finds: the places pinned on it, and areas with no pin of their own. */
   const clearOfFog = (x: number, y: number) => gm || !map.fog.on || inFogClear(x, y, map.fog.strokes, aspect);
   const findable = [
@@ -354,7 +365,14 @@ export function MapView(props: MapViewProps) {
         onFinishDraft={finishDraft}
         tokens={tokens}
         currentToken={currentCombatant(combat)?.id}
-        onMoveToken={gm ? onMoveToken : undefined}
+        onMoveToken={gm ? onMoveToken : battle?.onMoveOwn}
+        movable={battle?.movable}
+        reach={battle?.reach}
+        onPickToken={battle?.onPickToken}
+        targets={battle?.targets}
+        areas={battle?.areas ?? (tokens.length ? combat?.areas : undefined)}
+        ownArea={battle?.ownArea}
+        onMoveArea={battle?.onMoveArea}
         onOpenPin={openPin}
         onOpenEntry={openEntry}
         focus={focus}
@@ -370,30 +388,36 @@ export function MapView(props: MapViewProps) {
               <X />
             </Button>
           )}
-          <SelectBox
-            className="w-auto max-w-[14rem]"
-            size="sm"
-            aria-label={t("Map")}
-            value={crumbs[0]?.id ?? current.id}
-            onValueChange={(id) => {
-              setPath([id]);
-              setSel(undefined);
-              setDraft([]);
-            }}
-            options={maps.map((m) => {
-              const up = ancestors(entries, m.id);
-              return { value: m.id, label: up.length ? `${m.name}, ${up[up.length - 1].name}` : m.name };
-            })}
-          />
-          <FindBox
-            className="w-44 sm:w-56"
-            items={findable}
-            placeholder={t("Find on this map…")}
-            onPick={(f) => {
-              setSel(f.sel);
-              setFocus({ ...f.at, n: Date.now(), zoom: true });
-            }}
-          />
+          {maps.length > 1 || !battle?.self ? (
+            <SelectBox
+              className="w-auto max-w-[14rem]"
+              size="sm"
+              aria-label={t("Map")}
+              value={crumbs[0]?.id ?? current.id}
+              onValueChange={(id) => {
+                setPath([id]);
+                setSel(undefined);
+                setDraft([]);
+              }}
+              options={maps.map((m) => {
+                const up = ancestors(entries, m.id);
+                return { value: m.id, label: up.length ? `${m.name}, ${up[up.length - 1].name}` : m.name };
+              })}
+            />
+          ) : (
+            <strong className="px-1.5 font-serif">{current.name}</strong>
+          )}
+          {(findable.length > 0 || !battle?.self) && (
+            <FindBox
+              className="w-44 sm:w-56"
+              items={findable}
+              placeholder={t("Find on this map…")}
+              onPick={(f) => {
+                setSel(f.sel);
+                setFocus({ ...f.at, n: Date.now(), zoom: true });
+              }}
+            />
+          )}
           {crumbs.slice(1).map((m, i) => (
             <span key={m.id} className="inline-flex items-center gap-1 text-sm">
               <ChevronRight className="size-3.5 text-ink-soft" />
@@ -494,6 +518,13 @@ export function MapView(props: MapViewProps) {
         )}
       </div>
 
+      {/* Bottom left, beside the zoom buttons: what a player does in the fight, or what waits for the GM. */}
+      {battleBar && (
+        <div role="group" aria-label={t("The fight")} className={cx("absolute bottom-3 left-3 z-10 w-[min(26rem,calc(100%-4.75rem))] p-2.5", floating)}>
+          {battleBar}
+        </div>
+      )}
+
       {panel && (
         <aside className={cx("absolute top-16 right-3 bottom-16 z-10 flex w-[min(20rem,calc(100%-1.5rem))] flex-col gap-3 overflow-y-auto p-3", floating)}>
           {sel && (
@@ -555,6 +586,8 @@ export function MapView(props: MapViewProps) {
               battle={combat?.mapId === current.id}
               onBattle={props.onBattle ? (on) => props.onBattle?.(on ? current.id : undefined) : undefined}
               onPlaceTokens={props.onPlaceTokens}
+              tokenMoves={props.tokenMoves}
+              onTokenMoves={props.onTokenMoves}
               newLevel={props.newLevel?.(current.id)}
               replacePicture={
                 <div className="flex flex-wrap gap-1.5">

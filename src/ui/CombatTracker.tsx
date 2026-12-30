@@ -53,6 +53,7 @@ import { LOOKUP_KINDS, LookupPanel, type LookupAction } from "./Lookup";
 import { HpYarn } from "./HpYarn";
 import { fighterLook, TurnPanel } from "./panels";
 import { TacticLine } from "./Tactics";
+import { GmBattleMap, HitsWaiting } from "./world/Battle";
 
 /** How a fighter did on the last save: what damage halves for. */
 interface SaveMark {
@@ -237,6 +238,7 @@ export function CombatTracker({
           <Plus /> {t("Add the party")}
         </Button>
       )}
+      <GmBattleMap campaign={c} own={own} onSave={onSave} />
     </div>
   );
 
@@ -454,6 +456,7 @@ export function CombatTracker({
       {header}
       {!active && order.length > 0 && <p className="text-xs text-ink-soft">{t("Players see the fight once you start it.")}</p>}
       {combat && <RoundNews combat={combat} />}
+      {active && <HitsWaiting campaign={c} own={own} onSave={onSave} />}
       {active && <AskResults campaign={c} onSave={onSave} />}
       {order.length > 0 && <ol className="flex flex-col">{order.map(fighter)}</ol>}
       {bar}

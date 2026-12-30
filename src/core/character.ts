@@ -7,6 +7,7 @@ import { z } from "zod";
 import { isSafeImageUrl } from "./packSecurity";
 import { Ability, Modifier, Ref, Resource, Ruleset } from "./schema";
 import { ActivityEvent } from "./activity";
+import { CharacterBattle } from "./battleRecords";
 import { Band, weave } from "./tapestry";
 import { defineFormat, NEWER, upgrade } from "./versions";
 import { DEFAULT_RULESET } from "./rulesets";
@@ -65,7 +66,7 @@ export const CHARACTER_RECORD = defineFormat({
   kind: "character",
   field: "v",
   oldest: "readableFrom",
-  current: 16,
+  current: 17,
   steps: [
     {
       to: 2,
@@ -165,6 +166,8 @@ export const CHARACTER_RECORD = defineFormat({
     { to: 15, what: "Steps a locked character is still working on (unfinished)", up: (c: Old) => c, older: true },
     // The sessions still in its log are sewn already.
     { to: 16, what: "Its tapestry: what each session left on it (tapestry)", up: (c: Old) => (c.tapestry || !Array.isArray(c.log) ? c : { ...c, tapestry: weave([], c.log, 0) }), older: true },
+    // Nothing to change: nothing done on a battle map yet.
+    { to: 17, what: "What its player does on the battle map: a move, a spell's area, damage sent to the GM (battle)", up: (c: Old) => c, older: true },
   ],
 });
 
@@ -343,6 +346,8 @@ export const Character = z.preprocess(
       .array(z.object({ id: z.string().max(100), result: z.number().int() }))
       .max(200)
       .default([]),
+    /** What its player does on the battle map (core/battle.ts). */
+    battle: CharacterBattle.default({ hits: [] }),
     /** Bought in the campaign's shops, so their shelves empty for everyone. */
     purchases: z.array(Purchase).max(2_000).default([]),
     /** What it sold, newest last, for the GM's ledger (core/ledger.ts). */

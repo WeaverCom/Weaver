@@ -9,13 +9,16 @@ import type { Character } from "../../core/character";
 import { playerView } from "../../core/lore";
 import { Button, Note } from "../kit";
 import { partyFace } from "../Portrait";
+import type { ContentRegistry } from "../../core/registry";
+import { usePlayerBattle } from "./Battle";
 import { MapView } from "./MapView";
 import { revealContext } from "../../core/worldSearch";
 import { t } from "@/i18n";
 
 const seenKey = (campaignId: string) => `weaver.shownMap.${campaignId}`;
 
-export function ShownMapNotice({ campaign: c, characters }: { campaign?: Campaign; characters: Character[] }) {
+export function ShownMapNotice({ campaign: c, characters, registry, onChange }: { campaign?: Campaign; characters: Character[]; registry: ContentRegistry; onChange: (c: Character) => void }) {
+  const play = usePlayerBattle(c, characters, registry, onChange);
   const [open, setOpen] = useState(false);
   const showing = c?.role === "player" ? c.showing : undefined;
   const lore = c && showing ? playerView(c.lore, revealContext(c, characters)) : undefined;
@@ -55,7 +58,8 @@ export function ShownMapNotice({ campaign: c, characters }: { campaign?: Campaig
           startFull
           onExitFull={() => setOpen(false)}
           onOpenEntry={() => setOpen(false)}
-          combat={c.combat}
+          combat={play?.combat ?? c.combat}
+          battle={play?.battle}
           showingId={showing.entryId}
         />
       )}

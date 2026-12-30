@@ -4,7 +4,7 @@
   "createdAt": "2026-12-01T10:00:00.000Z",
   "characters": [
     {
-      "v": 16,
+      "v": 17,
       "readableFrom": 13,
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Aria Vell",
@@ -51,6 +51,9 @@
           "result": 14
         }
       ],
+      "battle": {
+        "hits": []
+      },
       "purchases": [
         {
           "id": "buy-1",
@@ -428,7 +431,7 @@
       "backgroundRef": "srd-5-2:soldier"
     },
     {
-      "v": 16,
+      "v": 17,
       "readableFrom": 13,
       "id": "00000000-0000-4000-8000-000000000014",
       "name": "Brom Ironhand",
@@ -470,6 +473,9 @@
       },
       "replies": [],
       "asked": [],
+      "battle": {
+        "hits": []
+      },
       "purchases": [],
       "sales": [],
       "unfinished": [],
@@ -797,11 +803,12 @@
           "rare"
         ],
         "shareRolls": false,
-        "haggling": "gm"
+        "haggling": "gm",
+        "tokenMoves": "turn"
       },
       "party": [
         {
-          "v": 16,
+          "v": 17,
           "readableFrom": 13,
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "Aria Vell",
@@ -848,6 +855,9 @@
               "result": 14
             }
           ],
+          "battle": {
+            "hits": []
+          },
           "purchases": [
             {
               "id": "buy-1",

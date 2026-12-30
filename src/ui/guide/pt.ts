@@ -375,6 +375,9 @@ const pt: GuideText = {
         },
         { tip: "Em **Combate**, **Novo combate** prepara um combate com antecedência; o botão de reproduzir carrega-o quando começa. Os jogadores não veem nada dele até começar o combate." },
         {
+          tip: "**Mapa de combate** em **Combate** abre o combate num mapa do seu mundo, ou numa grelha vazia feita na hora. Os jogadores abrem-no em **Jogar**: no seu turno arrastam a sua peça, tocam em quem atingirem, põem a **Área** de uma magia e enviam o dano. Conta quando clicar em **Aceitar**; toque antes num nome para metade ou nenhum. As **Definições** no painel lateral do mapa dizem quando os jogadores se podem mover.",
+        },
+        {
           tip: "Em **Som**, escolha uma cena (uma taberna, uma tempestade no mar) e carregue em **Tocar**. Defina a quantidade de cada som, de poucos clientes na taberna a uma sala cheia, e o seu volume; adicione sons e música, também **deste dispositivo**. Toca só no seu dispositivo e continua enquanto usa o resto do Weaver: o botão da nota musical muda a cena ou para-a.",
         },
       ],
