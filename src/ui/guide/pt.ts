@@ -303,6 +303,9 @@ const pt: GuideText = {
         {
           p: "Sem ligação, os jogadores enviam o ficheiro da personagem ao Mestre (**⋯ > Exportar para ficheiro**) e o Mestre adiciona-o com **Adicionar ficheiros de personagem…** no separador **Grupo**.",
         },
+        {
+          p: "**Começar a partir de uma aventura.** **Nova campanha** também oferece **O Sino Afogado**, uma aventura curta que vem com o Weaver, e qualquer ficheiro de aventura que lhe derem (**Uma aventura de um ficheiro…**). Está tudo preparado: **Sessões > Cenas** guia-o, com palavras para ler em voz alta, quem lá está e o combate à mão. Para partilhar uma campanha sua da mesma maneira, abra o menu **⋯** e escolha **Fazer dela uma aventura**.",
+        },
       ],
     },
     {

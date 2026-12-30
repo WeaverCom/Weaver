@@ -18,6 +18,22 @@ export const Prep = z.object({
 });
 export type Prep = z.infer<typeof Prep>;
 
+/** One part of the story the GM has ready (core/scenes.ts): what to read out, what's there, and what may happen. */
+export const Scene = z.object({
+  id: Id,
+  title: z.string().min(1).max(200),
+  /** Read out to the players. */
+  read: z.string().max(5_000).default(""),
+  /** For the GM: what's going on, and where it may lead. */
+  notes: z.string().max(10_000).default(""),
+  /** World entries, prepared fights and handouts it brings in. */
+  entryIds: z.array(Id).max(50).default([]),
+  encounterIds: z.array(Id).max(20).default([]),
+  handoutIds: z.array(Id).max(50).default([]),
+  done: z.boolean().default(false),
+});
+export type Scene = z.infer<typeof Scene>;
+
 /** Something people say (core/rumours.ts). */
 export const Rumour = z.object({
   id: Id,

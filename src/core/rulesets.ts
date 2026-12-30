@@ -39,9 +39,25 @@ export interface Authoring {
 }
 
 /** Entry kinds of a class-based 5e ruleset. */
-export const CLASS_KINDS: EntityKind[] = ["class", "subclass", "species", "background", "feat", "optional-feature", "spell", "item", "condition", "language", "creature", "rule", "table", "lore"];
+export const CLASS_KINDS: EntityKind[] = [
+  "class",
+  "subclass",
+  "species",
+  "background",
+  "feat",
+  "optional-feature",
+  "spell",
+  "item",
+  "condition",
+  "language",
+  "creature",
+  "rule",
+  "table",
+  "lore",
+  "adventure",
+];
 /** Entry kinds that work in a game system defined by a pack (no classes, species or spells). */
-export const SYSTEM_KINDS: EntityKind[] = ["system", "feat", "item", "condition", "creature", "rule", "table", "lore"];
+export const SYSTEM_KINDS: EntityKind[] = ["system", "feat", "item", "condition", "creature", "rule", "table", "lore", "adventure"];
 
 const DND_STEPS = [
   msg("Start a pack for this ruleset. It builds on the core rules, so your entries can point at its classes, spells and items."),

@@ -19,7 +19,7 @@ import { defineFormat, NEWER, upgrade } from "./versions";
 export const PACK_FORMAT = defineFormat({
   kind: "pack",
   field: "manifest.schemaVersion",
-  current: 4,
+  current: 5,
   steps: [
     {
       to: 2,
@@ -36,6 +36,8 @@ export const PACK_FORMAT = defineFormat({
       what: "Effects on ability scores and critical hits, worth a level or an ability's modifier; saving throws, weapon dice, half proficiency and dice from features; casts that spend no slot",
       up: (p) => (Array.isArray(p.content) ? { ...p, content: addRuleNumbers(structuredClone(p.content)) } : p),
     },
+    // Nothing to change: no pack had one.
+    { to: 5, what: "Adventures: whole campaigns to start from", up: (p) => p },
   ],
 });
 export const SCHEMA_VERSION = PACK_FORMAT.current;
@@ -1014,6 +1016,23 @@ export const LoreDef = EntityBase.extend({
   target: Ref,
 });
 
+const Range = (max: number) => z.object({ min: z.number().int().min(1).max(max), max: z.number().int().min(1).max(max) }).refine((r) => r.min <= r.max, "min can't be above max");
+
+/**
+ * An adventure: a campaign prepared by one GM for others to start from (core/adventure.ts makes and reads them).
+ * Its campaign is kept as it was saved, with a format number of its own, so an older adventure is brought up to
+ * date by the same steps as any campaign.
+ */
+export const AdventureDef = EntityBase.extend({
+  kind: z.literal("adventure"),
+  /** The character levels and the number of players it was written for. */
+  levels: Range(20).optional(),
+  players: Range(20).optional(),
+  /** About how many sessions it takes. */
+  sessions: z.number().int().min(1).max(200).optional(),
+  campaign: z.record(z.string(), z.unknown()),
+});
+
 export const Entity = z.discriminatedUnion("kind", [
   ClassDef,
   SubclassDef,
@@ -1030,6 +1049,7 @@ export const Entity = z.discriminatedUnion("kind", [
   TableDef,
   LoreDef,
   SystemDef,
+  AdventureDef,
 ]);
 export type Entity = z.infer<typeof Entity>;
 /** What converters produce: schema defaults (empty lists, flags) may be omitted and are filled on validation. */
@@ -1051,6 +1071,7 @@ export const ENTITY_KINDS = [
   "rule",
   "table",
   "lore",
+  "adventure",
 ] as const satisfies readonly EntityKind[];
 export type ClassDef = z.infer<typeof ClassDef>;
 export type SubclassDef = z.infer<typeof SubclassDef>;

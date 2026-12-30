@@ -1,0 +1,3 @@
+- **Adventures**: start a campaign from a prepared one. **New campaign** offers The Drowned Bell, the adventure that comes with Weaver, and any adventure file you're given, with its ready heroes if you want them.
+- **Scenes**, in a campaign's Sessions: the story one scene at a time, with words to read out, your notes, who's there, a button for the fight it may come to and handouts to give the players. The campaign's first page says which scene you're at. Players never see any of it.
+- **Make an adventure of it**, in a campaign's ⋯ menu, turns a campaign of yours into a file other GMs can start from. What comes from private packs, your players, session notes and the campaign's connection stay with you.

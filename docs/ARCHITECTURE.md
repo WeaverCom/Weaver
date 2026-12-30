@@ -56,6 +56,8 @@ src/
     livingWorld.ts what moves while days pass in that calendar: schemes, weather, and the list of what changed
     tactics.ts     how a foe fights in three steps, suggested from its stat block
     gmRecords.ts   the shapes of the GM's tools below; what's GM only is emptied in campaign.ts (NOTHING_OF_THE_GM)
+    scenes.ts      the story, scene by scene: what to read out, who's there, its fights and handouts
+    adventure.ts   a campaign as a pack others start from: two lists say what may travel, and private packs' content never does
     prepare.ts     who may turn up next session, and the draft of "Last time on…"
     rumours.ts, secrets.ts, standing.ts  what people say, clues left to find, what factions think of the party
     travel.ts      a journey on a map with a scale, a day at a time through livingWorld.ts

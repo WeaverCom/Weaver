@@ -241,7 +241,7 @@ function Faces({ campaign: c, onSave }: { campaign: Campaign; onSave: Save }) {
   );
 }
 
-const EntryText = ({ entry: e }: { entry: LoreEntry }) => {
+export const EntryText = ({ entry: e }: { entry: LoreEntry }) => {
   const fields = e.fields.filter((f) => f.value.trim());
   if (!fields.length && !e.dmNote.trim()) return <p className="text-sm text-ink-soft">{t("Nothing written yet.")}</p>;
   return (

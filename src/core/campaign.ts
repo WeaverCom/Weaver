@@ -17,7 +17,7 @@ import { AbilityMethod, scoresWithFeats } from "./abilities";
 import { Character, HpMethod, Limit, Offer, totalLevel } from "./character";
 import { ContentRule } from "./contentRules";
 import { Ruleset, TableRow } from "./schema";
-import { Downtime, FightEvent, Journey, LedgerEntry, Prep, Rumour, Secret, Standing } from "./gmRecords";
+import { Downtime, FightEvent, Journey, LedgerEntry, Prep, Rumour, Scene, Secret, Standing } from "./gmRecords";
 import { withChanges } from "./ledger";
 import { shopForPlayers } from "./standing";
 import { sharedCalendar, WorldCalendar, WorldDate } from "./worldCalendar";
@@ -296,7 +296,7 @@ export const CAMPAIGN_RECORD = defineFormat({
   kind: "campaign",
   field: "v",
   oldest: "readableFrom",
-  current: 12,
+  current: 13,
   steps: [
     // Nothing to change: both start empty.
     { to: 2, what: "Booked sessions and polls on when to play (schedule), and the players' answers on the board (board.replies)", up: (c) => c },
@@ -324,6 +324,8 @@ export const CAMPAIGN_RECORD = defineFormat({
     { to: 11, what: "The GM's ledger: deals and changes on the players' characters (ledger)", up: (c) => c, older: true },
     // Nothing to change: the display follows the game as before. Players never get it.
     { to: 12, what: "The party's characters, or a map in any fight, on the table display (display.scene)", up: (c) => c, older: true },
+    // Nothing to change: it starts empty. Players never get it.
+    { to: 13, what: "The story, scene by scene (scenes)", up: (c) => c, older: true },
   ],
 });
 
@@ -457,6 +459,7 @@ const NOTHING_OF_THE_GM = {
   rumours: [],
   standings: [],
   secrets: [],
+  scenes: [],
   journey: undefined,
   ledger: [],
 };
@@ -548,6 +551,8 @@ const CampaignShape = z.object({
   rumours: z.array(Rumour).max(500).default([]),
   standings: z.array(Standing).max(200).default([]),
   secrets: z.array(Secret).max(300).default([]),
+  /** GM only: the story, in the order it's likely to happen. */
+  scenes: z.array(Scene).max(200).default([]),
   journey: Journey.optional(),
   /** GM only: what players bought, sold, gave and changed by hand (core/ledger.ts), newest last. */
   ledger: z.array(LedgerEntry).max(1_000).default([]),

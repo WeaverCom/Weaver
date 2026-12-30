@@ -305,6 +305,9 @@ const es: GuideText = {
           },
         },
         { p: "Sin conexión, los jugadores envían el archivo de su personaje al GM (**⋯ > Exportar a un archivo**) y el GM lo añade con **Añadir archivos de personaje…** en la pestaña **Grupo**." },
+        {
+          p: "**Empezar desde una aventura.** **Nueva campaña** también ofrece **La campana ahogada**, una aventura corta que viene con Weaver, y cualquier archivo de aventura que te den (**Una aventura de un archivo…**). Todo está preparado: **Sesiones > Escenas** te guía, con palabras para leer en voz alta, quién está ahí y el combate a mano. Para compartir una campaña tuya igual, abre su menú **⋯** y elige **Hacer de ella una aventura**.",
+        },
       ],
     },
     {

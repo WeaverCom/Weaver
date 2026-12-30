@@ -476,7 +476,7 @@ export function CombatTracker({
           <EventsEditor from={combat.round} events={combat.events ?? []} onChange={(events) => onSave({ ...c, combat: { ...combat, events } })} />
         </Disclosure>
       )}
-      <PreparedFights campaign={c} registry={registry} system={system} onSave={onSave} tactics={tactics} />
+      <PreparedFights campaign={c} registry={registry} onSave={onSave} tactics={tactics} />
 
       <EndFight
         open={ending}

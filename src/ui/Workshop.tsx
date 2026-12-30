@@ -532,7 +532,8 @@ function PackEditor({
             aria-label={t("Kind of entry")}
             value={addKind}
             onValueChange={(v) => setAddKind(v as EntityKind)}
-            options={KINDS.map((k) => ({ value: k, label: t(KIND_LABELS[k]) }))}
+            // An adventure is made from a campaign, not written as an entry.
+            options={KINDS.filter((k) => k !== "adventure").map((k) => ({ value: k, label: t(KIND_LABELS[k]) }))}
           />
           <Button
             onClick={() => {
@@ -694,6 +695,8 @@ function RulesetCard({
   );
 }
 
+const ADVENTURE_FIELDS = ["name", "description", "levels", "players", "sessions"];
+
 function EntryEditor({
   entry,
   packId,
@@ -795,7 +798,11 @@ function EntryEditor({
             }}
           />
         ) : mode === "form" ? (
-          <EntryForm kind={entry.kind} value={draft} onChange={setDraft} registry={refRegistry} system={systemCtx} />
+          <>
+            {/* What's inside comes from the campaign it was made of. */}
+            {entry.kind === "adventure" && <Note>{t("To change the adventure itself, start it, change the campaign and make an adventure of it again.")}</Note>}
+            <EntryForm kind={entry.kind} value={draft} onChange={setDraft} registry={refRegistry} system={systemCtx} only={entry.kind === "adventure" ? ADVENTURE_FIELDS : undefined} />
+          </>
         ) : (
           <>
             <p className="text-sm text-ink-soft">{t("The same entry as data, for people who like to edit it directly. Changes here show up in the form.")}</p>

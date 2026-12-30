@@ -4,7 +4,7 @@
   "mode": "co-dm",
   "exportedAt": "2026-12-01T10:00:00.000Z",
   "campaign": {
-    "v": 12,
+    "v": 13,
     "readableFrom": 10,
     "id": "fixture0-campaign",
     "name": "Fixture campaign",
@@ -744,6 +744,22 @@
             "state": "found"
           }
         ]
+      }
+    ],
+    "scenes": [
+      {
+        "id": "scene-1",
+        "title": "The mill",
+        "read": "Rain on the wheel.",
+        "notes": "She lies.",
+        "entryIds": [
+          "bell-1"
+        ],
+        "encounterIds": [
+          "fight-1"
+        ],
+        "handoutIds": [],
+        "done": true
       }
     ],
     "ledger": [

@@ -763,7 +763,7 @@
   ],
   "campaigns": [
     {
-      "v": 12,
+      "v": 13,
       "readableFrom": 10,
       "id": "fixture0-campaign",
       "name": "Fixture campaign",
@@ -1503,6 +1503,22 @@
               "state": "found"
             }
           ]
+        }
+      ],
+      "scenes": [
+        {
+          "id": "scene-1",
+          "title": "The mill",
+          "read": "Rain on the wheel.",
+          "notes": "She lies.",
+          "entryIds": [
+            "bell-1"
+          ],
+          "encounterIds": [
+            "fight-1"
+          ],
+          "handoutIds": [],
+          "done": true
         }
       ],
       "ledger": [

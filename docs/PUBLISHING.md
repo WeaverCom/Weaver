@@ -5,6 +5,7 @@ A pack is a JSON file (or a `.zip` with `pack.json` at the root plus images). An
 ## 1. Make it
 
 - **In the app:** open the **Workshop** tab, create a pack, add entries from templates (or copy an existing entry from a public pack and change it), and fix everything the **Check** panel reports.
+- **An adventure:** open the campaign, then **⋯ > Make an adventure of it**. The file is a pack with one `adventure` entry, and other GMs open it from **New campaign**. What's in private packs stays behind (only the names you wrote show), and so do players, session notes and the campaign's connection.
 - **By hand:** start from `examples/packs/college-of-embers/pack.json` and point your editor at `schema/pack.schema.json` for validation. The rules data you can use (modifiers, granted spells, resources, spell choices, AC formulas...) is listed in `docs/ARCHITECTURE.md` under "Rules as data".
 
 Use `packId:entityId` to build on other packs (e.g. a subclass with `"classRef": "srd-5-2:bard"`) and list those packs in `dependencies`.

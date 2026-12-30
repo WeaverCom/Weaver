@@ -120,6 +120,15 @@ export function sampleCampaign(registryFor: (c: Campaign) => ContentRegistry): C
     return def ? [{ id: id(), name: def.name, creatureRef: def.ref, count, notes: "" }] : [];
   };
   const now = new Date().toISOString();
+  const [fight, letter] = [id(), id()];
+  const scene = (title: string, read: string, notes: string, entries: LoreEntry[], more: { encounterIds?: string[]; handoutIds?: string[] } = {}) => ({
+    id: id(),
+    title,
+    read,
+    notes,
+    entryIds: entries.map((e) => e.id),
+    ...more,
+  });
 
   return Campaign.parse({
     ...base,
@@ -168,9 +177,56 @@ export function sampleCampaign(registryFor: (c: Campaign) => ContentRegistry): C
         ].map((text) => ({ text })),
       },
     ],
+    scenes: [
+      scene(
+        t("Fog on the pier"),
+        t(
+          "You smell Harrowmere before you see it: tar, smoke and cold water. Then the fog opens on a village standing on legs, lamps lit at noon, and people on every bridge, listening. There should be a bell. There isn't.",
+        ),
+        t("Ask each player what brought their hero here. An old woman waves them into @[The Dry Oar] before anyone else speaks to them."),
+        [village, girl],
+      ),
+      scene(
+        t("Soup at The Dry Oar"),
+        t("The innkeeper puts down four bowls nobody ordered. “Eat. Then find our bell,” she says, wiping a mug that is already clean."),
+        t("@[Old Maren] offers the quest and lies about the night it was taken. @[Tobin Reed] wants to talk, but not in front of her. The tower's lock isn't broken: that's the first clue."),
+        [inn, maren, tobin, quest],
+      ),
+      scene(
+        t("What Tobin kept"),
+        t("Tobin unrolls a wet blanket on the bed. Inside lies a tongue of bronze as long as your arm. “They have the bell,” he whispers. “It can't speak without this.”"),
+        t("He heard singing under the water, from @[The Sunken Chapel]. Low tide comes at dusk and lasts an hour. If they doubt him, he gives them the page he tore from the last reeve's log."),
+        [tobin],
+        { handoutIds: [letter] },
+      ),
+      scene(
+        t("An hour of low tide"),
+        t("The sea draws back like a breath. Out of the mud stand a roof, half a tower and, under the arch, your bell. Figures in wet robes turn to look at you, all at once."),
+        t("@[The Quiet Choir] keeps watch. They were the last reeve's crew, and they answer to their own names. Whoever remembers one can win a round of talking."),
+        [tower, choir],
+        { encounterIds: [fight] },
+      ),
+      scene(
+        t("The bell comes home"),
+        t("One stroke, and the fog lifts off the water like a cloth off a table. Far out, small and dark, forty boats turn for home."),
+        t("If the Choir rang it first, something answered: decide what sleeps below. Who tells the village what @[Old Maren] did? Give them their reward, and ask what they do next."),
+        [village, maren],
+      ),
+    ],
+    handouts: [
+      {
+        id: letter,
+        title: t("A page from the reeve's log"),
+        body: t(
+          "Third night. The crew sings now, all of them, and I don't know the song. My girl knows it. She says the bell keeps something asleep. I mean to sail us home before she learns the last verse.",
+        ),
+        hidden: true,
+        updatedAt: now,
+      },
+    ],
     encounters: [
       {
-        id: id(),
+        id: fight,
         name: t("The Choir at low tide"),
         notes: t("If Tobin's clapper is shown, half of them hesitate for a round."),
         party: true,

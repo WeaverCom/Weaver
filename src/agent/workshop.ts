@@ -274,7 +274,8 @@ export const workshopTools: AssistantTool[] = [
   tool({
     name: "entry_format",
     description: "The exact format of one kind of entry (a JSON Schema) and a filled-in example. Read it before writing an entry of that kind; entries that don't fit are refused.",
-    inputSchema: z.object({ kind: z.enum(ENTITY_KINDS), ruleset: z.string().optional() }),
+    // Adventures are made from a campaign, not written entry by entry.
+    inputSchema: z.object({ kind: z.enum(ENTITY_KINDS).exclude(["adventure"]), ruleset: z.string().optional() }),
     run: ({ kind, ruleset }) => JSON.stringify({ schema: kindSchema(kind), example: template(kind, `new-${kind}`, { ruleset: ruleset ?? "5e-2024" }) }),
   }),
   tool({
