@@ -85,9 +85,9 @@ the content of packs people choose to install (report those under "Report conten
 
 ## Report content or ask for removal
 
-Weaver bundles only the System Reference Documents 5.1 and 5.2 (CC-BY-4.0). It does not host, distribute or
-check any other content: packs are made, imported and shared by their authors, and private packs stay on the
-user's device.
+Weaver bundles only openly licensed rules: the System Reference Documents 5.1 and 5.2 and, in Vow and Thread, rules
+based on the Ironsworn System Reference Document (all CC-BY-4.0). It does not host, distribute or check any other
+content: packs are made, imported and shared by their authors, and private packs stay on the user's device.
 
 If you believe something in this repository (code, docs, a bundled or example pack) infringes your rights,
 open an issue at <https://github.com/WeaverCom/Weaver/issues> titled "Content report" or use the private reporting above, and tell us:

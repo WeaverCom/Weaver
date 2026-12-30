@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Weaver bundles only the SRD 5.1 and 5.2 (CC-BY-4.0). Packs that people make and share elsewhere are their authors' responsibility; this form is for material **in this repository**. You can also write privately to theweavercom@gmail.com.
+        Weaver bundles only openly licensed rules: the SRD 5.1 and 5.2, and Vow and Thread, based on the Ironsworn SRD (all CC-BY-4.0). Packs that people make and share elsewhere are their authors' responsibility; this form is for material **in this repository**. You can also write privately to theweavercom@gmail.com.
   - type: input
     id: where
     attributes:
