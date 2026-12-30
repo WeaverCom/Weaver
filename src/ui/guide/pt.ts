@@ -313,6 +313,9 @@ const pt: GuideText = {
       title: "Ligar o grupo",
       body: [
         {
+          p: "**Jogam na mesma sala?** Clique em **Abrir a mesa de hoje** na primeira página da campanha. Cada jogador lê o código do seu ecrã com a câmara do telemóvel, e o Mestre lê o que lhes aparece. A partir daí todos os ecrãs acompanham o jogo: lançamentos, pontos de vida, turnos e mapas. Todos têm de estar no mesmo Wi-Fi (o ponto de acesso de um telemóvel também serve), nada passa pela internet, e termina quando a fechar. A aplicação para Linux ainda não consegue fazer isto: use aí o site.",
+        },
+        {
           p: "Ligar faz com que personagens e alterações às regras viajem sozinhas, sem trocar ficheiros. Só o Mestre configura: abra a campanha e clique numa das duas opções na caixa amarela **Ligar o grupo**. Abre-se um guia passo a passo.",
         },
         {

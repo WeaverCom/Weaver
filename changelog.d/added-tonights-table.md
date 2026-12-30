@@ -1,0 +1,2 @@
+- **Tonight's table**: playing in the same room, everyone's phone or laptop follows the game at once: rolls, hit points, turns and maps. The GM opens a table, each player scans the code on the GM's screen, and the GM scans theirs. No account, no server and no internet: the devices connect to each other over the Wi-Fi, encrypted, and nobody gets in without the GM's camera seeing their code.
+- At the table, a player without a character can **take a hero** the GM has ready.

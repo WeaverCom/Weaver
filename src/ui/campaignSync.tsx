@@ -4,16 +4,17 @@
  * devices and handles anything that needs a decision, and where a player connects their device.
  */
 import { useState, useSyncExternalStore } from "react";
-import { Copy, ExternalLink, FolderSync, RefreshCw, Unplug, UserCheck, UserX } from "lucide-react";
+import { Armchair, Copy, ExternalLink, FolderSync, RefreshCw, Unplug, UserCheck, UserX } from "lucide-react";
 import { toast } from "sonner";
-import { mergeParty, touch, type Campaign, type LockedSection } from "../core/campaign";
+import { joinCampaign, linkedOnline, mergeParty, touch, type Campaign, type LockedSection } from "../core/campaign";
 import type { Character } from "../core/character";
-import { folderTransport, NotApprovedError, syncCampaign, type CampaignCursor, type CampaignTransport, type Notice } from "../core/campaignSync";
+import { folderTransport, NotApprovedError, syncCampaign, type CampaignCursor, type CampaignSyncResult, type CampaignTransport, type Notice } from "../core/campaignSync";
 import { stillWaiting } from "../core/invite";
 import { newCampaignKey } from "../core/seal";
 import { chooseFolder, folderSyncSupported, forgetFolder, loadFolder, reconnectFolder } from "../platform/syncFolder";
 import { claimProject, FIRESTORE_RULES, firebaseTransport, parseFirebaseConfig, UnreachableError, type FirebaseTransport, type Member } from "../platform/firebase";
 import { getIdentity } from "../platform/identityStore";
+import { tableSupported } from "../platform/table";
 import { Button, ChoiceCard, cx, inputClass, Note } from "./kit";
 import type { WizardKind } from "./guide/ConnectWizard";
 import { ConnectWizard } from "./screens";
@@ -22,6 +23,7 @@ import { ask } from "./confirm";
 import { InviteButton } from "./Invite";
 import { askIfTaken } from "./firebaseOwner";
 import { notify } from "./notifications";
+import { openTable, prepareRound } from "./table/tonight";
 import { t } from "@/i18n";
 
 type Status = "ready" | "needs-folder" | "needs-permission" | "needs-name" | "pending" | "declined";
@@ -81,6 +83,103 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let running = false;
 let again = false;
 let lastRound = 0;
+// ---- tonight's table (ui/table/tonight.ts) ----
+
+interface OpenTable {
+  transport: CampaignTransport;
+  cursor: CampaignCursor;
+  /** Last time everything there was gone over again. */
+  whole: number;
+  running?: boolean;
+  again?: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+}
+const tables = new Map<string, OpenTable>();
+/** Going over everything again, for what a change made in the same instant may have covered. */
+const WHOLE_MS = 5000;
+
+/** The connection to the devices at the table, while there is one. */
+export function setTable(campaignId: string, transport: CampaignTransport | undefined) {
+  const old = tables.get(campaignId);
+  clearTimeout(old?.timer);
+  if (transport) {
+    if (old?.transport === transport) return;
+    tables.set(campaignId, { transport, cursor: { sent: {} }, whole: 0 });
+  } else tables.delete(campaignId);
+}
+
+/** A round with the devices at the table: right away, and once more if something changed meanwhile. */
+export function syncTableNow(id: string) {
+  const table = tables.get(id);
+  if (!table) return;
+  if (table.running) {
+    table.again = true;
+    return;
+  }
+  table.running = true;
+  void tableRound(id, table)
+    .catch((e) => console.error("table round failed", e))
+    .finally(() => {
+      table.running = false;
+      if (table.again) {
+        table.again = false;
+        syncTableNow(id);
+      }
+    });
+}
+
+async function tableRound(id: string, table: OpenTable) {
+  if (!handlers) return;
+  const [campaigns, characters] = await Promise.all([handlers.getCampaigns(), handlers.getCharacters()]);
+  const c = campaigns.find((x) => x.id === id);
+  if (!c?.link) return;
+  const whole = Date.now() - table.whole > WHOLE_MS;
+  if (whole) table.whole = Date.now();
+  else {
+    clearTimeout(table.timer);
+    table.timer = setTimeout(() => syncTableNow(id), WHOLE_MS);
+  }
+  if (c.role === "dm") prepareRound(c, new Set(characters.map((x) => x.id)), whole);
+  const r = await round(c, characters, table.transport, table.cursor);
+  if (!r) {
+    table.again = true;
+    return;
+  }
+  table.cursor = r.cursor;
+  const news = r.notices.filter((n) => n.kind !== "newer");
+  if (news.length) patch(id, { notices: [...news, ...(states[id]?.notices ?? []).filter((n) => !news.some((x) => JSON.stringify(x) === JSON.stringify(n)))].slice(0, 20) });
+}
+
+/** What was saved here while a round was under way isn't undone by what the round brings. */
+let saving: Promise<unknown> = Promise.resolve();
+
+/**
+ * One round through one transport, and what it changed saved. Undefined when this device changed the same things
+ * meanwhile: the round is to be done again, from what's here now.
+ */
+async function round(c: Campaign, characters: Character[], tr: CampaignTransport, cursor: CampaignCursor | undefined): Promise<CampaignSyncResult | undefined> {
+  const me = await getIdentity();
+  const mine = c.role === "player" ? characters.filter((x) => x.campaignId === c.id) : [];
+  const gone = Object.keys(cursor?.sent ?? {}).filter((id) => !mine.some((x) => x.id === id));
+  const openSections = handlers?.openSections && ((ch: Character) => handlers!.openSections!(c, ch));
+  const r = await syncCampaign(tr, c, { signer: me.signing, cursor, mine, gone, openSections });
+  if (!r.campaign) return r;
+  const brought = r.campaign;
+  const save = saving.then(async () => {
+    const now = (await handlers!.getCampaigns()).find((x) => x.id === c.id);
+    // Deleted meanwhile: it stays deleted.
+    if (!now) return true;
+    if (now.updatedAt === c.updatedAt) await handlers!.applyCampaign(brought);
+    else if (c.role === "player") await handlers!.applyCampaign(joinCampaign(now, brought));
+    else if (JSON.stringify([now.party, now.keys, now.ledger]) === JSON.stringify([c.party, c.keys, c.ledger]))
+      await handlers!.applyCampaign(touch({ ...now, party: brought.party, keys: brought.keys, ledger: brought.ledger }));
+    else return false;
+    return true;
+  });
+  saving = save.catch(() => undefined);
+  return (await save) ? r : undefined;
+}
+
 /** While the Campaigns page is open, look for changes often; otherwise rarely (Firebase's free quota). */
 let fast = false;
 export const setCampaignPageOpen = (open: boolean) => {
@@ -129,7 +228,8 @@ const store = {
 export const rememberName = (campaignId: string, name: string) => store.set(nameKey(campaignId), name.trim() || t("A player"));
 
 async function transportFor(c: Campaign): Promise<CampaignTransport | undefined> {
-  if (!c.link) return undefined;
+  // A table has its own rounds, while it's open.
+  if (!c.link || c.link.kind === "table") return undefined;
   if (c.link.kind === "firebase") return firebaseTransport(c.link, c.id);
   const f = await loadFolder(folderKey(c.id));
   if (f.status === "ready") return folderTransport(f.store);
@@ -144,15 +244,13 @@ async function syncOne(c: Campaign, characters: Character[]) {
   if (!tr) return;
   patch(c.id, { busy: true, error: undefined });
   try {
-    const me = await getIdentity();
-    const cursor = store.get<CampaignCursor>(cursorKey(c.id));
-    const mine = c.role === "player" ? characters.filter((x) => x.campaignId === c.id) : [];
-    const gone = Object.keys(cursor?.sent ?? {}).filter((id) => !mine.some((x) => x.id === id));
-    const openSections = handlers?.openSections && ((ch: Character) => handlers!.openSections!(c, ch));
-    const r = await syncCampaign(tr, c, { signer: me.signing, cursor, mine, gone, openSections });
+    const r = await round(c, characters, tr, store.get<CampaignCursor>(cursorKey(c.id)));
     setMisses(c.id, 0);
+    if (!r) {
+      again = true;
+      return;
+    }
     store.set(cursorKey(c.id), r.cursor);
-    if (r.campaign) await handlers?.applyCampaign(r.campaign);
     if (c.role === "dm" && c.link?.kind === "firebase") void claimProject(c.link); // connected before Weaver kept who set a project up
     const requests = c.role === "dm" && c.link?.kind === "firebase" ? await (tr as FirebaseTransport).pendingMembers() : [];
     void notify(
@@ -210,6 +308,11 @@ export async function syncCampaignsNow(only?: string): Promise<void> {
 }
 
 export function scheduleCampaignSync() {
+  // At the table a change is on every screen at once: only so much later that a word being typed goes as one.
+  for (const [id, table] of tables) {
+    clearTimeout(table.timer);
+    table.timer = setTimeout(() => syncTableNow(id), 150);
+  }
   clearTimeout(timer);
   timer = setTimeout(() => void syncCampaignsNow(), 3000);
 }
@@ -386,8 +489,8 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
   const canFolders = folderSyncSupported();
   const sync = useSyncState();
 
-  if (!c.link) {
-    if (!dm) return null;
+  if (!linkedOnline(c.link)) {
+    if (!dm) return c.link ? <Note>{t("Your GM's table connects this campaign: scan their code when you play.")}</Note> : null;
     return (
       <>
         <section className="flex flex-col gap-3 rounded-lg border border-gold/60 bg-gold-wash/40 p-4">
@@ -396,6 +499,15 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
             <p className="max-w-[68ch] text-ink-soft max-md:hidden">{t("Your players' characters appear here by themselves, and your changes reach them. Only you set it up. Pick one:")}</p>
           </div>
           <div className="flex flex-col gap-3 md:flex-row">
+            {tableSupported() && (
+              <ChoiceCard
+                title={t("Tonight's table")}
+                lines={[t("About a minute"), t("Everyone in the same room, on the same Wi-Fi"), t("No account, and nothing online in between")]}
+                cta={t("Open the table")}
+                recommended={!sync.cloud}
+                onClick={() => void openTable(c, onSave)}
+              />
+            )}
             {sync.cloud ? (
               <ChoiceCard
                 title={t("Your Firebase")}
@@ -409,7 +521,7 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
                 title={t("Firebase")}
                 lines={[t("About 10 to 15 minutes"), t("Free, with your Google account"), t("Players use any browser and set up nothing")]}
                 cta={t("Start the step-by-step guide")}
-                recommended
+                recommended={!tableSupported()}
                 onClick={() => setWizard("firebase")}
               />
             )}
@@ -555,6 +667,11 @@ export function CampaignLinkPanel({ campaign: c, onSave, onShare }: { campaign: 
           {s?.status === "ready" && (
             <Button size="sm" disabled={s.busy || (reach === "offline" && c.link.kind === "firebase")} onClick={() => void syncCampaignsNow(c.id)}>
               <RefreshCw className={cx(s.busy && "animate-spin")} /> {t("Sync now")}
+            </Button>
+          )}
+          {dm && tableSupported() && (
+            <Button size="sm" onClick={() => void openTable(c, onSave)}>
+              <Armchair /> {t("Open tonight's table")}
             </Button>
           )}
           {dm && <InviteButton size="sm" campaign={c} />}

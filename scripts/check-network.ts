@@ -7,7 +7,9 @@
  *   - the user's own Firebase project (sync and campaigns, only when they connect it);
  *   - pack registries the user added (downloads only, checked against SHA-256);
  *   - the update check (reads the latest release from GitHub; nothing is sent);
- *   - the service worker check in websiteUpdates.ts (the page's own sw.js, same origin).
+ *   - the service worker check in websiteUpdates.ts (the page's own sw.js, same origin);
+ *   - tonight's table (devices of the same network connected to each other, after people scan each other's codes;
+ *     no server takes part, and none may be named: `iceServers` stays empty).
  *
  * Requests that write to a server (POST, PUT, PATCH, DELETE) are only allowed for the user's own Firebase;
  * the AI SDKs send theirs internally. The desktop side (Rust) must not open sockets or listen on a port.
@@ -30,6 +32,7 @@ const NETWORK_ALLOWED: Record<string, string> = {
   "src/core/registryClient.ts": "registry downloads (GET only)",
   "src/platform/updates.ts": "update check (GET only)",
   "src/platform/websiteUpdates.ts": "service worker check (same origin)",
+  "src/platform/table.ts": "tonight's table (device to device on the local network, no server)",
   "src/platform/licenses.ts": "the app's own licenses.md (same origin)",
 };
 
@@ -48,6 +51,8 @@ const NETWORK = [
   { re: /import\(\s*["'](@anthropic-ai\/sdk|openai|@google\/genai|@tauri-apps\/plugin-http|axios|ky)["']/, what: "HTTP client library" },
 ];
 const WRITE = /method\s*:\s*["'`](POST|PUT|PATCH|DELETE)["'`]/i;
+/** Connections between devices go through no one: not even a server that only tells a device its own address. */
+const GO_BETWEEN = /\b(?:stuns?|turns?):[\w[]|iceServers\s*:(?!\s*\[\s*\])/i;
 const FORM_ACTION = /<form\b[^>]*\baction\s*=/i;
 
 /** Rust: no sockets, no HTTP clients or servers of our own (the updater plugin does its own signed GET). */
@@ -76,6 +81,7 @@ for (const file of files(join(root, "src"), /\.(ts|tsx)$/)) {
     const at = `${rel}:${i + 1}`;
     if (!(rel in NETWORK_ALLOWED)) for (const { re, what } of NETWORK) if (re.test(line)) problems.push(`${at}: ${what} outside the allowed files`);
     if (WRITE.test(line) && !WRITES_ALLOWED.has(rel)) problems.push(`${at}: write request (${line.match(WRITE)![1]}) outside the user's own Firebase`);
+    if (GO_BETWEEN.test(line)) problems.push(`${at}: a STUN or TURN server between devices`);
     if (FORM_ACTION.test(line)) problems.push(`${at}: <form action> would send data to a server`);
   });
 }

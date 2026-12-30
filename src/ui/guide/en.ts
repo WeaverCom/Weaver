@@ -311,6 +311,9 @@ const en: GuideText = {
       title: "Connecting your party",
       body: [
         {
+          p: "**Playing in the same room?** Click **Open tonight's table** on your campaign's first page. Each player scans the code on your screen with their phone's camera, and you scan the one they get. From then on every screen follows the game: rolls, hit points, turns and maps. Everyone has to be on the same Wi-Fi (a phone's hotspot works too), nothing goes over the internet, and it ends when you close it. The desktop app for Linux can't do this yet: use the website there.",
+        },
+        {
           p: "Connecting means characters and rule changes travel by themselves, with no files to swap. Only the GM sets it up: open your campaign and click one of the two options in the yellow **Connect the party** box. A step-by-step guide opens.",
         },
         {

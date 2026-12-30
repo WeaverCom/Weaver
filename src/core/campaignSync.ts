@@ -32,6 +32,12 @@ export interface CampaignTransport {
   /** Throws OwnedElsewhereError when another identity owns that record. */
   writeCharacter(id: string, text: string): Promise<void>;
   removeCharacter(id: string): Promise<void>;
+  /**
+   * A connection from device to device that's encrypted itself, and open for as long as the table is (core/tableHub.ts).
+   * Records are only signed then, not sealed with the campaign's key too, and the campaign goes out only when something
+   * in it that players see has changed.
+   */
+  live?: boolean;
 }
 
 /** The GM hasn't approved this device yet (or declined it). */
@@ -47,6 +53,8 @@ export interface CampaignCursor {
   seenAt?: string;
   /** GM: a fingerprint of the party board last written (it changes with the party, not the campaign's updatedAt). */
   boardSig?: string;
+  /** GM, live transports: a fingerprint of everything last shared. */
+  sharedSig?: string;
   /** The format this Weaver knew when it read something newer without what it didn't know. Once it knows more, it's read again. */
   ahead?: number;
   /** Player: updatedAt of each character last sent. */
@@ -88,13 +96,19 @@ export async function syncCampaign(
   const cursor: CampaignCursor = { sent: {}, ...opts.cursor };
   cursor.sent = { ...cursor.sent };
   const out: CampaignSyncResult = { cursor, sent: 0, received: 0, notices: [] };
-  const key = c.link?.key;
+  const key = t.live ? undefined : c.link?.key;
 
   if (c.role === "dm") {
     // The campaign goes first when it changed: a new one has to exist before its characters can be read.
     const push = async (camp: Campaign) => {
       const shared = sharedCampaign(camp);
+      const sig = t.live ? fingerprint(JSON.stringify({ ...shared, updatedAt: "" })) : undefined;
+      if (sig && sig === cursor.sharedSig) {
+        cursor.pushedAt = camp.updatedAt;
+        return;
+      }
       await t.writeCampaign(await seal(shared, { key, signer: opts.signer }));
+      cursor.sharedSig = sig;
       cursor.pushedAt = camp.updatedAt;
       cursor.boardSig = fingerprint(JSON.stringify(shared.board));
       out.sent++;

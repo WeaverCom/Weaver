@@ -99,9 +99,13 @@ const LinkSecurity = {
 };
 export const CampaignLink = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("folder"), name: z.string().max(200), ...LinkSecurity }),
+  // Nothing in between: the party's devices connect to each other at the table (core/tableHub.ts), and only then.
+  z.object({ kind: z.literal("table"), ...LinkSecurity }),
   z.object({ kind: z.literal("firebase"), apiKey: z.string().min(10).max(100), projectId: z.string().regex(/^[a-z0-9-]{4,40}$/), ...LinkSecurity }),
 ]);
 export type CampaignLink = z.infer<typeof CampaignLink>;
+/** Does the party's connection reach further than the table, so that it's there between sessions too? */
+export const linkedOnline = (link: CampaignLink | undefined): link is Exclude<CampaignLink, { kind: "table" }> => !!link && link.kind !== "table";
 
 /** Something the GM holds for the party, or hands to one character. */
 export const StashItem = z.object({
