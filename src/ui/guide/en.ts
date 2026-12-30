@@ -379,6 +379,27 @@ const en: GuideText = {
       ],
     },
     {
+      id: "solo",
+      title: "Playing without a GM",
+      body: [
+        { p: "No GM, or nobody to play with? Weaver can answer for the world while you play the heroes, alone or together." },
+        {
+          ol: [
+            "In **Campaigns**, choose **Play without a GM**, or tick **Played without a GM** in a campaign's **Rules**. Start empty, or from an adventure.",
+            "**Make a hero**, or bring one you have. Then **Draw a scene** and play it: say what your heroes do, and roll on their sheets.",
+            "When only a GM could know something, **Ask the oracle** a yes or no question, and say how likely a yes is. Sometimes a twist comes with the answer.",
+            "Stuck? Draw **An idea**, **Someone** to meet, **A twist**, or **A fight** your party can take.",
+            "**A villain** has a plan nobody can read. It moves on by itself as scenes take time. Whenever you spoil it, click **We got in the way**.",
+            "In a fight, click **Roll its turn** on a foe: it picks a target, walks there on the battle map and rolls. Nothing counts until you accept it.",
+          ],
+        },
+        {
+          tip: "**End the session** writes what happened into **Sessions** and gives you an empty page. Random tables of your own, or from a pack, named as scenes, people, twists or ideas are used instead of Weaver's.",
+        },
+        { warn: "The scenes of a ready adventure keep notes for a GM. Open **What's in it** only once you've been there." },
+      ],
+    },
+    {
       id: "rules",
       title: "Your own rules (Workshop)",
       body: [

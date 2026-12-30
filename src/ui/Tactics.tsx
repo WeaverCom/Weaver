@@ -29,7 +29,7 @@ export function TacticLine({ campaign: c, foe, registry, round, onOpen }: { camp
       data-tactic
       onClick={onOpen}
       aria-label={t("Tactics of {name}", { name: foe.name })}
-      className="basis-full rounded-md bg-gold-wash/60 px-2.5 py-1.5 text-left text-sm hover:bg-gold-wash max-md:min-w-0 max-md:truncate max-md:py-1"
+      className="min-w-0 flex-1 basis-40 rounded-md bg-gold-wash/60 px-2.5 py-1.5 text-left text-sm hover:bg-gold-wash max-md:truncate max-md:py-1"
     >
       <strong>{stepName(step, plan)}:</strong> {plainMentions(plan[step])}
     </button>

@@ -185,6 +185,8 @@ Tonight's table is the same sync over a connection between two browsers. `core/t
 
 On the battle map, players act through their own character (`core/battle.ts`): their last move, one area and the damage they send travel in `Character.battle`, and the GM's device applies them (`applyMoves` as characters arrive, `takeHit` when the GM accepts). A move counts once, by its time; what the GM answered is kept in `Combat.answers`. The areas players see come from the GM's copy (`Combat.areas`), with their own on top at once (`withOwnActs`). `ui/world/Battle.tsx` has the screens of both sides, and `MapStage` only knows what may be dragged or picked.
 
+A campaign can be played without a GM (`Campaign.story.on`). Its owner is still its `dm` in every technical sense (it's their copy that syncs), but the campaign opens on a Story page (`ui/Story.tsx`): the oracle, scenes, people and twists come from `core/oracle.ts`, fights that fit the party from `core/fightDraft.ts`, and villains are schemes with secret steps, moved on by `core/livingWorld.ts` when scenes take time. `core/foeTurn.ts` plays a foe from its stat block: it only returns a proposal, which the tracker carries out when someone accepts it. Any GM can use it.
+
 ## Assistant
 
 - **Bring your own key.** The user enters a provider API key in Settings. Requests go straight from the webview to the provider (`dangerouslyAllowBrowser` in the Anthropic SDK is fine here: the key belongs to the user and stays on their device). Usage is billed to the user. The key is stored in the OS keychain through a Tauri command (`src-tauri/src/secrets.rs`); if no keychain is available it falls back to app storage, and Settings says so.

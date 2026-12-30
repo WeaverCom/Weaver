@@ -56,6 +56,7 @@ import { LivingWorldView } from "./LivingWorld";
 import { EMPTY, MakeAdventure, SAMPLE, StartFrom, useAdventures } from "./Adventures";
 import { PreparePage } from "./Prepare";
 import { ScenesPage, StoryCard } from "./Scenes";
+import { StoryLog, StoryPage, withoutGm } from "./Story";
 import { openTable, showTable } from "./table/tonight";
 import { tableSupported } from "../platform/table";
 import { RumoursPage } from "./Rumours";
@@ -63,7 +64,7 @@ import { SecretsPage } from "./Secrets";
 import { TravelPage } from "./Travel";
 import { WorldCalendarView, WorldDateInput } from "./WorldCalendarView";
 import { worldDateText } from "../core/worldCalendar";
-import { Badge, Button, cx, Disclosure, Field, fmtMod, inputClass, Note, ON_PANEL, SelectBox, Paged, Tabs } from "./kit";
+import { Badge, Button, Chip, cx, Disclosure, Field, fmtMod, inputClass, Note, ON_PANEL, SelectBox, Paged, Tabs } from "./kit";
 import { partyFace } from "./Portrait";
 import { ask } from "./confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -172,7 +173,7 @@ export function CampaignsView(props: Props) {
   /** Those with no older copy here: a card of their own. */
   const closed = [...tooNew.values()].filter((x) => !campaigns.some((c) => c.id === x.id));
   const none = campaigns.length + closed.length === 0;
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<boolean | "solo">(false);
   const [joining, setJoining] = useState(false);
   const joinFile = useRef<HTMLInputElement>(null);
   const transferFile = useRef<HTMLInputElement>(null);
@@ -274,8 +275,9 @@ export function CampaignsView(props: Props) {
     <>
       {joining && <JoinDialog campaigns={campaigns} text="" onSave={onSave} onJoined={setOpenId} onClose={() => setJoining(false)} />}
       <NewCampaignDialog
-        key={entry?.adventure ? entry.at : 0}
-        open={creating}
+        key={creating === "solo" ? "solo" : entry?.adventure ? entry.at : 0}
+        open={!!creating}
+        solo={creating === "solo"}
         start={entry?.adventure}
         onClose={() => setCreating(false)}
         rulesets={props.rulesets}
@@ -318,6 +320,9 @@ export function CampaignsView(props: Props) {
             </Button>
             <Button size="lg" className={ON_PANEL} onClick={() => void sample()}>
               {t("Look around a sample")}
+            </Button>
+            <Button size="lg" className={ON_PANEL} onClick={() => setCreating("solo")}>
+              {t("Play without a GM")}
             </Button>
           </WayIn>
           <WayIn dye="var(--dye-2)" creature="griffin" title={t("I'm a player")} text={t("Open the link your GM sent you, or scan its code. A campaign file works too.")}>
@@ -387,7 +392,7 @@ export function CampaignsView(props: Props) {
                       {tooNew.has(c.id) && <span className="text-sm text-madder">{t("This is an older copy: a newer version of Weaver saved it since. Update Weaver to get it.")}</span>}
                       <span className="text-sm text-ink-soft">
                         {[
-                          c.role === "dm" ? t("You're the GM") : t("You're a player"),
+                          c.story.on ? t("Without a GM") : c.role === "dm" ? t("You're the GM") : t("You're a player"),
                           rulesetShort(c.ruleset),
                           tn(count, "{n} character", "{n} characters"),
                           linkedOnline(c.link) && t("Party connected"),
@@ -440,6 +445,7 @@ function WayIn({ dye, creature, title, text, children }: { dye: string; creature
 function NewCampaignDialog({
   open,
   start,
+  solo: soloAtFirst = false,
   onClose,
   rulesets,
   packs,
@@ -450,6 +456,8 @@ function NewCampaignDialog({
   open: boolean;
   /** The adventure chosen before the dialog opened. */
   start?: string;
+  /** Opened to play without a GM. */
+  solo?: boolean;
   onClose: () => void;
   rulesets: RulesetDef[];
   packs: StoredPack[];
@@ -462,17 +470,19 @@ function NewCampaignDialog({
   const [ruleset, setRuleset] = useState(rulesets[0]?.id ?? DEFAULT_RULESET);
   const [from, setFrom] = useState(start ?? EMPTY);
   const [heroes, setHeroes] = useState(true);
+  const [solo, setSolo] = useState(soloAtFirst);
   const found = adventures.find((a) => a.ref === from);
   const contents = found && adventureContents(found.adventure, found.ruleset);
   const create = () => {
     if (found?.missing.length) return;
+    const make = (c: Campaign) => onCreate(solo ? withoutGm(c, true) : c);
     try {
       const called = name.trim();
-      if (found) onCreate(startAdventure(found.adventure, found.ruleset, { name: called, heroes }));
+      if (found) make(startAdventure(found.adventure, found.ruleset, { name: called, heroes }));
       else if (from === SAMPLE) {
         const c = sample();
-        onCreate({ ...c, name: called || c.name });
-      } else onCreate(newCampaign(called || t("New campaign"), ruleset));
+        make({ ...c, name: called || c.name });
+      } else make(newCampaign(called || t("New campaign"), ruleset));
       setName("");
       setFrom(EMPTY);
     } catch (e) {
@@ -484,8 +494,16 @@ function NewCampaignDialog({
       <DialogContent className="max-h-[92vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">{t("New campaign")}</DialogTitle>
-          <DialogDescription>{t("You'll be its GM. You can change everything later.")}</DialogDescription>
+          <DialogDescription>{solo ? t("Everyone plays, and the dice answer for the world.") : t("You'll be its GM. You can change everything later.")}</DialogDescription>
         </DialogHeader>
+        <div role="group" aria-label={t("Who runs the game?")} className="flex flex-wrap gap-1.5">
+          <Chip on={!solo} onClick={() => setSolo(false)}>
+            {t("I'm the GM")}
+          </Chip>
+          <Chip on={solo} onClick={() => setSolo(true)}>
+            {t("Nobody: we all play")}
+          </Chip>
+        </div>
         <StartFrom value={from} onChange={setFrom} adventures={adventures} packs={packs} onAddPack={onAddPack} />
         <Field label={t("Name")}>
           <input
@@ -528,7 +546,7 @@ function NewCampaignDialog({
   );
 }
 
-type Section = "overview" | "calendar" | "party" | "world" | "handouts" | "loot" | "shops" | "combat" | "dice" | "sound" | "rules" | "sessions" | "connection";
+type Section = "story" | "overview" | "calendar" | "party" | "world" | "handouts" | "loot" | "shops" | "combat" | "dice" | "sound" | "rules" | "sessions" | "connection";
 
 /** One campaign, on its own page: a short header, a side menu, one section at a time. */
 function CampaignPage({
@@ -548,7 +566,7 @@ function CampaignPage({
   start,
 }: Props & { campaign: Campaign; onBack: () => void }) {
   const dm = c.role === "dm";
-  const [section, setSection] = useState<Section>((start?.id === c.id && start.section) || "overview");
+  const [section, setSection] = useState<Section>((start?.id === c.id && start.section) || (c.story.on ? "story" : "overview"));
   /** The page to open inside the section, when a link names one. */
   const [page, setPage] = useState<{ id?: string; n: number }>({ id: start?.id === c.id ? start.page : undefined, n: 0 });
   const go = (to: Section, at?: string) => {
@@ -613,7 +631,10 @@ function CampaignPage({
     onBack();
   }
 
+  /** Nobody is the GM: the campaign opens on the story, and its owner plays too. */
+  const solo = c.story.on;
   const sections: [Section, string][] = [
+    ...(solo ? ([["story", t("Story")]] as [Section, string][]) : []),
     ["overview", t("Overview")],
     ["calendar", t("Calendar")],
     ["party", dm ? t("Party") : t("Your characters")],
@@ -637,7 +658,7 @@ function CampaignPage({
   ];
 
   /** What most games use stands in the open; the rest is one press away. */
-  const main: Section[] = dm ? ["overview", "party", "world", "sessions", "combat", "loot"] : sections.map(([id]) => id);
+  const main: Section[] = dm && solo ? ["story", "party", "world", "combat", "sessions"] : dm ? ["overview", "party", "world", "sessions", "combat", "loot"] : sections.map(([id]) => id);
   const others = sections.filter(([id]) => !main.includes(id));
   const word = "flex h-10 items-center gap-1.5 border-b-2 whitespace-nowrap";
   const place = ([id, label]: (typeof sections)[number]) => (
@@ -735,7 +756,7 @@ function CampaignPage({
                       <h2 className={cx("font-serif font-bold [overflow-wrap:anywhere]", titleSize, "leading-[1.08]")}>{c.name}</h2>
                     )}
                     <p className={band ? "mt-1 text-sm leading-snug" : "mt-1 text-ink-soft"}>
-                      {dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
+                      {solo ? t("Without a GM") : dm ? t("You're the GM") : t("You're a player")}, {t(rulesetDef(c.ruleset).name)}
                       {c.worldCalendar && `, ${worldDateText(c.worldCalendar, c.worldCalendar.today)}`}
                     </p>
                   </div>
@@ -771,6 +792,20 @@ function CampaignPage({
                     start={page.id === "deals" ? "deals" : undefined}
                   />
                 )}
+                {section === "story" &&
+                  solo &&
+                  (dm ? (
+                    <StoryPage
+                      campaign={c}
+                      registry={registry}
+                      onSave={save}
+                      onNewHero={() => onNewCharacter(c)}
+                      onBring={characters.some((x) => x.ruleset === c.ruleset) ? () => go("party") : undefined}
+                      onGo={go}
+                    />
+                  ) : (
+                    <StoryLog campaign={c} />
+                  ))}
                 {section === "calendar" && (
                   <SubPages
                     key={page.n}
@@ -795,7 +830,7 @@ function CampaignPage({
                 )}
                 {section === "party" &&
                   (dm ? (
-                    <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} />
+                    <Party campaign={c} characters={characters} packs={packs} registry={registry} onSave={save} onAssign={onAssign} onNew={solo ? () => onNewCharacter(c) : undefined} />
                   ) : (
                     <PlayerCharacters
                       campaign={c}
@@ -871,7 +906,17 @@ function CampaignPage({
                   ) : (
                     <RollsSection campaign={c} mine={mine} registry={registry} onSave={save} />
                   ))}
-                {section === "combat" && dm && <CombatTracker campaign={c} own={new Set(mine.map((x) => x.id))} registry={registry} onSave={save} beside={spot} tactics={page.id === "tactics"} />}
+                {section === "combat" && dm && (
+                  <CombatTracker
+                    campaign={c}
+                    own={new Set(mine.map((x) => x.id))}
+                    registry={registry}
+                    onSave={save}
+                    beside={spot}
+                    tactics={page.id === "tactics"}
+                    solo={solo ? { mine, onChange: onUpdateCharacter, onOpen: onOpenCharacter } : undefined}
+                  />
+                )}
                 {section === "sound" && dm && <SoundSection />}
                 {section === "rules" && (
                   <SubPages
@@ -913,9 +958,11 @@ function CampaignPage({
                 all={t("All sections")}
                 places={sections.map(([id, label]) => ({ id, label, ...(id === "connection" && linkedOnline(c.link) ? { note: t("Connected") } : {}) }))}
                 main={
-                  dm
-                    ? [{ id: "overview" }, { id: "party" }, { id: "world" }, { id: "combat" }]
-                    : [{ id: "overview" }, { id: "party", short: t("Characters") }, { id: "world" }, { id: "handouts", short: t("Handouts") }]
+                  dm && solo
+                    ? [{ id: "story" }, { id: "party" }, { id: "world" }, { id: "combat" }]
+                    : dm
+                      ? [{ id: "overview" }, { id: "party" }, { id: "world" }, { id: "combat" }]
+                      : [{ id: "overview" }, { id: "party", short: t("Characters") }, { id: "world" }, { id: "handouts", short: t("Handouts") }]
                 }
                 value={section}
                 onPick={(id) => {
@@ -1153,7 +1200,10 @@ function Party({
   registry,
   onSave,
   onAssign,
+  onNew,
 }: {
+  /** Without a GM the party is made here. */
+  onNew?: () => void;
   campaign: Campaign;
   characters: Character[];
   packs: StoredPack[];
@@ -1311,6 +1361,11 @@ function Party({
           : t("Add the character files your players send you. Adding a newer file of the same character updates it.")}
       </p>
       <div className="flex flex-wrap gap-2">
+        {onNew && (
+          <Button onClick={onNew}>
+            <Plus /> {t("New character in this campaign")}
+          </Button>
+        )}
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-ink px-3.5 py-1.5 font-bold text-ground hover:bg-ink/85">
           <UserPlus className="size-4" /> {t("Add character files…")}
           <input
@@ -1622,6 +1677,13 @@ function Rules({ campaign: c, packs, registry, onSave }: { campaign: Campaign; p
       <Field label={t("House rules")} hint={t("Anything else players should know: variant rules, how you handle rests…")}>
         <MentionArea rows={5} className={cx(inputClass, "font-serif")} value={r.houseRules} onChange={(e) => set({ houseRules: e.target.value })} />
       </Field>
+      <label className="flex max-w-[68ch] items-start gap-3">
+        <input type="checkbox" className="mt-1 size-4" checked={c.story.on} onChange={(e) => onSave(withoutGm(c, e.target.checked))} />
+        <span>
+          <span className="font-medium">{t("Played without a GM")}</span>
+          <span className="block text-sm text-ink-soft max-md:hidden">{t("Adds a Story page with an oracle, scenes and villains, and foes that roll their own turns.")}</span>
+        </span>
+      </label>
       <label className="flex max-w-[68ch] items-start gap-3">
         <input type="checkbox" className="mt-1 size-4" checked={r.lockCharacters} onChange={(e) => set({ lockCharacters: e.target.checked })} />
         <span>

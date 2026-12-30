@@ -11,7 +11,7 @@ import { qualify, type ContentRegistry, type IndexedEntity } from "./registry";
 import type { EntityInput, TableRow } from "./schema";
 
 /** Categories Weaver has a word for; a table may name any other. */
-export const TABLE_CATEGORIES = ["loot", "encounter", "name", "weather", "event", "other"] as const;
+export const TABLE_CATEGORIES = ["loot", "encounter", "name", "weather", "event", "scene", "person", "twist", "idea", "other"] as const;
 
 export type RollableTable = Pick<CampaignTable, "name" | "category" | "dice" | "rows"> & { key: string; packId?: string };
 export const tableFromPack = (e: IndexedEntity<"table">): RollableTable => ({ key: e.ref, packId: e.packId, name: e.name, category: e.category, dice: e.dice, rows: e.rows });
