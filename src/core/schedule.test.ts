@@ -74,8 +74,28 @@ describe("suggested dates", () => {
     const [busy] = verdicts(poll(), [gm, person("mira", { votes: { a: "up" }, slots: [slot(21, 23, false)] })]);
     expect(busy.valid).toBe(false);
     expect(busy.busy.map((p) => p.id)).toEqual(["mira"]);
+    expect(busy.up.map((p) => p.id)).toEqual(["gm"]);
     // A shorter session ends before.
     expect(verdicts(poll({ minutes: 120 }), [gm, person("mira", { slots: [slot(21, 23, false)] })])[0].valid).toBe(true);
+  });
+  it("turn a thumbs up into a thumbs down while its owner is busy, and back after", () => {
+    const votes = { a: "up" } as const;
+    const counted = (mira: Partial<Answer>) => {
+      const [v] = verdicts(poll(), [gm, person("mira", mira)]);
+      return { up: v.up.map((p) => p.id), down: v.down.map((p) => p.id), turned: v.turned.map((p) => p.id) };
+    };
+    const busy = mark([], at(21), at(22), false);
+    expect(counted({ votes, slots: busy })).toEqual({ up: ["gm"], down: ["mira"], turned: ["mira"] });
+    expect(counted({ votes, slots: mark(busy, at(21), at(22), undefined) })).toEqual({ up: ["gm", "mira"], down: [], turned: [] });
+    expect(counted({ votes, slots: mark(busy, at(21), at(22), true) })).toEqual({ up: ["gm", "mira"], down: [], turned: [] });
+    // Only a thumbs up turns: being busy is no vote by itself, and a thumbs down stays one.
+    expect(counted({ slots: busy })).toEqual({ up: ["gm"], down: [], turned: [] });
+    expect(counted({ votes: { a: "down" }, slots: busy })).toEqual({ up: ["gm"], down: ["mira"], turned: [] });
+    expect(counted({ votes: { a: "down" } })).toEqual({ up: ["gm"], down: ["mira"], turned: [] });
+    // Whoever suggested it is for it, until they're busy.
+    const [own] = verdicts(poll(), [person("gm", { ...gm.answer, slots: [slot(19, 20, false)] })]);
+    expect(own).toMatchObject({ up: [], valid: false });
+    expect(own.turned.map((p) => p.id)).toEqual(["gm"]);
   });
   it("the GM's own answer counts, and a date outside the times asked for can't be", () => {
     const mira = person("mira", {

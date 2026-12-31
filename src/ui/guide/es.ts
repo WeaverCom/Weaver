@@ -388,7 +388,12 @@ const es: GuideText = {
           ],
         },
         { h: "Todos responden" },
-        { ul: ["Marca las horas en que estás libre u ocupado, o elige **Proponer** y haz clic en la hora de inicio.", "Vota a favor o en contra de cada fecha propuesta."] },
+        {
+          ul: [
+            "Marca las horas en que estás libre u ocupado, o elige **Proponer** y haz clic en la hora de inicio.",
+            "Vota a favor o en contra de cada fecha propuesta. Mientras estés ocupado a esa hora, tu voto a favor cuenta como en contra.",
+          ],
+        },
         { h: "El GM programa" },
         { p: "Haz clic en **Programar** junto a una fecha. Aparece en el calendario de todos." },
         { fold: "Por qué una fecha no es válida", body: [{ p: "Alguien votó en contra, o está ocupado a esa hora. Sigue en la lista, con el motivo." }] },

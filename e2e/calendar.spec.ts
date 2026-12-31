@@ -98,11 +98,24 @@ test("the GM asks, a player answers, and a date someone can't make is invalid bu
   await shot(player, "phone-asked");
   await player.getByRole("button", { name: "Answer" }).click();
 
+  const row = (page: Page, day: string) => page.getByRole("listitem").filter({ hasText: day });
+  const thumb = (side: "up" | "down") => row(player, "Fri, Jan 15").getByRole("button", { name: new RegExp(`^Thumbs ${side}`) });
+  await thumb("up").tap();
+  await expect(thumb("up")).toHaveAttribute("aria-pressed", "true");
   // Busy late on Friday, so 7 to 11 PM can't be; the Saturday is fine.
   await player.getByRole("button", { name: "Busy", exact: true }).tap();
-  await cell(player, "Fri, Jan 15, 10:00 PM").tap();
-  await expect(cell(player, "Fri, Jan 15, 10:00 PM")).toHaveAttribute("data-state", "busy");
-  const row = (page: Page, day: string) => page.getByRole("listitem").filter({ hasText: day });
+  const late = cell(player, "Fri, Jan 15, 10:00 PM");
+  await late.tap();
+  await expect(late).toHaveAttribute("data-state", "busy");
+  // The thumbs up is a thumbs down while they're busy, and comes back when they aren't.
+  await expect(thumb("up")).toHaveAttribute("aria-pressed", "false");
+  await expect(thumb("down")).toHaveAttribute("aria-pressed", "true");
+  await expect(thumb("up")).toBeDisabled();
+  await late.tap();
+  await expect(late).not.toHaveAttribute("data-state", "busy");
+  await expect(thumb("up")).toHaveAttribute("aria-pressed", "true");
+  await expect(thumb("down")).toHaveAttribute("aria-pressed", "false");
+  await late.tap();
   await expect(row(player, "Fri, Jan 15")).toContainText("Invalid");
   await expect(row(player, "Fri, Jan 15")).toContainText("Busy: You");
   await row(player, "Sat, Jan 16")

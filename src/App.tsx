@@ -939,16 +939,9 @@ export default function App() {
         <FestiveScene on="gust" className="fixed inset-x-0 top-13 -z-10 h-lvh md:top-14 md:bottom-0 md:h-auto" />
         {/* Small screens: a top bar, with everything else in a menu. */}
         <header className="no-print sticky top-0 z-30 flex h-13 items-center gap-1 bg-ground pr-2 pl-4 md:hidden">
-          <h1 className={cx("font-serif text-2xl font-bold", first && "sr-only")}>{weaver}</h1>
-          {/* The first page has its title sewn, so its bar has room for the two pages people look at first. */}
+          <h1 className="font-serif text-2xl font-bold">{weaver}</h1>
           {first ? (
-            <span className="flex min-w-0 flex-1 gap-3.5 font-medium max-[22rem]:[&>button+button]:hidden max-[23rem]:text-[0.95rem]">
-              {PAGES.filter(([id]) => id === "campaigns" || id === "compendium").map(([id, label]) => (
-                <button key={id} type="button" className="h-10 truncate" onClick={() => goTo(id)}>
-                  {t(label)}
-                </button>
-              ))}
-            </span>
+            <span className="flex-1" />
           ) : tab === "character" && !list && !choosing ? (
             <h2 className="ml-2 min-w-0 flex-1">
               <button type="button" aria-label={t("All characters")} onClick={() => setListing(true)} className="flex h-10 max-w-full items-center gap-0.5 text-ink-soft">

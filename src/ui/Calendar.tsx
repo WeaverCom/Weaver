@@ -544,6 +544,10 @@ function DateRow({ verdict: v, minutes, me, onAnswer, onBook }: { verdict: Verdi
     const { [id]: now, ...rest } = me.answer.votes;
     onAnswer({ ...me.answer, votes: now === side ? rest : { ...rest, [id]: side } });
   };
+  const isBusy = !!me && v.busy.some((p) => p.id === me.id);
+  /** Their thumbs up counts as a thumbs down for now, so neither can be pressed: what changes it is their time. */
+  const turned = !!me && v.turned.some((p) => p.id === me.id);
+  const against = v.down.filter((p) => !v.busy.includes(p));
   const thumb = (side: "up" | "down", who: Person[]) => {
     const on = !!me && who.some((p) => p.id === me.id);
     const label = side === "up" ? t("Thumbs up for {date}", { date: when }) : t("Thumbs down for {date}", { date: when });
@@ -554,7 +558,7 @@ function DateRow({ verdict: v, minutes, me, onAnswer, onBook }: { verdict: Verdi
         aria-label={`${label} (${who.length})`}
         aria-pressed={on}
         title={who.length ? names(who) : label}
-        disabled={!me}
+        disabled={!me || turned || (side === "up" && isBusy)}
         onClick={() => vote(side)}
         className={cx(
           "inline-flex h-8 min-w-11 items-center justify-center gap-1 rounded-md border px-2 text-sm font-medium tabular-nums",
@@ -583,12 +587,13 @@ function DateRow({ verdict: v, minutes, me, onAnswer, onBook }: { verdict: Verdi
               : t("Suggested by {name}", { name: v.by.name })
             : [
                 v.busy.length > 0 && t("Busy: {names}", { names: names(v.busy) }),
-                v.down.length > 0 && t("Thumbs down: {names}", { names: names(v.down) }),
+                against.length > 0 && t("Thumbs down: {names}", { names: names(against) }),
                 v.outside && t("Outside the times asked for"),
               ]
                 .filter(Boolean)
                 .join(". ")}
         </p>
+        {turned && <p className="text-sm text-ink-soft">{t("Your thumbs up comes back once you're not busy then.")}</p>}
       </div>
       <div className="flex items-center gap-1.5">
         {thumb("up", v.up)}

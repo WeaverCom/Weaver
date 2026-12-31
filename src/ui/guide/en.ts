@@ -372,7 +372,12 @@ const en: GuideText = {
           ],
         },
         { h: "Everyone answers" },
-        { ul: ["Mark the hours you're free or busy, or pick **Suggest** and click the hour to start at.", "Give each suggested date a thumbs up or down."] },
+        {
+          ul: [
+            "Mark the hours you're free or busy, or pick **Suggest** and click the hour to start at.",
+            "Give each suggested date a thumbs up or down. While you're busy then, your thumbs up counts as down.",
+          ],
+        },
         { h: "The GM schedules" },
         { p: "Click **Schedule** beside a date. It shows on everyone's calendar." },
         { fold: "Why a date is invalid", body: [{ p: "Someone gave it a thumbs down, or is busy at that time. It stays in the list, with the reason." }] },
