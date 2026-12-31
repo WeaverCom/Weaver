@@ -8,8 +8,8 @@ import { availableUpdates, downloadPack, findPacks, loadLists, type LoadedRegist
 import { rulesetDef } from "../core/rulesets";
 import { db, type StoredPack } from "../storage/db";
 import { importPackFile } from "../platform/packs";
-import { asStored } from "./OnlineCampaigns";
-import { Badge, Button, cx, Disclosure, inputClass, Note, Paged, SelectBox } from "./kit";
+import { asStored, ReportIt, SignedBadge } from "./OnlineCampaigns";
+import { Button, cx, Disclosure, inputClass, Note, Paged, SelectBox } from "./kit";
 import { t, tn } from "@/i18n";
 
 interface Props {
@@ -133,9 +133,7 @@ export function Registries({ packs, onChange }: Props) {
                   <li key={`${list.url} ${p.id}`} className="px-3 py-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="font-serif text-lg">{p.name}</strong>
-                      <Badge tone={p.signature ? "official" : "community"} title={p.signature ? t("Signed by its publisher") : t("Not signed: nobody has reviewed it")}>
-                        {p.signature ? t("Signed") : t("Community")}
-                      </Badge>
+                      <SignedBadge entry={p} list={list} />
                       <span className="ml-auto flex items-center gap-2">
                         {have && <span className="text-sm text-ink-soft">{t("Installed (version {version})", { version: have.pack.manifest.version })}</span>}
                         {(!have || update) && (
@@ -161,6 +159,7 @@ export function Registries({ packs, onChange }: Props) {
                       })}
                       {loaded!.length > 1 && ` · ${list.name}`}
                     </p>
+                    <ReportIt entry={p} list={list} />
                   </li>
                 );
               })}

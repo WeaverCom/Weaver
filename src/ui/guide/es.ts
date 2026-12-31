@@ -598,6 +598,7 @@ const es: GuideText = {
             { p: "**Deshacer cambios** devuelve cómo estaba al abrirla." },
           ],
         },
+        { fold: "Compartir tu paquete", body: [{ p: "En **Comprobar y exportar**, elige **Compartir en línea…**. Lo revisa alguien de Weaver y después todos lo encuentran en **Paquetes**." }] },
         {
           fold: "Ayuda del asistente",
           body: [{ p: "El botón **Asistente** diseña paquetes, reglas y entradas contigo. Nada cambia hasta que lo aplicas, y solo puede cambiar tus propios paquetes del Taller." }],

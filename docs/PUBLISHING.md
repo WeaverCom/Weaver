@@ -39,11 +39,16 @@ Generate an entry with `npm run sign -- my-pack.json --url https://.../my-pack-1
 
 A campaign (a pack with an `adventure`) in a list also shows under **Campaigns → New campaign → Find campaigns online…**. `npm run sign` writes the two parts it needs into the entry: `adventure` (levels, players, sessions, language, how many heroes) and `dependencies`. Weaver offers to install those packs with it, looking first in the campaign's own list, so list them there too.
 
-Weaver's own community list is published with the website, at each release, from `examples/packs/` (one folder per pack, with its `pack.json`). To get a pack in it, open a pull request that adds a folder there; its content must be yours to share.
+## 5. Put it in Weaver's own list
 
-**A campaign** can be handed in without a pull request: open it, then **⋯ > Make an adventure of it > Share online…**. Weaver checks it, asks the players about their heroes, and saves one `.zip` with a folder for the campaign and each of your own packs it needs. The form on GitHub takes that file.
+The list everyone's Weaver searches is [WeaverCom/community](https://github.com/WeaverCom/community). To get something in it:
 
-## 5. Official packs (maintainers)
+- **A pack:** open it in the Workshop, then **Share online…** under "Check and export".
+- **A campaign:** open it, then **⋯ > Make an adventure of it > Share online…**. Weaver asks the players about their heroes first.
+
+Weaver saves one `.zip` with a folder for it and for each of your own packs it needs, and opens a form on GitHub that takes that file. Someone looks at it, and it's in the list minutes after they approve it. To offer a new version, raise the version and hand it in the same way.
+
+## 6. Official packs (maintainers)
 
 Official packs are signed with an Ed25519 key whose public half is built into Weaver (`TRUSTED_KEYS` in `src/core/registryClient.ts`).
 

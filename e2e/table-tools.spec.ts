@@ -3,6 +3,8 @@
 import { campaignSection, pickPlace, openCharacter } from "./menus";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { unzipSync } from "fflate";
+import { COMMUNITY_LIST } from "../src/core/registryClient";
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
@@ -386,11 +388,11 @@ test("the keepsake book prints the chapters that were picked", async ({ page }) 
 
 test("packs are found online only when asked, and installed after the check", async ({ page }) => {
   const asked: string[] = [];
-  const index = await page.request.get("./registry/index.json");
-  await page.route("https://weavercom.github.io/registry/**", async (route) => {
+  // The example packs, as the website publishes them for older versions, stand in for the community list.
+  const hub = COMMUNITY_LIST.replace("index.json", "");
+  await page.route(`${hub}**`, async (route) => {
     asked.push(route.request().url());
-    const file = new URL(route.request().url()).pathname;
-    await route.fulfill({ body: file.endsWith("index.json") ? await index.body() : await (await page.request.get(`.${file}`)).body() });
+    await route.fulfill({ body: await (await page.request.get(`./registry/${route.request().url().slice(hub.length)}`)).body() });
   });
   await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
   await page.goto("./");
@@ -401,9 +403,33 @@ test("packs are found online only when asked, and installed after the check", as
   await page.getByRole("textbox", { name: "Search online packs" }).fill("weather");
   await page.getByRole("button", { name: "Install Table Starters" }).click();
   await expect(page.getByText("Installed (version 1.0.0)")).toBeVisible();
-  await shot(page, "finder");
+  await expect(page.getByRole("link", { name: "Report it" })).toHaveAttribute("href", /content_report\.yml/);
+  const finder = page.getByRole("region", { name: "Find packs online" });
+  await finder.screenshot({ path: "e2e-screenshots/table-finder.png" });
   await page.setViewportSize({ width: 360, height: 740 });
   expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await finder.screenshot({ path: "e2e-screenshots/table-finder-phone.png" });
+});
+
+test("a pack of your own is handed in from the Workshop", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  await page.goto("./");
+  await nav(page, "Workshop").click();
+  await page.getByLabel("New pack name").fill("My things");
+  await page.getByRole("button", { name: "New pack", exact: true }).click();
+  await page.getByRole("combobox", { name: "Kind of entry" }).click();
+  await page.getByRole("option", { name: "Species" }).click();
+  await page.getByRole("button", { name: "Add from template" }).click();
+  await page.getByRole("button", { name: "Share online…" }).click();
+  const online = page.getByRole("dialog", { name: "Share My things online" });
+  await expect(online).toContainText("Everyone can see it");
+  const [zip] = await Promise.all([page.waitForEvent("download"), online.getByRole("button", { name: "1. Save the file" }).click()]);
+  expect(Object.keys(unzipSync(readFileSync(await zip.path())))).toEqual(["my-things/pack.json"]);
+  await expect(online.getByRole("link", { name: "2. Open the form on GitHub" })).toHaveAttribute("href", /WeaverCom\/community\/issues\/new\?template=share\.yml&title=My\+things/);
+  await shot(page, "share-pack");
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await shot(page, "share-pack-phone");
 });
 
 test("the test bench tries a pack of your own", async ({ page }) => {

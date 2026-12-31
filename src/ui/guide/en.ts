@@ -568,6 +568,7 @@ const en: GuideText = {
           fold: "Saving and undoing",
           body: [{ p: "Everything you type saves by itself after a moment. An entry with errors waits until they're fixed." }, { p: "**Undo changes** brings back how it was when you opened it." }],
         },
+        { fold: "Share your pack", body: [{ p: "Under **Check and export**, choose **Share online…**. Someone from Weaver looks at it, then everyone can find it in **Packs**." }] },
         {
           fold: "Help from the assistant",
           body: [{ p: "The **Assistant** button designs packs, rulesets and entries with you. Nothing changes until you apply it, and it can only change your own Workshop packs." }],

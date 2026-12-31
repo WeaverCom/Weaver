@@ -3,10 +3,11 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { listingOf } from "../src/core/listing";
+import { COMMUNITY_LIST } from "../src/core/registryClient";
 
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
 
-const HUB = "https://weavercom.github.io/registry/";
+const HUB = COMMUNITY_LIST.replace("index.json", "");
 const starters = JSON.parse(readFileSync(new URL("../examples/packs/table-starters/pack.json", import.meta.url), "utf8"));
 const campaign = (id: string, name: string, dependencies: Record<string, string>, more: Record<string, unknown> = {}) => ({
   manifest: {

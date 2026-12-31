@@ -7,9 +7,10 @@ import { ContentRegistry, type IndexedEntity } from "../core/registry";
 import { type Pack, Slug, type Entity, type EntityKind, type PackManifest } from "../core/schema";
 import { saveShared } from "./filePassword";
 import { idFor } from "../core/rulesetMaker";
+import { isPrivatePack } from "../core/importPack";
 import { availableRulesets, DEFAULT_RULESET, packFitsRuleset, rulesetBases, rulesetName, type RulesetDef, rulesetDef } from "../core/rulesets";
 import { toast } from "sonner";
-import { Scale, Sparkles } from "lucide-react";
+import { Globe, Scale, Sparkles } from "lucide-react";
 import { NewRuleset } from "./NewRuleset";
 import { WorkshopAssistant } from "./AssistantPanel";
 import type { ProviderSettings } from "../agent/types";
@@ -17,6 +18,7 @@ import { db, type StoredPack } from "../storage/db";
 import { EntityDetail } from "./EntityDetail";
 import { backgroundGivesNothing } from "../core/character";
 import { TestBench } from "./TestBench";
+import { ShareOnline } from "./ShareOnline";
 import { Button, cx, Field, inputClass, Note, ON_PANEL, SelectBox, usePaged, Paged } from "./kit";
 import { ask } from "./confirm";
 import { msg, t } from "@/i18n";
@@ -263,6 +265,7 @@ function PackEditor({
   const addKind = KINDS.includes(pickedKind) ? pickedKind : authoring.firstKind;
   const [copyQuery, setCopyQuery] = useState("");
   const [exported, setExported] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
   // Other packs the user has enabled, used to check dependencies and references.
   const others = packs.filter((p) => p.enabled && p.pack.manifest.id !== m.id).map((p) => p.pack);
   const report = useMemo(() => validatePack(pack, others), [pack, others]);
@@ -517,10 +520,16 @@ function PackEditor({
           <Button variant="primary" disabled={report.errors.length > 0} onClick={exportPack}>
             {t("Export pack (.json)")}
           </Button>
+          {!isPrivatePack(pack) && (
+            <Button disabled={report.errors.length > 0} onClick={() => setSharing(true)}>
+              <Globe /> {t("Share online…")}
+            </Button>
+          )}
           {exported && (
             <span className="min-w-0 text-sm">{tr("Exported. Post this SHA-256 next to the file so people can check it: {hash}", { hash: <code className="break-all">{exported}</code> })}</span>
           )}
         </div>
+        {sharing && <ShareOnline pack={pack} packs={packs} onClose={() => setSharing(false)} />}
       </section>
 
       <section className={card}>

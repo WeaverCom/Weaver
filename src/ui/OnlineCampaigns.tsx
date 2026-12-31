@@ -5,11 +5,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Download, Flag } from "lucide-react";
 import {
-  COMMUNITY_LIST,
   downloadPack,
   findNeeded,
   findPacks,
   gatherNeeds,
+  isCommunityList,
   loadLists,
   newer,
   RegistryFetchError,
@@ -125,6 +125,25 @@ export function FindNeeds({ adventure, packs, onAddPack }: { adventure: StoredPa
 }
 
 const ANY = "__any__";
+
+type Entry = { entry: RegistryEntry; list: LoadedRegistry };
+
+export const SignedBadge = ({ entry: e, list }: Entry) => (
+  <Badge
+    tone={e.signature ? "official" : "community"}
+    title={e.signature ? t("Signed by its publisher") : isCommunityList(list.url) ? t("Shared by its author in Weaver's list. Not signed.") : t("Not signed: nobody has reviewed it")}
+  >
+    {e.signature ? t("Signed") : t("Community")}
+  </Badge>
+);
+
+/** Only for Weaver's own list: other lists answer for theirs. */
+export const ReportIt = ({ entry: e, list }: Entry) =>
+  isCommunityList(list.url) && (
+    <a className="inline-flex items-center gap-1 text-sm text-indigo underline" href={reportLink(e)} target="_blank" rel="noreferrer">
+      <Flag aria-hidden className="size-3.5" /> {t("Report it")}
+    </a>
+  );
 
 const reportLink = (e: RegistryEntry) => `https://github.com/WeaverCom/Weaver/issues/new?${new URLSearchParams({ template: "content_report.yml", title: e.name, where: `${e.id} ${e.version}` })}`;
 
@@ -307,14 +326,8 @@ function Row({
             {lists.length > 1 && ` · ${list.name}`}
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Badge tone={e.signature ? "official" : "community"} title={e.signature ? t("Signed by its publisher") : t("Not signed: nobody has reviewed it")}>
-              {e.signature ? t("Signed") : t("Community")}
-            </Badge>
-            {list.url === COMMUNITY_LIST && (
-              <a className="inline-flex items-center gap-1 text-indigo underline" href={reportLink(e)} target="_blank" rel="noreferrer">
-                <Flag aria-hidden className="size-3.5" /> {t("Report it")}
-              </a>
-            )}
+            <SignedBadge entry={e} list={list} />
+            <ReportIt entry={e} list={list} />
           </div>
         </div>
       </Disclosure>
