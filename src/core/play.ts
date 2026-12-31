@@ -315,7 +315,7 @@ export function spendHitDie(c: Character, classRef: string, roll: number, reg: C
 }
 
 /** Rounds in an hour: what a rest's length is counted in. */
-const HOUR = 600;
+export const HOUR = 600;
 
 /** Time goes by: timed effects count down, and those that run out end (with the concentration they held). */
 export function passRounds(c: Character, rounds: number): { character: Character; ended: string[] } {
@@ -374,35 +374,33 @@ export function regainWithSlot(c: Character, spellLevel: number, resourceId: str
 
 /**
  * Full recovery, for when the party "goes back to the present" after a flashback or one-shot: everything
- * a rest gives plus the things it doesn't (all exhaustion, conditions, uses that never recharge).
+ * a rest gives plus the things it doesn't (all exhaustion, conditions, switched-on features, uses that never recharge).
  */
 export function fullRecover(c: Character, reg: ContentRegistry): Character {
   const rested = longRest({ ...c, play: { ...c.play, exhaustion: 0 } }, reg);
   return touch(
     rested,
-    { resourcesUsed: {}, conditions: [], exhaustion: 0, concentration: undefined, hitDiceUsed: {}, ...(inspirationOnRest(c, reg) ? { heroicInspiration: true } : {}) },
+    { resourcesUsed: {}, conditions: [], toggles: {}, exhaustion: 0, hitDiceUsed: {}, ...(inspirationOnRest(c, reg) ? { heroicInspiration: true } : {}) },
     { kind: "long-rest", detail: "full" },
   );
 }
 
-/** Long Rest (2024): full HP, all hit dice and slots, all resources; exhaustion -1; temp HP end. */
+/** Long Rest (2024): full HP, all hit dice and slots, all resources; exhaustion -1; temp HP and concentration end. */
 export function longRest(c: Character, reg: ContentRegistry): Character {
   const resourcesUsed = { ...c.play.resourcesUsed };
   for (const r of resources(c, reg)) if (r.recharge !== "none") resourcesUsed[r.id] = 0;
   return touch(
-    passRounds(c, 8 * HOUR).character,
+    passRounds(endConcentration(c), 8 * HOUR).character,
     {
       hpCurrent: undefined,
       hpTemp: 0,
       deathSaves: { success: 0, fail: 0 },
       stable: false,
-      concentrationCheck: undefined,
       slotsUsed: [],
       pactSlotsUsed: 0,
       resourcesUsed,
       hitDiceUsed: {},
       exhaustion: Math.max(0, c.play.exhaustion - 1),
-      concentration: undefined,
       ...(inspirationOnRest(c, reg) ? { heroicInspiration: true } : {}),
     },
     { kind: "long-rest" },

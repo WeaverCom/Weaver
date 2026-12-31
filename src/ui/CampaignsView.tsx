@@ -90,7 +90,7 @@ import { useUndoHistory } from "./undoHistory";
 import { getLocale, msg, t, tn } from "@/i18n";
 import { nextBooking } from "../core/schedule";
 import { Creature, creatureOf } from "./Creature";
-import { BAND_TITLE, campaignLook, fighterLook, PageHeader, PartyPanel, SOLID_ON_PANEL } from "./panels";
+import { BAND_TITLE, campaignLook, fighterLook, PartyPanel, SidePage, SOLID_ON_PANEL } from "./panels";
 import { campaignNews, dealNews } from "../core/notifications";
 import { notify } from "./notifications";
 import { CampaignConnectionNote } from "./CampaignConnection";
@@ -344,82 +344,80 @@ export function CampaignsView(props: Props) {
     );
 
   return (
-    <div className="flex flex-col gap-6 px-4 pt-4 pb-4 md:h-full md:min-h-0 md:px-6 md:pt-6">
+    <SidePage
+      page="campaigns"
+      title={t("Campaigns")}
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" className={SOLID_ON_PANEL} onClick={() => setCreating(true)}>
+            {t("New campaign")}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button className={ON_PANEL}>
+                {t("Join")} <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-auto min-w-52">
+              {tableSupported() && <DropdownMenuItem onSelect={() => showTable("join")}>{t("Sit at a table")}</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => setJoining(true)}>{t("Join with a link…")}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => joinFile.current?.click()}>{t("Join with a file…")}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => transferFile.current?.click()}>{t("Take over as GM…")}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      }
+    >
       {dialogs}
-      <PageHeader page="campaigns" title={t("Campaigns")}>
-        {(band) => (
-          <div className="flex flex-wrap gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size={band ? "md" : "lg"} className={cx(band && ON_PANEL)}>
-                  {t("Join")} <ChevronDown />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-auto min-w-52">
-                {tableSupported() && <DropdownMenuItem onSelect={() => showTable("join")}>{t("Sit at a table")}</DropdownMenuItem>}
-                <DropdownMenuItem onSelect={() => setJoining(true)}>{t("Join with a link…")}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => joinFile.current?.click()}>{t("Join with a file…")}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => transferFile.current?.click()}>{t("Take over as GM…")}</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button size={band ? "md" : "lg"} variant="primary" className={cx(band && SOLID_ON_PANEL)} onClick={() => setCreating(true)}>
-              {t("New campaign")}
-            </Button>
-          </div>
-        )}
-      </PageHeader>
       {fileInputs}
-      {/* Below the title, only this part scrolls; the page itself stays put. */}
-      <div className="relative flex flex-col gap-6 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
-        <ul className="flex flex-col border-t border-line">
-          {[...campaigns]
-            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-            .map((c) => {
-              const count = c.role === "dm" ? c.party.length : props.characters.filter((x) => x.campaignId === c.id).length;
-              return (
-                <li key={c.id} className="border-b border-line">
-                  <button type="button" onClick={() => setOpenId(c.id)} className="group/campaign flex w-full items-center gap-6 py-4 text-left max-md:gap-4">
-                    <span {...campaignLook(c)} className="panel grid h-28 w-36 shrink-0 place-items-center p-2.5 max-md:h-20 max-md:w-20 max-md:p-1.5">
-                      <Creature name={creatureOf(c)} className="size-full" />
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="font-serif text-3xl leading-tight font-bold underline-offset-4 group-hover/campaign:underline max-md:text-2xl">{c.name}</span>
-                      {c.description.trim() && (
-                        <span className="line-clamp-2 max-w-[70ch]" title={c.description}>
-                          {c.description}
-                        </span>
-                      )}
-                      {tooNew.has(c.id) && <span className="text-sm text-madder">{t("This is an older copy: a newer version of Weaver saved it since. Update Weaver to get it.")}</span>}
-                      <span className="text-sm text-ink-soft">
-                        {[
-                          c.story.on ? t("Without a GM") : c.role === "dm" ? t("You're the GM") : t("You're a player"),
-                          rulesetShort(c.ruleset),
-                          tn(count, "{n} character", "{n} characters"),
-                          linkedOnline(c.link) && t("Party connected"),
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
+      <ul className="flex flex-col divide-y divide-line lg:[&>li:first-child>button]:pt-0">
+        {[...campaigns]
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+          .map((c) => {
+            const count = c.role === "dm" ? c.party.length : props.characters.filter((x) => x.campaignId === c.id).length;
+            return (
+              <li key={c.id}>
+                <button type="button" onClick={() => setOpenId(c.id)} className="group/campaign flex w-full items-center gap-6 py-4 text-left max-md:gap-4">
+                  <span {...campaignLook(c)} className="panel grid h-28 w-36 shrink-0 place-items-center p-2.5 max-md:h-20 max-md:w-20 max-md:p-1.5">
+                    <Creature name={creatureOf(c)} className="size-full" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="font-serif text-3xl leading-tight font-bold underline-offset-4 group-hover/campaign:underline max-md:text-2xl">{c.name}</span>
+                    {c.description.trim() && (
+                      <span className="line-clamp-2 max-w-[70ch]" title={c.description}>
+                        {c.description}
                       </span>
+                    )}
+                    {tooNew.has(c.id) && <span className="text-sm text-madder">{t("This is an older copy: a newer version of Weaver saved it since. Update Weaver to get it.")}</span>}
+                    <span className="text-sm text-ink-soft">
+                      {[
+                        c.story.on ? t("Without a GM") : c.role === "dm" ? t("You're the GM") : t("You're a player"),
+                        rulesetShort(c.ruleset),
+                        tn(count, "{n} character", "{n} characters"),
+                        linkedOnline(c.link) && t("Party connected"),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
                     </span>
-                  </button>
-                </li>
-              );
-            })}
-          {closed.map((x) => (
-            <li key={x.id} className="flex items-center gap-6 border-b border-line py-4 max-md:gap-4">
-              <span className="grid h-28 w-36 shrink-0 place-items-center bg-sunken max-md:h-20 max-md:w-20">
-                <Lock className="size-5 text-ink-soft" aria-hidden />
-              </span>
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="font-serif text-3xl leading-tight font-bold text-ink-soft max-md:text-2xl">{x.name || t("Untitled")}</span>
-                <span className="text-sm text-ink-soft">{t(NEWER)}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        {keys}
-      </div>
-    </div>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        {closed.map((x) => (
+          <li key={x.id} className="flex items-center gap-6 py-4 max-md:gap-4">
+            <span className="grid h-28 w-36 shrink-0 place-items-center bg-sunken max-md:h-20 max-md:w-20">
+              <Lock className="size-5 text-ink-soft" aria-hidden />
+            </span>
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="font-serif text-3xl leading-tight font-bold text-ink-soft max-md:text-2xl">{x.name || t("Untitled")}</span>
+              <span className="text-sm text-ink-soft">{t(NEWER)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {keys}
+    </SidePage>
   );
 }
 

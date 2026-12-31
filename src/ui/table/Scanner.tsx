@@ -1,7 +1,8 @@
 /** Reading codes with this device's camera. The pictures are looked at on this device and never kept or sent. */
 import { useEffect, useRef, useState } from "react";
-import { Camera, Loader2 } from "lucide-react";
+import { Camera } from "lucide-react";
 import { Button, cx, Note } from "../kit";
+import { Yarn } from "../Loading";
 import { t } from "@/i18n";
 
 const canFilm = () => typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
@@ -97,7 +98,7 @@ export function Scanner({ onCode, onReady, className }: { onCode: (text: string)
   return (
     <div className={cx("relative overflow-hidden rounded-lg bg-rail", className)}>
       <video ref={video} playsInline muted aria-label={t("Your camera")} className="size-full object-cover" />
-      {state === "opening" && <Loader2 aria-hidden className="absolute inset-0 m-auto size-8 animate-spin text-rail-ink" />}
+      {state === "opening" && <Yarn short behind="var(--rail)" className="absolute inset-0 m-auto w-28 text-rail-ink" />}
       {/* Where to hold the code: four sewn corners. */}
       <span aria-hidden className="pointer-events-none absolute inset-0 m-auto aspect-square h-3/4 border-2 border-dashed border-rail-ink/80" />
     </div>

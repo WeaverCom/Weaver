@@ -42,6 +42,7 @@ import {
   type SystemEntry,
   type WidgetDef,
 } from "../core/system";
+import { stillActive } from "../core/rest";
 import type { SystemEffect } from "../core/schema";
 import { toast } from "sonner";
 import { Inventory } from "./Inventory";
@@ -51,6 +52,7 @@ import { withEvents } from "../core/activity";
 import { DiceTray, onRoll, rollReport, UndoButton } from "./DiceTray";
 import { useUndoHistory } from "./undoHistory";
 import { rollDie } from "./dice";
+import { RestDialog } from "./RestDialog";
 import { CompanionsTab, Pips } from "./PlayView";
 import { GoalsWidget } from "./SystemGoals";
 import { changesText, faces, MoveDialog, needsMove } from "./SystemMove";
@@ -72,6 +74,32 @@ interface Props {
   assistantOpen: boolean;
   onToggleAssistant: () => void;
   campaign?: Campaign;
+}
+
+/** One of the game's own rests: at once, unless something on the character may have ended with it. */
+function SystemRest({ c, sys, registry, onChange, rest: r }: Ctx & { rest: SystemEntry["rests"][number] }) {
+  const [open, setOpen] = useState(false);
+  const rest = () => restSystem(c, sys, r.id, registry);
+  return (
+    <>
+      <Button title={r.description || undefined} onClick={() => (stillActive(c, registry).length ? setOpen(true) : onChange(rest()))}>
+        {r.name}
+      </Button>
+      <RestDialog
+        open={open}
+        title={r.name}
+        description={r.description}
+        action={t("Finish the rest")}
+        rest={rest}
+        registry={registry}
+        onFinish={(next) => {
+          onChange(next);
+          setOpen(false);
+        }}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  );
 }
 
 interface Ctx {
@@ -440,9 +468,7 @@ function Widget({ widget: w, compact, ...ctx }: Ctx & { widget: WidgetDef; compa
           <h3 className="font-serif text-xl font-bold">{title}</h3>
           <div className="mt-2 flex flex-wrap gap-2">
             {sys.rests.map((r) => (
-              <Button key={r.id} title={r.description || undefined} onClick={() => onChange(restSystem(c, sys, r.id, registry))}>
-                {r.name}
-              </Button>
+              <SystemRest key={r.id} {...ctx} rest={r} />
             ))}
             <Button
               variant="quiet"

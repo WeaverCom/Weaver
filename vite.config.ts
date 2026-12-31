@@ -179,6 +179,8 @@ export default defineConfig(() => ({
   // Unit tests only; e2e/ is run by Playwright.
   test: { exclude: ["**/node_modules/**", "e2e/**", "private-scripts/**"] },
   define: buildConstants(),
+  // The dev server looks for libraries from the app's page only, not from every HTML file in the folder.
+  optimizeDeps: { entries: ["index.html"] },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // The licenses of every library bundled into the app, as licenses.md next to index.html (their notices must ship with each copy).
   build: {
@@ -204,8 +206,8 @@ export default defineConfig(() => ({
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      // 3. tell Vite to ignore watching `src-tauri`, and files that aren't the app's
+      ignored: ["**/src-tauri/**", "**/private-data/**"],
     },
   },
 }));

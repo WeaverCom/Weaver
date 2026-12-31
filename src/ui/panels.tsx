@@ -78,6 +78,74 @@ export function PageHeader({ page, title, children }: { page: PageName; title: s
   );
 }
 
+/**
+ * A page that runs to the window's edges: on a computer its title, buttons and list of places stand on a panel at the
+ * side, in the page's colour with its creature, as beside a character; elsewhere it opens with the band of PageHeader.
+ * Only the content scrolls, not the page.
+ */
+export function SidePage<T extends string>({
+  page,
+  title,
+  actions,
+  places,
+  className,
+  children,
+}: {
+  page: PageName;
+  title: string;
+  /** What to press, in the panel's or band's colours. */
+  actions?: ReactNode;
+  /** The page's own places, listed on the panel only: smaller windows have their own way to them. */
+  places?: { label: string; value: T; onPick: (id: T) => void; options: [T, string][] };
+  /** For the content. */
+  className?: string;
+  children: ReactNode;
+}) {
+  const wide = useWide();
+  const { look, creature } = PAGES[page];
+  return (
+    <div className={wide ? "flex h-full min-h-0" : "flex flex-col gap-5 px-4 pt-4 pb-4 md:h-full md:min-h-0 md:px-6 md:pt-6"}>
+      {wide ? (
+        <header {...look} className="panel no-print relative isolate flex w-64 shrink-0 flex-col overflow-y-auto px-6 pt-5 pb-6 [scrollbar-width:none] xl:w-72">
+          <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
+          {/* In a low window the creature gives its room to what can be pressed. */}
+          <Creature name={creature} className="mb-5 h-52 min-h-24 w-full shrink" />
+          <PageTitle className={cx(BAND_TITLE, "shrink-0 [overflow-wrap:anywhere]")}>{title}</PageTitle>
+          {actions && <div className="mt-5 shrink-0">{actions}</div>}
+          {places && (
+            <nav aria-label={places.label} className="mt-4 flex shrink-0 flex-col items-start">
+              {places.options.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={id === places.value ? "page" : undefined}
+                  onClick={() => places.onPick(id)}
+                  className={cx("py-1 text-left leading-snug", id === places.value ? "font-bold underline decoration-2 underline-offset-[5px]" : "underline-offset-[5px] hover:underline")}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
+        </header>
+      ) : (
+        <PageHeader page={page} title={title}>
+          {() => actions}
+        </PageHeader>
+      )}
+      <div
+        className={cx(
+          "relative flex min-w-0 flex-col gap-6",
+          wide ? "min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-5 xl:px-8" : "md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4",
+          className,
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** A solid button on a panel, in the panel's colours turned around. */
 export const SOLID_ON_PANEL = "border-transparent bg-(--on-banner) text-(--banner) hover:border-transparent hover:bg-(--on-banner) hover:text-(--banner) hover:opacity-90";
 
