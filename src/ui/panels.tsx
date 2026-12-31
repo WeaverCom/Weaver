@@ -2,22 +2,23 @@
  * What gives a campaign and a fighter a face: their dye, their creature, their hit points in stitches, and the panel of
  * whoever's turn it is in a fight.
  */
-import type { CSSProperties, ReactNode } from "react";
-import { Hourglass } from "lucide-react";
+import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
+import { Hourglass, type LucideIcon } from "lucide-react";
 import type { Campaign, Combatant } from "../core/campaign";
 import type { Character } from "../core/character";
 import { accentProps } from "../core/layout";
 import type { ContentRegistry } from "../core/registry";
 import { t } from "@/i18n";
 import type { CreatureName } from "./charts";
-import { useWide } from "@/hooks/use-media";
+import { useBeside, useMedia, useWide } from "@/hooks/use-media";
 import { Creature, creatureOf } from "./Creature";
 import { PageTitle } from "./Embroidery";
 import { FestiveScene } from "./festive/FestiveScene";
 import { HpYarn } from "./HpYarn";
 import { Likeness } from "./Likeness";
 import type { PortraitLook } from "./Portrait";
-import { Button, cx, ON_PANEL } from "./kit";
+import { Button, cx, ON_PANEL, PLACE_OPEN } from "./kit";
+import { PhoneMenu } from "./PhoneMenu";
 import { dyeOf, dyeFor } from "./Sigil";
 
 /** Attributes that make an element (a `panel`, or anything `sewn`) take someone's colour. */
@@ -78,9 +79,16 @@ export function PageHeader({ page, title, children }: { page: PageName; title: s
   );
 }
 
+/** A place within a page, with the picture it is found by. */
+export interface PagePlace<T extends string = string> {
+  id: T;
+  label: string;
+  icon: LucideIcon;
+}
+
 /**
- * A page that runs to the window's edges: on a computer its title, buttons and list of places stand on a panel at the
- * side, in the page's colour with its creature, as beside a character; elsewhere it opens with the band of PageHeader.
+ * A page that runs to the window's edges: beside its content stands a panel in the page's colour, with its creature,
+ * title, buttons and list of places, as beside a character; in smaller windows it opens with the band of PageHeader.
  * Only the content scrolls, not the page.
  */
 export function SidePage<T extends string>({
@@ -95,35 +103,59 @@ export function SidePage<T extends string>({
   title: string;
   /** What to press, in the panel's or band's colours. */
   actions?: ReactNode;
-  /** The page's own places, listed on the panel only: smaller windows have their own way to them. */
-  places?: { label: string; value: T; onPick: (id: T) => void; options: [T, string][] };
+  /** The page's own places, those that belong together in one group. Phones have them behind a button (`all`: its words). */
+  places?: { label: string; all: string; value: T; onPick: (id: T) => void; groups: PagePlace<T>[][] };
   /** For the content. */
   className?: string;
   children: ReactNode;
 }) {
+  // A list of places is worth its panel on tablets too: in a row, most of them would hide past the edge.
+  const beside = useBeside();
   const wide = useWide();
+  const low = useMedia("(max-height: 47rem)");
+  const panel = places ? beside : wide;
+  const small = low && !!places;
+  // Another place opens at its top, not as far down as the last one was read.
+  const content = useRef<HTMLDivElement>(null);
+  const open = places?.value;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when another place opens
+  useEffect(() => {
+    content.current?.scrollTo({ top: 0 });
+  }, [open]);
   const { look, creature } = PAGES[page];
   return (
-    <div className={wide ? "flex h-full min-h-0" : "flex flex-col gap-5 px-4 pt-4 pb-4 md:h-full md:min-h-0 md:px-6 md:pt-6"}>
-      {wide ? (
+    <div className={panel ? "flex h-full min-h-0" : "flex flex-col gap-5 px-4 pt-4 pb-4 md:h-full md:min-h-0 md:px-6 md:pt-6"}>
+      {panel ? (
         <header {...look} className="panel no-print relative isolate flex w-64 shrink-0 flex-col overflow-y-auto px-6 pt-5 pb-6 [scrollbar-width:none] xl:w-72">
           <FestiveScene on="cloth" className="absolute inset-0 -z-10" />
-          {/* In a low window the creature gives its room to what can be pressed. */}
-          <Creature name={creature} className="mb-5 h-52 min-h-24 w-full shrink" />
-          <PageTitle className={cx(BAND_TITLE, "shrink-0 [overflow-wrap:anywhere]")}>{title}</PageTitle>
+          {/* In a low window a long list needs the creature's room: it stands small beside the title instead. */}
+          {!small && <Creature name={creature} className="mb-5 h-52 min-h-24 w-full shrink" />}
+          <div className="flex shrink-0 items-center justify-between gap-3">
+            <PageTitle className={cx(BAND_TITLE, "min-w-0 [overflow-wrap:anywhere]")}>{title}</PageTitle>
+            {small && <Creature name={creature} className="size-14 shrink-0" />}
+          </div>
           {actions && <div className="mt-5 shrink-0">{actions}</div>}
           {places && (
-            <nav aria-label={places.label} className="mt-4 flex shrink-0 flex-col items-start">
-              {places.options.map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-current={id === places.value ? "page" : undefined}
-                  onClick={() => places.onPick(id)}
-                  className={cx("py-1 text-left leading-snug", id === places.value ? "font-bold underline decoration-2 underline-offset-[5px]" : "underline-offset-[5px] hover:underline")}
+            <nav aria-label={places.label} className="-mx-6 mt-4 flex shrink-0 flex-col">
+              {places.groups.map((group) => (
+                <ul
+                  key={group[0].id}
+                  className="flex flex-col pl-3 not-first:mt-2 not-first:before:mr-6 not-first:before:mb-2 not-first:before:ml-3 not-first:before:border-t-2 not-first:before:border-dashed not-first:before:border-current/35"
                 >
-                  {label}
-                </button>
+                  {group.map(({ id, label, icon: Icon }) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        aria-current={id === places.value ? "page" : undefined}
+                        onClick={() => places.onPick(id)}
+                        className={cx("flex min-h-9 w-full items-center gap-3 py-1.5 pr-4 pl-3 text-left leading-tight", id === places.value ? PLACE_OPEN : "hover:bg-current/12")}
+                      >
+                        <Icon aria-hidden className="size-5 shrink-0" />
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               ))}
             </nav>
           )}
@@ -134,12 +166,22 @@ export function SidePage<T extends string>({
         </PageHeader>
       )}
       <div
+        ref={content}
         className={cx(
           "relative flex min-w-0 flex-col gap-6",
-          wide ? "min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-5 xl:px-8" : "md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4",
+          panel ? "min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-5 xl:px-8" : "md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4",
           className,
         )}
       >
+        {places && !panel && (
+          <PhoneMenu
+            label={places.label}
+            all={places.all}
+            value={places.value}
+            onPick={places.onPick}
+            places={places.groups.flatMap((group, g) => group.map(({ id, label, icon: Icon }, i) => ({ id, label, mark: <Icon aria-hidden className="size-5 shrink-0" />, apart: g > 0 && i === 0 })))}
+          />
+        )}
         {children}
       </div>
     </div>

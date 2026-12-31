@@ -203,7 +203,7 @@ async function startOver() {
   const go = await ask({
     title: t("Lost the code too?"),
     body: t(
-      "Without the password or the code, nobody can open your data, not even Weaver's makers. A backup saved before you turned protection on still opens as it is. Or start over on this device: that erases everything Weaver keeps here (characters, campaigns, packs). Backups and other devices aren't touched.",
+      "Without the password or the code, nobody can open your data, not even Weaver's makers. A backup saved before you turned protection on still opens as it is.\n\nOr start over on this device: that erases everything Weaver keeps here (characters, campaigns, packs). Backups and other devices aren't touched.",
     ),
     action: t("Erase and start over"),
     danger: true,
@@ -241,7 +241,7 @@ function NewPasswordFields({ next, again, setNext, setAgain, strength }: { next:
     <>
       <Note tone="warn" title={t("Use a password only for Weaver")}>
         {t(
-          "Never one you use for your email, bank, work or anything else that matters. Anyone who copies your Weaver files (a backup, the sync folder) can try passwords on their own computer for as long as they like: if they ever found it, it mustn't open anything else.",
+          "Never one you use for your email, bank, work or anything else that matters.\n\nAnyone who copies your Weaver files (a backup, the sync folder) can try passwords on their own computer for as long as they like: if they ever found it, it mustn't open anything else.",
         )}
       </Note>
       <Field label={t("New password")} hint={t("Four or more unrelated words are easy to remember and very hard to guess. At least {n} characters.", { n: MIN_PASSWORD })}>
@@ -357,7 +357,7 @@ export function ProtectionSettings() {
       </p>
       <Note tone="info">
         {t(
-          "It keeps your data safe from someone who gets your files, a backup or this device while Weaver is closed. It can't help against harmful software running on the device while Weaver is open. Your sync folder and backups are sealed with the same password.",
+          "It keeps your data safe from someone who gets your files, a backup or this device while Weaver is closed. Your sync folder and backups are sealed with the same password.\n\nIt can't help against harmful software running on the device while Weaver is open.",
         )}
       </Note>
       {mode === "idle" &&

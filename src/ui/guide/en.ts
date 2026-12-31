@@ -89,8 +89,9 @@ const en: GuideText = {
       title: "What you'll need",
       body: [
         {
-          p: "Firebase is a free service from Google that stores small amounts of data online. You'll make your own space there (called a **project**) for this campaign. Your players don't need to do anything except open the file you send them, in any browser.",
+          p: "Firebase is a free service from Google that stores small amounts of data online. You'll make your own space there (called a **project**) for this campaign.",
         },
+        { p: "Your players don't need to do anything except open the file you send them, in any browser." },
         { ul: ["About **10 to 15 minutes**, once.", "A **Google account** (the one you use for Gmail works).", "No payment: the free plan is far more than one group needs. Don't add a card."] },
         { tip: "Keep this window open. You'll go back and forth between Weaver and the Firebase website. Each step below says exactly what to click." },
       ],
@@ -206,8 +207,9 @@ const en: GuideText = {
         title: "What you'll need",
         body: [
           {
-            p: "Firebase is a free service from Google that stores small amounts of data online. You'll make your own space there (called a **project**). Weaver keeps your characters and campaigns there, encrypted, and every device you connect stays in step.",
+            p: "Firebase is a free service from Google that stores small amounts of data online. You'll make your own space there (called a **project**).",
           },
+          { p: "Weaver keeps your characters and campaigns there, encrypted, and every device you connect stays in step." },
           { ul: ["About **10 minutes**, once.", "A **Google account** (the one you use for Gmail works).", "No payment: the free plan is far more than one person needs. Don't add a card."] },
           {
             warn: "Do this on **one device only**. Your other devices join at the end with a **transfer code**. Setting up again on another device makes a separate, empty space that doesn't sync with this one.",
@@ -271,18 +273,19 @@ const en: GuideText = {
       id: "start",
       title: "Getting started",
       body: [
-        { p: "Weaver helps you make characters for 5th Edition fantasy games and play them. Everything is saved in this browser, on this computer." },
+        { p: "Weaver makes characters for 5th Edition fantasy games and helps you play them. Everything is saved in this browser, on this computer." },
         {
           ol: [
-            "Open **Characters** in the menu and click **New character**. **All characters** shows everyone you've made.",
-            "Follow the numbered steps. Each one explains your choices. Click **Next** when you're done with a step.",
-            "When every step is done, the **Play** tab unlocks: it tracks hit points, spells and rests during a game.",
-            "To print your sheet, open the **Sheet** tab, then **⋯ > Print the sheet**.",
-            "To show your character to friends, choose **⋯ > Share a picture**. It makes a picture for a post or a story; you decide where to send it. Its **Tapestry** is another: a band sewn for each session you play.",
+            "Open **Characters** and click **New character**.",
+            "Follow the steps. Each one explains your choices, and **Next** takes you on.",
+            "When every step is done, **Play** unlocks: hit points, spells and rests.",
           ],
         },
+        { warn: "Clearing your browser's data deletes your characters. Now and then, open **All characters** and choose **⋯ > Export all** to save a backup." },
+        { fold: "Print your sheet", body: [{ p: "Open the **Sheet** tab, then **⋯ > Print the sheet**." }] },
         {
-          warn: "Clearing your browser's data deletes your characters. Now and then, open **All characters** and choose **⋯ > Export all** to save a backup file. Weaver reminds you from time to time.",
+          fold: "Show your character to friends",
+          body: [{ p: "**⋯ > Share a picture** makes a picture for a post or a story. You decide where to send it." }, { p: "Its **Tapestry** is another: a band sewn for each session you play." }],
         },
       ],
     },
@@ -291,36 +294,54 @@ const en: GuideText = {
       title: "Campaigns",
       body: [
         { p: "A campaign is your group's game. The Game Master (GM) makes it; players join it." },
+        { h: "You're the GM" },
+        { ol: ["Click **Campaigns > New campaign**.", "In **Rules**, choose the books allowed, the starting level and any house rules.", "Bring in your players: the next topic shows how."] },
+        { h: "You're a player" },
+        { ol: ["Open the link your GM sent, or choose **Campaigns > Join with a file…**.", "Click **New character in this campaign**. You only see what your GM allowed."] },
+        { fold: "Play without connecting", body: [{ ol: ["The player sends the GM their character file: **⋯ > Export to a file**.", "The GM adds it in **Party**, with **Add character files…**."] }] },
         {
-          table: {
-            head: ["If you are…", "Do this"],
-            rows: [
-              ["The GM", "**Campaigns > New campaign**. In **Rules**, choose which books are allowed, the starting level and any house rules. Then connect your party (below) or send files by hand."],
-              ["A player", "The link your GM sent, or **Campaigns > Join with a file…**. Then **New character in this campaign**: you'll only see what your GM allowed."],
-            ],
-          },
+          fold: "Start from an adventure",
+          body: [
+            { p: "**New campaign** also offers **The Drowned Bell**, a short adventure that comes with Weaver. If you were given another, choose **An adventure from a file…**." },
+            { p: "Everything is prepared. **Sessions > Scenes** has words to read out, who's there and the fight at hand." },
+          ],
         },
-        { p: "Without a connection, players send their character file to the GM (**⋯ > Export to a file**) and the GM adds it with **Add character files…** in the **Party** tab." },
-        {
-          p: "**Starting from an adventure.** **New campaign** also offers **The Drowned Bell**, a short adventure that comes with Weaver, and any adventure file you're given (**An adventure from a file…**). Everything is prepared: **Sessions > Scenes** walks you through it, with words to read out, who's there and the fight at hand. To share a campaign of yours the same way, open its **⋯** menu and choose **Make an adventure of it**.",
-        },
+        { fold: "Make an adventure of your campaign", body: [{ p: "Open the campaign's **⋯** menu and choose **Make an adventure of it**. Others can then play it too." }] },
       ],
     },
     {
       id: "connect",
       title: "Connecting your party",
       body: [
+        { p: "There are two ways, and only the GM sets them up." },
+        { h: "In the same room" },
         {
-          p: "**Playing in the same room?** Click **Open tonight's table** on your campaign's first page. Each player scans the code on your screen with their phone's camera, and you scan the one they get. From then on every screen follows the game: rolls, hit points, turns and maps. Everyone has to be on the same Wi-Fi (a phone's hotspot works too), nothing goes over the internet, and it ends when you close it. The desktop app for Linux can't do this yet: use the website there.",
+          ol: [
+            "On the campaign's first page, the GM clicks **Open tonight's table**.",
+            "Each player scans the code on that screen with their phone's camera.",
+            "The GM scans the code each player gets.",
+          ],
         },
+        { p: "From then on every screen follows the game: rolls, hit points, turns and maps." },
         {
-          p: "Connecting means characters and rule changes travel by themselves, with no files to swap. Only the GM sets it up: open your campaign and click one of the two options in the yellow **Connect the party** box. A step-by-step guide opens.",
+          fold: "What you need for it",
+          body: [
+            {
+              ul: [
+                "Everyone on the same Wi-Fi. A phone's hotspot works too.",
+                "No internet: nothing goes over it. The table ends when you close it.",
+                "The website, if you use Linux: the desktop app there can't do this yet.",
+              ],
+            },
+          ],
         },
+        { h: "From anywhere" },
+        { p: "Characters and rule changes travel by themselves, with no files to swap. Open your campaign, pick one of these under **Connect the party**, and a guide opens." },
         {
           table: {
             head: ["", "Shared folder", "Firebase"],
             rows: [
-              ["Best when", "Everyone uses Chrome or Edge and you use Google Drive, Dropbox or OneDrive", "Someone uses Firefox, Safari or a phone, or you want players to do nothing"],
+              ["Best when", "Everyone uses Chrome or Edge, and you have Google Drive, Dropbox or OneDrive", "Someone uses Firefox, Safari or a phone, or you want it easy for players"],
               ["Setup time", "About 5 minutes", "About 10 to 15 minutes"],
               ["What players do", "Open your file, pick the shared folder once", "Open your file, type their name, wait for your approval"],
               ["Cost", "Free", "Free"],
@@ -328,7 +349,11 @@ const en: GuideText = {
           },
         },
         {
-          p: "Once connected, you hear of every deal your players make: what they bought, sold or gave each other, and the usual price when they paid less. **Overview > Deals and changes** keeps the list, with coins and items changed by hand.",
+          fold: "See the deals your players make",
+          body: [
+            { p: "Once connected, you hear what they bought, sold or gave each other, and the usual price when they paid less." },
+            { p: "**Overview > Deals and changes** keeps the list, with coins and items changed by hand." },
+          ],
         },
       ],
     },
@@ -336,17 +361,27 @@ const en: GuideText = {
       id: "calendar",
       title: "Agreeing on a date",
       body: [
-        { p: "A campaign's **Calendar** shows booked sessions and helps your group find a date. Everyone reads the times in their own time zone." },
+        { p: "A campaign's **Calendar** shows booked sessions and helps you find a date. Everyone sees it in their own time zone." },
+        { h: "The GM asks" },
         {
           ol: [
-            "**The GM asks.** Click **Ask when everyone can play**, choose the dates (for example **Next week**), the hours and how long you'll play, and mark your own times. Sessions already booked, in this campaign and your others, show beside the hours. Then click **Ask the players**.",
-            "**Everyone answers.** Mark the hours you're free or busy, or pick **Suggest** and click the hour to start at. Give each suggested date a thumbs up or down.",
-            "**The GM schedules.** Click **Schedule** beside a date. It shows on everyone's calendar.",
+            "Click **Ask when everyone can play**.",
+            "Choose the dates, the hours and how long you'll play.",
+            "Mark your own times. Sessions already booked show beside the hours.",
+            "Click **Ask the players**.",
           ],
         },
-        { tip: "One thumbs down, or anyone busy at that time, makes a suggested date **Invalid**. It stays in the list, with the reason." },
+        { h: "Everyone answers" },
+        { ul: ["Mark the hours you're free or busy, or pick **Suggest** and click the hour to start at.", "Give each suggested date a thumbs up or down."] },
+        { h: "The GM schedules" },
+        { p: "Click **Schedule** beside a date. It shows on everyone's calendar." },
+        { fold: "Why a date is invalid", body: [{ p: "Someone gave it a thumbs down, or is busy at that time. It stays in the list, with the reason." }] },
         {
-          p: "To keep a session in your own calendar, pick its day and click **Add to your calendar**: **Google Calendar**, or a **Calendar file (.ics)** for Apple Calendar, Outlook and others. It's a copy, so add it again if the session moves.",
+          fold: "Put a session in your own calendar",
+          body: [
+            { p: "Pick its day and click **Add to your calendar**: **Google Calendar**, or a **Calendar file (.ics)** for Apple Calendar, Outlook and others." },
+            { p: "It's a copy, so add it again if the session moves." },
+          ],
         },
       ],
     },
@@ -354,27 +389,91 @@ const en: GuideText = {
       id: "world",
       title: "Your world (for GMs)",
       body: [
-        { p: "In a campaign's **World** tab you write down the people, places, factions, maps and notes of your story, and decide what your players see." },
+        { p: "In a campaign's **World** tab you write down the people, places and notes of your story, and decide what your players see." },
         {
           ol: [
-            "Click **Start with suggested types** the first time. You can rename them or make your own with the button after the kinds; a kind can be a sort of another (Districts are a sort of Places).",
-            "Click **+ New entry…**, pick a kind, and fill in its fields. Add or remove fields freely.",
+            "The first time, click **Start with suggested types**.",
+            "Click **+ New entry…**, pick a kind and fill in its fields.",
             "Every entry starts **hidden**. Click the **eye** next to its name to reveal it to everyone.",
-            "Each field has its own eye too: reveal an NPC's name and job but keep their **Secrets** hidden.",
-            "For more control, click the label next to the eye: reveal to **some characters** only, or **When…** something happens: a **story milestone** you tick off, a session number, a character's level or role.",
-            'Put entries inside others (a tavern in a city in a region): the **+** next to an entry in the list makes one inside it, or drag an entry onto another, and link them under **Relations** ("works for", "ally of"). The **Relations** view draws the whole web; double-click an entry there, then click another, to relate them.',
-            "Give an entry a picture and open it in **Maps** (the full-screen button fills the window). The tools down the left drop pins, draw regions and routes, write text, paint fog of war and measure; **Settings** in the side panel sets the scale, a battle grid, levels (floors) and the map the fight is on. Every pin, region, route and text can be hidden on its own, and **Show players** opens the map on their devices.",
-            "Use **See as** to check exactly what one character's player sees.",
-            "**Hide all** keeps the whole world and every handout from players while you prepare.",
           ],
         },
-        { tip: "**Character roles** (in the **Rules** tab) are things like hometown or faction. Players pick theirs, or you set them, and you can reveal entries only to, say, members of a cult." },
-        { tip: "In **Combat**, **New fight** sets up a fight ahead of time; the play button loads it into the tracker when it begins. Players see nothing of it until you start the fight." },
         {
-          tip: "**Battle map** in **Combat** opens the fight on a map of your world, or on an empty grid made on the spot. Players open it from **Play**: in their turn they drag their own token, tap whoever they hit, lay down a spell's **Area** and send the damage. It counts once you click **Accept**; tap a name first for half or none. **Settings** in the map's side panel sets when players may move.",
+          fold: "Reveal only a part, or only to some",
+          body: [
+            {
+              ul: [
+                "Each field has its own eye: reveal an NPC's name but keep their **Secrets** hidden.",
+                "Click the label next to the eye to reveal to **some characters** only.",
+                "Or pick **When…**: at a **story milestone** you tick off, a session number, or a character's level or role.",
+                "**See as** shows exactly what one character's player sees.",
+                "**Hide all** keeps the whole world and every handout from players while you prepare.",
+              ],
+            },
+          ],
         },
         {
-          tip: "In **Sound**, pick a scene (a tavern, a storm at sea) and press **Play scene**. Set how much there is of each sound, from a few tavern guests to a packed room, and how loud it is; add sounds and music, also **from your device**. It plays on your device only, and goes on while you use the rest of Weaver: the note button changes the scene or stops it.",
+          fold: "Character roles",
+          body: [
+            { p: "Roles are things like hometown or faction, in the **Rules** tab. Players pick theirs, or you set them." },
+            { p: "You can then reveal entries only to, say, members of a cult." },
+          ],
+        },
+        {
+          fold: "Your own kinds of entries",
+          body: [{ p: "The button after the kinds makes new ones, and you can rename those you have. A kind can be a sort of another: Districts are a sort of Places." }],
+        },
+        {
+          fold: "Put entries together",
+          body: [
+            {
+              ul: [
+                "The **+** next to an entry makes one inside it, like a tavern in a city. You can also drag one onto another.",
+                '**Relations** link them: "works for", "ally of".',
+                "The **Relations** view draws the whole web. Double-click an entry there, then click another, to relate them.",
+              ],
+            },
+          ],
+        },
+        {
+          fold: "Maps",
+          body: [
+            {
+              ul: [
+                "Give an entry a picture and open it in **Maps**. The full-screen button fills the window.",
+                "The tools down the left drop pins, draw regions and routes, write text, paint fog of war and measure.",
+                "**Settings** in the side panel has the scale, a battle grid, levels (floors) and the map the fight is on.",
+                "Every pin, region, route and text can be hidden on its own.",
+                "**Show players** opens the map on their devices.",
+              ],
+            },
+          ],
+        },
+        { fold: "Prepare a fight", body: [{ p: "In **Combat**, **New fight** sets one up ahead of time. The play button loads it when it begins; until then, players see nothing of it." }] },
+        {
+          fold: "Fight on a map",
+          body: [
+            {
+              ul: [
+                "**Battle map** in **Combat** opens the fight on a map of your world, or on an empty grid.",
+                "Players open it from **Play**. In their turn they drag their token, tap whoever they hit, lay down a spell's **Area** and send the damage.",
+                "It counts once you click **Accept**. Tap a name first for half or none.",
+                "**Settings** in the map's side panel sets when players may move.",
+              ],
+            },
+          ],
+        },
+        {
+          fold: "Sounds and music",
+          body: [
+            {
+              ul: [
+                "In **Sound**, pick a scene (a tavern, a storm at sea) and press **Play scene**.",
+                "Set how much there is of each sound, and how loud it is.",
+                "Add sounds and music, also **from your device**.",
+                "It plays on your device only, and goes on while you use the rest of Weaver. The note button changes the scene or stops it.",
+              ],
+            },
+          ],
         },
       ],
     },
@@ -382,58 +481,83 @@ const en: GuideText = {
       id: "solo",
       title: "Playing without a GM",
       body: [
-        { p: "No GM, or nobody to play with? Weaver can answer for the world while you play the heroes, alone or together." },
+        { p: "Weaver can answer for the world while you play the heroes, alone or together." },
         {
           ol: [
-            "In **Campaigns**, choose **Play without a GM**, or tick **Played without a GM** in a campaign's **Rules**. Start empty, or from an adventure.",
-            "**Make a hero**, or bring one you have. Then **Draw a scene** and play it: say what your heroes do, and roll on their sheets.",
-            "When only a GM could know something, **Ask the oracle** a yes or no question, and say how likely a yes is. Sometimes a twist comes with the answer.",
-            "Stuck? Draw **An idea**, **Someone** to meet, **A twist**, or **A fight** your party can take.",
-            "**A villain** has a plan nobody can read. It moves on by itself as scenes take time. Whenever you spoil it, click **We got in the way**.",
-            "In a fight, click **Roll its turn** on a foe: it picks a target, walks there on the battle map and rolls. Nothing counts until you accept it.",
+            "In **Campaigns**, choose **Play without a GM**. Start empty, or from an adventure.",
+            "**Make a hero**, or bring one you have.",
+            "**Draw a scene** and play it: say what your heroes do, and roll on their sheets.",
           ],
         },
-        {
-          tip: "**End the session** writes what happened into **Sessions** and gives you an empty page. Random tables of your own, or from a pack, named as scenes, people, twists or ideas are used instead of Weaver's.",
-        },
         { warn: "The scenes of a ready adventure keep notes for a GM. Open **What's in it** only once you've been there." },
+        { fold: "When only a GM could know", body: [{ p: "**Ask the oracle** a yes or no question, and say how likely a yes is. Sometimes a twist comes with the answer." }] },
+        { fold: "When you're stuck", body: [{ p: "Draw **An idea**, **Someone** to meet, **A twist**, or **A fight** your party can take." }] },
+        { fold: "The villain", body: [{ p: "**A villain** has a plan nobody can read. It moves on by itself as scenes take time. Whenever you spoil it, click **We got in the way**." }] },
+        { fold: "Fights", body: [{ p: "Click **Roll its turn** on a foe: it picks a target, walks there on the battle map and rolls. Nothing counts until you accept it." }] },
+        { fold: "End a session", body: [{ p: "**End the session** writes what happened into **Sessions** and gives you an empty page." }] },
+        { fold: "Use your own tables", body: [{ p: "Random tables named as scenes, people, twists or ideas are used instead of Weaver's. They can be yours, or from a pack." }] },
+        { fold: "Play a campaign you already have this way", body: [{ p: "Tick **Played without a GM** in its **Rules**." }] },
       ],
     },
     {
       id: "vow",
       title: "Another game: Vow and Thread",
       body: [
-        { p: "Weaver also comes with **Vow and Thread**, a small game about promises, made to play alone or without a GM. Your hero swears a vow, ties a red thread round their wrist, and sets out." },
+        { p: "**Vow and Thread** is a small game about promises, made to play alone or without a GM. Your hero swears a vow, ties a red thread round their wrist, and sets out." },
+        { h: "The quickest start" },
+        { p: "In **Campaigns**, choose **Play without a GM**, then **The Silent Well**. Two heroes are ready." },
+        { h: "Your own hero" },
+        { p: "Click **New character**, then **Vow and Thread**. Write a line about who they are, and pick five numbers and three talents." },
+        { fold: "Vows", body: [{ p: "Under **Vows**, click **New** and promise something. Whenever you overcome what stands in the way, **A step closer** marks it." }] },
         {
-          ol: [
-            "The quickest start: in **Campaigns**, **Play without a GM**, then **The Silent Well**. Two heroes are ready.",
-            "Or make your own: **New character**, **Vow and Thread**. A line about who they are, five numbers and three talents.",
-            "Under **Vows**, click **New** and promise something. Whenever you overcome what stands in the way, **A step closer** marks it.",
-            "Is it risky? Pick the move that fits. Your die and a number have to beat two other dice, one by one: both is a strong hit, one costs you something, none is trouble.",
-            "**Momentum** is your luck so far. When it would beat the dice that you didn't, you can spend all of it.",
-          ],
+          fold: "When it's risky",
+          body: [{ p: "Pick the move that fits. Your die and a number have to beat two other dice, one by one:" }, { ul: ["Both: a strong hit.", "One: it costs you something.", "None: trouble."] }],
         },
-        { tip: "**Your heroes**, on a story's page, opens each hero's sheet, and brings you back." },
+        { fold: "Momentum", body: [{ p: "**Momentum** is your luck so far. When it would beat the dice that you didn't, you can spend all of it." }] },
+        { fold: "Your heroes' sheets", body: [{ p: "**Your heroes**, on a story's page, opens each hero's sheet, and brings you back." }] },
       ],
     },
     {
       id: "rules",
       title: "Your own rules (Workshop)",
       body: [
-        { p: "In the **Workshop**, **New ruleset** makes rules your characters can use." },
+        { p: "In the **Workshop**, **New ruleset** makes rules your characters can use. They're then offered when you press **New character**." },
+        { h: "Change a ruleset" },
+        {
+          ul: [
+            "Pick the one it builds on: 5th Edition, or one of yours. All of its packs keep working.",
+            "Add your own subclasses, spells and items on top.",
+            "Choose where ability increases come from.",
+          ],
+        },
+        { h: "Your own game system" },
         {
           ol: [
-            "**Change a ruleset**: pick the one it builds on (5th Edition, or one of yours). All of its packs keep working; add your own subclasses, spells and items on top, and choose where ability increases come from.",
-            "**Your own game system**: start from a shape (a d20, 2d6, percentile, dice pools, bigger dice, old-school, story first, or blank). In **Start**, click ready-made pieces to add them: health, magic, classes, levels, stress, a danger clock, a ship… The other tabs change every part of it, and **Try it** shows the finished sheet as you go.",
-            "It is then one of the rules offered when you press **New character**. Packs made for it are expansions anyone can write.",
+            "Start from a shape: a d20, 2d6, percentile, dice pools, story first, blank and more.",
+            "In **Start**, click ready-made pieces to add them: health, magic, classes, a danger clock, a ship…",
+            "Change any part in the other tabs. **Try it** shows the finished sheet as you go.",
+          ],
+        },
+        { p: "Anyone can write packs for your system, as expansions." },
+        {
+          fold: "Formulas",
+          body: [
+            {
+              ul: [
+                "They make numbers depend on each other: 10 + @agility.",
+                "**Insert…** lists everything they can use, and the result shows below.",
+                "Rolls can spend and change tracks, and options can have prices and requirements.",
+              ],
+            },
           ],
         },
         {
-          tip: "Formulas are how numbers depend on each other: 10 + @agility. **Insert…** lists everything they can use, and the result shows below. Rolls can spend and change tracks, and options can have prices and requirements.",
+          fold: "Saving and undoing",
+          body: [{ p: "Everything you type saves by itself after a moment. An entry with errors waits until they're fixed." }, { p: "**Undo changes** brings back how it was when you opened it." }],
         },
-        { tip: "Everything you type in the Workshop saves by itself after a moment. An entry with errors waits until they're fixed; **Undo changes** brings back how it was when you opened it." },
         {
-          tip: "The **Assistant** button in the Workshop can design packs, rulesets and entries with you. It proposes each change on a card; nothing changes until you apply it, and it can only change your own Workshop packs.",
+          fold: "Help from the assistant",
+          body: [{ p: "The **Assistant** button designs packs, rulesets and entries with you. Nothing changes until you apply it, and it can only change your own Workshop packs." }],
         },
       ],
     },
@@ -441,15 +565,27 @@ const en: GuideText = {
       id: "devices",
       title: "Using Weaver on another computer or phone",
       body: [
-        { p: "Your characters live on one device. To have them on your others:" },
+        { p: "Your characters live on one device. There are three ways to have them on your others." },
+        { h: "Firebase (recommended)" },
+        { p: "Works in any browser and on phones." },
         {
-          ul: [
-            "**Firebase** (recommended; Settings > Sync between devices): works in any browser and on phones. Set it up on **one** device. On each other device, paste that device's **transfer code** (Settings): don't run the setup again there, or it gets its own empty space. The Firebase code you paste during setup isn't secret; the transfer code is.",
-            "**Sync folder** (Settings > Sync between devices): pick a folder that Google Drive, Dropbox or OneDrive keeps up to date. Your characters, campaigns and your campaign access follow you to every device that uses the same folder. This folder is just for you: never share it.",
-            "**By hand**: **Export all** on the old device, **Import file** on the new one. For connected campaigns, also copy your **transfer code**: Settings > Using your campaigns on another device.",
+          ol: [
+            "On **one** device, set it up in **Settings > Sync between devices**.",
+            "On each other device, open the same page and paste the first one's **transfer code**. Don't run the setup again there, or it gets its own empty space.",
           ],
         },
+        { h: "Sync folder" },
+        {
+          ol: [
+            "In **Settings > Sync between devices**, pick a folder that Google Drive, Dropbox or OneDrive keeps up to date.",
+            "Pick the same folder on your other devices. Your characters and campaigns follow you.",
+          ],
+        },
+        { p: "This folder is just for you: never share it." },
+        { h: "By hand" },
+        { ol: ["**Export all** on the old device, **Import file** on the new one.", "For connected campaigns, also copy your **transfer code**, in **Settings > Sync between devices**."] },
         { warn: "The transfer code lets a device act as you in your campaigns. Only paste it on your own devices. Never send it to anyone, not even your GM." },
+        { fold: "Is the Firebase code secret?", body: [{ p: "No. The code you paste during the setup isn't secret; the transfer code is." }] },
       ],
     },
     {
@@ -489,10 +625,11 @@ const en: GuideText = {
       body: [
         {
           ul: [
-            "Weaver has no server and collects nothing. Your data stays on your devices, plus the folder or Firebase project you choose. That storage is yours, under the terms of the company that runs it.",
-            "What Weaver puts in shared storage is scrambled with a key that's only in your campaign file: someone browsing the folder or Firebase can't read it.",
-            "Each piece is also stamped by the person who wrote it, so nobody can pretend to be the GM or overwrite someone else's character.",
-            "Your session notes, your books and your settings never leave your device.",
+            "Weaver has no server and collects nothing. Your data stays on your devices.",
+            "If you connect or sync, it also goes to the folder or Firebase project you choose. That storage is yours, under the terms of the company that runs it.",
+            "What Weaver puts there is scrambled: someone browsing the folder or Firebase can't read it.",
+            "Each piece is stamped by the person who wrote it, so nobody can pretend to be the GM or overwrite someone else's character.",
+            "Your session notes, your books and your settings are never sent to your group.",
           ],
         },
       ],

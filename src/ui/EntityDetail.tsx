@@ -408,11 +408,12 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
   const shown = rows.filter(([, v]) => v !== undefined && v !== null && v !== "" && v !== false);
   if (shown.length === 0) return null;
   return (
-    <dl className="my-3 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 border-y border-line py-2 text-sm">
+    <dl className="my-3 flex flex-col gap-y-1 border-y border-line py-2 text-sm">
       {shown.map(([k, v]) => (
-        <div key={k} className="contents">
-          <dt className="font-medium text-ink-soft">{k}</dt>
-          <dd className="min-w-0">{v}</dd>
+        // Side by side; where there's no room for both (a small phone, large text), the fact goes under its name.
+        <div key={k} className="flex flex-wrap gap-x-4">
+          <dt className="basis-32 font-medium text-ink-soft">{k}</dt>
+          <dd className="min-w-0 flex-1 basis-40">{v}</dd>
         </div>
       ))}
     </dl>

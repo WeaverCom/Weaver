@@ -258,7 +258,7 @@ async function startOver(link: PersonalSync): Promise<boolean> {
   const ok = await ask({
     title: t("Your Firebase has data this device can't open"),
     body: t(
-      "It was saved with another key: from an earlier connection, or by another device. If another device still syncs, copy its transfer code here instead (Settings → Sync between devices). Otherwise, replace it with what's on this device: what's in Firebase now is deleted, and this device's characters and campaigns are sent again.",
+      "It was saved with another key, by an earlier connection or another device.\n\nIf another device still syncs, copy its transfer code here instead (Settings → Sync between devices).\n\nOtherwise, replace it with what's on this device: what's in Firebase now is deleted, and this device's characters and campaigns are sent again.",
     ),
     action: t("Replace with this device's data"),
     danger: true,

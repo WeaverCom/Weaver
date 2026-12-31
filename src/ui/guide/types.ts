@@ -25,6 +25,8 @@ export type Block =
   | { ul: string[] }
   | { tip: string }
   | { warn: string }
+  /** Something not everyone needs: only its title shows until it's opened. */
+  | { fold: string; body: Block[] }
   | { table: { head: string[]; rows: string[][] } }
   | { action: ActionKey }
   /** Instructions that differ per cloud drive: shown as tabs. */

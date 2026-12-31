@@ -4,6 +4,7 @@
  * come from the Weaver palette in index.css.
  */
 import { Children, useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { TextTable } from "./reading";
 import { twMerge } from "tailwind-merge";
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import { Button as UIButton } from "@/components/ui/button";
@@ -27,6 +28,9 @@ export const ON_PANEL = "border-current/45 bg-transparent text-current hover:bor
 
 /** The chosen place in a phone's bottom bar: underlined, as beside a character on a computer. */
 export const CHOSEN_ON_BAR = "font-bold underline decoration-2 underline-offset-[7px]";
+
+/** The open place in the list on a panel: cloth of the page itself, running into it at the panel's edge. */
+export const PLACE_OPEN = "bg-ground font-bold text-ink";
 
 /** Class names for native inputs and textareas, matching the shadcn/ui fields. */
 export const inputClass =
@@ -138,7 +142,8 @@ export function Note({
       <Icon aria-hidden className={cx("mt-[0.2rem] size-[1.05rem] shrink-0", slim && "max-md:hidden")} />
       <div className={cx("min-w-0 flex-1", slim && "max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between max-md:gap-x-3 max-md:gap-y-1")}>
         {title && <p className={cx("font-bold", slim && "max-md:min-w-0 max-md:flex-1 max-md:text-sm max-md:leading-tight")}>{title}</p>}
-        {children}
+        {/* A blank line in a text starts a new paragraph. */}
+        {typeof children === "string" ? <p className="whitespace-pre-line">{children}</p> : children}
       </div>
       {onDismiss && (
         <button type="button" onClick={onDismiss} aria-label={t("Dismiss")} className={cx("-mr-1 rounded p-1 text-ink-soft hover:bg-ink/5 hover:text-ink", slim && "max-md:p-2")}>
@@ -245,7 +250,7 @@ export function Tabs<T extends string>({
         aria-label={label}
         className={cx(
           column
-            ? "w-full items-start justify-start overflow-visible bg-transparent p-0 text-current"
+            ? "-mr-6 -ml-3 w-[calc(100%+2.25rem)] items-start justify-start overflow-visible bg-transparent p-0 text-current"
             : "h-10 max-w-full justify-start gap-x-5 overflow-x-auto bg-transparent p-0 [scrollbar-width:none] group-data-horizontal/tabs:h-10",
           column ? "" : stretch ? "w-full gap-x-0 text-current group-data-horizontal/tabs:h-auto" : !scroll && "max-sm:flex-wrap max-sm:overflow-visible max-sm:group-data-horizontal/tabs:h-auto",
           !column && !stretch && !scroll && "max-sm:[mask-image:none]",
@@ -262,7 +267,8 @@ export function Tabs<T extends string>({
               // Words, not buttons in a box: the chosen one is darker, heavier and underlined with a thread.
               "border-0 bg-transparent px-0 text-ink-soft shadow-none! after:bg-current group-data-horizontal/tabs:after:bottom-0.5 hover:text-ink data-active:bg-transparent data-active:font-bold data-active:text-ink data-active:after:opacity-100 dark:data-active:bg-transparent dark:data-active:text-ink",
               column
-                ? "h-9 flex-none text-lg text-current group-data-vertical/tabs:w-auto hover:text-current hover:underline hover:underline-offset-4 data-active:text-current data-active:no-underline group-data-vertical/tabs:after:inset-x-0 group-data-vertical/tabs:after:inset-y-auto group-data-vertical/tabs:after:right-0 group-data-vertical/tabs:after:bottom-0.5 group-data-vertical/tabs:after:h-0.5 group-data-vertical/tabs:after:w-auto dark:text-current dark:hover:text-current dark:data-active:text-current"
+                ? // The open one as PLACE_OPEN.
+                  "h-10 flex-none rounded-none px-3 text-lg text-current after:hidden group-data-vertical/tabs:w-full hover:bg-current/12 hover:text-current data-active:bg-ground data-active:text-ink data-active:hover:bg-ground data-active:hover:text-ink dark:text-current dark:hover:text-current dark:data-active:bg-ground dark:data-active:text-ink dark:data-active:hover:text-ink"
                 : stretch
                   ? "h-12 min-w-0 flex-1 px-1 text-[min(1rem,4.2vw)] leading-tight text-current after:hidden hover:text-current data-active:text-current data-active:underline data-active:decoration-2 data-active:underline-offset-[7px] dark:text-current dark:hover:text-current dark:data-active:text-current"
                   : cx("h-full flex-none text-[1.02rem]", !scroll && "max-sm:h-8"),
@@ -299,7 +305,11 @@ function inline(text: string): ReactNode[] {
  */
 export function RulesText({ children, className }: { children: ReactNode; className?: string }) {
   if (typeof children !== "string") {
-    return <div className={cx("max-w-[72ch] font-serif text-[1.02rem] leading-relaxed whitespace-pre-line text-ink", className)}>{children}</div>;
+    return (
+      <div data-written className={cx("max-w-(--measure) font-serif text-[1.02rem] leading-relaxed whitespace-pre-line text-ink", className)}>
+        {children}
+      </div>
+    );
   }
   const lines = children
     .split("\n")
@@ -318,32 +328,7 @@ export function RulesText({ children, className }: { children: ReactNode; classN
         i++;
       }
       const [head, ...body] = rows;
-      blocks.push(
-        <div key={blocks.length} className="overflow-x-auto">
-          <table className="my-1 min-w-[50%] border-collapse font-sans text-sm">
-            <thead>
-              <tr>
-                {head.map((h, k) => (
-                  <th key={k} className="border-b border-ink/30 px-2 py-1 text-left font-bold">
-                    {inline(h)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {body.map((r, k) => (
-                <tr key={k} className="odd:bg-sunken/60">
-                  {r.map((c, m) => (
-                    <td key={m} className="px-2 py-0.5 align-top">
-                      {inline(c)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>,
-      );
+      blocks.push(<TextTable key={blocks.length} head={head} rows={body} cell={inline} />);
     } else if (lines[i].startsWith("- ")) {
       const items: string[] = [];
       while (i < lines.length && lines[i].startsWith("- ")) items.push(lines[i++].slice(2));
@@ -358,7 +343,11 @@ export function RulesText({ children, className }: { children: ReactNode; classN
       blocks.push(<p key={blocks.length}>{inline(lines[i++])}</p>);
     }
   }
-  return <div className={cx("max-w-[72ch] space-y-2 font-serif text-[1.02rem] leading-relaxed text-ink", className)}>{blocks}</div>;
+  return (
+    <div data-written className={cx("max-w-(--measure) space-y-2 font-serif text-[1.02rem] leading-relaxed text-ink", className)}>
+      {blocks}
+    </div>
+  );
 }
 
 /** Collapsible detail with a consistent marker. */
@@ -369,7 +358,7 @@ export function Disclosure({ summary, children, className, open, onToggle }: { s
         <ChevronRight aria-hidden className="size-4 shrink-0 translate-y-[0.2rem] text-ink-soft transition-transform group-open:rotate-90" />
         <span className="min-w-0 flex-1">{summary}</span>
       </summary>
-      <div className="pb-2 pl-[1.375rem]">{children}</div>
+      <div className="pb-2 md:pl-[1.375rem]">{children}</div>
     </details>
   );
 }

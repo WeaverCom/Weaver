@@ -10,7 +10,7 @@ export async function askIfTaken(link: { apiKey: string; projectId: string }): P
   const go = await ask({
     title: t("This Firebase is already connected"),
     body: t(
-      "Someone else, or another device of yours, set up the project {name}. If it was you, cancel and paste that device's transfer code here (Settings). If you go on, this device becomes the one that set it up and starts its own separate space. What's already there isn't deleted.",
+      "Someone else, or another device of yours, set up the project {name}.\n\nIf it was you, cancel and paste that device's transfer code here (Settings).\n\nIf you go on, this device becomes the one that set it up and starts its own separate space. What's already there isn't deleted.",
       { name: link.projectId },
     ),
     action: t("Connect anyway"),
