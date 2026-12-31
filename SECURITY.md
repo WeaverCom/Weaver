@@ -86,13 +86,15 @@ the content of packs people choose to install (report those under "Report conten
 ## Report content or ask for removal
 
 Weaver bundles only openly licensed rules: the System Reference Documents 5.1 and 5.2 and, in Vow and Thread, rules
-based on the Ironsworn System Reference Document (all CC-BY-4.0). It does not host, distribute or check any other
-content: packs are made, imported and shared by their authors, and private packs stay on the user's device.
+based on the Ironsworn System Reference Document (all CC-BY-4.0). Other
+content is made, imported and shared by its authors, and private packs stay on the user's device. What authors hand in
+for Weaver's online list is in [WeaverCom/community](https://github.com/WeaverCom/community), under the terms each
+author chose; someone looks at it before it's listed, which is no guarantee.
 
-If you believe something in this repository (code, docs, a bundled or example pack) infringes your rights,
+If you believe something in this repository (code, docs, a bundled or example pack) or in that list infringes your rights,
 open an issue at <https://github.com/WeaverCom/Weaver/issues> titled "Content report" or use the private reporting above, and tell us:
 
-- what the material is and where it is in the repository;
+- what the material is and where it is;
 - why you believe it infringes your rights, and that you are the rights holder or act for them;
 - how to contact you.
 

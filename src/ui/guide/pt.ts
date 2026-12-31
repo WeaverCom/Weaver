@@ -591,6 +591,7 @@ const pt: GuideText = {
             { p: "**Desfazer alterações** repõe como estava quando a abriu." },
           ],
         },
+        { fold: "Partilhar o seu pacote", body: [{ p: "Em **Verificar e exportar**, escolha **Partilhar online…**. Alguém do Weaver vê-o e depois todos o encontram em **Pacotes**." }] },
         {
           fold: "Ajuda do assistente",
           body: [{ p: "O botão **Assistente** desenha pacotes, regras e entradas consigo. Nada muda até o aplicar, e só pode alterar os seus próprios pacotes da Oficina." }],

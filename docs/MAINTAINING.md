@@ -144,14 +144,23 @@ The builds are unsigned, so macOS and Windows warn on first open. When you have 
 `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`,
 `APPLE_TEAM_ID`, then pass them to `tauri-action` in `release.yml` (as `env:` entries), and for Windows follow Tauri's signing guide.
 
-## Campaigns people hand in
+## What people hand in
 
-They arrive as issues made with the "Share a campaign" form, with a `.zip` holding one folder per pack.
+Packs and campaigns arrive as issues in [WeaverCom/community](https://github.com/WeaverCom/community), with a `.zip`
+holding one folder per pack. That repository is the list Weaver reads: `index.json`, and one file per pack in `packs/`.
+Weaver reads it as raw files (`COMMUNITY_LIST` in `src/core/registryClient.ts`). Don't turn on Pages for it: that
+would serve what strangers wrote from the website's own origin, where people's characters are saved.
 
-1. Read it: the world, the heroes' stories and the pictures. Nothing copied from a book, nothing about real people.
-2. Unzip it into `examples/packs/` on a branch, so each folder has its `pack.json`, and run `npm run validate:packs`.
-   An id that is already there must come from the same author, with a higher version.
-3. Merge it. It's in the list from the next time the website is published. Close the issue with a thank you.
+With a checkout of it next to this one:
 
-If a player or an author asks for something to be taken out, remove its folder: it leaves the list with the next
-publish. Copies people already downloaded stay with them.
+1. `npm run community -- add ../community <the file>` checks it as the app would, puts it in place and writes the list.
+   It says who made it, which heroes come along, how many pictures there are and which links to look at. An update
+   needs a higher version; if the author changed, it says so.
+2. Read it: the world, the heroes' stories and the pictures. Nothing copied from a book, nothing about real people.
+3. Commit and push. It's in everyone's list within minutes. Close the issue with a thank you.
+
+If a player or an author asks for something to be taken out, remove its folder, run `npm run community -- index
+../community` and push. Copies people already downloaded stay with them, and
+the old file stays in the repository's history and in the issue's attachment: for something private or a legal claim,
+delete the issue and rewrite the history too. The repository's own check runs
+`npm run community -- check` on every change, with this repository's `main`.

@@ -1,27 +1,26 @@
 /** Adventures (core/adventure.ts): choosing one to start a campaign from, and making one out of a campaign. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, ExternalLink, FolderOpen, Globe, HeartHandshake, Package } from "lucide-react";
+import { Download, FolderOpen, Globe, HeartHandshake, Package } from "lucide-react";
 import { toast } from "sonner";
 import { type Adventure, adventureContents, canHandOut, findAdventures, type FoundAdventure, makeAdventure, packsNeeded } from "../core/adventure";
 import { newManifest, validatePack } from "../core/authoring";
 import type { Campaign } from "../core/campaign";
 import { type Character, totalLevel } from "../core/character";
 import { askToShare, mayGo, type Permission, permissionOf } from "../core/lending";
-import { MAX_SUBMISSION, namesLeft, nextVersion, packsAlong, stayingHome, submissionFile, submissionLink } from "../core/shareCampaign";
+import { namesLeft, nextVersion, stayingHome } from "../core/shareCampaign";
 import { isPrivatePack, LIMITS, PackImportError } from "../core/importPack";
 import { isAdventurePack } from "../core/packRole";
 import { rulesetDef } from "../core/rulesets";
 import { Pack } from "../core/schema";
-import { saveBytes } from "../platform/files";
 import { importPackFile } from "../platform/packs";
 import type { StoredPack } from "../storage/db";
 import { ask } from "./confirm";
 import { openShared, saveShared } from "./filePassword";
 import { OnlineCampaigns } from "./OnlineCampaigns";
+import { ShareOnline, size } from "./ShareOnline";
 import { Button, Chip, cx, Field, inputClass, Note, SelectBox } from "./kit";
-import { Button as UIButton } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { getLocale, list as listed, msg, t, tn } from "@/i18n";
+import { getLocale, msg, t, tn } from "@/i18n";
 
 const range = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`);
 
@@ -189,7 +188,6 @@ const between = (a: string, b: string, max: number) => {
   const [min, top] = [x ?? y, y ?? x];
   return min && top ? { min: Math.min(min, top), max: Math.max(min, top) } : undefined;
 };
-const size = (bytes: number) => new Intl.NumberFormat(getLocale(), { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(bytes / 1024 / 1024);
 
 /** Languages an adventure can say it's written in. */
 const WRITTEN_IN = ["en", "pt", "es", "ca", "cs", "da", "de", "el", "fi", "fr", "gl", "hu", "it", "ja", "ko", "nb", "nl", "pl", "ro", "ru", "sv", "tr", "uk", "zh"];
@@ -232,98 +230,6 @@ function useSame(ids: string[]): string[] {
   const key = ids.join("|");
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key is the list
   return useMemo(() => ids, [key]);
-}
-
-/** The last step before a campaign is online: what goes, who will see it, and handing it in on GitHub. */
-function ShareOnline({
-  pack,
-  heroes,
-  packs,
-  onSavePack,
-  onBack,
-  onClose,
-}: {
-  pack: Pack;
-  heroes: string[];
-  packs: StoredPack[];
-  onSavePack: (p: Pack) => Promise<void>;
-  onBack: () => void;
-  onClose: () => void;
-}) {
-  const [saved, setSaved] = useState(false);
-  const { name, id, version, dependencies } = pack.manifest;
-  const { own, stuck } = useMemo(() => packsAlong(dependencies, packs), [dependencies, packs]);
-  const file = useMemo(() => submissionFile([pack, ...own]), [pack, own]);
-  const tooBig = file.byteLength > MAX_SUBMISSION;
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">{t("Share {name} online", { name })}</DialogTitle>
-          <DialogDescription>{t("Someone from Weaver looks at it first. Then every GM can find it in New campaign.")}</DialogDescription>
-        </DialogHeader>
-        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5">
-          <dt className="text-ink-soft">{t("Version")}</dt>
-          <dd>{version}</dd>
-          <dt className="text-ink-soft">{t("Heroes")}</dt>
-          <dd className="[overflow-wrap:anywhere]">{heroes.length ? listed(heroes) : t("None, only the world")}</dd>
-          {own.length > 0 && (
-            <>
-              <dt className="text-ink-soft">{t("Your packs")}</dt>
-              <dd className="[overflow-wrap:anywhere]">{listed(own.map((p) => `${p.manifest.name} (${p.manifest.license})`))}</dd>
-            </>
-          )}
-        </dl>
-        {stuck.length > 0 ? (
-          <Note tone="error" title={t("It needs packs others can't get")}>
-            {t("{packs}: made by someone else and not in Weaver's list. Take out what comes from there, or ask the author to share it.", { packs: listed(stuck) })}
-          </Note>
-        ) : tooBig ? (
-          <Note tone="error" title={t("Too big to share")}>
-            {t("It takes {size}, and GitHub takes up to {max}. Smaller pictures in the world bring it down.", { size: size(file.byteLength), max: size(MAX_SUBMISSION) })}
-          </Note>
-        ) : (
-          <>
-            <Note tone="warn" title={t("Everyone can see it")}>
-              {t("The file and your GitHub name are public as soon as you send the form. Weaver sends nothing by itself.")}
-            </Note>
-            <ol className="flex flex-col gap-3">
-              <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <Button
-                  variant={saved ? "secondary" : "primary"}
-                  onClick={async () => {
-                    if (!(await saveBytes(`${id}-${version}.zip`, new Blob([file], { type: "application/zip" }), { name: "Weaver campaign", ext: "zip" }))) return;
-                    // Kept here too: sharing it again later makes the next version of it.
-                    await onSavePack(pack);
-                    setSaved(true);
-                  }}
-                >
-                  <Download /> {t("1. Save the file")}
-                </Button>
-                {saved && (
-                  <span role="status" className="text-sm text-moss">
-                    {t("Saved")}
-                  </span>
-                )}
-              </li>
-              <li className="flex flex-col items-start gap-1.5">
-                <UIButton asChild variant={saved ? "default" : "outline"}>
-                  <a href={submissionLink(pack)} target="_blank" rel="noreferrer">
-                    <ExternalLink /> {t("2. Open the form on GitHub")}
-                  </a>
-                </UIButton>
-                <p className="text-sm text-ink-soft">{t("Add the file there and send it. You need a GitHub account.")}</p>
-              </li>
-            </ol>
-          </>
-        )}
-        <DialogFooter>
-          <Button onClick={onBack}>{t("Back")}</Button>
-          <Button onClick={onClose}>{t("Close")}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
 }
 
 /** Makes an adventure out of a campaign: what others read before choosing it, and which heroes go along. */
@@ -418,7 +324,14 @@ export function MakeAdventure({
 
   if (online)
     return (
-      <ShareOnline pack={online} heroes={c.party.filter((p) => heroes.includes(p.id)).map((p) => p.name)} packs={packs} onSavePack={onSavePack} onBack={() => setOnline(undefined)} onClose={onClose} />
+      <ShareOnline
+        pack={online}
+        heroes={c.party.filter((p) => heroes.includes(p.id)).map((p) => p.name)}
+        packs={packs}
+        onSaved={() => onSavePack(online)}
+        onBack={() => setOnline(undefined)}
+        onClose={onClose}
+      />
     );
 
   const small = cx(inputClass, "w-16");

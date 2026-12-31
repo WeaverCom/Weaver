@@ -155,7 +155,10 @@ self.addEventListener("fetch", (e) => {
   },
 });
 
-/** The community pack list the app searches (core/registryClient.ts), published with the website from examples/packs. */
+/**
+ * The list Weaver up to 0.5 reads: the example packs, published with the website so those versions still find them. What
+ * people share goes to github.com/WeaverCom/community, the one read now (core/registryClient.ts).
+ */
 const packList = (): Plugin => ({
   name: "weaver-pack-list",
   apply: "build",

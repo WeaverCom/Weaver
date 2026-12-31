@@ -99,10 +99,11 @@ describe("what goes along", () => {
       here(pack("deeper", { mine: "1.0.0", friend: "1.0.0" }), "authored"),
       here(pack("friend"), "imported"),
       here(pack("listed"), "imported", COMMUNITY_LIST),
+      here(pack("listed-before"), "imported", "https://weavercom.github.io/registry/index.json"),
       here(pack("elsewhere"), "imported", "https://hub.test/index.json"),
       here(pack("secret", {}, "Private"), "authored"),
     ];
-    const r = packsAlong({ mine: "1.0.0", listed: "1.0.0" }, packs);
+    const r = packsAlong({ mine: "1.0.0", listed: "1.0.0", "listed-before": "1.0.0" }, packs);
     expect([r.own.map((p) => p.manifest.id), r.stuck]).toEqual([["mine", "deeper"], ["friend"]]);
     expect(packsAlong({ elsewhere: "1.0.0", secret: "1.0.0", gone: "1.0.0" }, packs)).toEqual({ own: [], stuck: ["elsewhere", "secret", "gone"] });
   });
@@ -111,7 +112,7 @@ describe("what goes along", () => {
     expect(Object.keys(files)).toEqual(["a/pack.json", "b/pack.json"]);
     expect(Pack.parse(JSON.parse(strFromU8(files["a/pack.json"]))).manifest.id).toBe("a");
     const link = new URL(submissionLink(pack("a")));
-    expect([link.host, link.searchParams.get("template"), link.searchParams.get("campaign")]).toEqual(["github.com", "share_campaign.yml", `a (a ${pack("a").manifest.version})`]);
+    expect([link.host, link.searchParams.get("template"), link.searchParams.get("what")]).toEqual(["github.com", "share.yml", `a (a ${pack("a").manifest.version})`]);
     expect(nextVersion("1.4.2")).toBe("1.5.0");
   });
   it("the places that still name a hero who stays home are found", () => {

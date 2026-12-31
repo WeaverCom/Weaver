@@ -75,7 +75,7 @@ src/
   ui/              React views
 packs/srd-5-2/     bundled official pack (SRD sample)
 packs/vow-and-thread/  bundled game with its own system (docs/SYSTEMS.md)
-examples/packs/    example community pack (template for authors)
+examples/packs/    example packs (templates for authors)
 schema/            generated JSON Schema for pack authors (npm run schema)
 src-tauri/         desktop shell (Rust); hosts the webview only for now
 ```

@@ -23,8 +23,16 @@ import { t } from "../i18n";
 /** Public keys whose signatures mark a pack as Official. Add with `npm run sign -- --generate-key`. */
 export const TRUSTED_KEYS: { id: string; name: string; publicKey: string }[] = [];
 
-/** The list Weaver's website publishes (built from examples/packs, vite.config.ts). Read only when the user asks. */
-export const COMMUNITY_LIST = "https://weavercom.github.io/registry/index.json";
+/**
+ * What people share with everyone: github.com/WeaverCom/community, read only when the user asks. It's read as raw
+ * files on purpose, never from a github.io page: that would be the website's own origin, where people's saved
+ * characters are.
+ */
+export const COMMUNITY_LIST = "https://raw.githubusercontent.com/WeaverCom/community/main/index.json";
+
+/** The list Weaver used up to 0.5, published with the website. What was installed from it still counts as Weaver's. */
+const FIRST_LIST = "https://weavercom.github.io/registry/index.json";
+export const isCommunityList = (url: string | undefined) => url === COMMUNITY_LIST || url === FIRST_LIST;
 
 export const RegistryEntry = z.object({
   id: Slug,

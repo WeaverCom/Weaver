@@ -121,7 +121,7 @@ test("a hero goes along only when its player says yes", async ({ page: gm, brows
   const files = unzipSync(readFileSync(await zip.path()));
   expect(Object.keys(files)).toEqual(["salt-road/pack.json"]);
   expect(JSON.parse(strFromU8(files["salt-road/pack.json"])).content[0].campaign.party).toHaveLength(1);
-  await expect(online.getByRole("link", { name: "2. Open the form on GitHub" })).toHaveAttribute("href", /template=share_campaign\.yml/);
+  await expect(online.getByRole("link", { name: "2. Open the form on GitHub" })).toHaveAttribute("href", /WeaverCom\/community\/issues\/new\?template=share\.yml/);
   await online.getByRole("button", { name: "Close" }).last().click();
   await gm.setViewportSize({ width: 1280, height: 800 });
 
