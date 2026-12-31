@@ -7,6 +7,8 @@ import type { Character } from "../core/character";
 import type { Campaign } from "../core/campaign";
 import { accept, answerRoll, asksFor, turnDown } from "../core/asks";
 import { AskCards, rollName } from "./Asks";
+import { stillActive } from "../core/rest";
+import { RestDialog } from "./RestDialog";
 import { TypedRoll } from "./typedRoll";
 import { useWakeLock } from "./wakeLock";
 import { setLiveSync } from "./campaignSync";
@@ -251,10 +253,16 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
     return () => setLiveSync(false);
   }, [live]);
   const untrained = untrainedText(untrainedArmor(c, registry));
-  const [resting, setResting] = useState<string | null>(null);
-  const finishShortRest = () => {
-    const asked = asks.find((a) => a.id === resting);
-    onChange(asked ? accept(latest.current, asked, registry) : shortRest(latest.current, registry));
+  /** The rest being taken, and the GM's ask it answers, if any. */
+  const [resting, setResting] = useState<{ long: boolean; ask?: string } | null>(null);
+  const rest = () => {
+    const asked = asks.find((a) => a.id === resting?.ask);
+    if (asked) return accept(latest.current, asked, registry);
+    return resting?.long ? longRest(latest.current, registry) : shortRest(latest.current, registry);
+  };
+  const finishRest = (next: Character) => {
+    if (resting?.long) rested(next);
+    else onChange(next);
     setResting(null);
   };
   /** A long rest, then the way to new spells for those who prepare them. */
@@ -357,8 +365,9 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
             onChange(answerRoll(latest.current, a, total));
           }}
           onTake={(a, amount) => {
-            if (a.kind === "rest" && a.what !== "long") return setResting(a.id);
             const next = accept(c, a, registry, amount);
+            // A long rest that leaves nothing to decide is one tap.
+            if (a.kind === "rest" && (a.what !== "long" || stillActive(next, registry).length)) return setResting({ long: a.what === "long", ask: a.id });
             if (a.kind === "rest") rested(next);
             else onChange(next);
           }}
@@ -393,10 +402,20 @@ function PlayScreen({ c, registry, onChange: save, campaign, onBuild }: TabProps
           {current === "equipment" && <EquipmentTab c={c} registry={registry} onChange={onChange} campaign={campaign} />}
           {current === "companions" && <CompanionsTab c={c} registry={registry} onChange={onChange} />}
           {current === "active" && <ActiveTab c={c} registry={registry} onChange={onChange} />}
-          {current === "rest" && <RestTab c={c} registry={registry} onChange={onChange} onShortRest={() => setResting("mine")} onLongRest={rested} />}
+          {current === "rest" && <RestTab c={c} registry={registry} onChange={onChange} onRest={(long) => setResting({ long })} />}
         </div>
       </div>
-      <ShortRest open={resting !== null} c={c} registry={registry} onChange={onChange} onFinish={finishShortRest} onClose={() => setResting(null)} />
+      <ShortRest open={resting?.long === false} c={c} registry={registry} onChange={onChange} rest={rest} onFinish={finishRest} onClose={() => setResting(null)} />
+      <RestDialog
+        open={!!resting?.long}
+        title={t("Take a long rest?")}
+        description={t("Hit points, spell slots, hit dice and limited uses come back.")}
+        action={t("Take a long rest")}
+        rest={rest}
+        registry={registry}
+        onFinish={finishRest}
+        onClose={() => setResting(null)}
+      />
     </div>
   );
 }
@@ -1758,8 +1777,8 @@ function StatusCard({ c, onChange }: { c: Character; onChange: (c: Character) =>
   );
 }
 
-/** A short rest in one place: hit dice to spend, what comes back, done. */
-function ShortRest({ open, c, registry, onChange, onFinish, onClose }: TabProps & { open: boolean; onFinish: () => void; onClose: () => void }) {
+/** A short rest in one place: hit dice to spend, what comes back, what's still active, done. */
+function ShortRest({ open, c, registry, onChange, rest, onFinish, onClose }: TabProps & { open: boolean; rest: () => Character; onFinish: (rested: Character) => void; onClose: () => void }) {
   const hp = currentHp(c, registry);
   const back = [
     ...resources(c, registry)
@@ -1769,25 +1788,29 @@ function ShortRest({ open, c, registry, onChange, onFinish, onClose }: TabProps 
   ];
   const recoveries = slotRecoveries(c, registry).filter((r) => r.onShortRest && r.ready && r.kind === "slots" && recoverable(c, r, registry).some((n) => n > 0));
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
-        <DialogTitle className="font-serif text-2xl font-bold">{t("Short rest")}</DialogTitle>
-        <DialogDescription className="text-ink-soft">
+    <RestDialog
+      open={open}
+      title={t("Short rest")}
+      description={
+        <>
           {t("Hit points")}: <strong className="text-ink">{hp.current}</strong> / {hp.max}
-        </DialogDescription>
-        <HitDice c={c} registry={registry} onChange={onChange} />
-        {recoveries.map((r) => (
-          <div key={r.id}>
-            <p className="font-medium">{r.name}</p>
-            <RecoverSlots r={r} c={c} registry={registry} onChange={onChange} />
-          </div>
-        ))}
-        {back.length > 0 && <p className="text-sm">{t("Comes back: {list}.", { list: list(back) })}</p>}
-        <Button variant="primary" className="self-end" onClick={onFinish}>
-          {t("Finish the rest")}
-        </Button>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+      action={t("Finish the rest")}
+      rest={rest}
+      registry={registry}
+      onFinish={onFinish}
+      onClose={onClose}
+    >
+      <HitDice c={c} registry={registry} onChange={onChange} />
+      {recoveries.map((r) => (
+        <div key={r.id}>
+          <p className="font-medium">{r.name}</p>
+          <RecoverSlots r={r} c={c} registry={registry} onChange={onChange} />
+        </div>
+      ))}
+      {back.length > 0 && <p className="text-sm">{t("Comes back: {list}.", { list: list(back) })}</p>}
+    </RestDialog>
   );
 }
 
@@ -1811,22 +1834,17 @@ function HitDice({ c, registry, onChange }: TabProps) {
   );
 }
 
-function RestTab({ c, registry, onChange, onShortRest, onLongRest }: TabProps & { onShortRest: () => void; onLongRest: (c: Character) => void }) {
+function RestTab({ c, registry, onChange, onRest }: TabProps & { onRest: (long: boolean) => void }) {
   const conditions = registry.all("condition");
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="rounded-lg border border-line bg-surface p-4">
         <h3 className="font-serif text-xl font-bold">{t("Rests")}</h3>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button onClick={onShortRest}>
+          <Button onClick={() => onRest(false)}>
             <Tent /> {t("Take a short rest")}
           </Button>
-          <Button
-            onClick={async () =>
-              (await ask({ title: t("Take a long rest?"), body: t("Hit points, spell slots, hit dice and limited uses come back."), action: t("Take a long rest") })) &&
-              onLongRest(longRest(c, registry))
-            }
-          >
+          <Button onClick={() => onRest(true)}>
             <Moon /> {t("Take a long rest")}
           </Button>
           <Button

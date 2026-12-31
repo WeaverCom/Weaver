@@ -596,6 +596,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* Waiting (ui/Loading.tsx): yarn runs out of its ball and winds back in. Shown only when the wait is long enough to see. */
+@keyframes yarn-run { from { stroke-dasharray: 4 200; } to { stroke-dasharray: 100 200; } }
+@keyframes yarn-roll { to { transform: rotate(540deg); } }
+@keyframes late { from { opacity: 0; } }
+.yarn-run { stroke-dasharray: 100 200; animation: yarn-run 1.5s ease-in-out infinite alternate; }
+.yarn-roll { transform-origin: 13px 13px; animation: yarn-roll 1.5s ease-in-out infinite alternate; }
+.late { animation: late 0.25s 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .yarn-run, .yarn-roll { animation: none; }
+}
+:root[data-motion="reduce"] :is(.yarn-run, .yarn-roll) { animation: none; }
 /* Settings > Appearance: animations off whatever the system says. */
 :root[data-motion="reduce"] *,
 :root[data-motion="reduce"] *::before,

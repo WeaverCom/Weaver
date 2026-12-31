@@ -7,7 +7,7 @@ import { t } from "@/i18n";
 import { cx } from "./kit";
 
 const [H, START, STEP] = [26, 25, 25.8];
-const widthOf = (turns: number) => START + turns * STEP + 3;
+export const widthOf = (turns: number) => START + turns * STEP + 3;
 
 /** One of the two threads, from the ball to the end; `side`: which way it leaves. */
 function thread(side: 1 | -1, turns: number) {
@@ -20,9 +20,9 @@ function thread(side: 1 | -1, turns: number) {
   }
   return d;
 }
-const THREADS = { 9: [thread(1, 9), thread(-1, 9)], 4: [thread(1, 4), thread(-1, 4)] };
+export const THREADS = { 9: [thread(1, 9), thread(-1, 9)], 4: [thread(1, 4), thread(-1, 4)] };
 /** The turns of yarn seen on the ball. */
-const WOUND = ["M4 9c5-6 13-7 18-3", "M2.6 13c6-6 15-7 21-3", "M3.6 18c6-6 13-8 20-5", "M7 22c4-6 10-9 16-7", "M6 6c-1 6 2 13 8 17", "M11 3c-3 6 0 15 7 19", "M16 3c-2 5 1 12 6 15"];
+export const WOUND = ["M4 9c5-6 13-7 18-3", "M2.6 13c6-6 15-7 21-3", "M3.6 18c6-6 13-8 20-5", "M7 22c4-6 10-9 16-7", "M6 6c-1 6 2 13 8 17", "M11 3c-3 6 0 15 7 19", "M16 3c-2 5 1 12 6 15"];
 
 /** Well, hurt (half or less) or in danger (a quarter or less). */
 export const hpTone = (current: number, max: number) => (current * 4 <= max ? "text-madder" : current * 2 <= max ? "text-[var(--hurt)]" : "text-moss");

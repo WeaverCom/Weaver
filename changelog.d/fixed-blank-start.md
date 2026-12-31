@@ -1,0 +1,1 @@
+- When the browser blocks or runs out of storage, Weaver says so instead of staying blank.

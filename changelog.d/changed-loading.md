@@ -1,0 +1,1 @@
+- While Weaver opens, its name sews itself and yarn runs out of its ball; a screen or the camera that takes a moment shows the same yarn. The page for when Weaver can't start has a lion and a button to reload.

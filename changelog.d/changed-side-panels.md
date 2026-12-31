@@ -1,0 +1,1 @@
+- On computers, Settings, Help, Content packs and the lists of characters and campaigns have a panel at the side in the page's colour, with its creature, like a character's page.

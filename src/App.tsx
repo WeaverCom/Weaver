@@ -27,6 +27,7 @@ import { Button, cx, Note, SelectBox } from "./ui/kit";
 import { FestiveScene, PageScene } from "./ui/festive/FestiveScene";
 import { RulesProvider } from "./ui/rules";
 import { FirstPage } from "./ui/FirstPage";
+import { CouldNotStart, LoadingPage } from "./ui/Loading";
 import { Sigil } from "./ui/Sigil";
 import { ask, AskHost, choose } from "./ui/confirm";
 import { FlagHost, openFlags, useFlags } from "./ui/flags";
@@ -55,7 +56,7 @@ import { baseForMethod } from "./core/abilities";
 import type { SyncResult } from "./core/sync";
 import { CommandPalette, PAGES, type Page } from "./ui/CommandPalette";
 import { SoundButton } from "./ui/sound/SoundSection";
-import { ChevronDown, ChevronLeft, Loader2, RefreshCw, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useMedia } from "@/hooks/use-media";
 import { isTauri } from "@tauri-apps/api/core";
@@ -824,15 +825,7 @@ export default function App() {
     setListing(false);
   };
 
-  if (loading)
-    return (
-      <div className="grid h-screen place-items-center">
-        <div className="flex flex-col items-center gap-3 text-ink-soft">
-          <Loader2 className="size-6 animate-spin text-indigo" />
-          <p className="font-serif text-xl">{t("Loading your characters and packs…")}</p>
-        </div>
-      </div>
-    );
+  if (loading) return <LoadingPage />;
   if (displayId && !startupError) {
     const shown = campaigns.find((x) => x.id === displayId);
     if (shown)
@@ -847,15 +840,7 @@ export default function App() {
         </ScreenLoader>
       );
   }
-  if (startupError)
-    return (
-      <div className="mx-auto max-w-xl p-8">
-        <Note tone="error" title={t("Weaver could not start")}>
-          <p>{startupError}</p>
-          <p className="mt-2 text-sm">{t("Reload the window. If this keeps happening, your browser storage may be full or blocked.")}</p>
-        </Note>
-      </div>
-    );
+  if (startupError) return <CouldNotStart error={startupError} />;
 
   const openUpdates = () => {
     setSettingsStart({ section: "updates", at: Date.now() });
@@ -943,6 +928,8 @@ export default function App() {
     </button>
   );
 
+  /** Pages with a panel at the side bring their own margins. */
+  const edged = tab !== "compendium" && tab !== "workshop";
   const showAssistant = tab === "character" && !!selected && !first && !list && !choosing && assistantOpen;
   return (
     <TooltipProvider key={locale} delayDuration={300}>
@@ -1075,10 +1062,10 @@ export default function App() {
             <div
               className={cx(
                 "mx-auto flex w-full flex-col gap-4 print:max-w-none print:p-0",
-                // A character's panel, a campaign's and the first page run to the window's edges; what stands above them (notices) keeps its margins.
-                tab === "character" || tab === "campaigns" ? "*:data-notice:mx-4 *:data-notice:mt-4 md:*:data-notice:mx-6" : "max-w-[100rem] px-4 pt-4 md:px-6",
+                // Panels and the first page run to the window's edges; what stands above them (notices) keeps its margins.
+                edged ? "*:data-notice:mx-4 *:data-notice:mt-4 md:*:data-notice:mx-6" : "max-w-[100rem] px-4 pt-4 md:px-6",
                 // Every page fills the window; its own content areas scroll inside, the page itself does not.
-                tab === "character" || tab === "campaigns" ? "md:h-full" : "pb-4 md:h-full md:pt-6 md:pb-5",
+                edged ? "md:h-full" : "pb-4 md:h-full md:pt-6 md:pb-5",
               )}
             >
               {/* One notice at a time: installing comes first, because an iPhone keeps the installed app's data apart. */}

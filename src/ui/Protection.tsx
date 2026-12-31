@@ -26,6 +26,7 @@ import { WeakPassword, type Strength } from "../core/passwordStrength";
 import { StrengthMeter, useStrength } from "./Strength";
 import { Button, cx, Field, inputClass, Note } from "./kit";
 import { ask, AskHost } from "./confirm";
+import { CouldNotStart, LoadingPage } from "./Loading";
 import { SOLID_ON_PANEL } from "./panels";
 import { StitchedPage } from "./StitchedPage";
 import { t } from "@/i18n";
@@ -36,10 +37,16 @@ const failText = (e: unknown) =>
 /** Renders the app only once it may read its data: right away when unprotected, after the password otherwise. */
 export function ProtectionGate({ children }: { children: ReactNode }) {
   const status = useProtection();
+  /** The storage can't be read at all (blocked, or full): said here, as the app never gets to open. */
+  const [failed, setFailed] = useState<string>();
   useEffect(() => {
-    void loadProtection();
+    loadProtection().catch((e) => {
+      console.error("Weaver failed to start", e);
+      setFailed(failText(e));
+    });
   }, []);
-  if (status === "loading") return null;
+  if (failed !== undefined) return <CouldNotStart error={failed} />;
+  if (status === "loading") return <LoadingPage />;
   if (status === "locked")
     return (
       <>

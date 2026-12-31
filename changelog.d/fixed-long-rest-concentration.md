@@ -1,0 +1,1 @@
+- A long rest also ends the timed effect of the spell you were concentrating on, and "Full recover" switches features such as Rage off.

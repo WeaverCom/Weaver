@@ -5,7 +5,7 @@ import { PhoneMenu } from "./PhoneMenu";
 import { providers } from "../agent/providers";
 import type { ProviderSettings } from "../agent/types";
 import { db } from "../storage/db";
-import { Button, cx, Field, inputClass, Note, SelectBox, Tabs } from "./kit";
+import { Button, Field, inputClass, Note, SelectBox, Tabs } from "./kit";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { DecorationSettings } from "./DecorationSettings";
 import { IdentitySettings, SyncSettings } from "./sync";
@@ -17,7 +17,7 @@ import { UpdateSettings } from "./updates";
 import { ContentTranslation } from "./ContentTranslation";
 import type { StoredPack } from "../storage/db";
 import { t } from "@/i18n";
-import { PageHeader } from "./panels";
+import { SidePage } from "./panels";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 interface Props {
@@ -280,35 +280,18 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
   const shown = sections.find(([id]) => id === section) ?? sections[0];
 
   return (
-    <div className="flex w-full flex-col gap-5 md:h-full md:min-h-0">
-      <PageHeader page="settings" title={t("Settings")} />
-      {/* Below the title, only this part scrolls; the page itself stays put. */}
-      <div className="relative flex flex-col gap-5 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
-        {/* Phones: one button; tablets: a row of tabs; computers: the list on the left. */}
-        <PhoneMenu className="md:hidden" label={t("Settings")} all={t("All settings")} value={shown[0]} onPick={setSection} places={sections.map(([id, label]) => ({ id, label }))} />
-        <div className="max-md:hidden lg:hidden">
-          <Tabs label={t("Settings")} value={shown[0]} onChange={setSection} options={sections.map(([id, label]) => [id, label])} />
-        </div>
-        <div className="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-          <nav aria-label={t("Settings")} className="hidden flex-col gap-1 lg:sticky lg:top-4 lg:flex">
-            {sections.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-current={id === shown[0] ? "page" : undefined}
-                onClick={() => setSection(id)}
-                className={cx(
-                  "rounded-lg border-l-[3px] px-3 py-2 text-left font-medium transition-colors",
-                  id === shown[0] ? "border-ink font-bold" : "border-transparent text-ink-soft hover:text-ink",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-          <div className="flex min-w-0 flex-col gap-6">{shown[2]}</div>
-        </div>
+    <SidePage
+      page="settings"
+      title={t("Settings")}
+      className="*:max-w-[84rem]"
+      places={{ label: t("Settings"), value: shown[0], onPick: setSection, options: sections.map(([id, label]) => [id, label]) }}
+    >
+      {/* Phones: one button; tablets: a row of tabs; computers: the list on the panel. */}
+      <PhoneMenu className="md:hidden" label={t("Settings")} all={t("All settings")} value={shown[0]} onPick={setSection} places={sections.map(([id, label]) => ({ id, label }))} />
+      <div className="max-md:hidden lg:hidden">
+        <Tabs label={t("Settings")} value={shown[0]} onChange={setSection} options={sections.map(([id, label]) => [id, label])} />
       </div>
-    </div>
+      <div className="flex min-w-0 flex-col gap-6">{shown[2]}</div>
+    </SidePage>
   );
 }

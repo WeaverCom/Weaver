@@ -3,9 +3,9 @@
  * (on phones most of all). They are fetched in the background right after the start, so opening one doesn't wait.
  */
 import { Component, type ComponentProps, lazy, Suspense, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
 import { t } from "@/i18n";
 import { Button, Note } from "./kit";
+import { Yarn } from "./Loading";
 
 const load = {
   character: () => import("./CharacterView"),
@@ -77,9 +77,10 @@ export function ScreenLoader({ children, quiet }: { children: ReactNode; quiet?:
       <Suspense
         fallback={
           quiet ? null : (
-            <p role="status" className="flex items-center gap-2 p-6 text-ink-soft">
-              <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden /> {t("Loading…")}
-            </p>
+            <div role="status" className="late flex flex-col items-center gap-3 px-6 py-[22vh]">
+              <Yarn className="w-52 text-indigo" />
+              <p className="font-serif text-lg text-ink-soft">{t("Loading…")}</p>
+            </div>
           )
         }
       >

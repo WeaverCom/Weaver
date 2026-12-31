@@ -1,50 +1,35 @@
 /** Help page: plain-language answers for players and GMs, in the interface language (guide/en|pt|es.ts). */
 import { useState } from "react";
 import { Blocks, useGuide } from "./guide/Blocks";
-import { cx } from "./kit";
+import { Tabs } from "./kit";
 import { PhoneMenu } from "./PhoneMenu";
 import { t } from "@/i18n";
-import { PageHeader } from "./panels";
+import { SidePage } from "./panels";
 
 export function HelpView() {
   const sections = useGuide().help;
   const [open, setOpen] = useState(sections[0]?.id);
   const current = sections.find((s) => s.id === open) ?? sections[0];
   return (
-    <div className="flex flex-col gap-5 md:h-full md:min-h-0">
-      <PageHeader page="help" title={t("Help")} />
-      {/* Below the title, only this part scrolls; the page itself stays put. */}
-      <div className="relative flex flex-col gap-5 md:-mx-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-1 md:pb-4">
-        <div className="grid gap-5 lg:grid-cols-[15rem_1fr]">
-          {/* Phones: the topics behind a button instead of a list above the answer. */}
-          {current && (
-            <PhoneMenu className="md:hidden" label={t("Help topics")} all={t("All topics")} value={current.id} onPick={setOpen} places={sections.map((s) => ({ id: s.id, label: s.title }))} />
-          )}
-          <nav aria-label={t("Help topics")} className="flex flex-wrap gap-1 max-md:hidden lg:flex-col">
-            {sections.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-current={s.id === current?.id ? "true" : undefined}
-                onClick={() => setOpen(s.id)}
-                // Same as the Build steps: the topic you're on is washed in indigo, with a gold thread at its edge.
-                className={cx(
-                  "rounded-lg border-l-[3px] px-3 py-2 text-left font-medium transition-colors",
-                  s.id === current?.id ? "border-ink font-bold" : "border-transparent text-ink-soft hover:text-ink",
-                )}
-              >
-                {s.title}
-              </button>
-            ))}
-          </nav>
-          {current && (
-            <article className="min-w-0 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:p-4">
-              <h3 className="mb-3 font-serif text-2xl font-bold max-md:sr-only">{current.title}</h3>
-              <Blocks blocks={current.body} />
-            </article>
-          )}
+    <SidePage
+      page="help"
+      title={t("Help")}
+      className="*:max-w-[84rem]"
+      places={current && { label: t("Help topics"), value: current.id, onPick: setOpen, options: sections.map((s) => [s.id, s.title]) }}
+    >
+      {/* Phones: the topics behind a button instead of a list above the answer; tablets: a row of them. */}
+      {current && <PhoneMenu className="md:hidden" label={t("Help topics")} all={t("All topics")} value={current.id} onPick={setOpen} places={sections.map((s) => ({ id: s.id, label: s.title }))} />}
+      {current && (
+        <div className="max-md:hidden lg:hidden">
+          <Tabs label={t("Help topics")} value={current.id} onChange={setOpen} options={sections.map((s) => [s.id, s.title])} />
         </div>
-      </div>
-    </div>
+      )}
+      {current && (
+        <article className="min-w-0 stitched rounded-xl border border-line bg-surface p-5 shadow-xs max-md:p-4">
+          <h3 className="mb-3 font-serif text-2xl font-bold max-md:sr-only">{current.title}</h3>
+          <Blocks blocks={current.body} />
+        </article>
+      )}
+    </SidePage>
   );
 }

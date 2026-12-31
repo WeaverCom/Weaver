@@ -152,6 +152,44 @@ test("half damage, a short rest in one place, and gear without leaving Play", as
   await shot(page, "equipment-phone");
 });
 
+for (const size of [PC, PHONE]) {
+  test(`a rest asks what's still active at ${size.width}x${size.height}`, async ({ page }) => {
+    const effect = (id: string, name: string, more = {}) => ({ id, name, description: "", modifiers: [], ...more });
+    await start(page, {}, [], {
+      conditions: ["srd-5-2:poisoned", "srd-5-2:frightened"],
+      concentration: "srd-5-2:fly",
+      effects: [effect("curse", "Curse of the old well"), effect("armor", "Mage Armor", { rounds: 4800 })],
+    });
+    await play(page);
+    await page.setViewportSize(size);
+    await page.getByRole("tab", { name: "Rest & conditions" }).click();
+    await page.getByRole("button", { name: "Take a short rest" }).click();
+    const short = page.getByRole("dialog", { name: "Short rest" });
+    await expect(short.getByRole("switch", { name: /^Mage Armor 7 h left/ })).toBeChecked();
+    await expect(short.getByRole("switch", { name: /^Fly/ })).not.toBeChecked();
+    await short.getByRole("switch", { name: /^Frightened/ }).click();
+    await page.waitForTimeout(300);
+    await shot(page, `rest-short-${size.width}`);
+    await short.getByRole("button", { name: "Finish the rest" }).click();
+    await expect(short).toBeHidden();
+    await expect(page.getByRole("group").filter({ hasText: /^Poisoned/ })).toBeVisible();
+    await expect(page.getByRole("group").filter({ hasText: /^Frightened/ })).toHaveCount(0);
+
+    // The next one starts from the likely answers again.
+    await page.getByRole("button", { name: "Take a long rest" }).click();
+    const long = page.getByRole("dialog", { name: "Take a long rest?" });
+    await expect(long.getByRole("switch")).toHaveCount(2);
+    await long.getByRole("switch", { name: /^Poisoned/ }).click();
+    await page.waitForTimeout(300);
+    await shot(page, `rest-long-${size.width}`);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await long.getByRole("button", { name: "Take a long rest" }).click();
+    await expect(page.getByText("No conditions right now.")).toBeVisible();
+    await page.getByRole("button", { name: "Take a long rest" }).click();
+    await expect(long.getByRole("switch")).toHaveCount(1);
+  });
+}
+
 test("a fight: several foes at once, a save that halves, a hidden foe, and what it was worth", async ({ page }) => {
   await start(page, {
     rules: { allowedPacks: [], packNames: {}, advancement: "xp" },
