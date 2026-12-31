@@ -1,7 +1,8 @@
 // Every screen on small phones, with bigger text and wider fonts: nothing runs off the screen or widens the page,
 // before, while and after each dropdown and menu is open. A page wider than the phone makes the browser zoom
-// everything out, so one overflowing line spoils the whole screen.
+// everything out, so one overflowing line spoils the whole screen. Each screen must also be easy to read (readable.ts).
 import { campaignSection, newCharacter, pickRules, pickPlace, placesOf } from "./menus";
+import { hardToRead } from "./readable";
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -49,7 +50,10 @@ for (const { width, height, size, font } of PHONES)
         },
         [size, font],
       );
-      const fits = async (what: string) => expect.soft(await offScreen(page, width), what).toEqual([]);
+      const fits = async (what: string) => {
+        expect.soft(await offScreen(page, width), what).toEqual([]);
+        expect.soft(await hardToRead(page), `${what}: easy to read`).toEqual([]);
+      };
       // Lists and menus, not the tooltips that sit in the same kind of box.
       const popup = page.locator("body > [data-radix-popper-content-wrapper]").filter({ has: page.locator("[data-slot=select-content], [data-slot=dropdown-menu-content]") });
 

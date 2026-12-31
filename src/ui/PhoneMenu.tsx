@@ -18,6 +18,8 @@ export interface MenuPlace<T extends string = string> {
   /** A word about it, after the name ("to do", "Connected"). */
   note?: string;
   disabled?: boolean;
+  /** Starts a new group: a line above it. */
+  apart?: boolean;
 }
 
 /** Every place, one under the other; `tiles`: in two columns. */
@@ -44,10 +46,10 @@ function Places<T extends string>({
         <SheetTitle className="pr-10 font-serif text-xl font-bold">{title}</SheetTitle>
         <SheetDescription className="sr-only">{t("Choose where to go")}</SheetDescription>
         <ul className={cx("-mx-1 min-h-0 overflow-y-auto p-1", tiles ? "grid grid-cols-2 gap-x-4" : "flex flex-col gap-1")}>
-          {places.map(({ id, label, mark, note, disabled }) => {
+          {places.map(({ id, label, mark, note, disabled, apart }) => {
             const on = id === value;
             return (
-              <li key={id} className="min-w-0">
+              <li key={id} className={cx("min-w-0", apart && "mt-1 border-t-2 border-dashed border-line pt-2")}>
                 <button
                   type="button"
                   data-place={id}
@@ -102,14 +104,14 @@ export function PhoneMenu<T extends string>({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className={cx("flex min-h-12 w-full items-center gap-2.5 border-b-2 border-ink py-1.5 text-left text-ink", className)}
+        className={cx("flex min-h-12 w-full flex-wrap items-center gap-x-2.5 border-b-2 border-ink py-1.5 text-left text-ink", className)}
       >
         <span className="sr-only">{label}: </span>
         {here?.mark}
-        <span className="min-w-0 flex-1 leading-tight font-semibold [overflow-wrap:anywhere]">
+        <span className="min-w-0 flex-1 basis-36 leading-tight font-semibold [overflow-wrap:anywhere]">
           {here?.label} {here?.note && <span className="text-xs font-normal text-ink-soft">{here.note}</span>}
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium">
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-sm font-medium">
           {all} <ChevronUp className="size-4" aria-hidden />
         </span>
       </button>

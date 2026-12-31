@@ -54,3 +54,53 @@ for (const viewport of [
     await still("characters");
   });
 }
+
+test("every setting and help topic is in sight, without scrolling the list", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("weaver.webNoticeSeen", "1"));
+  await page.goto("./");
+  for (const viewport of [
+    { width: 1280, height: 650 },
+    { width: 1280, height: 800 },
+    { width: 768, height: 1024 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const [name, list, last] of [
+      ["Settings", "Settings", "About and legal"],
+      ["Help", "Help topics", "Privacy"],
+    ]) {
+      await page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("button", { name: new RegExp(`^${name}`) })
+        .click();
+      const places = page.getByRole("navigation", { name: list }).getByRole("button");
+      await expect(places).toHaveCount(11);
+      for (const place of [places.first(), places.last()]) await expect(place).toBeInViewport({ ratio: 1 });
+      await expect(places.last()).toHaveText(last);
+    }
+  }
+});
+
+test("help reads well on a phone: short, with the rest folded and no table squeezed in", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  const topic = async (name: string) => {
+    await page.locator("[data-places]").first().click();
+    await page.locator("[data-place]").filter({ hasText: name }).click();
+    await expect(page.getByRole("article").getByRole("heading", { name })).toBeAttached();
+  };
+  await topic("Campaigns");
+  const more = page.getByRole("article").getByText("Export to a file");
+  await expect(more).toBeHidden();
+  await page.getByText("Play without connecting").click();
+  await expect(more).toBeVisible();
+  // Another topic starts folded, and one after the other opens.
+  await topic("Connecting your party");
+  await expect(page.locator("article details[open]")).toHaveCount(0);
+  await expect(page.locator("article table")).toHaveCount(0);
+  await expect(page.locator("article dt")).toHaveText(["Shared folder", "Firebase"]);
+  await topic("If something goes wrong");
+  await expect(page.locator("article dt")).toHaveCount(14);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});

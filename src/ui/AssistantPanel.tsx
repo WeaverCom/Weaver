@@ -92,7 +92,7 @@ export function AssistantPanel({
       chatId: character.id,
       subtitle: t("Helping with {name}", { name: character.name }),
       intro: tr(
-        "The assistant explains rules and recommends choices for {name}, based on the character's mechanics and story. It can also propose changes, like leveling up, editing story notes or adding items, but nothing changes until you review and apply each one.",
+        "The assistant explains rules and recommends choices for {name}. It can also propose changes, like leveling up or adding items.\n\nNothing changes until you review and apply each one.",
         { name: <strong>{character.name}</strong> },
       ),
       welcome: t("Ask anything about this character, or start with one of these:"),
@@ -145,9 +145,7 @@ export function WorkshopAssistant({
     () => ({
       chatId: "workshop",
       subtitle: t("Helping in the Workshop"),
-      intro: t(
-        "The assistant helps you design packs and rulesets: it reads your packs, knows the exact format of every kind of entry, and proposes new packs, rulesets and entries. Nothing changes until you review and apply each one, and only your own Workshop packs can be changed.",
-      ),
+      intro: t("The assistant reads your packs and proposes new packs, rulesets and entries.\n\nNothing changes until you review and apply each one, and only your own Workshop packs can be changed."),
       welcome: t("Tell it what you want to make, or start with one of these:"),
       suggestions: WORKSHOP_SUGGESTIONS,
       placeholder: t("Describe what you want to make…"),
@@ -391,7 +389,7 @@ function ChatPanel<P>({ scope, settings, onClose }: { scope: ChatScope<P>; setti
             <div className="flex flex-col items-center gap-5 py-10 text-center">
               <Companion className="size-32" />
               <SpeechBubble className="max-w-xl text-left">
-                <p>{scope.intro}</p>
+                <p className="whitespace-pre-line">{scope.intro}</p>
                 <p className="mt-2 text-ink-soft">
                   {settings?.provider === "openai" && !settings.model
                     ? t("It's optional and uses your own API key and a model name. Add them in Settings.")

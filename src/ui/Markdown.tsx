@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "./kit";
+import { TextTable } from "./reading";
 import { MentionText } from "./mentions";
 import { splitMentions } from "../core/mentions";
 
@@ -10,7 +11,11 @@ import { splitMentions } from "../core/mentions";
  * and inline bold, italic, strikethrough, code and links. Anything else shows as plain text.
  */
 export function Markdown({ text, className }: { text: string; className?: string }) {
-  return <div className={cx("md flex flex-col gap-2.5", className)}>{blocks(text.replace(/\r\n?/g, "\n").split("\n"), "b")}</div>;
+  return (
+    <div data-written className={cx("md flex flex-col gap-2.5", className)}>
+      {blocks(text.replace(/\r\n?/g, "\n").split("\n"), "b")}
+    </div>
+  );
 }
 
 /** Text a person typed (house rules): the same marks, and every line stays a line of its own. */
@@ -79,32 +84,7 @@ function blocks(lines: string[], key: string): ReactNode[] {
       const rows: string[][] = [];
       i += 2;
       while (i < lines.length && lines[i].includes("|") && lines[i].trim()) rows.push(cells(lines[i++]));
-      out.push(
-        <div key={k()} className="overflow-x-auto rounded-md border border-line">
-          <table className="w-full border-collapse text-sm">
-            <thead className="bg-sunken">
-              <tr>
-                {head.map((c, j) => (
-                  <th key={j} className="border-b border-line px-2.5 py-1.5 text-left font-bold">
-                    {inline(c, `${k()}h${j}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, ri) => (
-                <tr key={ri} className="border-t border-line first:border-t-0">
-                  {head.map((_, j) => (
-                    <td key={j} className="px-2.5 py-1.5 align-top">
-                      {inline(r[j] ?? "", `${k()}r${ri}c${j}`)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>,
-      );
+      out.push(<TextTable key={k()} head={head} rows={rows} cell={(text, key) => inline(text, `${k()}${key}`)} />);
       continue;
     }
     // Quote.

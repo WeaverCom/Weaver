@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Lightbulb, TriangleAlert } from "lucide-react";
 import { t, useLocale, type Locale } from "@/i18n";
 import { cx, Tabs } from "../kit";
+import { Fold, TextTable } from "../reading";
 import type { ActionKey, Block, GuideText } from "./types";
 import en from "./en";
 import pt from "./pt";
@@ -11,7 +12,7 @@ import es from "./es";
 const GUIDES: Record<Locale, GuideText> = { en, pt, es };
 export const useGuide = (): GuideText => GUIDES[useLocale()] ?? en;
 
-/** **bold** → <strong>. */
+/** **bold** → <strong>. The ">" of a path ("Campaigns > New campaign") never starts or ends a line alone. */
 export function Inline({ text }: { text: string }) {
   const parts = text.split(/\*\*(.+?)\*\*/g);
   return (
@@ -19,7 +20,7 @@ export function Inline({ text }: { text: string }) {
       {parts.map((p, i) =>
         i % 2 ? (
           <strong key={i} className="font-semibold text-ink">
-            {p}
+            {p.replaceAll(" > ", "\u00a0> ")}
           </strong>
         ) : (
           p
@@ -53,7 +54,7 @@ function Services({ steps }: { steps: Record<(typeof SERVICES)[number][0], strin
 
 export function Blocks({ blocks, action }: { blocks: Block[]; action?: (k: ActionKey) => ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 text-[1.02rem] leading-relaxed">
+    <div className="flex max-w-(--measure) flex-col gap-3 text-[1.02rem] leading-relaxed">
       {blocks.map((b, i) => {
         if ("p" in b)
           return (
@@ -63,7 +64,7 @@ export function Blocks({ blocks, action }: { blocks: Block[]; action?: (k: Actio
           );
         if ("h" in b)
           return (
-            <h4 key={i} className="mt-2 font-serif text-xl font-bold">
+            <h4 key={i} className="mt-4 font-serif text-xl font-bold first:mt-0">
               <Inline text={b.h} />
             </h4>
           );
@@ -71,7 +72,7 @@ export function Blocks({ blocks, action }: { blocks: Block[]; action?: (k: Actio
           const items = "ol" in b ? b.ol : b.ul;
           const List = "ol" in b ? "ol" : "ul";
           return (
-            <List key={i} className={cx("space-y-1.5 pl-6", "ol" in b ? "list-decimal" : "list-disc")}>
+            <List key={i} className={cx("space-y-2 pl-6 marker:text-ink-soft", "ol" in b ? "list-decimal" : "list-disc")}>
               {items.map((s, j) => (
                 <li key={j}>
                   <Inline text={s} />
@@ -91,33 +92,13 @@ export function Blocks({ blocks, action }: { blocks: Block[]; action?: (k: Actio
             </div>
           );
         }
-        if ("table" in b)
+        if ("fold" in b)
           return (
-            <div key={i} className="overflow-x-auto rounded-lg border border-line">
-              <table className="w-full text-[0.95rem]">
-                <thead className="bg-sunken text-left text-sm">
-                  <tr>
-                    {b.table.head.map((h, j) => (
-                      <th key={j} className="px-3 py-2 font-semibold">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {b.table.rows.map((r, j) => (
-                    <tr key={j} className="border-t border-line align-top">
-                      {r.map((c, k) => (
-                        <td key={k} className={cx("px-3 py-2", k === 0 && b.table.head.length > 2 && "font-medium")}>
-                          <Inline text={c} />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Fold key={i} title={b.fold}>
+              <Blocks blocks={b.body} action={action} />
+            </Fold>
           );
+        if ("table" in b) return <TextTable key={i} {...b.table} cell={(text) => <Inline text={text} />} />;
         if ("services" in b) return <Services key={i} steps={b.services} />;
         if ("action" in b) return <div key={i}>{action?.(b.action)}</div>;
         return null;

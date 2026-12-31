@@ -44,6 +44,7 @@ CI runs all of this, plus the Rust tests, CodeQL and a dependency review, on eve
   without them are asked for them.
 - **Interface text** goes through `t("…")`, and every new string gets Portuguese and Spanish entries (a test
   fails otherwise). Keep the tone plain and short.
+- **Easy to read.** Pages use the shared pieces and limits in [docs/READING.md](docs/READING.md), and the tests measure it.
 - **Content and licensing.** Only System Reference Document material (CC-BY-4.0) and your own writing. Never
   add text, names or data from other published books, or from sites that host them. Don't name such sources in
   code or docs either.

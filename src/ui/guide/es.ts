@@ -91,8 +91,9 @@ const es: GuideText = {
       title: "Lo que necesitas",
       body: [
         {
-          p: "Firebase es un servicio gratuito de Google que guarda pequeñas cantidades de datos en internet. Crearás allí tu propio espacio (llamado **proyecto**) para esta campaña. Tus jugadores no tienen que hacer nada salvo abrir el archivo que les envíes, en cualquier navegador.",
+          p: "Firebase es un servicio gratuito de Google que guarda pequeñas cantidades de datos en internet. Crearás allí tu propio espacio (llamado **proyecto**) para esta campaña.",
         },
+        { p: "Tus jugadores no tienen que hacer nada salvo abrir el archivo que les envíes, en cualquier navegador." },
         { ul: ["Unos **10 a 15 minutos**, una vez.", "Una **cuenta de Google** (la de Gmail sirve).", "Sin pagos: el plan gratuito sobra para un grupo. No añadas tarjeta."] },
         { tip: "Deja esta ventana abierta. Irás y vendrás entre Weaver y la web de Firebase. Cada paso dice exactamente dónde hacer clic." },
       ],
@@ -210,8 +211,9 @@ const es: GuideText = {
         title: "Lo que necesitas",
         body: [
           {
-            p: "Firebase es un servicio gratuito de Google que guarda pequeñas cantidades de datos en línea. Vas a crear allí un espacio tuyo (llamado **proyecto**). Weaver guarda allí tus personajes y campañas, cifrados, y todos los dispositivos que conectes quedan al día.",
+            p: "Firebase es un servicio gratuito de Google que guarda pequeñas cantidades de datos en línea. Vas a crear allí un espacio tuyo (llamado **proyecto**).",
           },
+          { p: "Weaver guarda allí tus personajes y campañas, cifrados, y todos los dispositivos que conectes quedan al día." },
           { ul: ["Unos **10 minutos**, una vez.", "Una **cuenta de Google** (la de Gmail sirve).", "Sin pagos: el plan gratuito sobra para una persona. No añadas tarjeta."] },
           {
             warn: "Haz esto en **un solo dispositivo**. Tus otros dispositivos se unen al final con un **código de traspaso**. Configurarlo otra vez en otro dispositivo crea un espacio aparte y vacío, que no se sincroniza con este.",
@@ -275,18 +277,22 @@ const es: GuideText = {
       id: "start",
       title: "Primeros pasos",
       body: [
-        { p: "Weaver te ayuda a crear y jugar personajes para juegos de fantasía de 5.ª edición. Todo se guarda en este navegador, en este ordenador." },
+        { p: "Weaver crea personajes para juegos de fantasía de 5.ª edición y te ayuda a jugarlos. Todo se guarda en este navegador, en este ordenador." },
         {
           ol: [
-            "Abre **Personajes** en el menú y haz clic en **Nuevo personaje**. En **Todos los personajes** están todos los que has creado.",
-            "Sigue los pasos numerados. Cada uno explica tus opciones. Haz clic en **Siguiente** al terminar un paso.",
-            "Cuando todos los pasos estén hechos, se desbloquea la pestaña **Jugar**: lleva la cuenta de puntos de golpe, conjuros y descansos durante la partida.",
-            "Para imprimir tu hoja, abre la pestaña **Hoja** y luego **⋯ > Imprimir la hoja**.",
-            "Para enseñar tu personaje a tus amigos, elige **⋯ > Compartir una imagen**. Hace una imagen para una publicación o una historia; tú decides a dónde enviarla. El **Tapiz** es otra: una franja bordada por cada sesión que juegas.",
+            "Abre **Personajes** y haz clic en **Nuevo personaje**.",
+            "Sigue los pasos. Cada uno explica tus opciones, y **Siguiente** te lleva al próximo.",
+            "Con todos los pasos hechos, **Jugar** se desbloquea: puntos de golpe, conjuros y descansos.",
           ],
         },
+        { warn: "Borrar los datos del navegador borra tus personajes. De vez en cuando, abre **Todos los personajes** y elige **⋯ > Exportar todos** para guardar una copia." },
+        { fold: "Imprimir la hoja", body: [{ p: "Abre la pestaña **Hoja** y luego **⋯ > Imprimir la hoja**." }] },
         {
-          warn: "Borrar los datos del navegador elimina tus personajes. De vez en cuando, abre **Todos los personajes** y elige **⋯ > Exportar todos** para guardar una copia. Weaver te lo irá recordando.",
+          fold: "Enseñar el personaje a tus amigos",
+          body: [
+            { p: "**⋯ > Compartir una imagen** hace una imagen para una publicación o una historia. Tú decides a dónde enviarla." },
+            { p: "Su **Tapiz** es otra: una franja bordada por cada sesión que juegas." },
+          ],
         },
       ],
     },
@@ -295,36 +301,63 @@ const es: GuideText = {
       title: "Campañas",
       body: [
         { p: "Una campaña es la partida de tu grupo. El Game Master (GM) la crea; los jugadores se unen." },
+        { h: "Si eres el GM" },
         {
-          table: {
-            head: ["Si eres…", "Haz esto"],
-            rows: [
-              ["El GM", "**Campañas > Nueva campaña**. En **Reglas**, elige los libros permitidos, el nivel inicial y las reglas de la casa. Luego conecta tu grupo (abajo) o envía archivos a mano."],
-              ["Jugador", "El enlace que te envió tu GM, o **Campañas > Unirse con un archivo…**. Luego **Nuevo personaje en esta campaña**: solo verás lo que tu GM permitió."],
-            ],
-          },
+          ol: [
+            "Haz clic en **Campañas > Nueva campaña**.",
+            "En **Reglas**, elige los libros permitidos, el nivel inicial y las reglas de la casa.",
+            "Trae a tus jugadores: el tema siguiente explica cómo.",
+          ],
         },
-        { p: "Sin conexión, los jugadores envían el archivo de su personaje al GM (**⋯ > Exportar a un archivo**) y el GM lo añade con **Añadir archivos de personaje…** en la pestaña **Grupo**." },
+        { h: "Si eres jugador" },
+        { ol: ["Abre el enlace que te envió tu GM, o elige **Campañas > Unirse con un archivo…**.", "Haz clic en **Nuevo personaje en esta campaña**. Solo ves lo que tu GM permitió."] },
         {
-          p: "**Empezar desde una aventura.** **Nueva campaña** también ofrece **La campana ahogada**, una aventura corta que viene con Weaver, y cualquier archivo de aventura que te den (**Una aventura de un archivo…**). Todo está preparado: **Sesiones > Escenas** te guía, con palabras para leer en voz alta, quién está ahí y el combate a mano. Para compartir una campaña tuya igual, abre su menú **⋯** y elige **Hacer de ella una aventura**.",
+          fold: "Jugar sin conectar",
+          body: [{ ol: ["El jugador envía al GM el archivo de su personaje: **⋯ > Exportar a un archivo**.", "El GM lo añade en **Grupo**, con **Añadir archivos de personaje…**."] }],
         },
+        {
+          fold: "Empezar desde una aventura",
+          body: [
+            { p: "**Nueva campaña** también ofrece **La campana ahogada**, una aventura corta que viene con Weaver. Si te dieron otra, elige **Una aventura de un archivo…**." },
+            { p: "Todo está preparado. **Sesiones > Escenas** tiene palabras para leer en voz alta, quién está ahí y el combate a mano." },
+          ],
+        },
+        { fold: "Hacer de tu campaña una aventura", body: [{ p: "Abre el menú **⋯** de la campaña y elige **Hacer de ella una aventura**. Así otros también pueden jugarla." }] },
       ],
     },
     {
       id: "connect",
       title: "Conectar tu grupo",
       body: [
+        { p: "Hay dos maneras, y solo el GM las configura." },
+        { h: "En la misma sala" },
         {
-          p: "**¿Jugáis en la misma sala?** Haz clic en **Abrir la mesa de hoy** en la primera página de tu campaña. Cada jugador escanea el código de tu pantalla con la cámara del móvil, y tú escaneas el que les sale. Desde ese momento todas las pantallas siguen la partida: tiradas, puntos de golpe, turnos y mapas. Todos tienen que estar en el mismo wifi (el punto de acceso de un móvil también sirve), nada pasa por internet, y termina cuando la cierras. La aplicación para Linux aún no puede hacerlo: usa ahí la web.",
+          ol: [
+            "En la primera página de la campaña, el GM hace clic en **Abrir la mesa de hoy**.",
+            "Cada jugador escanea el código de esa pantalla con la cámara del móvil.",
+            "El GM escanea el código que le sale a cada jugador.",
+          ],
         },
+        { p: "Desde ese momento todas las pantallas siguen la partida: tiradas, puntos de golpe, turnos y mapas." },
         {
-          p: "Conectar hace que los personajes y los cambios de reglas viajen solos, sin intercambiar archivos. Solo el GM lo configura: abre tu campaña y haz clic en una de las dos opciones del cuadro amarillo **Conectar el grupo**. Se abre una guía paso a paso.",
+          fold: "Qué hace falta",
+          body: [
+            {
+              ul: [
+                "Todos en el mismo wifi. El punto de acceso de un móvil también sirve.",
+                "Nada de internet: nada pasa por ahí. La mesa termina cuando la cierras.",
+                "La web, si usas Linux: la aplicación de escritorio aún no puede hacerlo ahí.",
+              ],
+            },
+          ],
         },
+        { h: "Desde cualquier lugar" },
+        { p: "Los personajes y los cambios de reglas viajan solos, sin intercambiar archivos. Abre tu campaña, elige una de estas opciones en **Conectar el grupo**, y se abre una guía." },
         {
           table: {
             head: ["", "Carpeta compartida", "Firebase"],
             rows: [
-              ["Mejor cuando", "Todos usan Chrome o Edge y usas Google Drive, Dropbox u OneDrive", "Alguien usa Firefox, Safari o un móvil, o quieres que los jugadores no hagan nada"],
+              ["Mejor cuando", "Todos usan Chrome o Edge, y tienes Google Drive, Dropbox u OneDrive", "Alguien usa Firefox, Safari o un móvil, o quieres que sea fácil para los jugadores"],
               ["Tiempo", "Unos 5 minutos", "Unos 10 a 15 minutos"],
               ["Qué hacen los jugadores", "Abren tu archivo y eligen la carpeta una vez", "Abren tu archivo, escriben su nombre y esperan tu aprobación"],
               ["Coste", "Gratis", "Gratis"],
@@ -332,7 +365,11 @@ const es: GuideText = {
           },
         },
         {
-          p: "Con el grupo conectado, te enteras de cada trato de tus jugadores: lo que compraron, vendieron o se dieron entre ellos, y el precio habitual cuando pagaron menos. La lista está en **Resumen > Tratos y cambios**, con las monedas y los objetos cambiados a mano.",
+          fold: "Ver los tratos de tus jugadores",
+          body: [
+            { p: "Con el grupo conectado, te enteras de lo que compraron, vendieron o se dieron entre ellos, y del precio habitual cuando pagaron menos." },
+            { p: "La lista está en **Resumen > Tratos y cambios**, con las monedas y los objetos cambiados a mano." },
+          ],
         },
       ],
     },
@@ -340,17 +377,27 @@ const es: GuideText = {
       id: "calendar",
       title: "Acordar una fecha",
       body: [
-        { p: "El **Calendario** de una campaña muestra las sesiones programadas y ayuda al grupo a encontrar una fecha. Cada persona ve las horas en su zona horaria." },
+        { p: "El **Calendario** de una campaña muestra las sesiones programadas y ayuda a encontrar una fecha. Cada persona lo ve en su zona horaria." },
+        { h: "El GM pregunta" },
         {
           ol: [
-            "**El GM pregunta.** Haz clic en **Preguntar cuándo pueden jugar todos**, elige las fechas (por ejemplo **Próxima semana**), las horas y la duración, y marca tus horarios. Las sesiones ya programadas, en esta campaña y en las demás, aparecen junto a las horas. Luego haz clic en **Preguntar a los jugadores**.",
-            "**Todos responden.** Marca las horas en que estás libre u ocupado, o elige **Proponer** y haz clic en la hora de inicio. Vota a favor o en contra de cada fecha propuesta.",
-            "**El GM programa.** Haz clic en **Programar** junto a una fecha. Aparece en el calendario de todos.",
+            "Haz clic en **Preguntar cuándo pueden jugar todos**.",
+            "Elige las fechas, las horas y la duración.",
+            "Marca tus horarios. Las sesiones ya programadas aparecen junto a las horas.",
+            "Haz clic en **Preguntar a los jugadores**.",
           ],
         },
-        { tip: "Un voto en contra, o alguien ocupado a esa hora, hace que una fecha propuesta sea **No válida**. Sigue en la lista, con el motivo." },
+        { h: "Todos responden" },
+        { ul: ["Marca las horas en que estás libre u ocupado, o elige **Proponer** y haz clic en la hora de inicio.", "Vota a favor o en contra de cada fecha propuesta."] },
+        { h: "El GM programa" },
+        { p: "Haz clic en **Programar** junto a una fecha. Aparece en el calendario de todos." },
+        { fold: "Por qué una fecha no es válida", body: [{ p: "Alguien votó en contra, o está ocupado a esa hora. Sigue en la lista, con el motivo." }] },
         {
-          p: "Para tener una sesión en tu propio calendario, elige su día y haz clic en **Añadir a tu calendario**: **Google Calendar**, o un **Archivo de calendario (.ics)** para Apple Calendar, Outlook y otros. Es una copia: vuelve a añadirla si la sesión cambia de fecha.",
+          fold: "Poner una sesión en tu propio calendario",
+          body: [
+            { p: "Elige su día y haz clic en **Añadir a tu calendario**: **Google Calendar**, o un **Archivo de calendario (.ics)** para Apple Calendar, Outlook y otros." },
+            { p: "Es una copia: vuelve a añadirla si la sesión cambia de fecha." },
+          ],
         },
       ],
     },
@@ -358,29 +405,94 @@ const es: GuideText = {
       id: "world",
       title: "Tu mundo (para GMs)",
       body: [
-        { p: "En la pestaña **Mundo** de una campaña escribes las personas, lugares, facciones, mapas y notas de tu historia, y decides qué ven tus jugadores." },
+        { p: "En la pestaña **Mundo** de una campaña escribes las personas, lugares y notas de tu historia, y decides qué ven tus jugadores." },
         {
           ol: [
-            "Haz clic en **Empezar con tipos sugeridos** la primera vez. Puedes renombrarlos o crear los tuyos con el botón tras los tipos; un tipo puede ser subtipo de otro (los Distritos son un tipo de Lugares).",
-            "Haz clic en **+ Nueva entrada…**, elige un tipo y rellena sus campos. Añade o quita campos libremente.",
+            "La primera vez, haz clic en **Empezar con tipos sugeridos**.",
+            "Haz clic en **+ Nueva entrada…**, elige un tipo y rellena sus campos.",
             "Todas las entradas empiezan **ocultas**. Haz clic en el **ojo** junto al nombre para revelarla a todos.",
-            "Cada campo tiene su propio ojo: revela el nombre y oficio de un PNJ pero mantén sus **Secretos** ocultos.",
-            "Para más control, haz clic en la etiqueta junto al ojo: revela solo a **algunos personajes**, o **Cuando…** pase algo: un **hito de la historia** que activas, un número de sesión, el nivel o el rol de un personaje.",
-            'Pon entradas dentro de otras (una taberna en una ciudad en una región): el **+** junto a una entrada en la lista crea una dentro, o arrastra una entrada sobre otra y relaciónalas en **Relaciones** ("trabaja para", "aliado de"). La vista **Relaciones** dibuja toda la red; haz doble clic en una entrada y luego pulsa otra para relacionarlas.',
-            "Dale una imagen a una entrada y ábrela en **Mapas** (el botón de pantalla completa ocupa toda la ventana). Las herramientas de la izquierda ponen marcadores, dibujan regiones y rutas, escriben texto, pintan la niebla de guerra y miden; **Ajustes** en el panel lateral define la escala, una cuadrícula de combate, niveles (pisos) y el mapa donde ocurre el combate. Cada marcador, región, ruta y texto puede ocultarse por separado, y **Mostrar a jugadores** abre el mapa en sus dispositivos.",
-            "Usa **Ver como** para comprobar exactamente qué ve el jugador de un personaje.",
-            "**Ocultar todo** oculta el mundo entero y todos los documentos a los jugadores mientras preparas.",
           ],
         },
         {
-          tip: "Los **roles de los personajes** (en la pestaña **Reglas**) son cosas como lugar de origen o facción. Los jugadores eligen los suyos, o los defines tú, y puedes revelar entradas solo, por ejemplo, a miembros de un culto.",
+          fold: "Revelar solo una parte, o solo a algunos",
+          body: [
+            {
+              ul: [
+                "Cada campo tiene su propio ojo: revela el nombre de un PNJ pero mantén sus **Secretos** ocultos.",
+                "Haz clic en la etiqueta junto al ojo para revelar solo a **algunos personajes**.",
+                "O elige **Cuando…**: en un **hito de la historia** que activas, un número de sesión, o con el nivel o el rol de un personaje.",
+                "**Ver como** muestra exactamente qué ve el jugador de un personaje.",
+                "**Ocultar todo** oculta el mundo entero y todos los documentos a los jugadores mientras preparas.",
+              ],
+            },
+          ],
         },
-        { tip: "En **Combate**, **Nuevo combate** prepara un combate con antelación; el botón de reproducir lo carga cuando empieza. Los jugadores no ven nada de él hasta que empiezas el combate." },
         {
-          tip: "**Mapa de combate** en **Combate** abre la pelea en un mapa de tu mundo, o en una cuadrícula vacía hecha al momento. Los jugadores lo abren desde **Jugar**: en su turno arrastran su ficha, tocan a quien golpean, ponen el **Área** de un conjuro y envían el daño. Cuenta cuando haces clic en **Aceptar**; toca antes un nombre para la mitad o nada. Los **Ajustes** del panel lateral del mapa dicen cuándo pueden moverse los jugadores.",
+          fold: "Roles de los personajes",
+          body: [
+            { p: "Son cosas como lugar de origen o facción, en la pestaña **Reglas**. Los jugadores eligen los suyos, o los defines tú." },
+            { p: "Después puedes revelar entradas solo, por ejemplo, a miembros de un culto." },
+          ],
         },
         {
-          tip: "En **Sonido**, elige una escena (una taberna, una tormenta en el mar) y pulsa **Reproducir**. Ajusta la cantidad de cada sonido, de pocos clientes en la taberna a una sala llena, y su volumen; añade sonidos y música, también **de este dispositivo**. Suena solo en tu dispositivo y sigue mientras usas el resto de Weaver: el botón de la nota musical cambia la escena o la para.",
+          fold: "Tus propios tipos de entradas",
+          body: [{ p: "El botón tras los tipos crea otros nuevos, y puedes renombrar los que tienes. Un tipo puede ser subtipo de otro: los Distritos son un tipo de Lugares." }],
+        },
+        {
+          fold: "Juntar entradas",
+          body: [
+            {
+              ul: [
+                "El **+** junto a una entrada crea una dentro, como una taberna en una ciudad. También puedes arrastrar una sobre otra.",
+                'Las **Relaciones** las unen: "trabaja para", "aliado de".',
+                "La vista **Relaciones** dibuja toda la red. Haz doble clic en una entrada y luego pulsa otra para relacionarlas.",
+              ],
+            },
+          ],
+        },
+        {
+          fold: "Mapas",
+          body: [
+            {
+              ul: [
+                "Dale una imagen a una entrada y ábrela en **Mapas**. El botón de pantalla completa ocupa toda la ventana.",
+                "Las herramientas de la izquierda ponen marcadores, dibujan regiones y rutas, escriben texto, pintan la niebla de guerra y miden.",
+                "**Ajustes** en el panel lateral tiene la escala, una cuadrícula de combate, niveles (pisos) y el mapa donde ocurre el combate.",
+                "Cada marcador, región, ruta y texto puede ocultarse por separado.",
+                "**Mostrar a jugadores** abre el mapa en sus dispositivos.",
+              ],
+            },
+          ],
+        },
+        {
+          fold: "Preparar un combate",
+          body: [{ p: "En **Combate**, **Nuevo combate** prepara uno con antelación. El botón de reproducir lo carga cuando empieza; hasta entonces, los jugadores no ven nada de él." }],
+        },
+        {
+          fold: "Combatir en un mapa",
+          body: [
+            {
+              ul: [
+                "**Mapa de combate** en **Combate** abre la pelea en un mapa de tu mundo, o en una cuadrícula vacía.",
+                "Los jugadores lo abren desde **Jugar**. En su turno arrastran su ficha, tocan a quien golpean, ponen el **Área** de un conjuro y envían el daño.",
+                "Cuenta cuando haces clic en **Aceptar**. Toca antes un nombre para la mitad o nada.",
+                "Los **Ajustes** del panel lateral del mapa dicen cuándo pueden moverse los jugadores.",
+              ],
+            },
+          ],
+        },
+        {
+          fold: "Sonidos y música",
+          body: [
+            {
+              ul: [
+                "En **Sonido**, elige una escena (una taberna, una tormenta en el mar) y pulsa **Reproducir**.",
+                "Ajusta la cantidad de cada sonido y su volumen.",
+                "Añade sonidos y música, también **de este dispositivo**.",
+                "Suena solo en tu dispositivo y sigue mientras usas el resto de Weaver. El botón de la nota musical cambia la escena o la para.",
+              ],
+            },
+          ],
         },
       ],
     },
@@ -388,21 +500,25 @@ const es: GuideText = {
       id: "solo",
       title: "Jugar sin GM",
       body: [
-        { p: "¿Sin GM, o sin nadie con quien jugar? Weaver puede responder por el mundo mientras juegas con los héroes, solo o en grupo." },
+        { p: "Weaver puede responder por el mundo mientras juegas con los héroes, solo o en grupo." },
         {
           ol: [
-            "En **Campañas**, elige **Jugar sin GM**, o marca **Se juega sin GM** en las **Reglas** de una campaña. Empieza de cero, o con una aventura.",
-            "Elige **Crear un héroe**, o trae uno que ya tengas. Después usa **Saca una escena** y juégala: di qué hacen tus héroes, y tira los dados en sus fichas.",
-            "Cuando solo un GM podría saber algo, usa **Pregunta al oráculo** con una pregunta de sí o no, y di qué tan probable es un sí. A veces la respuesta trae un giro.",
-            "¿Sin ideas? Saca **Una idea**, **Alguien** a quien conocer, **Un giro**, o **Un combate** que el grupo aguante.",
-            "**Un villano** tiene un plan que nadie puede leer. Avanza solo a medida que las escenas llevan tiempo. Cada vez que lo estropees, haz clic en **Nos interpusimos**.",
-            "En un combate, haz clic en **Tirar su turno** en un enemigo: elige un objetivo, va hasta allí en el mapa de combate y tira. Nada cuenta hasta que lo aceptas.",
+            "En **Campañas**, elige **Jugar sin GM**. Empieza de cero, o con una aventura.",
+            "Elige **Crear un héroe**, o trae uno que ya tengas.",
+            "Usa **Saca una escena** y juégala: di qué hacen tus héroes, y tira los dados en sus fichas.",
           ],
         },
-        {
-          tip: "**Terminar la sesión** escribe lo que pasó en **Sesiones** y te da una página en blanco. Tus tablas aleatorias, o las de un paquete, de escenas, gente, giros o ideas se usan en lugar de las de Weaver.",
-        },
         { warn: "Las escenas de una aventura lista tienen notas para el GM. Abre **Qué hay en ella** solo después de haber estado allí." },
+        { fold: "Cuando solo un GM podría saberlo", body: [{ p: "Usa **Pregunta al oráculo** con una pregunta de sí o no, y di qué tan probable es un sí. A veces la respuesta trae un giro." }] },
+        { fold: "Cuando no tienes ideas", body: [{ p: "Saca **Una idea**, **Alguien** a quien conocer, **Un giro**, o **Un combate** que el grupo aguante." }] },
+        {
+          fold: "El villano",
+          body: [{ p: "**Un villano** tiene un plan que nadie puede leer. Avanza solo a medida que las escenas llevan tiempo. Cada vez que lo estropees, haz clic en **Nos interpusimos**." }],
+        },
+        { fold: "Combates", body: [{ p: "Haz clic en **Tirar su turno** en un enemigo: elige un objetivo, va hasta allí en el mapa de combate y tira. Nada cuenta hasta que lo aceptas." }] },
+        { fold: "Terminar una sesión", body: [{ p: "**Terminar la sesión** escribe lo que pasó en **Sesiones** y te da una página en blanco." }] },
+        { fold: "Usar tus propias tablas", body: [{ p: "Las tablas aleatorias de escenas, gente, giros o ideas se usan en lugar de las de Weaver. Pueden ser tuyas, o de un paquete." }] },
+        { fold: "Jugar así una campaña que ya tienes", body: [{ p: "Marca **Se juega sin GM** en sus **Reglas**." }] },
       ],
     },
     {
@@ -410,38 +526,68 @@ const es: GuideText = {
       title: "Otro juego: Vow and Thread",
       body: [
         {
-          p: "Weaver trae también **Vow and Thread**, un pequeño juego sobre promesas, hecho para jugar solo o sin GM. Por ahora, los textos del juego están en inglés. Tu héroe hace un voto (vow), se ata un hilo rojo (thread) a la muñeca y parte.",
+          p: "**Vow and Thread** es un pequeño juego sobre promesas, hecho para jugar solo o sin GM. Tu héroe hace un voto (vow), se ata un hilo rojo (thread) a la muñeca y parte. Por ahora, los textos del juego están en inglés.",
         },
+        { h: "El comienzo más rápido" },
+        { p: "En **Campañas**, elige **Jugar sin GM**, y luego **The Silent Well**. Hay dos héroes listos." },
+        { h: "Tu propio héroe" },
+        { p: "Haz clic en **Nuevo personaje**, y luego en **Vow and Thread**. Escribe una línea sobre quién es, y elige cinco números y tres talentos." },
+        { fold: "Votos", body: [{ p: "En **Vows**, haz clic en **Nuevo** y promete algo. Cada vez que venzas lo que está en el camino, **A step closer** lo marca." }] },
         {
-          ol: [
-            "El comienzo más rápido: en **Campañas**, **Jugar sin GM**, y luego **The Silent Well**. Hay dos héroes listos.",
-            "O crea el tuyo: **Nuevo personaje**, **Vow and Thread**. Una línea sobre quién es, cinco números y tres talentos.",
-            "En **Vows**, haz clic en **Nuevo** y promete algo. Cada vez que venzas lo que está en el camino, **A step closer** lo marca.",
-            "¿Es arriesgado? Elige la tirada que encaje. Tu dado y un número tienen que superar otros dos dados, uno a uno: los dos es un éxito pleno, uno te cuesta algo, ninguno son problemas.",
-            "**Momentum** es la suerte que llevas reunida. Cuando supera los dados que tú no superaste, puedes gastarla toda.",
+          fold: "Cuando es arriesgado",
+          body: [
+            { p: "Elige la tirada que encaje. Tu dado y un número tienen que superar otros dos dados, uno a uno:" },
+            { ul: ["Los dos: un éxito pleno.", "Uno: te cuesta algo.", "Ninguno: problemas."] },
           ],
         },
-        { tip: "**Tus héroes**, en la página de una historia, abre la ficha de cada héroe y te trae de vuelta." },
+        { fold: "Momentum", body: [{ p: "**Momentum** es la suerte que llevas reunida. Cuando supera los dados que tú no superaste, puedes gastarla toda." }] },
+        { fold: "Las hojas de tus héroes", body: [{ p: "**Tus héroes**, en la página de una historia, abre la hoja de cada héroe y te trae de vuelta." }] },
       ],
     },
     {
       id: "rules",
       title: "Tus propias reglas (Taller)",
       body: [
-        { p: "En el **Taller**, **Nuevas reglas** crea reglas que tus personajes pueden usar." },
+        { p: "En el **Taller**, **Nuevas reglas** crea reglas que tus personajes pueden usar. Después aparecen al pulsar **Nuevo personaje**." },
+        { h: "Cambiar unas reglas" },
+        {
+          ul: [
+            "Elige las reglas de base: 5.ª Edición, o unas tuyas. Todos sus paquetes siguen funcionando.",
+            "Añade tus subclases, conjuros y objetos encima.",
+            "Elige de dónde vienen los aumentos de característica.",
+          ],
+        },
+        { h: "Tu propio sistema" },
         {
           ol: [
-            "**Cambiar unas reglas**: elige las reglas de base (5.ª Edición, o unas tuyas). Todos sus paquetes siguen funcionando; añade tus subclases, conjuros y objetos encima, y elige de dónde vienen los aumentos de característica.",
-            "**Tu propio sistema**: empieza de una forma (un d20, 2d6, porcentual, reservas de dados, dados más grandes, vieja escuela, la historia primero, o en blanco). En **Inicio**, haz clic en piezas ya hechas para añadirlas: vida, magia, clases, niveles, estrés, un reloj de peligro, una nave… Las demás pestañas cambian cada parte, y **Pruébalo** muestra la hoja terminada mientras tanto.",
-            "Después aparecen entre las reglas que eliges al pulsar **Nuevo personaje**. Los paquetes hechos para ellas son expansiones que cualquiera puede escribir.",
+            "Empieza de una forma: un d20, 2d6, porcentual, reservas de dados, la historia primero, en blanco y más.",
+            "En **Inicio**, haz clic en piezas ya hechas para añadirlas: vida, magia, clases, un reloj de peligro, una nave…",
+            "Cambia cualquier parte en las demás pestañas. **Pruébalo** muestra la hoja terminada mientras tanto.",
+          ],
+        },
+        { p: "Cualquiera puede escribir paquetes para tu sistema, como expansiones." },
+        {
+          fold: "Fórmulas",
+          body: [
+            {
+              ul: [
+                "Hacen que unos números dependan de otros: 10 + @agility.",
+                "**Insertar…** muestra todo lo que pueden usar, y el resultado sale debajo.",
+                "Las tiradas pueden gastar y cambiar contadores, y las opciones pueden tener precio y requisitos.",
+              ],
+            },
           ],
         },
         {
-          tip: "Las fórmulas dicen cómo unos números dependen de otros: 10 + @agility. **Insertar…** muestra todo lo que pueden usar, y el resultado sale debajo. Las tiradas pueden gastar y cambiar contadores, y las opciones pueden tener precio y requisitos.",
+          fold: "Guardar y deshacer",
+          body: [
+            { p: "Todo lo que escribes se guarda solo al cabo de un momento. Una entrada con errores espera a que estén corregidos." },
+            { p: "**Deshacer cambios** devuelve cómo estaba al abrirla." },
+          ],
         },
-        { tip: "Todo lo que escribes en el Taller se guarda solo al cabo de un momento. Una entrada con errores espera a que estén corregidos; **Deshacer cambios** devuelve cómo estaba al abrirla." },
         {
-          tip: "El botón **Asistente** del Taller puede diseñar paquetes, reglas y entradas contigo. Propone cada cambio en una tarjeta; nada cambia hasta que lo aplicas, y solo puede cambiar tus propios paquetes del Taller.",
+          fold: "Ayuda del asistente",
+          body: [{ p: "El botón **Asistente** diseña paquetes, reglas y entradas contigo. Nada cambia hasta que lo aplicas, y solo puede cambiar tus propios paquetes del Taller." }],
         },
       ],
     },
@@ -449,15 +595,32 @@ const es: GuideText = {
       id: "devices",
       title: "Usar Weaver en otro ordenador o móvil",
       body: [
-        { p: "Tus personajes viven en un dispositivo. Para tenerlos en los demás:" },
+        { p: "Tus personajes viven en un dispositivo. Hay tres maneras de tenerlos en los demás." },
+        { h: "Firebase (recomendado)" },
+        { p: "Funciona en cualquier navegador y en el móvil." },
         {
-          ul: [
-            "**Firebase** (recomendado; Ajustes > Sincronizar entre dispositivos): funciona en cualquier navegador y en el móvil. Configúralo en **un** dispositivo. En cada uno de los demás, pega el **código de traspaso** de ese dispositivo (Ajustes): no repitas allí la configuración, o tendrá su propio espacio vacío. El código de Firebase que pegas al configurarlo no es secreto; el código de traspaso sí.",
-            "**Carpeta de sincronización** (Ajustes > Sincronizar entre dispositivos): elige una carpeta que Google Drive, Dropbox u OneDrive mantenga al día. Tus personajes, campañas y tu acceso a las campañas te siguen a cada dispositivo que use la misma carpeta. Esta carpeta es solo tuya: nunca la compartas.",
-            "**A mano**: **Exportar todos** en el dispositivo antiguo, **Importar archivo** en el nuevo. Para campañas conectadas, copia también tu **código de traspaso**: Ajustes > Usar tus campañas en otro dispositivo.",
+          ol: [
+            "En **un** dispositivo, configúralo en **Ajustes > Sincronizar entre dispositivos**.",
+            "En cada uno de los demás, abre la misma página y pega el **código de traspaso** del primero. No repitas allí la configuración, o tendrá su propio espacio vacío.",
+          ],
+        },
+        { h: "Carpeta de sincronización" },
+        {
+          ol: [
+            "En **Ajustes > Sincronizar entre dispositivos**, elige una carpeta que Google Drive, Dropbox u OneDrive mantenga al día.",
+            "Elige la misma carpeta en tus otros dispositivos. Tus personajes y campañas te siguen.",
+          ],
+        },
+        { p: "Esta carpeta es solo tuya: nunca la compartas." },
+        { h: "A mano" },
+        {
+          ol: [
+            "**Exportar todos** en el dispositivo antiguo, **Importar archivo** en el nuevo.",
+            "Para campañas conectadas, copia también tu **código de traspaso**, en **Ajustes > Sincronizar entre dispositivos**.",
           ],
         },
         { warn: "El código de traspaso permite que un dispositivo actúe como tú en tus campañas. Pégalo solo en tus dispositivos. Nunca se lo envíes a nadie, ni siquiera a tu GM." },
+        { fold: "¿El código de Firebase es secreto?", body: [{ p: "No. El código que pegas al configurarlo no es secreto; el código de traspaso sí." }] },
       ],
     },
     {
@@ -503,10 +666,11 @@ const es: GuideText = {
       body: [
         {
           ul: [
-            "Weaver no tiene servidor y no recoge nada. Tus datos se quedan en tus dispositivos y en la carpeta o proyecto de Firebase que elijas. Ese almacenamiento es tuyo, bajo los términos de la empresa que lo gestiona.",
-            "Lo que Weaver pone en el almacenamiento compartido va revuelto con una clave que solo está en tu archivo de campaña: quien mire la carpeta o Firebase no puede leerlo.",
-            "Cada parte lleva además la marca de quien la escribió, así que nadie puede hacerse pasar por el GM ni sustituir el personaje de otro.",
-            "Tus notas de sesión, tus libros y tus ajustes nunca salen de tu dispositivo.",
+            "Weaver no tiene servidor y no recoge nada. Tus datos se quedan en tus dispositivos.",
+            "Si conectas o sincronizas, van también a la carpeta o proyecto de Firebase que elijas. Ese almacenamiento es tuyo, bajo los términos de la empresa que lo gestiona.",
+            "Lo que Weaver pone ahí va revuelto: quien mire la carpeta o Firebase no puede leerlo.",
+            "Cada parte lleva la marca de quien la escribió, así que nadie puede hacerse pasar por el GM ni sustituir el personaje de otro.",
+            "Tus notas de sesión, tus libros y tus ajustes nunca se envían a tu grupo.",
           ],
         },
       ],

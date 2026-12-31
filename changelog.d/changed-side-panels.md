@@ -1,1 +1,2 @@
 - On computers, Settings, Help, Content packs and the lists of characters and campaigns have a panel at the side in the page's colour, with its creature, like a character's page.
+- Settings and Help topics have pictures and are grouped by what they're about, so the one you want is quicker to find. The open one is a tab that runs into the page, beside characters too. Tablets have the list at the side as well, instead of a row that hid most of it.

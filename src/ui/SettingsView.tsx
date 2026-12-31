@@ -1,11 +1,11 @@
 import { licensesText } from "../platform/licenses";
 import { versionLabel } from "../platform/updates";
 import { useState, type ReactNode } from "react";
-import { PhoneMenu } from "./PhoneMenu";
+import { ALargeSmall, Archive, Bell, Bot, CircleArrowUp, Info, Languages, LockKeyhole, Palette, PartyPopper, RefreshCw } from "lucide-react";
 import { providers } from "../agent/providers";
 import type { ProviderSettings } from "../agent/types";
 import { db } from "../storage/db";
-import { Button, Field, inputClass, Note, SelectBox, Tabs } from "./kit";
+import { Button, Field, inputClass, Note, SelectBox } from "./kit";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { DecorationSettings } from "./DecorationSettings";
 import { IdentitySettings, SyncSettings } from "./sync";
@@ -17,7 +17,7 @@ import { UpdateSettings } from "./updates";
 import { ContentTranslation } from "./ContentTranslation";
 import type { StoredPack } from "../storage/db";
 import { t } from "@/i18n";
-import { SidePage } from "./panels";
+import { type PagePlace, SidePage } from "./panels";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 interface Props {
@@ -230,22 +230,22 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
       <p className="max-w-[72ch] text-sm">
         {t("Weaver is an independent, open-source project. It is not affiliated with, endorsed or sponsored by Wizards of the Coast, D&D Beyond or any publisher of the games it can be used with.")}
       </p>
-      <p className="max-w-[72ch] text-sm text-ink-soft">
+      <p className="text-sm whitespace-pre-line text-ink-soft">
         {t(
-          "Weaver is free software under the GNU AGPL-3.0: you may use, change and share it, and its full source code is at the link above. It collects nothing and has no server; the assistant and shared campaign storage only talk to the services you set up yourself, with your own keys.",
+          "Weaver is free software under the GNU AGPL-3.0: you may use, change and share it. Its full source code is at the link above.\n\nIt collects nothing and has no server. The assistant and shared campaigns only talk to the services you set up yourself.",
         )}
       </p>
       <Note tone="warn" title={t("Made with AI help")}>
-        <p className="max-w-[72ch] text-sm">
+        <p className="text-sm whitespace-pre-line">
           {t(
-            "Much of Weaver was written with the help of AI coding tools and then reviewed. It can contain mistakes, including in how rules are applied: if a number looks wrong, trust the rulebook and report it. Nothing is sent to an AI unless you turn on the assistant or AI translation with your own key; then the character, its story and your messages go to the provider you chose.",
+            "Much of Weaver was written with the help of AI coding tools and then reviewed. It can contain mistakes: if a number looks wrong, trust the rulebook and report it.\n\nNothing is sent to an AI unless you turn on the assistant or AI translation with your own key. Then the character, its story and your messages go to the provider you chose.",
           )}
         </p>
       </Note>
       {packs
         .filter((p) => p.pack.manifest.attribution && !p.private)
         .map((p) => (
-          <p key={p.pack.manifest.id} className="max-w-[72ch] text-xs text-ink-soft">
+          <p key={p.pack.manifest.id} data-written className="text-xs text-ink-soft">
             {p.pack.manifest.attribution}
           </p>
         ))}
@@ -263,35 +263,34 @@ export function SettingsView({ settings, onChange, packs, start }: Props) {
       </Dialog>
     </section>
   );
-  // One section at a time, picked from a list (a row of tabs on phones), so the page never runs long.
-  const sections: [SettingsSection, string, ReactNode][] = [
-    ["appearance", t("Appearance"), <AppearanceSettings key="a" />],
-    ["decoration", t("Decoration"), <DecorationSettings key="d" />],
-    ["reading", t("Reading comfort"), <AppearanceSettings key="r" part="reading" />],
-    ["notifications", t("Notifications"), <NotificationSettings key="n" />],
-    ["language", t("Language"), [<LanguageSettings key="l" />, <ContentTranslation key="c" packs={packs} assistant={settings} />]],
-    ["assistant", t("Assistant"), assistantSection],
-    ["privacy", t("Password"), <ProtectionSettings key="p" />],
-    ["sync", t("Sync between devices"), [<SyncSettings key="s" />, <IdentitySettings key="i" />]],
-    ["backup", t("Backup"), <BackupSettings key="b" />],
-    ["updates", t("Updates"), <UpdateSettings key="u" />],
-    ["about", t("About and legal"), aboutSection],
+  // One section at a time, picked from a list, so the page never runs long. Grouped: how it looks and reads, what it
+  // does on its own, what is yours to keep, and Weaver itself.
+  const groups: (PagePlace<SettingsSection> & { body: ReactNode })[][] = [
+    [
+      { id: "appearance", label: t("Appearance"), icon: Palette, body: <AppearanceSettings key="a" /> },
+      { id: "decoration", label: t("Decoration"), icon: PartyPopper, body: <DecorationSettings key="d" /> },
+      { id: "reading", label: t("Reading comfort"), icon: ALargeSmall, body: <AppearanceSettings key="r" part="reading" /> },
+      { id: "language", label: t("Language"), icon: Languages, body: [<LanguageSettings key="l" />, <ContentTranslation key="c" packs={packs} assistant={settings} />] },
+    ],
+    [
+      { id: "notifications", label: t("Notifications"), icon: Bell, body: <NotificationSettings key="n" /> },
+      { id: "assistant", label: t("Assistant"), icon: Bot, body: assistantSection },
+    ],
+    [
+      { id: "sync", label: t("Sync between devices"), icon: RefreshCw, body: [<SyncSettings key="s" />, <IdentitySettings key="i" />] },
+      { id: "backup", label: t("Backup"), icon: Archive, body: <BackupSettings key="b" /> },
+      { id: "privacy", label: t("Password"), icon: LockKeyhole, body: <ProtectionSettings key="p" /> },
+    ],
+    [
+      { id: "updates", label: t("Updates"), icon: CircleArrowUp, body: <UpdateSettings key="u" /> },
+      { id: "about", label: t("About and legal"), icon: Info, body: aboutSection },
+    ],
   ];
-  const shown = sections.find(([id]) => id === section) ?? sections[0];
+  const shown = groups.flat().find(({ id }) => id === section) ?? groups[0][0];
 
   return (
-    <SidePage
-      page="settings"
-      title={t("Settings")}
-      className="*:max-w-[84rem]"
-      places={{ label: t("Settings"), value: shown[0], onPick: setSection, options: sections.map(([id, label]) => [id, label]) }}
-    >
-      {/* Phones: one button; tablets: a row of tabs; computers: the list on the panel. */}
-      <PhoneMenu className="md:hidden" label={t("Settings")} all={t("All settings")} value={shown[0]} onPick={setSection} places={sections.map(([id, label]) => ({ id, label }))} />
-      <div className="max-md:hidden lg:hidden">
-        <Tabs label={t("Settings")} value={shown[0]} onChange={setSection} options={sections.map(([id, label]) => [id, label])} />
-      </div>
-      <div className="flex min-w-0 flex-col gap-6">{shown[2]}</div>
+    <SidePage page="settings" title={t("Settings")} className="*:max-w-[84rem]" places={{ label: t("Settings"), all: t("All settings"), value: shown.id, onPick: setSection, groups }}>
+      <div className="flex min-w-0 flex-col gap-6">{shown.body}</div>
     </SidePage>
   );
 }

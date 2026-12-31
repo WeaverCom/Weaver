@@ -269,6 +269,9 @@
 :root {
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
+  --text-sm--line-height: 1.5;
+  /* How wide a text runs before the eye loses the next line. */
+  --measure: 72ch;
 }
 
 /*
@@ -461,6 +464,21 @@
     font-family: var(--sans);
     font-size: calc(var(--base-size) * var(--scale, 1));
     line-height: var(--leading, 1.55);
+  }
+  /* Reading, on every page (docs/READING.md): lines of a comfortable length, and no word left alone on the last one. */
+  p:not([class*="flex"], [class*="grid"]) {
+    max-width: var(--measure);
+  }
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
   }
   /* A bold serif is a name or a heading, and those have their own face; the lighter serif is for reading. */
   .font-serif.font-bold {

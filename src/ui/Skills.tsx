@@ -108,12 +108,12 @@ export function Skills({ character: c, registry, onChange }: Props) {
           <thead className="border-b border-line text-sm text-ink-soft">
             <tr>
               <th className="px-3 py-1.5 font-medium max-sm:pr-1">{t("Skill")}</th>
-              <th className="px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-[min(0.75rem,3vw)]">{t("Bonus")}</th>
-              <th className={cx("px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-[min(0.75rem,3vw)]", !editOther && "max-sm:hidden")} title={t("Adds your proficiency bonus")}>
+              <th className="px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-xs">{t("Bonus")}</th>
+              <th className={cx("px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-xs", !editOther && "max-sm:hidden")} title={t("Adds your proficiency bonus")}>
                 {t("Trained")}
               </th>
               {showExpertise && (
-                <th className="px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-[min(0.75rem,3vw)]" title={t("Adds your proficiency bonus twice")}>
+                <th className="px-2 py-1.5 font-medium max-sm:px-1 max-sm:text-xs" title={t("Adds your proficiency bonus twice")}>
                   {t("Expertise")}
                 </th>
               )}
