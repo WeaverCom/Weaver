@@ -378,7 +378,12 @@ const pt: GuideText = {
           ],
         },
         { h: "Todos respondem" },
-        { ul: ["Marque as horas em que está livre ou ocupado, ou escolha **Sugerir** e clique na hora de início.", "Vote a favor ou contra cada data sugerida."] },
+        {
+          ul: [
+            "Marque as horas em que está livre ou ocupado, ou escolha **Sugerir** e clique na hora de início.",
+            "Vote a favor ou contra cada data sugerida. Enquanto estiver ocupado a essa hora, o seu voto a favor conta como contra.",
+          ],
+        },
         { h: "O Mestre marca" },
         { p: "Clique em **Marcar** ao lado de uma data. Ela aparece no calendário de todos." },
         { fold: "Porque é que uma data é inválida", body: [{ p: "Alguém votou contra, ou está ocupado a essa hora. Ela continua na lista, com o motivo." }] },

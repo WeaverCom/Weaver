@@ -7,7 +7,8 @@
  *   The GM's device puts every answer on the campaign's board, so the whole group sees them.
  *
  * Every time is a moment in UTC, so each person reads it in their own time zone. A suggested date is worked
- * out to be invalid, never saved as such: change the answer that stood in its way and it's valid again.
+ * out to be invalid, never saved as such: change the answer that stood in its way and it's valid again. In the
+ * same way a thumbs up counts as a thumbs down while its owner is busy then, and is a thumbs up again after.
  */
 import { z } from "zod";
 
@@ -126,6 +127,8 @@ export interface Verdict {
   by: Person;
   up: Person[];
   down: Person[];
+  /** Those of `down` who gave a thumbs up, but are busy then. */
+  turned: Person[];
   busy: Person[];
   /** Free the whole time. */
   free: Person[];
@@ -179,10 +182,12 @@ export function verdicts(poll: Poll, people: readonly Person[]): Verdict[] {
       const said = (what: "free" | "busy") => people.filter((p) => during(p.answer.slots, suggestion.start, end) === what);
       // Suggesting a date is a vote for it, until its author says otherwise.
       const vote = (p: Person) => p.answer.votes[suggestion.id] ?? (p.id === by.id ? "up" : undefined);
-      const down = people.filter((p) => vote(p) === "down");
       const busy = said("busy");
+      const liked = people.filter((p) => vote(p) === "up");
+      const turned = liked.filter((p) => busy.includes(p));
+      const down = people.filter((p) => vote(p) === "down" || turned.includes(p));
       const outside = !inWindows(poll, suggestion.start, poll.minutes);
-      return { suggestion, by, up: people.filter((p) => vote(p) === "up"), down, busy, free: said("free"), outside, valid: !down.length && !busy.length && !outside };
+      return { suggestion, by, up: liked.filter((p) => !turned.includes(p)), down, turned, busy, free: said("free"), outside, valid: !down.length && !busy.length && !outside };
     })
     .sort((a, b) => Number(b.valid) - Number(a.valid) || b.up.length - a.up.length || b.free.length - a.free.length || ms(a.suggestion.start) - ms(b.suggestion.start));
 }
