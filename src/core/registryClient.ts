@@ -4,6 +4,8 @@
  * {
  *   "format": "weaver.registry", "version": 1, "name": "Homebrew Hub",
  *   "packs": [{ "id", "name", "version", "url", "sha256", "license", "ruleset", "authors", "description",
+ *               "dependencies"?: { "<pack id>": "<lowest version>" },
+ *               "adventure"?: { "levels", "players", "sessions", "language", "heroes" },   (a campaign to start from)
  *               "signature"?: "<hex Ed25519 signature of the sha256 hex string>", "keyId"?: "<trusted key id>" }]
  * }
  *
@@ -14,8 +16,9 @@
 import { etc, verifyAsync } from "@noble/ed25519";
 import { z } from "zod";
 import { importPack, PackImportError, type ImportedPack } from "./importPack";
-import { Ruleset, Slug } from "./schema";
+import { AdventureDef, Ruleset, Slug } from "./schema";
 import { DEFAULT_RULESET } from "./rulesets";
+import { t } from "../i18n";
 
 /** Public keys whose signatures mark a pack as Official. Add with `npm run sign -- --generate-key`. */
 export const TRUSTED_KEYS: { id: string; name: string; publicKey: string }[] = [];
@@ -36,6 +39,13 @@ export const RegistryEntry = z.object({
   ruleset: Ruleset.default(DEFAULT_RULESET),
   authors: z.array(z.string().max(200)).default([]),
   description: z.string().max(2000).default(""),
+  /** Packs it needs, with the lowest version that will do. The downloaded pack has the last word. */
+  dependencies: z.record(Slug, z.string().regex(/^\d+\.\d+\.\d+$/)).default({}),
+  /** It's a campaign to start from: what a GM wants to know before getting it. */
+  adventure: AdventureDef.pick({ levels: true, players: true, sessions: true, language: true })
+    .extend({ heroes: z.number().int().min(0).max(100).default(0) })
+    .optional()
+    .catch(undefined),
   signature: z
     .string()
     .regex(/^[0-9a-f]{128}$/)
@@ -94,6 +104,15 @@ export async function loadRegistry(url: string, fetchFn: Fetch = fetch): Promise
     else skipped++;
   }
   return { url, name: idx.data.name, packs, skipped };
+}
+
+/** Weaver's own list and these others, read together: what could be read, and what went wrong with the rest. */
+export async function loadLists(urls: readonly string[], fetchFn: Fetch = fetch): Promise<{ lists: LoadedRegistry[]; errors: string[] }> {
+  const results = await Promise.allSettled([...new Set([COMMUNITY_LIST, ...urls])].map((u) => loadRegistry(u, fetchFn)));
+  return {
+    lists: results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])),
+    errors: results.flatMap((r) => (r.status === "rejected" ? [r.reason instanceof Error ? r.reason.message : String(r.reason)] : [])),
+  };
 }
 
 const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -155,7 +174,8 @@ export async function downloadPack(
   return { ...imported, ...(verifiedBy ? { verifiedBy } : {}) };
 }
 
-const newer = (a: string, b: string) => {
+/** Version `a` comes after `b`. */
+export const newer = (a: string, b: string) => {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);
   for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] > pb[i];
@@ -190,4 +210,75 @@ export function findPacks(lists: LoadedRegistry[], query: string, ruleset?: stri
       return words.every((w) => text.includes(w));
     })
     .sort((a, b) => a.entry.name.localeCompare(b.entry.name));
+}
+
+/** A pack as it is on this device, for working out what's still needed. */
+export interface Owned {
+  id: string;
+  version: string;
+  enabled: boolean;
+  /** One from a file or a list can be replaced by a newer version; Weaver's own and the user's own can't. */
+  replaceable: boolean;
+  dependencies: Record<string, string>;
+}
+
+export interface Needs {
+  /** To install. */
+  add: { result: InstallResult; list: LoadedRegistry }[];
+  /** Here already, but turned off. */
+  turnOn: string[];
+  /** In no list, or only in a version that is too old. */
+  missing: string[];
+}
+
+/** No honest campaign needs more than this; a list that keeps naming new ones is stopped here. */
+const MAX_NEEDS = 30;
+
+/** Where a needed pack can be had: the list that asked for it first, so another list can't stand in for its packs. */
+export function findNeeded(id: string, min: string, lists: readonly LoadedRegistry[], from?: string): { entry: RegistryEntry; list: LoadedRegistry } | undefined {
+  const order = [...lists].sort((a, b) => Number(b.url === from) - Number(a.url === from));
+  for (const list of order) {
+    const fits = list.packs.filter((p) => p.id === id && !newer(min, p.version));
+    if (fits.length) return { entry: fits.reduce((a, b) => (newer(b.version, a.version) ? b : a)), list };
+  }
+  return undefined;
+}
+
+/**
+ * Downloads what these dependencies still need, and what those need in turn. Nothing is saved: the caller shows
+ * what would be added first. What the downloaded packs say counts, not what their list says about them.
+ */
+export async function gatherNeeds(
+  dependencies: Record<string, string>,
+  owned: readonly Owned[],
+  lists: readonly LoadedRegistry[],
+  download: (entry: RegistryEntry) => Promise<InstallResult>,
+  from?: string,
+): Promise<Needs> {
+  const have = new Map(owned.map((p) => [p.id, p]));
+  const got = new Map<string, Needs["add"][number]>();
+  const [turnOn, missing] = [new Set<string>(), new Set<string>()];
+  const queue = Object.entries(dependencies).map(([id, min]) => ({ id, min, from }));
+  for (let next = queue.shift(); next; next = queue.shift()) {
+    const { id, min } = next;
+    const here = have.get(id);
+    const version = got.get(id)?.result.pack.manifest.version ?? here?.version;
+    if (version && !newer(min, version)) {
+      if (got.has(id) || here!.enabled || turnOn.has(id)) continue;
+      turnOn.add(id);
+      queue.push(...Object.entries(here!.dependencies).map(([i, m]) => ({ id: i, min: m, from: next!.from })));
+      continue;
+    }
+    const found = here && !here.replaceable ? undefined : findNeeded(id, min, lists, next.from);
+    if (!found) {
+      missing.add(id);
+      continue;
+    }
+    if (got.size >= MAX_NEEDS) throw new RegistryFetchError(t("It asks for too many other packs."));
+    const result = await download(found.entry);
+    turnOn.delete(id);
+    got.set(id, { result, list: found.list });
+    queue.push(...Object.entries(result.pack.manifest.dependencies).map(([i, m]) => ({ id: i, min: m, from: found.list.url })));
+  }
+  return { add: [...got.values()], turnOn: [...turnOn], missing: [...missing] };
 }

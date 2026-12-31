@@ -83,8 +83,9 @@ test("a player moves, lays down an area and hits on the battle map, and the GM a
 
   // Moving: how far while dragging, and the GM's screen follows.
   const before = await middle(gmToken("Corvin Ash"));
+  // The ready heroes are built by chance: some are faster than 30 feet.
   await drag(ana, mine, -60, -40, async () => {
-    await expect(ana.getByText(/^\d+ of 30 ft$/)).toBeVisible();
+    await expect(ana.getByText(/^\d+ of \d+ ft$/)).toBeVisible();
     await shot(ana, "drag-phone");
   });
   await expect.poll(async () => (await middle(gmToken("Corvin Ash"))).x, { timeout: 4000 }).toBeLessThan(before.x - 20);

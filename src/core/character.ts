@@ -184,7 +184,7 @@ export const CHARACTER_RECORD = defineFormat({
     // Nothing to change: nothing done on a battle map yet.
     {
       to: 17,
-      what: "What its player does on the battle map: a move, a spell's area, damage sent to the GM (battle). What it works towards in a game system (sys.goals)",
+      what: "What its player does on the battle map: a move, a spell's area, damage sent to the GM (battle). What it works towards in a game system (sys.goals). Whether it may be shared with the campaign (lent)",
       up: (c: Old) => c,
       older: true,
     },
@@ -361,6 +361,17 @@ export const Character = z.preprocess(
       .default({ bonds: [], outbox: [], answered: [] }),
     /** The player's answers when the GM asks when everyone can play (core/schedule.ts). */
     replies: z.array(PollReply).max(50).default([]),
+    /** Its player's answer when the GM asked to share it along with the campaign (core/lending.ts): to what, and under which terms. */
+    lent: z
+      .object({
+        campaignId: z.string().max(100),
+        ask: z.string().max(100),
+        yes: z.boolean(),
+        of: z.string().max(40),
+        license: z.string().max(200),
+        at: z.string().max(40),
+      })
+      .optional(),
     /** What its player answered to the GM's asks (Campaign.asks), newest last: the roll's total, or 1 taken / 0 turned down. */
     asked: z
       .array(z.object({ id: z.string().max(100), result: z.number().int() }))

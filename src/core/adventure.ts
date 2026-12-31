@@ -13,6 +13,7 @@ import type { z } from "zod";
 import { Campaign, CAMPAIGN_RECORD, newCampaign } from "./campaign";
 import { Character, totalLevel } from "./character";
 import { packsUsed } from "./exchange";
+import { personalMark } from "./lending";
 import type { FieldReveal } from "./lore";
 import type { AdventureDef, EntityInput, Pack } from "./schema";
 import { isNewer, NEWER } from "./versions";
@@ -144,7 +145,7 @@ const HERO = [
 ] as const satisfies readonly (keyof Character)[];
 
 /** The hero as someone new would pick them up: whole and rested, with nothing of who played them. */
-function handedOut(ch: Character): Character {
+export function handedOut(ch: Character): Character {
   const { backstory, personality, goals, sections, alignment, backgroundPlace } = ch.story;
   return Character.parse({
     ...Object.fromEntries(HERO.flatMap((k) => (ch[k] === undefined ? [] : [[k, ch[k]]]))),
@@ -161,6 +162,7 @@ export interface AdventureText {
   levels?: { min: number; max: number };
   players?: { min: number; max: number };
   sessions?: number;
+  language?: string;
 }
 
 /** Packs an adventure can't take with it, as they are on this device. */
@@ -253,7 +255,8 @@ export function startAdventure(a: Adventure, ruleset: string, opts: { name?: str
   };
   const now = fresh.createdAt;
   const party = heroes.map((h) => ({ ...(follow(h) as Character), campaignId: fresh.id, createdAt: now, updatedAt: now }));
-  return { ...(follow(mine) as Campaign), id: fresh.id, name: fresh.name, createdAt: now, updatedAt: now, party };
+  const readyHeroes = Object.fromEntries(party.map((h) => [h.id, personalMark(h)]));
+  return { ...(follow(mine) as Campaign), id: fresh.id, name: fresh.name, createdAt: now, updatedAt: now, party, readyHeroes };
 }
 
 /** An adventure in a pack the GM has. */

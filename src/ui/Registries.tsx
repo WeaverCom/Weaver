@@ -4,10 +4,11 @@
  */
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import { availableUpdates, COMMUNITY_LIST, downloadPack, findPacks, loadRegistry, RegistryFetchError, type LoadedRegistry, type RegistryEntry } from "../core/registryClient";
+import { availableUpdates, downloadPack, findPacks, loadLists, type LoadedRegistry, type RegistryEntry } from "../core/registryClient";
 import { rulesetDef } from "../core/rulesets";
 import { db, type StoredPack } from "../storage/db";
 import { importPackFile } from "../platform/packs";
+import { asStored } from "./OnlineCampaigns";
 import { Badge, Button, cx, Disclosure, inputClass, Note, Paged, SelectBox } from "./kit";
 import { t, tn } from "@/i18n";
 
@@ -35,10 +36,9 @@ export function Registries({ packs, onChange }: Props) {
   async function look(list = urls) {
     setErrors([]);
     setLooking(true);
-    const all = [...new Set([COMMUNITY_LIST, ...list])];
-    const results = await Promise.allSettled(all.map((u) => loadRegistry(u)));
-    setLoaded(results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])));
-    setErrors(results.flatMap((r) => (r.status === "rejected" ? [r.reason instanceof Error ? r.reason.message : String(r.reason)] : [])));
+    const r = await loadLists(list);
+    setLoaded(r.lists);
+    setErrors(r.errors);
     setLooking(false);
   }
 
@@ -64,16 +64,7 @@ export function Registries({ packs, onChange }: Props) {
     setErrors([]);
     try {
       const r = await downloadPack(entry, undefined, undefined, importPackFile);
-      const existing = packs.find((p) => p.pack.manifest.id === entry.id);
-      if (existing && existing.source !== "imported") throw new RegistryFetchError(t('You already have a {source} pack with the id "{id}".', { source: t(existing.source), id: entry.id }));
-      const stored: StoredPack = {
-        pack: r.pack,
-        sha256: r.sha256,
-        enabled: existing?.enabled ?? true,
-        source: "imported",
-        importedAt: new Date().toISOString(),
-        registry: { url: reg.url, name: reg.name, ...(r.verifiedBy ? { verifiedBy: r.verifiedBy } : {}) },
-      };
+      const stored = asStored(r, reg, packs);
       await db.savePack(stored);
       onChange([...packs.filter((p) => p.pack.manifest.id !== entry.id), stored]);
     } catch (e) {

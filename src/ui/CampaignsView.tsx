@@ -54,6 +54,8 @@ import { ShopFront, ShopsEditor } from "./Shops";
 import { DowntimeCard, DowntimePage } from "./Downtime";
 import { LivingWorldView } from "./LivingWorld";
 import { EMPTY, MakeAdventure, SAMPLE, StartFrom, useAdventures } from "./Adventures";
+import { FindNeeds } from "./OnlineCampaigns";
+import { ShareQuestions, ShareStanding } from "./Lending";
 import { PreparePage } from "./Prepare";
 import { ScenesPage, StoryCard } from "./Scenes";
 import { StoryLog, StoryPage, withoutGm } from "./Story";
@@ -470,6 +472,7 @@ function NewCampaignDialog({
   const [heroes, setHeroes] = useState(true);
   const [solo, setSolo] = useState(soloAtFirst);
   const found = adventures.find((a) => a.ref === from);
+  const foundIn = found && packs.find((p) => p.pack.manifest.id === from.split(":")[0]);
   const contents = found && adventureContents(found.adventure, found.ruleset);
   const create = () => {
     if (found?.missing.length) return;
@@ -531,6 +534,7 @@ function NewCampaignDialog({
         {!!found?.missing.length && (
           <Note tone="warn" title={t("It needs packs you don't have, or that are off")}>
             {found.missing.join(", ")}
+            {foundIn && <FindNeeds adventure={foundIn} packs={packs} onAddPack={onAddPack} />}
           </Note>
         )}
         {/* Within reach however long the list of adventures is. */}
@@ -576,7 +580,8 @@ function CampaignPage({
   /** Room for a panel beside the page: who's in the campaign, or whose turn it is. */
   const spacious = useMedia("(min-width: 64rem)");
   const [sharing, setSharing] = useState(false);
-  const [making, setMaking] = useState(false);
+  // A player answered about sharing: the notification leads back to it.
+  const [making, setMaking] = useState(start?.id === c.id && start.page === "share" && c.role === "dm");
   const [beside, setBeside] = useState<HTMLElement | null>(null);
   const withPanel = section === "overview" || (section === "combat" && dm && !!c.combat?.active);
   /** Not there yet on the first pass: the panel waits for it instead of showing in the page for a moment. */
@@ -783,7 +788,7 @@ function CampaignPage({
                 look={campaignLook(c)}
                 poster={{ creature: creatureOf(c), title: c.name, line: sessionDate(c), text: plainMentions(c.description) }}
               />
-              {making && <MakeAdventure campaign={c} packs={packs} onSavePack={onSavePack} onClose={() => setMaking(false)} />}
+              {making && <MakeAdventure campaign={c} packs={packs} mine={new Set(mine.map((m) => m.id))} onSave={save} onSavePack={onSavePack} onClose={() => setMaking(false)} />}
               {!dm && <ShownMapNotice campaign={c} characters={mine} registry={registry} onChange={(ch) => void onUpdateCharacter(ch)} />}
               {dm && !acting && <GmPhoneHint />}
               {roomy && nav}
@@ -1078,6 +1083,7 @@ function Overview({
       )}
 
       <CalendarNotices campaign={c} mine={mine} onGo={() => onGo("calendar")} />
+      {!dm && <ShareQuestions campaign={c} mine={mine} onUpdateCharacter={onUpdateCharacter} />}
       {!dm && <DowntimeCard campaign={c} mine={mine} onUpdateCharacter={onUpdateCharacter} />}
 
       {dm ? (
@@ -1183,6 +1189,7 @@ function PlayerCharacters({
               <Button size="sm" onClick={() => onAssign(ch.id, undefined)}>
                 {t("Remove from campaign")}
               </Button>
+              <ShareStanding campaign={c} character={ch} onUpdateCharacter={onUpdateCharacter} />
               <div className="w-full">
                 <CharacterRoles campaign={c} character={ch} onChange={onUpdateCharacter} />
               </div>

@@ -1121,6 +1121,12 @@ const Range = (max: number) => z.object({ min: z.number().int().min(1).max(max),
  * Its campaign is kept as it was saved, with a format number of its own, so an older adventure is brought up to
  * date by the same steps as any campaign.
  */
+/** A language as browsers name it: "en", "pt-BR". */
+export const LanguageTag = z
+  .string()
+  .max(35)
+  .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/);
+
 export const AdventureDef = EntityBase.extend({
   kind: z.literal("adventure"),
   /** The character levels and the number of players it was written for. */
@@ -1128,6 +1134,8 @@ export const AdventureDef = EntityBase.extend({
   players: Range(20).optional(),
   /** About how many sessions it takes. */
   sessions: z.number().int().min(1).max(200).optional(),
+  /** The language it's written in ("en", "pt-BR"). */
+  language: LanguageTag.optional(),
   campaign: z.record(z.string(), z.unknown()),
 });
 

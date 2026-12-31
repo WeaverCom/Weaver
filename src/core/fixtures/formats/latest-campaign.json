@@ -179,6 +179,7 @@
       "polls": [],
       "bookings": []
     },
+    "readyHeroes": {},
     "createdAt": "2026-12-01T10:00:00.000Z",
     "updatedAt": "2026-12-01T10:00:00.000Z",
     "worldCalendar": {
@@ -223,6 +224,14 @@
       "turn": 0,
       "combatants": [],
       "areas": []
+    },
+    "shareAsk": {
+      "id": "share-1",
+      "at": "2026-12-01T10:00:00.000Z",
+      "to": [
+        "00000000-0000-4000-8000-000000000001"
+      ],
+      "license": "CC-BY-4.0"
     },
     "downtime": {
       "id": "free-1",

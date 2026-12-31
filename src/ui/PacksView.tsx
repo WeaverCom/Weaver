@@ -17,6 +17,9 @@ import { getLocale, msg, msgn, t, tn } from "@/i18n";
 import { SidePage, SOLID_ON_PANEL } from "./panels";
 import { tr } from "@/i18n/rich";
 
+/** How many names of each kind a pack lists: more is a wall of text. */
+const NAMES_SHOWN = 10;
+
 /** What each source label means, shown in the legend and as a tooltip on badges. */
 const TRUST: Record<string, [label: string, tone: "official" | "private" | "community" | "yours", meaning: string]> = {
   official: [msg("Official"), "official", msg("Ships with Weaver, or signed with a key built into Weaver.")],
@@ -619,7 +622,7 @@ export function PacksView({ packs, onChange, onPlay }: Props) {
                                   <Play /> {t("Start {name}", { name: e.name })}
                                 </Button>
                               ))}
-                          <Disclosure className="mt-1" summary={<span className="text-sm font-bold">{t("Details and full contents")}</span>}>
+                          <Disclosure className="mt-1" summary={<span className="text-sm font-bold">{t("Details and contents")}</span>}>
                             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
                               <dt className="text-ink-soft">{t("Needs")}</dt>
                               <dd>{deps.map(([k, v]) => t("{pack} {version} or newer", { pack: nameOf(k), version: v })).join(", ") || t("nothing else")}</dd>
@@ -642,18 +645,23 @@ export function PacksView({ packs, onChange, onPlay }: Props) {
                                 </>
                               )}
                             </dl>
-                            {m.attribution && <p className="mt-2 max-w-[72ch] text-xs text-ink-soft">{m.attribution}</p>}
-                            <div className="mt-2 flex flex-col gap-1.5">
+                            {m.attribution && (
+                              <p data-written className="mt-2 max-w-[72ch] text-xs text-ink-soft">
+                                {m.attribution}
+                              </p>
+                            )}
+                            <ul className="mt-2 flex flex-col gap-1.5 text-sm">
                               {contents.map(([k, n, names]) => (
-                                <p key={k} className="text-sm">
-                                  <span className="font-medium">{plural(k, n)}:</span>{" "}
-                                  <span className="text-ink-soft">
-                                    {names.slice(0, 60).join(", ")}
-                                    {n > 60 ? `, ${t("and {n} more", { n: n - 60 })}` : ""}
+                                <li key={k}>
+                                  <span className="block font-medium">{plural(k, n)}</span>
+                                  {/* A taste of it: the Compendium has them all, to search. */}
+                                  <span data-written className="block text-ink-soft">
+                                    {names.slice(0, NAMES_SHOWN).join(", ")}
+                                    {n > NAMES_SHOWN ? `, ${t("and {n} more", { n: n - NAMES_SHOWN })}` : ""}
                                   </span>
-                                </p>
+                                </li>
                               ))}
-                            </div>
+                            </ul>
                           </Disclosure>
                         </div>
                         {p.source !== "bundled" && (

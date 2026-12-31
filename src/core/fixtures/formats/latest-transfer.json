@@ -468,7 +468,15 @@
         "updatedAt": "2026-12-01T10:00:00.000Z",
         "speciesRef": "srd-5-2:dragonborn",
         "speciesVariantId": "draconic-ancestor-black",
-        "backgroundRef": "srd-5-2:soldier"
+        "backgroundRef": "srd-5-2:soldier",
+        "lent": {
+          "campaignId": "fixture0-campaign",
+          "ask": "share-1",
+          "yes": true,
+          "of": "mark",
+          "license": "CC-BY-4.0",
+          "at": "2026-12-01T10:00:00.000Z"
+        }
       }
     ],
     "sessions": [
@@ -794,6 +802,7 @@
       "polls": [],
       "bookings": []
     },
+    "readyHeroes": {},
     "createdAt": "2026-12-01T10:00:00.000Z",
     "updatedAt": "2026-12-01T10:00:00.000Z",
     "worldCalendar": {
@@ -858,6 +867,14 @@
           }
         }
       ]
+    },
+    "shareAsk": {
+      "id": "share-1",
+      "at": "2026-12-01T10:00:00.000Z",
+      "to": [
+        "00000000-0000-4000-8000-000000000001"
+      ],
+      "license": "CC-BY-4.0"
     },
     "journey": {
       "from": "Mill",

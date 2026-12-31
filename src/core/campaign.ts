@@ -344,7 +344,7 @@ export const CAMPAIGN_RECORD = defineFormat({
     // Nothing to change: it starts empty. Players never get it.
     {
       to: 13,
-      what: "The story, scene by scene (scenes); players at tonight's table (link) and on the battle map (combat.answers, .areas, rules.tokenMoves); playing without a GM (story, schemes with secret steps)",
+      what: "The story, scene by scene (scenes); players at tonight's table (link) and on the battle map (combat.answers, .areas, rules.tokenMoves); playing without a GM (story, schemes with secret steps); asking players whether their character may be shared (shareAsk, readyHeroes)",
       up: (c) => c,
       older: true,
     },
@@ -486,6 +486,7 @@ const NOTHING_OF_THE_GM = {
   scenes: [],
   journey: undefined,
   ledger: [],
+  readyHeroes: {},
   story: { on: false, tension: 1, lines: [] },
 };
 
@@ -592,6 +593,10 @@ const CampaignShape = z.object({
   sessionsHeld: z.number().int().min(0).default(0),
   /** Booked sessions, and polls on when to play (core/schedule.ts). Shared. */
   schedule: Schedule.default(EMPTY_SCHEDULE),
+  /** The GM asks these characters' players whether they may go along when the campaign is shared with others (core/lending.ts). */
+  shareAsk: z.object({ id: z.string().max(100), at: z.string().max(40), to: z.array(z.string().max(100)).max(100), license: z.string().max(200) }).optional(),
+  /** Heroes that came with the adventure this was started from: a mark of each as it came, by id. Only the GM's device has them. */
+  readyHeroes: z.record(z.string(), z.string().max(40)).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -760,6 +765,7 @@ export function joinCampaign(existing: Campaign | undefined, incoming: Campaign)
     showing: incoming.showing,
     sessionsHeld: incoming.sessionsHeld,
     schedule: incoming.schedule,
+    shareAsk: incoming.shareAsk,
     shops: incoming.shops,
     downtime: incoming.downtime,
     worldCalendar: incoming.worldCalendar,

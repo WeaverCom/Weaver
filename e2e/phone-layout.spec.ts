@@ -173,6 +173,8 @@ for (const { width, height, size, font } of PHONES)
       const { screen, choose, optionsOf, go } = await start(page);
       for (const name of ["Compendium", "Packs", "Workshop"]) {
         await go(name);
+        // The packs are read from this device first: measured too early, there's nothing to measure.
+        if (name === "Packs") await expect(page.getByText("Details and contents").first()).toBeVisible();
         await screen(name);
       }
       for (const [name, list] of [

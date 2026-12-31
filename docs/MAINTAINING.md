@@ -143,3 +143,15 @@ and renew or remove the entry.
 The builds are unsigned, so macOS and Windows warn on first open. When you have certificates, add the secrets
 `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`,
 `APPLE_TEAM_ID`, then pass them to `tauri-action` in `release.yml` (as `env:` entries), and for Windows follow Tauri's signing guide.
+
+## Campaigns people hand in
+
+They arrive as issues made with the "Share a campaign" form, with a `.zip` holding one folder per pack.
+
+1. Read it: the world, the heroes' stories and the pictures. Nothing copied from a book, nothing about real people.
+2. Unzip it into `examples/packs/` on a branch, so each folder has its `pack.json`, and run `npm run validate:packs`.
+   An id that is already there must come from the same author, with a higher version.
+3. Merge it. It's in the list from the next time the website is published. Close the issue with a thank you.
+
+If a player or an author asks for something to be taken out, remove its folder: it leaves the list with the next
+publish. Copies people already downloaded stay with them.

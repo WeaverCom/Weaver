@@ -1,16 +1,16 @@
 name: Content report
-description: Report material in this repository that you believe infringes your rights or shouldn't be here.
+description: Report material in this repository, or a pack or campaign in Weaver's online list, that you believe infringes your rights or shouldn't be here.
 labels: [content-report]
 body:
   - type: markdown
     attributes:
       value: |
-        Weaver bundles only openly licensed rules: the SRD 5.1 and 5.2, and Vow and Thread, based on the Ironsworn SRD (all CC-BY-4.0). Packs that people make and share elsewhere are their authors' responsibility; this form is for material **in this repository**. You can also write privately to theweavercom@gmail.com.
+        Weaver bundles only openly licensed rules: the SRD 5.1 and 5.2, and Vow and Thread, based on the Ironsworn SRD (all CC-BY-4.0). Packs that people make and share elsewhere are their authors' responsibility; this form is for material **in this repository** and for packs and campaigns **in Weaver's online list**. You can also write privately to theweavercom@gmail.com.
   - type: input
     id: where
     attributes:
       label: Where is the material?
-      description: File path or link in this repository.
+      description: File path or link in this repository, or the name of the pack or campaign.
     validations:
       required: true
   - type: textarea

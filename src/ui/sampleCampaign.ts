@@ -5,6 +5,7 @@
  */
 import { Campaign, newCampaign } from "../core/campaign";
 import { newCharacter } from "../core/character";
+import { personalMark } from "../core/lending";
 import type { LoreEntry } from "../core/lore";
 import { quickStart } from "../core/quickstart";
 import type { ContentRegistry } from "../core/registry";
@@ -135,6 +136,7 @@ export function sampleCampaign(registryFor: (c: Campaign) => ContentRegistry): C
     description: t("Fog, cold water and a village that has lost its voice. A short adventure for four new characters."),
     lore: { types, entries: [village, inn, tower, girl, maren, tobin, choir, quest], flags: [] },
     party,
+    readyHeroes: Object.fromEntries(party.map((h) => [h.id, personalMark(h)])),
     shops: [
       {
         id: id(),

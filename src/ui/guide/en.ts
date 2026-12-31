@@ -303,10 +303,18 @@ const en: GuideText = {
           fold: "Start from an adventure",
           body: [
             { p: "**New campaign** also offers **The Drowned Bell**, a short adventure that comes with Weaver. If you were given another, choose **An adventure from a file…**." },
+            { p: "**Find campaigns online…** lists what other GMs shared. Weaver also offers to add the packs a campaign needs." },
             { p: "Everything is prepared. **Sessions > Scenes** has words to read out, who's there and the fight at hand." },
           ],
         },
-        { fold: "Make an adventure of your campaign", body: [{ p: "Open the campaign's **⋯** menu and choose **Make an adventure of it**. Others can then play it too." }] },
+        {
+          fold: "Make an adventure of your campaign",
+          body: [
+            { p: "Open the campaign's **⋯** menu and choose **Make an adventure of it**. Others can then play it too." },
+            { p: "Choose if only the world goes along, or its heroes too. Weaver asks each player about their own hero first." },
+            { p: "Save it as a file, or choose **Share online…** to offer it to every GM." },
+          ],
+        },
       ],
     },
     {

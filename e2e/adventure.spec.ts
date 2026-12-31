@@ -71,8 +71,14 @@ test("a campaign becomes an adventure another GM can run", async ({ page, browse
   const make = dialog(page, "Make an adventure of it");
   await make.getByRole("textbox", { name: "Name" }).fill("The Silent Bell");
   await make.getByRole("textbox", { name: "Author" }).fill("A test GM");
-  const hero = (await make.locator("label:has(input[type=checkbox])").first().textContent())!.trim();
-  await make.getByRole("checkbox").first().check();
+  // Only the world, until the GM says otherwise. These heroes came with the adventure: there's no player to ask.
+  await expect(make.getByRole("checkbox")).toHaveCount(0);
+  await make.getByRole("button", { name: "The world and its heroes" }).click();
+  await expect(make.getByRole("button", { name: /^Ask \d/ })).toHaveCount(0);
+  const heroes = make.getByRole("checkbox");
+  const hero = (await make.locator("label:has(input[type=checkbox]) span.font-medium").first().textContent())!.trim();
+  for (let i = 1; i < (await heroes.count()); i++) await heroes.nth(i).uncheck();
+  await expect(heroes.first()).toBeChecked();
   await shots(page, "make");
   await make.getByRole("button", { name: "Save the file" }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), dialog(page, "Save this file with a password?").getByRole("button", { name: "Save file" }).click()]);
