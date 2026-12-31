@@ -286,6 +286,7 @@ export function copyForCampaign(c: Character, campaignId: string): Character {
     campaignRoles: {},
     claimedGifts: [],
     replies: [],
+    lent: undefined,
     levelRequest: undefined,
     party: { bonds: [], outbox: [], answered: [] },
     play: newCharacter(c.name, c.ruleset).play,

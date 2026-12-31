@@ -58,6 +58,7 @@ characters[0] = {
   tapestry: [{ from: AT, to: AT, level: 1, hurt: 9, healed: 4, falls: 1, casts: 2, rolls: 5, best: 1, worst: 0, rests: 1 }],
   asked: [{ id: "ask-1", result: 14 }],
   limits: [{ id: "limit-1", text: "Spiders", kind: "line" }],
+  lent: { campaignId: "fixture0-campaign", ask: "share-1", yes: true, of: "mark", license: "CC-BY-4.0", at: AT },
   masteries: { picks: [{ weapon: "Dagger", source: "feat:sample" }], optional: false },
   downtime: [{ id: "free-1", activity: "Craft", note: "A bow" }],
   story: { ...characters[0].story, backgroundPlace: { entryId: "bell-1", name: "Bellmouth", language: "Tidespeech" } },
@@ -121,6 +122,7 @@ const campaign = fixed({
   },
   rolls: [{ id: "roll-1", at: AT, label: "Ambush", total: 11, detail: "", secret: true }],
   zero: { tone: "Grim", expectations: "", limits: [] },
+  shareAsk: { id: "share-1", at: AT, to: [characters[0].id], license: "CC-BY-4.0" },
   lore: {
     types: [{ id: "place", name: "Places", icon: "castle", fields: [], zoomIn: false }],
     entries: [{ id: "bell-1", typeId: "place", name: "Bellmouth", fields: [], pins: [], links: [], tags: [], language: "Tidespeech", reveal: { mode: "everyone" }, dmNote: "" }],

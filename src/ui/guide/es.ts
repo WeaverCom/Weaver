@@ -319,10 +319,18 @@ const es: GuideText = {
           fold: "Empezar desde una aventura",
           body: [
             { p: "**Nueva campaña** también ofrece **La campana ahogada**, una aventura corta que viene con Weaver. Si te dieron otra, elige **Una aventura de un archivo…**." },
+            { p: "**Buscar campañas en línea…** muestra lo que otros GM compartieron. Weaver también propone añadir los paquetes que la campaña necesita." },
             { p: "Todo está preparado. **Sesiones > Escenas** tiene palabras para leer en voz alta, quién está ahí y el combate a mano." },
           ],
         },
-        { fold: "Hacer de tu campaña una aventura", body: [{ p: "Abre el menú **⋯** de la campaña y elige **Hacer de ella una aventura**. Así otros también pueden jugarla." }] },
+        {
+          fold: "Hacer de tu campaña una aventura",
+          body: [
+            { p: "Abre el menú **⋯** de la campaña y elige **Hacer de ella una aventura**. Así otros también pueden jugarla." },
+            { p: "Elige si va solo el mundo o también sus héroes. Weaver pregunta antes a cada jugador por su héroe." },
+            { p: "Guárdala en un archivo, o elige **Compartir en línea…** para ofrecerla a todos los GM." },
+          ],
+        },
       ],
     },
     {

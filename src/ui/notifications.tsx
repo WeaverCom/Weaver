@@ -154,6 +154,10 @@ export function headline(n: News): string {
       return t("How your free days went");
     case "call":
       return t("Your GM asks something of {who}", { who });
+    case "share":
+      return t("Your GM asks to share {who}", { who });
+    case "lent":
+      return t("{who}: an answer about sharing", { who });
     case "answered":
       return t("{who} said when they can play", { who });
     case "joined":

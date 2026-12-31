@@ -89,6 +89,7 @@ export const FIELD_TEXT: Record<string, [string, string?]> = {
   rows: [msg("Results")],
   script: [msg("Script")],
   sessions: [msg("Sessions, about")],
+  language: [msg("Language")],
   speakers: [msg("Typical speakers")],
   legendaryActions: [msg("Legendary actions")],
   level: [msg("Level")],

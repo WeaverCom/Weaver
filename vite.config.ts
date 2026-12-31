@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import process from "node:process";
 import { allLicenses } from "./scripts/licenses.ts";
 import { buildConstants, modernFonts } from "./scripts/build-constants.ts";
+import { listingOf } from "./src/core/listing.ts";
 const host = process.env.TAURI_DEV_HOST;
 /** Web build for GitHub Pages: served under /<repo>/ and protected by a CSP meta tag (Tauri sets its own CSP). */
 const pages = process.env.WEAVER_PAGES === "1";
@@ -164,10 +165,10 @@ const packList = (): Plugin => ({
       .sort()
       .map((name) => {
         const source = readFileSync(new URL(`${name}/pack.json`, dir));
-        const { id, name: title, version, license, ruleset, authors, description } = JSON.parse(source.toString()).manifest;
-        const file = `${id}-${version}.json`;
+        const pack = JSON.parse(source.toString());
+        const file = `${pack.manifest.id}-${pack.manifest.version}.json`;
         this.emitFile({ type: "asset", fileName: `registry/${file}`, source });
-        return { id, name: title, version, url: file, sha256: createHash("sha256").update(source).digest("hex"), license, ruleset, authors, description };
+        return listingOf(pack, file, createHash("sha256").update(source).digest("hex"));
       });
     this.emitFile({ type: "asset", fileName: "registry/index.json", source: JSON.stringify({ format: "weaver.registry", version: 1, name: "Weaver community", packs }, null, 2) });
   },

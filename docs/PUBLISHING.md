@@ -37,7 +37,11 @@ A registry is a static `index.json` you can host for free (GitHub Pages, a gist,
 
 Generate an entry with `npm run sign -- my-pack.json --url https://.../my-pack-1.0.0.json --unsigned` (it runs the same checks as the app and prints the entry). See `registry/index.example.json`. A pack's `url` may also be relative to the index. Users add your index URL under **Packs → Find packs online → Other pack lists**; Weaver checks the SHA-256 of every download and shows updates when you raise the version.
 
+A campaign (a pack with an `adventure`) in a list also shows under **Campaigns → New campaign → Find campaigns online…**. `npm run sign` writes the two parts it needs into the entry: `adventure` (levels, players, sessions, language, how many heroes) and `dependencies`. Weaver offers to install those packs with it, looking first in the campaign's own list, so list them there too.
+
 Weaver's own community list is published with the website, at each release, from `examples/packs/` (one folder per pack, with its `pack.json`). To get a pack in it, open a pull request that adds a folder there; its content must be yours to share.
+
+**A campaign** can be handed in without a pull request: open it, then **⋯ > Make an adventure of it > Share online…**. Weaver checks it, asks the players about their heroes, and saves one `.zip` with a folder for the campaign and each of your own packs it needs. The form on GitHub takes that file.
 
 ## 5. Official packs (maintainers)
 

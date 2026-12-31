@@ -19,6 +19,7 @@
 import { trustedRulesSigner } from "./handover";
 import { Character, CHARACTER_RECORD } from "./character";
 import { isNewer, readAhead, type Format } from "./versions";
+import { fingerprint } from "./lending";
 import { Campaign, CAMPAIGN_RECORD, joinCampaign, mergeParty, sharedCampaign, type LockedSection } from "./campaign";
 import { seal, unseal, type Signer } from "./seal";
 import type { SyncStore } from "./sync";
@@ -221,14 +222,4 @@ export function folderTransport(store: SyncStore): CampaignTransport {
     writeCharacter: (id, text) => store.write(`characters/${id}.json`, text),
     removeCharacter: (id) => store.remove(`characters/${id}.json`),
   };
-}
-
-/** A short, stable fingerprint of a text (FNV-1a), to tell whether something changed. */
-function fingerprint(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(36) + text.length.toString(36);
 }

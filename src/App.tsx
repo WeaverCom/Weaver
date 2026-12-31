@@ -331,7 +331,7 @@ export default function App() {
       requests.current++;
       setCampaignTarget({
         id: n.campaignId,
-        ...(topic === "deals" ? { page: "deals" } : {}),
+        ...(topic === "deals" ? { page: "deals" } : n.kind === "lent" ? { page: "share" } : {}),
         section:
           topic === "deals"
             ? "overview"
@@ -339,7 +339,7 @@ export default function App() {
               ? "calendar"
               : n.kind === "handout"
                 ? "handouts"
-                : n.kind === "downtime" || n.kind === "results"
+                : n.kind === "downtime" || n.kind === "results" || n.kind === "share" || n.kind === "lent"
                   ? "overview"
                   : n.kind === "device"
                     ? "connection"

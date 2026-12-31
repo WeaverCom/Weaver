@@ -309,10 +309,18 @@ const pt: GuideText = {
           fold: "Começar a partir de uma aventura",
           body: [
             { p: "**Nova campanha** também oferece **O Sino Afogado**, uma aventura curta que vem com o Weaver. Se lhe deram outra, escolha **Uma aventura de um ficheiro…**." },
+            { p: "**Procurar campanhas online…** mostra o que outros Mestres partilharam. O Weaver também propõe adicionar os pacotes de que a campanha precisa." },
             { p: "Está tudo preparado. **Sessões > Cenas** tem palavras para ler em voz alta, quem lá está e o combate à mão." },
           ],
         },
-        { fold: "Fazer da sua campanha uma aventura", body: [{ p: "Abra o menu **⋯** da campanha e escolha **Fazer dela uma aventura**. Assim, outros também a podem jogar." }] },
+        {
+          fold: "Fazer da sua campanha uma aventura",
+          body: [
+            { p: "Abra o menu **⋯** da campanha e escolha **Fazer dela uma aventura**. Assim, outros também a podem jogar." },
+            { p: "Escolha se vai só o mundo ou também os heróis. O Weaver pergunta primeiro a cada jogador pelo seu herói." },
+            { p: "Guarde-a num ficheiro, ou escolha **Partilhar online…** para a oferecer a todos os Mestres." },
+          ],
+        },
       ],
     },
     {

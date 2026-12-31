@@ -1,27 +1,32 @@
 /** Adventures (core/adventure.ts): choosing one to start a campaign from, and making one out of a campaign. */
-import { useMemo, useRef, useState } from "react";
-import { Download, FolderOpen, Package } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, ExternalLink, FolderOpen, Globe, HeartHandshake, Package } from "lucide-react";
 import { toast } from "sonner";
-import { adventureContents, canHandOut, findAdventures, type FoundAdventure, makeAdventure, packsNeeded } from "../core/adventure";
+import { type Adventure, adventureContents, canHandOut, findAdventures, type FoundAdventure, makeAdventure, packsNeeded } from "../core/adventure";
 import { newManifest, validatePack } from "../core/authoring";
 import type { Campaign } from "../core/campaign";
-import { totalLevel } from "../core/character";
+import { type Character, totalLevel } from "../core/character";
+import { askToShare, mayGo, type Permission, permissionOf } from "../core/lending";
+import { MAX_SUBMISSION, namesLeft, nextVersion, packsAlong, stayingHome, submissionFile, submissionLink } from "../core/shareCampaign";
 import { isPrivatePack, LIMITS, PackImportError } from "../core/importPack";
 import { isAdventurePack } from "../core/packRole";
 import { rulesetDef } from "../core/rulesets";
 import { Pack } from "../core/schema";
+import { saveBytes } from "../platform/files";
 import { importPackFile } from "../platform/packs";
 import type { StoredPack } from "../storage/db";
 import { ask } from "./confirm";
 import { openShared, saveShared } from "./filePassword";
-import { Button, cx, Field, inputClass, Note, SelectBox } from "./kit";
+import { OnlineCampaigns } from "./OnlineCampaigns";
+import { Button, Chip, cx, Field, inputClass, Note, SelectBox } from "./kit";
+import { Button as UIButton } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { getLocale, msg, t, tn } from "@/i18n";
+import { getLocale, list as listed, msg, t, tn } from "@/i18n";
 
 const range = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`);
 
 /** "Levels 1–3, 3–5 players, about 2 sessions": what someone choosing wants to know first. */
-export function adventureFacts({ adventure: a, ruleset }: Pick<FoundAdventure, "adventure" | "ruleset">): string {
+export function adventureFacts({ adventure: a, ruleset }: { adventure: Pick<Adventure, "levels" | "players" | "sessions">; ruleset: string }): string {
   return [
     t(rulesetDef(ruleset).name),
     a.levels && (a.levels.min === a.levels.max ? t("Level {n}", { n: a.levels.min }) : t("Levels {range}", { range: range(a.levels) })),
@@ -43,8 +48,13 @@ function adventureBrings(a: FoundAdventure): string {
 
 /** A choice in the list: a line to press, with what it is under its name. */
 function Choice({ on, name, facts, text, onPick }: { on: boolean; name: string; facts?: string; text?: string; onPick: () => void }) {
+  const row = useRef<HTMLLabelElement>(null);
+  // One that was just added is chosen too, and may be further down the list.
+  useEffect(() => {
+    if (on) row.current?.scrollIntoView?.({ block: "nearest" });
+  }, [on]);
   return (
-    <label className={cx("flex cursor-pointer items-start gap-3 border-t border-line px-3 py-2.5 first:border-t-0", on ? "bg-indigo-wash" : "hover:bg-sunken")}>
+    <label ref={row} className={cx("flex cursor-pointer items-start gap-3 border-t border-line px-3 py-2.5 first:border-t-0", on ? "bg-indigo-wash" : "hover:bg-sunken")}>
       <input type="radio" name="start-from" className="mt-1.5 size-4 shrink-0 accent-indigo" checked={on} onChange={onPick} />
       <span className="min-w-0 flex-1">
         <span className="block font-serif text-lg leading-tight font-bold [overflow-wrap:anywhere]">{name}</span>
@@ -74,6 +84,7 @@ export function StartFrom({
 }) {
   const file = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string>();
+  const [online, setOnline] = useState(false);
 
   async function add(chosen: File) {
     setProblem(undefined);
@@ -126,7 +137,10 @@ export function StartFrom({
           />
         ))}
       </div>
-      <div>
+      <div className="flex flex-wrap gap-x-2 gap-y-1">
+        <Button size="sm" variant="quiet" onClick={() => setOnline(true)}>
+          <Globe /> {t("Find campaigns online…")}
+        </Button>
         <Button size="sm" variant="quiet" onClick={() => file.current?.click()}>
           <FolderOpen /> {t("An adventure from a file…")}
         </Button>
@@ -143,6 +157,7 @@ export function StartFrom({
           }}
         />
       </div>
+      {online && <OnlineCampaigns packs={packs} onAddPack={onAddPack} onPick={onChange} onClose={() => setOnline(false)} />}
       {problem && (
         <Note tone="error" title={t("Couldn't open it")} onDismiss={() => setProblem(undefined)}>
           <p className="text-sm whitespace-pre-wrap">{problem}</p>
@@ -176,6 +191,18 @@ const between = (a: string, b: string, max: number) => {
 };
 const size = (bytes: number) => new Intl.NumberFormat(getLocale(), { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(bytes / 1024 / 1024);
 
+/** Languages an adventure can say it's written in. */
+const WRITTEN_IN = ["en", "pt", "es", "ca", "cs", "da", "de", "el", "fi", "fr", "gl", "hu", "it", "ja", "ko", "nb", "nl", "pl", "ro", "ru", "sv", "tr", "uk", "zh"];
+
+/** A language's name, in the reader's own. */
+export const languageName = (tag: string) => {
+  try {
+    return new Intl.DisplayNames([getLocale()], { type: "language" }).of(tag) ?? tag;
+  } catch {
+    return tag;
+  }
+};
+
 /** What whoever opens it may do with it: the pack's license, and what that means. */
 const LICENSES: [string, string][] = [
   ["All rights reserved", msg("Play it, nothing more")],
@@ -183,8 +210,139 @@ const LICENSES: [string, string][] = [
   ["CC-BY-SA-4.0", msg("Share and change it under the same terms (CC-BY-SA-4.0)")],
 ];
 
+/** What a license lets others do, in plain words. */
+export const termsText = (license: string) => {
+  const known = LICENSES.find(([id]) => id === license);
+  return known ? t(known[1]) : license;
+};
+
+/** Where a hero stands, for the GM (core/lending.ts). */
+const STANDING: Record<Permission, string> = {
+  mine: msg("Your own character"),
+  ready: msg("Came with the adventure"),
+  yes: msg("The player said yes"),
+  no: msg("The player said no"),
+  waiting: msg("Waiting for the player's answer"),
+  changed: msg("Changed since the player said yes"),
+  unasked: msg("The player hasn't been asked"),
+};
+
+/** The same list as before while nothing in it changed, so what's worked out from it isn't worked out again. */
+function useSame(ids: string[]): string[] {
+  const key = ids.join("|");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key is the list
+  return useMemo(() => ids, [key]);
+}
+
+/** The last step before a campaign is online: what goes, who will see it, and handing it in on GitHub. */
+function ShareOnline({
+  pack,
+  heroes,
+  packs,
+  onSavePack,
+  onBack,
+  onClose,
+}: {
+  pack: Pack;
+  heroes: string[];
+  packs: StoredPack[];
+  onSavePack: (p: Pack) => Promise<void>;
+  onBack: () => void;
+  onClose: () => void;
+}) {
+  const [saved, setSaved] = useState(false);
+  const { name, id, version, dependencies } = pack.manifest;
+  const { own, stuck } = useMemo(() => packsAlong(dependencies, packs), [dependencies, packs]);
+  const file = useMemo(() => submissionFile([pack, ...own]), [pack, own]);
+  const tooBig = file.byteLength > MAX_SUBMISSION;
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-2xl">{t("Share {name} online", { name })}</DialogTitle>
+          <DialogDescription>{t("Someone from Weaver looks at it first. Then every GM can find it in New campaign.")}</DialogDescription>
+        </DialogHeader>
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5">
+          <dt className="text-ink-soft">{t("Version")}</dt>
+          <dd>{version}</dd>
+          <dt className="text-ink-soft">{t("Heroes")}</dt>
+          <dd className="[overflow-wrap:anywhere]">{heroes.length ? listed(heroes) : t("None, only the world")}</dd>
+          {own.length > 0 && (
+            <>
+              <dt className="text-ink-soft">{t("Your packs")}</dt>
+              <dd className="[overflow-wrap:anywhere]">{listed(own.map((p) => `${p.manifest.name} (${p.manifest.license})`))}</dd>
+            </>
+          )}
+        </dl>
+        {stuck.length > 0 ? (
+          <Note tone="error" title={t("It needs packs others can't get")}>
+            {t("{packs}: made by someone else and not in Weaver's list. Take out what comes from there, or ask the author to share it.", { packs: listed(stuck) })}
+          </Note>
+        ) : tooBig ? (
+          <Note tone="error" title={t("Too big to share")}>
+            {t("It takes {size}, and GitHub takes up to {max}. Smaller pictures in the world bring it down.", { size: size(file.byteLength), max: size(MAX_SUBMISSION) })}
+          </Note>
+        ) : (
+          <>
+            <Note tone="warn" title={t("Everyone can see it")}>
+              {t("The file and your GitHub name are public as soon as you send the form. Weaver sends nothing by itself.")}
+            </Note>
+            <ol className="flex flex-col gap-3">
+              <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <Button
+                  variant={saved ? "secondary" : "primary"}
+                  onClick={async () => {
+                    if (!(await saveBytes(`${id}-${version}.zip`, new Blob([file], { type: "application/zip" }), { name: "Weaver campaign", ext: "zip" }))) return;
+                    // Kept here too: sharing it again later makes the next version of it.
+                    await onSavePack(pack);
+                    setSaved(true);
+                  }}
+                >
+                  <Download /> {t("1. Save the file")}
+                </Button>
+                {saved && (
+                  <span role="status" className="text-sm text-moss">
+                    {t("Saved")}
+                  </span>
+                )}
+              </li>
+              <li className="flex flex-col items-start gap-1.5">
+                <UIButton asChild variant={saved ? "default" : "outline"}>
+                  <a href={submissionLink(pack)} target="_blank" rel="noreferrer">
+                    <ExternalLink /> {t("2. Open the form on GitHub")}
+                  </a>
+                </UIButton>
+                <p className="text-sm text-ink-soft">{t("Add the file there and send it. You need a GitHub account.")}</p>
+              </li>
+            </ol>
+          </>
+        )}
+        <DialogFooter>
+          <Button onClick={onBack}>{t("Back")}</Button>
+          <Button onClick={onClose}>{t("Close")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** Makes an adventure out of a campaign: what others read before choosing it, and which heroes go along. */
-export function MakeAdventure({ campaign: c, packs, onSavePack, onClose }: { campaign: Campaign; packs: StoredPack[]; onSavePack: (p: Pack) => Promise<void>; onClose: () => void }) {
+export function MakeAdventure({
+  campaign: c,
+  packs,
+  mine,
+  onSave,
+  onSavePack,
+  onClose,
+}: {
+  campaign: Campaign;
+  packs: StoredPack[];
+  /** The characters on this device: the GM's own. */
+  mine: ReadonlySet<string>;
+  onSave: (c: Campaign) => void;
+  onSavePack: (p: Pack) => Promise<void>;
+  onClose: () => void;
+}) {
   const [name, setName] = useState(c.name);
   const [description, setDescription] = useState(c.description);
   const [author, setAuthor] = useState("");
@@ -194,14 +352,39 @@ export function MakeAdventure({ campaign: c, packs, onSavePack, onClose }: { cam
   const [few, setFew] = useState("3");
   const [many, setMany] = useState("5");
   const [sessions, setSessions] = useState("");
-  const [heroes, setHeroes] = useState<string[]>([]);
   const [license, setLicense] = useState(LICENSES[0][0]);
+  const [language, setLanguage] = useState<string>(getLocale());
+  /** Whether heroes go along at all, and which of those who may are left out anyway. */
+  const [withParty, setWithParty] = useState(!!c.shareAsk);
+  const [without, setWithout] = useState<string[]>([]);
+  /** Going online: the pack as it was when they chose to. */
+  const [online, setOnline] = useState<Pack>();
   const info = useMemo(() => packs.map((p) => ({ id: p.pack.manifest.id, private: isPrivatePack(p.pack) })), [packs]);
   const own = packs.filter((p) => isPrivatePack(p.pack));
+  const standing = (p: Character) => permissionOf(c, p, mine, license);
+  const allowed = (p: Character) => canHandOut(p, info) && mayGo(standing(p));
+  const going = withParty ? c.party.filter((p) => allowed(p) && !without.includes(p.id)).map((p) => p.id) : [];
+  const heroes = useSame(going);
+  const toAsk = c.party.filter((p) => canHandOut(p, info) && ["unasked", "changed"].includes(standing(p)));
+  const askPlayers = () => {
+    onSave(
+      askToShare(
+        c,
+        toAsk.map((p) => p.id),
+        license,
+      ),
+    );
+    toast.success(c.link ? t("Asked. You'll be told when they answer.") : t("Now share the campaign with your players again. Their answer comes back in their character file."));
+  };
 
   const pack = useMemo((): Pack | undefined => {
     const id = slug(name);
-    const entry = makeAdventure(c, { id, name: name.trim() || c.name, description, levels: between(low, high, 20), players: between(few, many, 20), sessions: number(sessions, 200) }, info, heroes);
+    const entry = makeAdventure(
+      c,
+      { id, name: name.trim() || c.name, description, levels: between(low, high, 20), players: between(few, many, 20), sessions: number(sessions, 200), language },
+      info,
+      heroes,
+    );
     const manifest = newManifest(id, name.trim() || c.name, c.ruleset);
     const versions = new Map(packs.map((p) => [p.pack.manifest.id, p.pack.manifest.version]));
     const dependencies = { ...manifest.dependencies, ...Object.fromEntries(packsNeeded(entry).flatMap((p) => (versions.has(p) && p !== id ? [[p, versions.get(p)!]] : []))) };
@@ -213,8 +396,12 @@ export function MakeAdventure({ campaign: c, packs, onSavePack, onClose }: { cam
       content: [entry],
     });
     return r.success ? r.data : undefined;
-  }, [c, name, description, author, low, high, few, many, sessions, heroes, license, info, packs]);
+  }, [c, name, description, author, low, high, few, many, sessions, language, heroes, license, info, packs]);
   const text = useMemo(() => pack && JSON.stringify(pack), [pack]);
+  const stillNamed = useMemo(() => {
+    const entry = pack?.content[0];
+    return entry?.kind === "adventure" ? namesLeft({ description: entry.description, ...entry.campaign }, stayingHome(c, heroes)) : [];
+  }, [pack, c, heroes]);
   const bytes = useMemo(() => (text ? new TextEncoder().encode(text).byteLength : 0), [text]);
   const tooBig = bytes > LIMITS.maxJsonBytes;
   const named = pack && JSON.stringify(c);
@@ -228,6 +415,11 @@ export function MakeAdventure({ campaign: c, packs, onSavePack, onClose }: { cam
         ).errors
       : [];
   const ready = !!pack && !tooBig && !errors.length;
+
+  if (online)
+    return (
+      <ShareOnline pack={online} heroes={c.party.filter((p) => heroes.includes(p.id)).map((p) => p.name)} packs={packs} onSavePack={onSavePack} onBack={() => setOnline(undefined)} onClose={onClose} />
+    );
 
   const small = cx(inputClass, "w-16");
   return (
@@ -272,30 +464,72 @@ export function MakeAdventure({ campaign: c, packs, onSavePack, onClose }: { cam
             <input className={inputClass} maxLength={200} placeholder={t("How you want to be credited")} value={author} onChange={(e) => setAuthor(e.target.value)} />
           </Field>
         </div>
-        <Field label={t("Others may")}>
-          <SelectBox value={license} onValueChange={setLicense} options={LICENSES.map(([value, label]) => ({ value, label: t(label) }))} />
-        </Field>
+        <div className="flex flex-wrap gap-x-5 gap-y-3">
+          <Field label={t("Language")} className="min-w-32">
+            <SelectBox value={language} onValueChange={setLanguage} options={WRITTEN_IN.map((value) => ({ value, label: languageName(value) }))} />
+          </Field>
+          <Field label={t("Others may")} className="min-w-[min(16rem,100%)] flex-1">
+            <SelectBox value={license} onValueChange={setLicense} options={LICENSES.map(([value, label]) => ({ value, label: t(label) }))} />
+          </Field>
+        </div>
         {c.party.length > 0 && (
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-medium">{t("Ready heroes to hand out")}</legend>
-            {c.party.map((p) => {
-              const can = canHandOut(p, info);
-              return (
-                <label key={p.id} className={cx("flex items-center gap-2", !can && "text-ink-soft")}>
-                  <input
-                    type="checkbox"
-                    className="size-4"
-                    disabled={!can}
-                    checked={heroes.includes(p.id)}
-                    onChange={() => setHeroes(heroes.includes(p.id) ? heroes.filter((x) => x !== p.id) : [...heroes, p.id])}
-                  />
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{p.name}</span>
-                  {!can && <span className="text-sm">{t("(unfinished, or made with a private pack)")}</span>}
-                </label>
-              );
-            })}
-            <p className="text-sm text-ink-soft">{t("Their story and picture go along. Ask first if a hero is someone else's.")}</p>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1.5 text-sm font-medium">{t("What goes along")}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              <Chip on={!withParty} onClick={() => setWithParty(false)}>
+                {t("Only the world")}
+              </Chip>
+              <Chip on={withParty} onClick={() => setWithParty(true)}>
+                {t("The world and its heroes")}
+              </Chip>
+            </div>
+            {withParty && (
+              <>
+                <ul className="divide-y divide-line rounded-lg border border-line">
+                  {c.party.map((p) => {
+                    const may = allowed(p);
+                    return (
+                      <li key={p.id}>
+                        <label className={cx("flex items-start gap-2.5 px-3 py-2", !may && "text-ink-soft")}>
+                          <input
+                            type="checkbox"
+                            className="mt-1 size-4 shrink-0"
+                            disabled={!may}
+                            checked={heroes.includes(p.id)}
+                            onChange={() => setWithout(without.includes(p.id) ? without.filter((x) => x !== p.id) : [...without, p.id])}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-medium [overflow-wrap:anywhere]">{p.name}</span>
+                            <span className="block text-sm text-ink-soft">{canHandOut(p, info) ? t(STANDING[standing(p)]) : t("Unfinished, or made with a private pack")}</span>
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {toAsk.length > 0 && (
+                  <div className="flex flex-col items-start gap-1.5">
+                    <Button size="sm" onClick={askPlayers}>
+                      <HeartHandshake /> {tn(toAsk.length, "Ask {n} player", "Ask {n} players")}
+                    </Button>
+                    <p className="text-sm text-ink-soft">{t("Each one sees what would be shared of their hero, and says yes or no. You can finish this later.")}</p>
+                  </div>
+                )}
+              </>
+            )}
           </fieldset>
+        )}
+        {stillNamed.length > 0 && (
+          <Note tone="warn" title={t("The world still names heroes who stay home")}>
+            <ul className="text-sm">
+              {stillNamed.map((n) => (
+                <li key={n.hero}>
+                  <strong>{n.hero}</strong>
+                  {n.places.length > 0 && `: ${n.places.slice(0, 5).join(", ")}${n.places.length > 5 ? `, ${t("and {n} more", { n: n.places.length - 5 })}` : ""}`}
+                </li>
+              ))}
+            </ul>
+          </Note>
         )}
         {usesOwn.length > 0 && (
           <Note tone="warn" title={t("Private packs stay with you")}>
@@ -329,7 +563,6 @@ export function MakeAdventure({ campaign: c, packs, onSavePack, onClose }: { cam
             <Package /> {t("Keep in my packs")}
           </Button>
           <Button
-            variant="primary"
             disabled={!ready}
             onClick={async () => {
               if (!(await saveShared(`${pack!.manifest.id}.weaver-adventure.json`, text!, "weaver-pack"))) return;
@@ -338,6 +571,16 @@ export function MakeAdventure({ campaign: c, packs, onSavePack, onClose }: { cam
             }}
           >
             <Download /> {t("Save the file")}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!ready || taken}
+            onClick={() => {
+              const old = packs.find((p) => p.pack.manifest.id === pack!.manifest.id)?.pack.manifest.version;
+              setOnline(old ? { ...pack!, manifest: { ...pack!.manifest, version: nextVersion(old) } } : pack);
+            }}
+          >
+            <Globe /> {t("Share online…")}
           </Button>
         </DialogFooter>
       </DialogContent>

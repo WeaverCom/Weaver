@@ -11,6 +11,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { etc, keygenAsync, signAsync } from "@noble/ed25519";
 import { importPack } from "../src/core/importPack.ts";
+import { listingOf } from "../src/core/listing.ts";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => {
@@ -51,17 +52,7 @@ async function main() {
   // Same checks the app runs on install: schema, sizes, zip safety.
   const { pack, sha256 } = await importPack(bytes, file);
   if (/private/i.test(pack.manifest.license)) throw new Error("Private packs can't be published.");
-  const entry: Record<string, unknown> = {
-    id: pack.manifest.id,
-    name: pack.manifest.name,
-    version: pack.manifest.version,
-    url,
-    sha256,
-    license: pack.manifest.license,
-    ruleset: pack.manifest.ruleset,
-    authors: pack.manifest.authors,
-    description: pack.manifest.description.slice(0, 2000),
-  };
+  const entry = listingOf(pack, url, sha256);
   if (!args.includes("--unsigned")) {
     const key = JSON.parse(readFileSync(keyPath, "utf8"));
     entry.signature = etc.bytesToHex(await signAsync(new TextEncoder().encode(sha256), etc.hexToBytes(key.secretKey)));

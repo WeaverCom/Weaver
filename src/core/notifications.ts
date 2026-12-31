@@ -11,6 +11,7 @@ import { itemName, offPrice, usualCp } from "./ledger";
 import type { ContentRegistry } from "./registry";
 import { asksFor } from "./asks";
 import { planFor } from "./downtime";
+import { mustAnswer } from "./lending";
 import { levelRequests } from "./progress";
 import { hasAnswered, nextBooking } from "./schedule";
 
@@ -26,6 +27,7 @@ export const NEWS_KINDS = [
   "downtime",
   "results",
   "call",
+  "share",
   // For everyone
   "soon",
   // For the GM
@@ -40,6 +42,7 @@ export const NEWS_KINDS = [
   "gave",
   "coins",
   "items",
+  "lent",
 ] as const;
 export type NewsKind = (typeof NEWS_KINDS)[number];
 
@@ -69,8 +72,8 @@ export type News = z.infer<typeof News>;
 /** What can be turned off together. */
 export const TOPICS = {
   sessions: ["ask", "booked", "moved", "cancelled", "soon", "answered"],
-  story: ["handout", "gift", "offer", "downtime", "results", "call"],
-  requests: ["joined", "level", "item", "mix", "device"],
+  story: ["handout", "gift", "offer", "downtime", "results", "call", "share"],
+  requests: ["joined", "level", "item", "mix", "device", "lent"],
   deals: ["bought", "sold", "gave", "coins", "items"],
 } as const satisfies Record<string, readonly NewsKind[]>;
 export type Topic = keyof typeof TOPICS;
@@ -108,6 +111,7 @@ function playerNews(old: Campaign, next: Campaign, mine: readonly Character[], n
 
   for (const m of mine) {
     out.push(...giftNews(next, m));
+    if (next.shareAsk && next.shareAsk.id !== old.shareAsk?.id && mustAnswer(next, m)) out.push(about(next, "share", `${next.shareAsk.id}:${m.id}`, { who: m.name }));
     const asked = new Set(old.asks.map((a) => a.id));
     for (const a of asksFor(next, m, now)) if (!asked.has(a.id)) out.push(about(next, "call", `${a.id}:${m.id}`, { characterId: m.id, who: m.name }));
     const done = new Set(m.party.answered.map((a) => a.id));
@@ -134,6 +138,7 @@ function gmNews(old: Campaign, next: Campaign, own: ReadonlySet<string>): News[]
   for (const m of next.party) {
     if (own.has(m.id)) continue;
     const before = was.get(m.id);
+    if (m.lent?.campaignId === next.id && m.lent.at !== before?.lent?.at) out.push(about(next, "lent", `${m.id}:${m.lent.at}`, { who: m.name }));
     if (!before) out.push(about(next, "joined", `${next.id}:${m.id}`, { who: m.name }));
     const items = new Set((before ? customItems(before) : []).map((e) => e.id));
     for (const e of customItems(m))
