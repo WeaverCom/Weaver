@@ -1,3 +1,0 @@
-- **Players act on the battle map**: in their turn they drag their own token (Weaver says how far it is), tap whoever they hit, lay down a spell's area, which picks everyone in it, and send the damage. The GM accepts it with a tap: all, half or none for each. When players may move is the GM's choice.
-- **Battle map** in a campaign's Combat: put a fight on any map of your world, or on an empty grid made on the spot, without leaving the fight.
-- Tokens on a map can be moved with the arrow keys.

@@ -413,7 +413,7 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
         // Side by side; where there's no room for both (a small phone, large text), the fact goes under its name.
         <div key={k} className="flex flex-wrap gap-x-4">
           <dt className="basis-32 font-medium text-ink-soft">{k}</dt>
-          <dd className="min-w-0 flex-1 basis-40">{v}</dd>
+          <dd className="min-w-0 max-w-[72ch] flex-1 basis-40">{v}</dd>
         </div>
       ))}
     </dl>

@@ -1,1 +1,0 @@
-- What the GM changed in the same moment that a player's update arrived is no longer lost.

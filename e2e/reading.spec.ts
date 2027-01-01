@@ -34,6 +34,19 @@ for (const viewport of [
       await steps.nth(i).click();
       await reads(`Build, ${await steps.nth(i).textContent()}`);
     }
+    // A ready character gets any species: each is looked at once chosen, not only the one this run happened to draw.
+    const change = page.getByRole("main").getByRole("button", { name: "Change", exact: true });
+    const options = page.getByRole("listbox", { name: "species options" }).getByRole("option");
+    await steps.filter({ hasText: "Species" }).click();
+    await change.click();
+    for (const name of ["Dragonborn", "Dwarf", "Elf", "Gnome", "Goliath", "Halfling", "Human", "Orc", "Tiefling"]) {
+      if (name !== "Dragonborn") await change.click();
+      await page.getByRole("textbox", { name: "Search species options" }).fill(name);
+      await expect(options).toHaveCount(1);
+      await options.click();
+      await page.getByRole("button", { name: `Choose ${name}`, exact: true }).click();
+      await reads(`Species, ${name}`);
+    }
     for (const tab of ["Sheet", "Play", "Notebook"]) {
       await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
       await reads(tab);

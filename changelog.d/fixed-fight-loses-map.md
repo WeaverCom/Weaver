@@ -1,1 +1,0 @@
-- A map chosen before a fight started, or before loading a prepared one, is no longer forgotten.
