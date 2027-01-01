@@ -4,7 +4,14 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
+  # By hand, on the tag: when GitHub has no Apple silicon Mac free (docs/MAINTAINING.md).
   workflow_dispatch:
+    inputs:
+      mac:
+        description: The Mac to build on. The Intel one takes two to three times as long.
+        type: choice
+        options: [macos-latest, macos-15-intel]
+        default: macos-15-intel
 
 permissions:
   contents: read
@@ -39,9 +46,8 @@ jobs:
             args: ""
           - platform: windows-latest
             args: ""
-          # An Intel Mac: GitHub often has none of the others free, and cancels the job after a while. The app it builds
-          # is for both kinds.
-          - platform: macos-15-intel
+          # Apple silicon, which compiles the app for both kinds of Mac in about 12 minutes. An Intel one needs 25 to 35.
+          - platform: ${{ inputs.mac || 'macos-latest' }}
             args: "--target universal-apple-darwin"
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 60
@@ -55,7 +61,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          targets: ${{ matrix.platform == 'macos-15-intel' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       # No cache: one made for a tag can't be read by the next tag, and what people install is best built from nothing.
       - name: System libraries (Linux)
         if: startsWith(matrix.platform, 'ubuntu')

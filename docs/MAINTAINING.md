@@ -106,6 +106,8 @@ To change a saved shape (renaming, moving or removing a field; adding a field wi
    (Sigstore, via GitHub attestations) and attaches the bundle as `Weaver-<version>-provenance.sigstore.json`.
    The notes go on the release by themselves. Check the files, then publish. Anyone can verify a download with
    `gh attestation verify <file> -R WeaverCom/Weaver`.
+   If the macOS job finds no free machine, don't keep restarting it: cancel the run, then start **Release** by hand
+   from the Actions tab, on the same tag, with the Intel Mac. It uses the same draft.
 4. Publishing the release (not as a pre-release) is what updates installed apps: they read
    `latest.json` from the newest release and offer the update. "What's new" in the app is the release notes
    without their "Download" section (`npm run -s release-notes` prints it). It is written into `latest.json` by
