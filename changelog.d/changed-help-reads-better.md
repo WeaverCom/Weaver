@@ -1,1 +1,0 @@
-- Help is shorter and easier to read, on phones above all: plain steps first, and the rest under titles you open when you need them. Tables no longer squeeze into a phone's width.

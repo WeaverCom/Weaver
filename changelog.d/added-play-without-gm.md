@@ -1,2 +1,0 @@
-- **Play without a GM**, alone or together: a campaign can open on its story, where an oracle answers yes or no questions, and scenes, people, twists and fights that fit the party are a tap away. Villains follow a plan nobody at the table can read, and it goes on by itself as days pass. Your own random tables, or a pack's, are used when there are some.
-- **Foes roll their own turns**, in any campaign: one tap and a foe picks a target, walks there on the battle map, and rolls its attacks or its breath from its stat block. Nothing happens until you accept it.

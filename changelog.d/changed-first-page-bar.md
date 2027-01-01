@@ -1,1 +1,0 @@
-- On phones, the bar over the first page says "Weaver" like on every other page, instead of two page names cut short.

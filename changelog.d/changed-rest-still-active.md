@@ -1,1 +1,0 @@
-- After a short or long rest, Weaver asks what's still active: conditions, effects, concentration and switched-on features such as Rage. Each has a switch, already set to the likely answer.

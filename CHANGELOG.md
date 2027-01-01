@@ -5,6 +5,46 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+### Added
+- **Adventures**: start a campaign from a prepared one. **New campaign** offers The Drowned Bell, the adventure that comes with Weaver, and any adventure file you're given, with its ready heroes if you want them.
+- **Scenes**, in a campaign's Sessions: the story one scene at a time, with words to read out, your notes, who's there, a button for the fight it may come to and handouts to give the players. The campaign's first page says which scene you're at. Players never see any of it.
+- **Find campaigns online**, in New campaign: what other GMs shared, with its rules, levels, players, sessions and language. Weaver finds the packs a campaign needs and asks before adding them. Nothing is fetched until you open it.
+- **Make an adventure of it**, in a campaign's ⋯ menu, turns a campaign of yours into a file other GMs can start from. What comes from private packs, your players, session notes and the campaign's connection stay with you.
+- **Share online**, in Make an adventure of it: choose only the world or its heroes too, and hand the campaign in on GitHub to be added to the list. Your own packs it needs go along. Packs have it too, in the Workshop.
+- **Weaver's online list** is now a place of its own, so what's approved shows up within minutes instead of with the next release. Packs found there have a link to report them.
+- **Your hero, your say**: before a hero goes along with a shared campaign, its player is asked. They see exactly what would be shared, can say no, and can change their mind. Weaver asks again if their words, picture or the terms change, and tells the GM where the world still names a hero who stays home.
+- **Players act on the battle map**: in their turn they drag their own token (Weaver says how far it is), tap whoever they hit, lay down a spell's area, which picks everyone in it, and send the damage. The GM accepts it with a tap: all, half or none for each. When players may move is the GM's choice.
+- **Battle map** in a campaign's Combat: put a fight on any map of your world, or on an empty grid made on the spot, without leaving the fight.
+- Tokens on a map can be moved with the arrow keys.
+- **Play without a GM**, alone or together: a campaign can open on its story, where an oracle answers yes or no questions, and scenes, people, twists and fights that fit the party are a tap away. Villains follow a plan nobody at the table can read, and it goes on by itself as days pass. Your own random tables, or a pack's, are used when there are some.
+- **Foes roll their own turns**, in any campaign: one tap and a foe picks a target, walks there on the battle map, and rolls its attacks or its breath from its stat block. Nothing happens until you accept it.
+- **Tonight's table**: playing in the same room, everyone's phone or laptop follows the game at once: rolls, hit points, turns and maps. The GM opens a table, each player scans the code on the GM's screen, and the GM scans theirs. No account, no server and no internet: the devices connect to each other over the Wi-Fi, encrypted, and nobody gets in without the GM's camera seeing their code.
+- At the table, a player without a character can **take a hero** the GM has ready.
+- **Vow and Thread**, a second game that comes with Weaver: small, about promises, and made to play alone or without a GM. Swear a vow, set out, and see what it costs. It has its own sheet, 40 moves that take you through each choice, 20 talents to pick from and get better at, tables for when you don't know what comes next, and a first adventure, The Silent Well, with two ready heroes. Its rules are based on the Ironsworn System Reference Document by Shawn Tomkin (CC-BY-4.0).
+- **More for games of your own**, in the Workshop: rolls against other dice, ways to make a roll, choices after it and rolls that follow it, goals with boxes to fill (a vow, a journey, a fight), tracks that go below 0, and conditions that a roll gives or takes away.
+- **Your heroes**, on the page of a story without a GM: each one's sheet is a tap away, the ready ones of an adventure too, and another tap brings you back.
+
+### Changed
+- When you're busy on a suggested date you gave a thumbs up, it counts as a thumbs down. It turns back by itself once you're not busy then.
+- A character of a game of your own is made one step at a time, long lists of options can be searched and read one by one, and someone unfinished opens where they're made. The GM's summary of such a character shows their numbers, goals and features.
+- Text is easier to read on every page: lines of a comfortable length on large screens, long notices split into short paragraphs, tables of sentences that stack on phones, and facts about a species or background that no longer squeeze into a letter-wide column with large text.
+- On phones, the bar over the first page says "Weaver" like on every other page, instead of two page names cut short.
+- Help is shorter and easier to read, on phones above all: plain steps first, and the rest under titles you open when you need them. Tables no longer squeeze into a phone's width.
+- While Weaver opens, its name sews itself and yarn runs out of its ball; a screen or the camera that takes a moment shows the same yarn. The page for when Weaver can't start has a lion and a button to reload.
+- After a short or long rest, Weaver asks what's still active: conditions, effects, concentration and switched-on features such as Rage. Each has a switch, already set to the likely answer.
+- On computers, Settings, Help, Content packs and the lists of characters and campaigns have a panel at the side in the page's colour, with its creature, like a character's page.
+- Settings and Help topics have pictures and are grouped by what they're about, so the one you want is quicker to find. The open one is a tab that runs into the page, beside characters too. Tablets have the list at the side as well, instead of a row that hid most of it.
+- Saved formats: characters are format 17, campaigns 13 and packs 5. Weaver 0.5 still reads the first two from other players, without what's new.
+
+### Fixed
+- When the browser blocks or runs out of storage, Weaver says so instead of staying blank.
+- What the GM changed in the same moment that a player's update arrived is no longer lost.
+- A map chosen before a fight started, or before loading a prepared one, is no longer forgotten.
+- A long rest also ends the timed effect of the spell you were concentrating on, and "Full recover" switches features such as Rage off.
+- The bird on the first page has both its feet, and all of its left wing. The missing stitches were read again from the 1597 pattern.
+
 ## [0.5.3] - 2026-12-28
 
 ### Added

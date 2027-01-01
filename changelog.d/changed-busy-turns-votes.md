@@ -1,1 +1,0 @@
-- When you're busy on a suggested date you gave a thumbs up, it counts as a thumbs down. It turns back by itself once you're not busy then.

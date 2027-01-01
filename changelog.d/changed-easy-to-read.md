@@ -1,1 +1,0 @@
-- Text is easier to read on every page: lines of a comfortable length on large screens, long notices split into short paragraphs, tables of sentences that stack on phones, and facts about a species or background that no longer squeeze into a letter-wide column with large text.
